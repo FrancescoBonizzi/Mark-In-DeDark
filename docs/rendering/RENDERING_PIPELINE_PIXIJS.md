@@ -49,11 +49,10 @@ normalMapAmbienceColor = { r: 0, g: 0, b: 0 };
 Le RT restano 1280×720 a risoluzione 1, quindi luce e ombre hanno la grana di mezzo pixel di gioco.
 `resize()` in `gamebootstrap.ts` sceglie n, il più grande intero di pixel del dispositivo per pixel di
 gioco che sta nel contenitore, e ridimensiona il renderer a risoluzione n/2: il backing store è
-640n×360n e ogni pixel di gioco occupa n×n pixel del dispositivo. Poi, secondo `CANVAS_SCALE_MODE`:
-
-- `sharp-bilinear` (predefinito): la canvas riempie il riquadro 16:9 con `image-rendering: auto`; il
-  pezzo che manca a n si colma con un ingrandimento lineare.
-- `intera`: la canvas resta 640n×360n, `pixelated`, con bordi neri.
+640n×360n e ogni pixel di gioco occupa n×n pixel del dispositivo. La canvas resta 640n×360n, `pixelated`,
+con bordi neri attorno; solo sotto 640×360 pixel del dispositivo si riduce al riquadro, con
+`image-rendering: auto`. Lo «sharp bilinear» (riempire la finestra colmando il resto con un ingrandimento
+lineare) è stato provato e scartato: con n = 2, un 1080p in finestra, sfumava oltre un terzo dei bordi.
 
 La canvas è posizionata su pixel interi del dispositivo, e lo stage è spostato di 1/(4n) px di RT perché
 con n dispari nessun pixel del dispositivo campioni esattamente sul bordo fra due texel della RT. Gli

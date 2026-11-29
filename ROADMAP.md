@@ -8,8 +8,8 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 ## Decisioni prese
 
 - **Area visibile 640×360 pixel di gioco**, uguale per tutti, ingrandita di un intero n di pixel del
-  dispositivo; la canvas riempie la finestra con lo «sharp bilinear» (il pezzo che manca a n si colma con un
-  ingrandimento lineare). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
+  dispositivo, con bordi neri attorno (lo «sharp bilinear», che riempiva la finestra, sfocava troppo dove n è
+  basso: scartato dopo il confronto a occhio). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
   pixel di gioco largo 2,13 pixel: pixel diseguali.
 - **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
   di gioco, e restano più morbide degli sprite.
@@ -29,8 +29,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [x] Impacchettare le sorgenti: un atlas di pixel art e uno delle 12 immagini lisce (chiuso dal punto 1bis).
 - [x] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
 - [x] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
-- [ ] **Check visuale umano**: sharp bilinear (predefinito) contro intera con bordi neri; si cambia con
-  `CANVAS_SCALE_MODE` in `Web/src/pages/gamebootstrap.ts`.
+- [x] Check visuale umano fra sharp bilinear e scala intera: scelta la scala intera.
 
 ### 1bis. Le immagini non pixel art
 

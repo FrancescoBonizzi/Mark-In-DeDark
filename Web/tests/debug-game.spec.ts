@@ -119,7 +119,6 @@ test("Cattura output console del gioco", async ({ page }) => {
       cssW: canvas.offsetWidth,
       cssH: canvas.offsetHeight,
       dpr: window.devicePixelRatio,
-      scaleMode: canvas.dataset.scaleMode ?? null,
       pixelSize: canvas.dataset.pixelSize ?? null,
       renderWidth: canvas.dataset.renderWidth ?? null,
       renderHeight: canvas.dataset.renderHeight ?? null,
