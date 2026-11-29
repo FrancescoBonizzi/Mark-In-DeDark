@@ -36,13 +36,11 @@ Lavoriamo solo sulla versione web.
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
 `.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Bubu/bubu_front_walking_1.png` →
-`Bubu/bubu_front_walking_1`):
-
-- `Web/grafica/pixel/`: pixel art a misura nativa, un pixel dell'immagine = un pixel di gioco = 4 unità di
-  mondo. Ogni asset nuovo va qui: un personaggio 32×32, una cella 48×48, con normal e specular map
-  (`_normal`, `_spec`) della stessa misura.
-- `Web/grafica/lisce/`: le poche immagini sfumate rimaste (alone, sangue, fumo…), a misura piena. Vanno
-  ridisegnate come pixel art (`ROADMAP.md`, punto 1bis); non aggiungerne.
+`Bubu/bubu_front_walking_1`). Tutto sta in `Web/grafica/pixel/`: pixel art a misura nativa, un pixel
+dell'immagine = un pixel di gioco = 4 unità di mondo. Un personaggio è 32×32, una cella 48×48, con normal e
+specular map (`_normal`, `_spec`) della stessa misura. Niente immagini sfumate: la pixel art non si scala né
+si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
+`Effects/blood_decal_1..3`).
 
 Gli atlas in `Web/public/assets/images/spriteSheets/` sono generati, non si toccano a mano. Dopo ogni
 modifica a `Web/grafica/` (dalla cartella `Web/`):
@@ -56,6 +54,11 @@ Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si ferma
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor
 riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegna in tutte le sue copie o
 in nessuna.
+
+Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark morente), mentre la
+logica resta sulle posizioni continue. Fa eccezione solo l'alone (`Effects/glow`), che è luce: scala e
+posizione libere.
 
 A schermo si vedono sempre 640×360 pixel di gioco, ingranditi di un intero n (`resize()` in
 `Web/src/pages/gamebootstrap.ts`, dettagli in `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`).

@@ -12,7 +12,10 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   basso: scartato dopo il confronto a occhio). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
   pixel di gioco largo 2,13 pixel: pixel diseguali.
 - **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
-  di gioco, e restano più morbide degli sprite.
+  di gioco, e restano più morbide degli sprite. L'alone ha la texture a pixel ma scala e posizione libere.
+- **Ogni sprite su pixel interi di gioco**, personaggi in movimento compresi: si disegnano agganciati, la
+  logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
+  di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.
 - **Una grana sola**: personaggi a 32×32 pixel di gioco, celle a 48×48, nessun asset con pixel più piccoli.
 - **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
   giardino innevato (pacco 1) e il primo piano del castello (pacco 2) sono il riferimento di stile.
@@ -26,23 +29,23 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 - [x] Estrarre ogni frame dagli atlas, ridurlo a misura nativa (÷4) e versionarlo come sorgente
   (`Web/grafica/`, come si gestisce in `AGENTS.md`).
-- [x] Impacchettare le sorgenti: un atlas di pixel art e uno delle 12 immagini lisce (chiuso dal punto 1bis).
+- [x] Impacchettare le sorgenti in un atlas solo (fino al punto 1bis ce n'era un secondo per le immagini lisce).
 - [x] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
 - [x] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
 - [x] Check visuale umano fra sharp bilinear e scala intera: scelta la scala intera.
 
 ### 1bis. Le immagini non pixel art
 
-- [ ] Le 12 immagini che non sono pixel art ×4 (alone delle luci, sangue, fumo, pacchi di candele, pilastri
-  dei pacchi 3-4 a grana 2, normal map delle trappole, oggetti non attraversabili da 38 e 76 px): capire
-  come portarle a grana di gioco (ridisegnarle, generarle, o disegnare a codice gli effetti come l'alone)
-  e chiudere il secondo atlas, così ne resta uno solo.
-- [ ] Effetti con scale e rotazioni libere (pulsazione di chiave e pacco candele, particelle della torcia,
-  neve, sangue, caduta in trappola): portarli a passi di pixel di gioco. Particelle e neve oggi sono
-  disegnate fuori dalle RT, sopra tutto e senza luce. Controllare a schermo se la neve nasce davvero al
-  bordo inferiore della vista (`SnowingManager`, da `camera.y`).
-- [ ] Decidere se i personaggi in movimento si agganciano al pixel di gioco: oggi si muovono a passi di
-  mezzo pixel, e al bordo contro il pavimento i pixel appaiono sfasati di mezzo pixel.
+- [x] Le immagini che non erano pixel art ×4: pilastri dei pacchi 3-4, pacchi di candele, oggetti non
+  attraversabili e sangue convertiti in automatico (colore prevalente per blocco 4×4: soluzione ponte, il
+  ridisegno vero è nella fase 4); alone ridotto a pixel; tolti fumo e normal map delle trappole, che nessuno
+  leggeva. Resta un atlas solo.
+- [x] Effetti a passi di pixel di gioco: chiave e pacchi galleggiano di un pixel, particelle e fiocchi sono
+  quadrati da 1-2 pixel, sangue ruotato di 90° o specchiato, caduta nella trappola che sprofonda e svanisce,
+  scuotimento della camera a pixel interi. La neve nasceva sotto la vista e non si vedeva: corretta.
+- [x] Personaggi e oggetti agganciati al pixel di gioco nel disegno, con la logica continua.
+- [x] Lucchetto dell'uscita a pixel, chiuso (acciaio) e aperto (oro), disegnato sopra il buio perché si legga
+  sempre. Da ridisegnare col giro OpenAI insieme agli altri oggetti (fase 4).
 
 ### 2. Pilota
 
@@ -71,6 +74,9 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [ ] Togliere il riuso delle texture fra pacchi e la mescolanza usata per le transizioni.
 - [ ] Ogni strato: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice.
 - [ ] Rifare le decal venute peggio.
+- [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
+  tutto ha la stessa mano: i pilastri dei pacchi 3-4 con il loro strato; pacchi di candele, oggetti non
+  attraversabili, sangue e alone dei bracieri, comuni a tutti gli strati, insieme al primo strato rifatto.
 - [ ] Riassegnare i livelli agli strati (oggi tre livelli su cinque della campagna usano il pacco 3) e
   legare `LevelCustomization` (neve, luce ambiente) allo strato invece che al numero del livello.
 
