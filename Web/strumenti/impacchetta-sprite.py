@@ -11,9 +11,9 @@ che nel mondo vale 4 unità: l'atlas dichiara scale 0.25, così Pixi dà alle te
 Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo:
 il level editor riconosce così il frame segnaposto dei pacchi (scripts/generate-spritepack-manifest.ts).
 
-Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json, dopo aver svuotato la
-cartella, che contiene solo file generati: un nome nuovo a ogni cambio evita che il browser tenga in cache un
-PNG vecchio accanto a un JSON nuovo. meta.sorgenti è l'hash delle sorgenti, che il generatore del manifest
+Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json e poi toglie gli atlas
+precedenti dello stesso tipo: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio
+accanto a un JSON nuovo. meta.sorgenti è l'hash delle sorgenti, che il generatore del manifest
 ricalcola: se non coincide, la build si ferma.
 """
 import hashlib
@@ -85,9 +85,6 @@ def impacchetta(tipo: str) -> None:
     else:
         # Oltre 4096 molte GPU (mobile, integrate) non caricano la texture: gli sprite sparirebbero in silenzio.
         raise SystemExit(f"{tipo}: gli sprite non stanno in un atlas 4096×4096, serve un secondo foglio.")
-    # Si svuota solo ora che l'atlas nuovo si può fare: un errore prima lascia in piedi quello vecchio.
-    for vecchio in [*USCITA.glob("*.png"), *USCITA.glob("*.json")]:
-        vecchio.unlink()
     # Lati potenze di 2: le coordinate UV dei bordi dei texel restano frazioni binarie esatte, e il
     # campionamento nearest non decide a caso fra due texel quando un bordo cade sul centro di un pixel.
     altezza = 1 << max(0, altezza - 1).bit_length()
@@ -115,6 +112,10 @@ def impacchetta(tipo: str) -> None:
     meta = {"image": f"{nome_file}.png", "format": "RGBA8888", "size": {"w": larghezza, "h": altezza},
             "scale": SCALE[tipo], "sorgenti": sorgenti}
     (USCITA / f"{nome_file}.json").write_text(json.dumps({"frames": frames, "meta": meta}, separators=(",", ":")) + "\n")
+    # I vecchi atlas di questo tipo si tolgono solo ora che il nuovo è scritto: un errore lascia quello vecchio.
+    for vecchio in [*USCITA.glob(f"{tipo}-*.png"), *USCITA.glob(f"{tipo}-*.json")]:
+        if vecchio.stem != nome_file:
+            vecchio.unlink()
     print(f"{nome_file}: {len(nomi)} nomi, {len(immagini)} immagini, {larghezza}×{altezza}")
 
 

@@ -326,7 +326,7 @@ export abstract class Character {
 
   /**
    * Starts the falling-in-trap animation (port of C# CharacterFallingInTrapAnimation).
-   * Character shrinks, rotates, moves toward trapCenter, and fades out.
+   * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce.
    */
   fallInTrap(trapCenterX: number, trapCenterY: number): void {
     if (this.isDead || this._isFallingInTrap) return;

@@ -10,6 +10,7 @@ import { CharacterActions } from '../interaction/CharacterActions';
 export class CandlesManager {
     private readonly _sheets: Spritesheet[];
     private readonly _objectsContainer: Container;
+    private readonly _objectsNormalContainer: Container;
     private readonly _shadowSystem: ShadowSystem;
 
     readonly candles: Candle[] = [];
@@ -20,11 +21,13 @@ export class CandlesManager {
     constructor(
         sheets: Spritesheet[],
         objectsContainer: Container,
+        objectsNormalContainer: Container,
         shadowSystem: ShadowSystem,
         startingCandles = 0,
     ) {
         this._sheets = sheets;
         this._objectsContainer = objectsContainer;
+        this._objectsNormalContainer = objectsNormalContainer;
         this._shadowSystem = shadowSystem;
         this._leftCandles = startingCandles;
     }
@@ -63,7 +66,7 @@ export class CandlesManager {
     placeCandle(x: number, y: number): boolean {
         if (!this.doIHaveACandleLeft) return false;
 
-        const candle = new Candle(this._sheets, x, y, this._objectsContainer);
+        const candle = new Candle(this._sheets, x, y, this._objectsContainer, this._objectsNormalContainer);
         this.candles.push(candle);
         this._shadowSystem.addLight(candle.surroundingLight);
         this._leftCandles--;

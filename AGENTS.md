@@ -57,8 +57,8 @@ in nessuna.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark morente), mentre la
-logica resta sulle posizioni continue. Fa eccezione solo l'alone (`Effects/glow`), che è luce: si aggancia
-anch'esso, ma ha scala libera e quindi pixel diseguali.
+logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
+libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 
 A schermo si vedono sempre 640×360 pixel di gioco, ingranditi di un intero n (`resize()` in
 `Web/src/pages/gamebootstrap.ts`, dettagli in `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`).

@@ -7,6 +7,7 @@ import { SpriteAnimation } from '../animation/SpriteAnimation';
 import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter, Z_OVERALL, Z_SHADOWS } from '../grid/ZIndexCalculator';
+import { createNormalTwin } from './normalTwin';
 
 const CANDLE_COLOR1 = 0xFFC3A3;
 const CANDLE_COLOR2 = 0xFFF7CF;
@@ -68,12 +69,7 @@ export class BrazierLit {
 
         // Normal map — goes into objectsNormalContainer, consumed only by the ShadowSystem pipeline
         this._normalContainer = normalContainer;
-        this._normalSprite = new Sprite(getTexture(sheets, 'Objects/Brazier/brazier_normal'));
-        this._normalSprite.anchor.set(0.5);
-        this._normalSprite.x = x;
-        this._normalSprite.y = y;
-        this._normalSprite.zIndex = zForCharacter(y);
-        normalContainer.addChild(this._normalSprite);
+        this._normalSprite = createNormalTwin(this._sprite, getTexture(sheets, 'Objects/Brazier/brazier_normal'), normalContainer);
 
         // Glow — additive blend, warm tint, reduced alpha (C# DrawOverAllGlow / SetGlowOpacity 0.25)
         this._glowSprite = new Sprite(getTexture(sheets, 'Effects/glow'));

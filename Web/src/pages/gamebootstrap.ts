@@ -315,6 +315,7 @@ export async function initGame(
     candlesManager = new CandlesManager(
       assets.spriteSheets,
       grid.objectsContainer,
+      grid.objectsNormalContainer,
       shadowSystem,
       0,
     );
@@ -368,24 +369,30 @@ export async function initGame(
             return [
               new UnpassableObject(
                 getTexture(assets.spriteSheets, "Objects/object_unpassable_1"),
+                getTexture(assets.spriteSheets, "Objects/object_unpassable_1_normal"),
                 cell,
                 grid!.objectsContainer,
+                grid!.objectsNormalContainer,
               ),
             ];
           case ObjectTypes.OggettoNonPassabile2:
             return [
               new UnpassableObject(
                 getTexture(assets.spriteSheets, "Objects/object_unpassable_2"),
+                getTexture(assets.spriteSheets, "Objects/object_unpassable_2_normal"),
                 cell,
                 grid!.objectsContainer,
+                grid!.objectsNormalContainer,
               ),
             ];
           case ObjectTypes.OggettoPassabile1:
             return [
               new PassableObject(
                 getTexture(assets.spriteSheets, "Objects/object_passable_1"),
+                getTexture(assets.spriteSheets, "Objects/object_passable_1_normal"),
                 cell,
                 grid!.objectsContainer,
+                grid!.objectsNormalContainer,
               ),
             ];
           default:
@@ -601,7 +608,10 @@ export async function initGame(
           candlesManager?.addCandles(pack.count);
           hud?.showMessage(GameTexts.candlePackFound(pack.count), "#ffa500");
         }
-        if (pack.isGone) candlePacks.splice(i, 1);
+        if (pack.isGone) {
+          pack.destroy();
+          candlePacks.splice(i, 1);
+        }
       }
 
       // Exit collision — locked feedback or win
@@ -880,7 +890,9 @@ export function destroyGame() {
   enemies = [];
   candlesManager?.destroy();
   candlesManager = null;
+  for (const pack of candlePacks) pack.destroy();
   candlePacks = [];
+  key?.destroy();
   key = null;
   exit = null;
   exitLock?.destroy();

@@ -1,8 +1,9 @@
-import { Container, Rectangle, Sprite, Spritesheet } from 'pixi.js';
+import { Container, Rectangle, Sprite, Spritesheet, Texture } from 'pixi.js';
 import { SpriteAnimation } from '../animation/SpriteAnimation';
 import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
+import { createNormalTwin, syncNormalTwin } from './normalTwin';
 
 // Candle light colors from GameConfig: RGB(255,195,163) and RGB(255,247,207)
 const CANDLE_COLOR1 = 0xFFC3A3;
@@ -17,6 +18,9 @@ export class Candle {
     readonly collisionRectangle: Rectangle;
 
     private readonly _sprite: Sprite;
+    private readonly _normalSprite: Sprite;
+    private readonly _frames: Texture[];
+    private readonly _normalFrames: Texture[];
     private readonly _animation: SpriteAnimation;
     private _isDying = false;
     private _dyingElapsed = 0;
@@ -30,12 +34,16 @@ export class Candle {
         x: number,
         y: number,
         container: Container,
+        normalContainer: Container,
     ) {
         // Build 9-frame animation
-        const frames = Array.from({ length: 9 }, (_, i) =>
+        this._frames = Array.from({ length: 9 }, (_, i) =>
             getTexture(sheets, `Objects/Candle/candle_${i + 1}`),
         );
-        this._animation = new SpriteAnimation(frames, [], FRAME_DURATION_MS, true);
+        this._normalFrames = Array.from({ length: 9 }, (_, i) =>
+            getTexture(sheets, `Objects/Candle/candle_${i + 1}_normal`),
+        );
+        this._animation = new SpriteAnimation(this._frames, [], FRAME_DURATION_MS, true);
 
         this._sprite = new Sprite(this._animation.currentFrame);
         this._sprite.anchor.set(0.5);
@@ -43,6 +51,7 @@ export class Candle {
         this._sprite.y = y;
         this._sprite.zIndex = zForCharacter(y) + 0.0001;
         container.addChild(this._sprite);
+        this._normalSprite = createNormalTwin(this._sprite, this._normalFrames[0]!, normalContainer);
 
         // Candle light: z=67, distanceSquared=7280, radius=150
         this.surroundingLight = new MarkLight({
@@ -75,6 +84,7 @@ export class Candle {
 
         this._animation.update(deltaMS);
         this._sprite.texture = this._animation.currentFrame;
+        this._normalSprite.texture = this._normalFrames[this._frames.indexOf(this._sprite.texture)] ?? this._normalFrames[0]!;
         this.surroundingLight.update(deltaMS);
 
         if (this._isDying) {
@@ -82,6 +92,7 @@ export class Candle {
             const t = Math.min(this._dyingElapsed / this._DYING_DURATION_MS, 1);
             const alpha = 1 - t;
             this._sprite.alpha = alpha;
+            syncNormalTwin(this._sprite, this._normalSprite);
             this.surroundingLight.opacity = alpha;
         }
     }
@@ -89,5 +100,6 @@ export class Candle {
     destroy(container: Container): void {
         container.removeChild(this._sprite);
         this._sprite.destroy();
+        this._normalSprite.destroy();
     }
 }
