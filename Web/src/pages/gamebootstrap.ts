@@ -39,16 +39,13 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
-import { floatOffset, snappedSpritePosition } from "../world/pixelGrid";
+import { floatOffset, GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
 
 // Task 1 triage: warn early when runtime lighting prerequisites are missing.
 
-const GAME_W = 1280;
-const GAME_H = 720;
+const GAME_W = RENDER_W;
+const GAME_H = RENDER_H;
 const GAMEOVER_KEY = "mark-in-dedark-gameover";
-/** Area visibile in pixel di gioco: un pixel di gioco vale 4 unità di mondo e 2 pixel delle RT da 1280×720. */
-const GAME_PIXELS_W = 640;
-const GAME_PIXELS_H = 360;
 
 let app: Application | null = null;
 let gameContainer: HTMLDivElement | null = null;
@@ -105,7 +102,7 @@ function navigateToGameOver(): void {
 /**
  * Misure della canvas per un contenitore di containerW×containerH px CSS. Tutto si decide in pixel del
  * dispositivo: n è il più grande intero di pixel del dispositivo per pixel di gioco che sta nel contenitore,
- * e la canvas misura esattamente 640n×360n, con bordi neri attorno. Scartato lo «sharp bilinear» (riempire
+ * e la canvas misura esattamente 960n×540n, con bordi neri attorno. Scartato lo «sharp bilinear» (riempire
  * la finestra colmando il resto con un ingrandimento lineare): dove n è basso, come un 1080p in finestra,
  * sfumava oltre un terzo dei bordi dei pixel.
  */
@@ -238,7 +235,7 @@ export async function initGame(
   // La prima partita scarica circa 4 MB di sprite: senza una scritta il canvas resterebbe nero.
   const caricamento = new Text({
     text: GameTexts.loadingLevel,
-    style: { fontFamily: '"VT323", monospace', fontSize: 40, fill: { color: "#ff9900" } },
+    style: { fontFamily: '"VT323", monospace', fontSize: 60, fill: { color: "#ff9900" } },
   });
   caricamento.anchor.set(0.5);
   caricamento.position.set(GAME_W / 2, GAME_H / 2);
@@ -832,7 +829,7 @@ function resize() {
   const dpr = window.devicePixelRatio || 1;
   const { n, shrunk, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
 
-  // Logica e RT restano 1280×720; il backing store è 640n×360n: un pixel di gioco = 2 pixel di RT = n pixel.
+  // Logica e RT restano 1920×1080; il backing store è 960n×540n: un pixel di gioco = 2 pixel di RT = n pixel.
   app.renderer.resize(GAME_W, GAME_H, n / 2);
   app.canvas.style.position = "absolute";
   app.canvas.style.left = left / dpr + "px";

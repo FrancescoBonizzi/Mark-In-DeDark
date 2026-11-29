@@ -1,7 +1,20 @@
 import type { Container, Sprite } from "pixi.js";
 
-/** Un pixel di gioco in unità di mondo: gli sprite sono pixel art nativa con scale 0.25 nell'atlas. */
-export const GAME_PIXEL_UNITS = 4;
+/**
+ * Area visibile in pixel di gioco. La porzione di mondo resta quella di sempre, 2560×1440 unità: un pixel di
+ * gioco vale quindi 2560/960 = 8/3 di unità. Gli asset rifatti per questa grana stanno nell'atlas `fine` (scala
+ * 0.375 = 3/8); quelli ancora alla grana di 640×360 nell'atlas `pixel` (scala 0.25), con pixel da 4 unità.
+ */
+export const GAME_PIXELS_W = 960;
+export const GAME_PIXELS_H = 540;
+/** Un pixel di gioco in unità di mondo. */
+export const GAME_PIXEL_UNITS = 8 / 3;
+/**
+ * Canvas logica e RenderTexture della luce: due pixel per pixel di gioco, così lo zoom della camera resta un
+ * rapporto semplice (3/4) e la luce resta liscia anche dove il backing store è piccolo.
+ */
+export const RENDER_W = GAME_PIXELS_W * 2;
+export const RENDER_H = GAME_PIXELS_H * 2;
 
 /** Il multiplo di un pixel di gioco più vicino. */
 export function toGamePixel(v: number): number {

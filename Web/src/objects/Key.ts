@@ -17,9 +17,10 @@ export class Key {
     private readonly _FADE_RATE = 1 / 500;
 
     private _bobTimer = 0;
-    // Un su e giù ogni 1,2 s circa, di 3 pixel: più lento o più basso non si legge come animazione.
+    // Un su e giù ogni 1,2 s circa, di 5 pixel di gioco (13 unità, i 12 di prima alla grana di 640×360): più
+    // lento o più basso non si legge come animazione.
     private readonly _BOB_SPEED = 0.005;
-    private readonly _BOB_PIXELS = 3;
+    private readonly _BOB_PIXELS = 5;
     private readonly _baseY: number;
 
     constructor(
