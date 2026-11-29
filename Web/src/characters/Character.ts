@@ -1,4 +1,4 @@
-import { Container, Rectangle, Sprite } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { AnimationsManager } from "../animation/AnimationsManager";
 import { LinkDirection } from "../grid/enums";
 import { GameCell } from "../grid/GameCell";
@@ -7,6 +7,7 @@ import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
+import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
 
@@ -100,13 +101,18 @@ export abstract class Character {
   /** When true, _playWalkAnimation and _playIdleAnimation are no-ops (used by Taurus charge). */
   dontPlayDefaultAnimations = false;
 
-  // Falling-in-trap animation state
+  // Caduta nella trappola: il personaggio sprofonda nel buco, tagliato a righe intere di pixel, e svanisce.
+  // Il C# lo rimpiccioliva ruotando, cosa che la pixel art non regge. Lo stato sta qui, non nello sprite.
   private _isFallingInTrap = false;
-  // Rates per ms (from C#: step every 35ms with per-step deltas)
-  private static readonly TRAP_OPACITY_RATE = 0.009 / 35; // → 0 in ~3.9s
-  private static readonly TRAP_SCALE_RATE = 0.07 / 35; // → 0 in ~0.5s
-  private static readonly TRAP_ROTATION_RATE = 0.02 / 35;
-  private static readonly TRAP_Y_RATE = 3 / 35; // px per ms
+  private _fallElapsedMs = 0;
+  private _fallAlpha = 1;
+  private _fallTop = 0;
+  private _fallTextures: { main: Texture; normal: Texture } | null = null;
+  private _fallSunkRows = 0;
+  // Dal C#: opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
+  private static readonly TRAP_OPACITY_RATE = 0.009 / 35;
+  /** Tempo in cui lo sprite sprofonda del tutto: quanto il rimpicciolimento del C# (~0,5 s). */
+  private static readonly TRAP_SINK_MS = 500;
 
   // Placeholder dying timer: transitions Dying → Dead after a fixed delay.
   // Task 6 will replace this with a proper death animation check (animation.isFinished).
@@ -327,37 +333,50 @@ export abstract class Character {
     this._mainSprite.y = this._y;
     this._normalSprite.x = this._x;
     this._normalSprite.y = this._y;
+    this._fallElapsedMs = 0;
+    this._fallAlpha = this._mainSprite.alpha;
+    this._fallSunkRows = 0;
+    this._fallTextures = { main: this._mainSprite.texture, normal: this._normalSprite.texture };
+    this._fallTop = this._y - this._mainSprite.texture.height / 2;
+  }
+
+  /** Il fotogramma di partenza senza le ultime `rows` righe di pixel di gioco: la parte già nel buco. */
+  private static _withoutBottomRows(texture: Texture, rows: number): Texture {
+    const f = texture.frame;
+    const h = Math.max(GAME_PIXEL_UNITS, f.height - rows * GAME_PIXEL_UNITS);
+    return new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y, f.width, h) });
   }
 
   private _updateFallingAnimation(deltaMS: number): void {
-    const curAlpha = this._mainSprite.alpha;
-    const newAlpha = Math.max(
-      0,
-      curAlpha - Character.TRAP_OPACITY_RATE * deltaMS,
-    );
-    const newScale = Math.max(
-      0,
-      this._mainSprite.scale.x - Character.TRAP_SCALE_RATE * deltaMS,
-    );
-    const newRot =
-      this._mainSprite.rotation + Character.TRAP_ROTATION_RATE * deltaMS;
-    this._y += Character.TRAP_Y_RATE * deltaMS;
+    this._fallElapsedMs += deltaMS;
+    this._fallAlpha = Math.max(0, this._fallAlpha - Character.TRAP_OPACITY_RATE * deltaMS);
 
-    this._mainSprite.alpha = newAlpha;
-    this._mainSprite.scale.set(newScale);
-    this._mainSprite.rotation = newRot;
-    this._mainSprite.y = this._y;
+    const start = this._fallTextures!;
+    const totalRows = Math.round(start.main.height / GAME_PIXEL_UNITS);
+    const rows = Math.min(totalRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * totalRows));
+    if (rows !== this._fallSunkRows) {
+      this._fallSunkRows = rows;
+      for (const [sprite, texture] of [[this._mainSprite, start.main], [this._normalSprite, start.normal]] as const) {
+        if (sprite.texture !== texture) sprite.texture.destroy(false);
+        sprite.texture = Character._withoutBottomRows(texture, rows);
+      }
+    }
+    // L'alto scende di quanto si accorcia lo sprite: il fondo resta fermo sull'orlo del buco.
+    const visibleHeight = this._mainSprite.texture.height;
+    const sunk = rows >= totalRows ? 0 : rows * GAME_PIXEL_UNITS;
+    const y = this._fallTop + sunk + visibleHeight / 2;
+    const alpha = rows >= totalRows ? 0 : this._fallAlpha;
 
-    this._normalSprite.alpha = newAlpha;
-    this._normalSprite.scale.set(newScale);
-    this._normalSprite.rotation = newRot;
-    this._normalSprite.y = this._y;
+    this._mainSprite.alpha = alpha;
+    this._mainSprite.y = y;
+    this._normalSprite.alpha = alpha;
+    this._normalSprite.y = y;
 
     if (this.surroundingLight) {
-      this.surroundingLight.opacity = newAlpha;
+      this.surroundingLight.opacity = this._fallAlpha;
     }
 
-    if (newAlpha <= 0) {
+    if (this._fallAlpha <= 0) {
       this._state = CharacterState.Dead;
       if (this.surroundingLight) this.surroundingLight.enabled = false;
     }

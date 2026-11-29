@@ -10,6 +10,7 @@ import {
 import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
+import { restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { Hull } from "./Hull";
 import { LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
 import { NormalMapFilter } from "./NormalMapFilter";
@@ -135,6 +136,11 @@ export class ShadowSystem {
   // --- Player death fade (Task 2) ---
   /** Container on top of stage (world-space coords, camera-synced) for the player death overlay sprite. */
   readonly playerDeathContainer: Container;
+  /**
+   * Indicatori del mondo che devono leggersi anche al buio (il lucchetto dell'uscita): coordinate di mondo,
+   * sincronizzato con la camera, disegnato sopra luci e ombre a piena luminosità.
+   */
+  readonly worldIndicatorsContainer: Container;
   private _deathFading = false;
   private _deathFadeElapsedMs = 0;
   private _deathFadeDurationMs = 1500;
@@ -154,6 +160,8 @@ export class ShadowSystem {
   // --- Pre-allocated objects to reduce per-frame garbage (Task Bonus: memory) ---
   /** Empty container used for clearColor renders instead of allocating Graphics each frame. */
   private readonly _emptyContainer!: Container;
+  /** Posizioni logiche salvate durante l'aggancio al pixel di gioco, riusate a ogni passata. */
+  private readonly _snapSaved: SnapSaved = { children: [], xy: [] };
   /** Reusable camera-transform container for borrowed-child renders. */
   private readonly _camContainer!: Container;
   /** Reusable sortable camera-transform container for objects pass. */
@@ -268,6 +276,9 @@ export class ShadowSystem {
     this._normalMappedObjectsSprite = new Sprite(this._normalMappedObjectsRT);
     app.stage.addChildAt(this._normalMappedObjectsSprite, 2);
 
+    this.worldIndicatorsContainer = new Container();
+    app.stage.addChild(this.worldIndicatorsContainer);
+
     // [4] Player death overlay — world-space container above everything (camera-synced each frame)
     this.playerDeathContainer = new Container();
     app.stage.addChild(this.playerDeathContainer);
@@ -331,6 +342,7 @@ export class ShadowSystem {
     this._normalMappedGroundSprite.alpha = 1;
     this._lightmapSprite.alpha = 1;
     this._normalMappedObjectsSprite.alpha = 1;
+    this.worldIndicatorsContainer.alpha = 1;
     this.playerDeathContainer.removeChildren();
   }
 
@@ -370,6 +382,9 @@ export class ShadowSystem {
     this.playerDeathContainer.position.copyFrom(cw.position);
     this.playerDeathContainer.scale.copyFrom(cw.scale);
     this.playerDeathContainer.pivot.copyFrom(cw.pivot);
+    this.worldIndicatorsContainer.position.copyFrom(cw.position);
+    this.worldIndicatorsContainer.scale.copyFrom(cw.scale);
+    this.worldIndicatorsContainer.pivot.copyFrom(cw.pivot);
 
     // Death fade: fade out world sprites, playerDeathContainer stays at alpha=1
     if (this._deathFading) {
@@ -379,28 +394,30 @@ export class ShadowSystem {
       this._normalMappedGroundSprite.alpha = alpha;
       this._lightmapSprite.alpha = alpha;
       this._normalMappedObjectsSprite.alpha = alpha;
+      this.worldIndicatorsContainer.alpha = alpha;
     }
 
-    // Reusable helper: borrow a child into the pre-created camera container, render, then return it.
-    // Avoids allocating a new Container every call (Task Bonus: memory).
-    const renderWithCam = (child: Container, target: RenderTexture, clear: boolean) => {
-      this._camContainer.position.copyFrom(cw.position);
-      this._camContainer.scale.copyFrom(cw.scale);
-      this._camContainer.pivot.copyFrom(cw.pivot);
-      this._camContainer.addChild(child);
-      renderer.render({ container: this._camContainer, target, clear });
-      this._camContainer.removeChild(child);
+    // Prende in prestito un container del mondo nel container della camera, lo disegna e lo restituisce.
+    // Gli sprite si disegnano su pixel interi di gioco e tornano subito alla posizione logica: unico punto
+    // in cui si aggancia il mondo, e il finally ripristina anche quando una passata lancia.
+    const renderBorrowed = (cam: Container, child: Container, target: RenderTexture, clear: boolean) => {
+      cam.position.copyFrom(cw.position);
+      cam.scale.copyFrom(cw.scale);
+      cam.pivot.copyFrom(cw.pivot);
+      snapChildren(child, this._snapSaved);
+      cam.addChild(child);
+      try {
+        renderer.render({ container: cam, target, clear });
+      } finally {
+        cam.removeChild(child);
+        restoreSnappedChildren(this._snapSaved);
+      }
     };
-
+    const renderWithCam = (child: Container, target: RenderTexture, clear: boolean) =>
+      renderBorrowed(this._camContainer, child, target, clear);
     // Same but with sortableChildren=true (for objects passes).
-    const renderWithCamSortable = (child: Container, target: RenderTexture, clear: boolean) => {
-      this._camSortableContainer.position.copyFrom(cw.position);
-      this._camSortableContainer.scale.copyFrom(cw.scale);
-      this._camSortableContainer.pivot.copyFrom(cw.pivot);
-      this._camSortableContainer.addChild(child);
-      renderer.render({ container: this._camSortableContainer, target, clear });
-      this._camSortableContainer.removeChild(child);
-    };
+    const renderWithCamSortable = (child: Container, target: RenderTexture, clear: boolean) =>
+      renderBorrowed(this._camSortableContainer, child, target, clear);
 
     // ------------------------------------------------------------------
     // 1. Ground base → _groundRT (opaque black background)
@@ -791,6 +808,8 @@ export class ShadowSystem {
     this._blurFilter.destroy();
     this._normalMapFilter.destroy();
     this.playerDeathContainer.destroy({ children: true });
+    // Il lucchetto lo crea e lo distrugge gamebootstrap: qui si toglie solo il contenitore.
+    this.worldIndicatorsContainer.destroy();
   }
 
   // -------------------------------------------------------------------------

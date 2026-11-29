@@ -2,6 +2,7 @@ import { Container, Rectangle, Sprite, Spritesheet } from 'pixi.js';
 import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
+import { floatOffset } from '../world/pixelGrid';
 
 /** Collectible key that unlocks the level exit (port of C# CollectableObject for key). */
 export class Key {
@@ -15,7 +16,7 @@ export class Key {
 
     private _bobTimer = 0;
     private readonly _BOB_SPEED = 0.002;
-    private readonly _BOB_AMP = 0.06;
+    private readonly _baseY: number;
 
     constructor(
         sheets: Spritesheet[],
@@ -28,6 +29,7 @@ export class Key {
         this._sprite.anchor.set(0.5);
         this._sprite.x = x;
         this._sprite.y = y;
+        this._baseY = y;
         this._sprite.zIndex = zForCharacter(y);
 
         // HitBoxTolerance(50, 50, 100, 100)
@@ -73,7 +75,7 @@ export class Key {
         }
 
         this._bobTimer += deltaMS * this._BOB_SPEED;
-        this._sprite.scale.set(1 + Math.sin(this._bobTimer) * this._BOB_AMP);
+        this._sprite.y = this._baseY + floatOffset(this._bobTimer);
     }
 
     destroy(container: Container): void {

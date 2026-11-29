@@ -8,6 +8,12 @@ const ZOOM = 1 / 2;
 /** Passo di posizionamento del mondo in pixel della canvas logica: un pixel di gioco. */
 const GAME_PIXEL = 2;
 
+/** Uno scostamento dello scuotimento in pixel di gioco interi, arrotondato per eccesso. */
+function shakeStep(offset: number): number {
+  if (Math.abs(offset) < 0.05) return 0;
+  return Math.sign(offset) * Math.ceil(Math.abs(offset) / GAME_PIXEL) * GAME_PIXEL;
+}
+
 class Camera {
   private readonly _world: Container;
   private readonly _width: number;
@@ -122,10 +128,11 @@ class Camera {
     const screenY = -this._cameraY * this._zoom + this._height;
 
     // Il mondo si sposta a passi di un pixel di gioco: la griglia dei pixel resta ferma rispetto allo
-    // schermo invece di scivolare di mezzo pixel mentre la camera insegue. Lo scuotimento si somma dopo,
-    // arrotondato al pixel: agganciato al pixel di gioco, uno scuotimento da 1 sparirebbe.
-    this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL + Math.round(this._shakeOffsetX);
-    this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL + Math.round(this._shakeOffsetY);
+    // schermo invece di scivolare di mezzo pixel mentre la camera insegue. Anche lo scuotimento va a pixel
+    // di gioco interi, arrotondato per eccesso: uno scuotimento debole (la trappola a tempo) vale un pixel
+    // invece di sparire.
+    this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL + shakeStep(this._shakeOffsetX);
+    this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL + shakeStep(this._shakeOffsetY);
   }
 }
 

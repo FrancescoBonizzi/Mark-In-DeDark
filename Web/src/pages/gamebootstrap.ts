@@ -4,7 +4,7 @@ import {
   Rectangle,
   Sprite,
   Text,
-  TextStyle,
+  Texture,
   TextureSource,
 } from "pixi.js";
 import { getTexture, loadAssets } from "../assets/AssetsLoader";
@@ -39,6 +39,7 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
+import { floatOffset, snappedSpritePosition } from "../world/pixelGrid";
 
 // Task 1 triage: warn early when runtime lighting prerequisites are missing.
 
@@ -74,8 +75,10 @@ let playerDyingDetected = false;
 let deathOverlaySprite: Sprite | null = null;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
-let keyOverlayText: Text | null = null;
-let keyOverlayTimer = 0;
+/** Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre. */
+let exitLock: Sprite | null = null;
+let exitLockOpenTexture: Texture | null = null;
+let exitLockTimer = 0;
 let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
@@ -151,8 +154,9 @@ export async function initGame(
   deathOverlaySprite = null;
   triggeredCells = new Set();
   lockedExitNotified = false;
-  keyOverlayText = null;
-  keyOverlayTimer = 0;
+  exitLock = null;
+  exitLockOpenTexture = null;
+  exitLockTimer = 0;
   environmentObjects = [];
   snowingManager = null;
 
@@ -318,10 +322,7 @@ export async function initGame(
     player.onMessage = (text, color) => hud?.showMessage(text, color);
 
     // Torch fire particle effect (port of C# CandleFireParticleSystem on player)
-    torchFireParticles = new TorchFireParticleSystem(
-      getTexture(assets.spriteSheets, "Effects/particle"),
-      camera,
-    );
+    torchFireParticles = new TorchFireParticleSystem(camera);
 
     if (levelCustomization.isSnowing) {
       snowingManager = new SnowingManager(
@@ -412,16 +413,12 @@ export async function initGame(
 
     // Lucchetto sopra la porta di uscita (visibile da subito)
     {
-      const lockText = new Text({
-        text: "🔒",
-        style: new TextStyle({ fontSize: 48 }),
-      });
-      lockText.anchor.set(0.5);
-      lockText.x = exit.centerX;
-      lockText.y = exit.centerY - 80;
-      lockText.zIndex = 9000;
-      grid.objectsContainer.addChild(lockText);
-      keyOverlayText = lockText;
+      exitLock = new Sprite(getTexture(assets.spriteSheets, "Objects/Lock/lock_closed"));
+      exitLockOpenTexture = getTexture(assets.spriteSheets, "Objects/Lock/lock_open");
+      // Sopra il buio e fuori dalle luci: è un'indicazione, deve leggersi anche lontano dalle candele.
+      exitLock.anchor.set(0.5);
+      placeExitLock(exitLock, exit, 0);
+      shadowSystem.worldIndicatorsContainer.addChild(exitLock);
     }
 
     // Entrance — static ambient light on the spawn door (no game logic, purely visual)
@@ -504,8 +501,9 @@ export async function initGame(
     });
 
     // Blood decal texture
-    const bloodTexture = getTexture(assets.spriteSheets, "Effects/blood_decal");
-    grid.setBloodDecalTexture(bloodTexture);
+    grid.setBloodDecalTextures(
+      [1, 2, 3].map((n) => getTexture(assets.spriteSheets, `Effects/blood_decal_${n}`)),
+    );
 
     // Create enemies from grid placements
     const onShake = (intensity: number) => camera?.startShake(intensity);
@@ -554,10 +552,7 @@ export async function initGame(
         for (const enemy of enemies) enemy.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
-        if (deathOverlaySprite) {
-          deathOverlaySprite.texture = player.mainSprite.texture;
-          deathOverlaySprite.scale.x = player.mainSprite.scale.x;
-        }
+        if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
         return;
       }
 
@@ -587,7 +582,7 @@ export async function initGame(
         const playerRect = player.collisionRectangle;
         if (intersects(playerRect, key.collisionRectangle)) {
           key.collect();
-          if (keyOverlayText) keyOverlayText.text = "🔓";
+          if (exitLock && exitLockOpenTexture) exitLock.texture = exitLockOpenTexture;
         }
       } else {
         key?.update(dt);
@@ -614,10 +609,10 @@ export async function initGame(
           if (!exit.isOpen && key?.isCollected) {
             exit.setOpen();
             // B2: rimuovi il lucchetto sopra la porta
-            if (keyOverlayText) {
-              keyOverlayText.parent?.removeChild(keyOverlayText);
-              keyOverlayText.destroy();
-              keyOverlayText = null;
+            if (exitLock) {
+              exitLock.parent?.removeChild(exitLock);
+              exitLock.destroy();
+              exitLock = null;
             }
           }
           if (exit.isOpen) {
@@ -673,9 +668,7 @@ export async function initGame(
         // (which mirrors camera transform — so world coords map to correct screen position)
         const ds = new Sprite(player.mainSprite.texture);
         ds.anchor.set(0.5);
-        ds.x = player.worldCenter.x;
-        ds.y = player.worldCenter.y;
-        ds.scale.x = player.mainSprite.scale.x;
+        syncDeathOverlay(ds, player.mainSprite);
         shadowSystem.playerDeathContainer.addChild(ds);
         deathOverlaySprite = ds;
 
@@ -687,10 +680,7 @@ export async function initGame(
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
-      if (deathOverlaySprite && player.isDying) {
-        deathOverlaySprite.texture = player.mainSprite.texture;
-        deathOverlaySprite.scale.x = player.mainSprite.scale.x;
-      }
+      if (deathOverlaySprite && player.isDying) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
 
       // Navigate to gameover when death animation completes
       if (player.isDead && !gameEnded) {
@@ -723,11 +713,10 @@ export async function initGame(
       exit?.update(dt);
 
       // B2: animazione lucchetto sopra la porta di uscita
-      if (keyOverlayText) {
-        keyOverlayTimer += dt;
-        keyOverlayText.y =
-          (exit?.centerY ?? 0) - 80 + Math.sin(keyOverlayTimer * 0.003) * 8;
-        keyOverlayText.alpha = 0.85 + Math.sin(keyOverlayTimer * 0.004) * 0.15;
+      if (exitLock) {
+        exitLockTimer += dt;
+        if (exit) placeExitLock(exitLock, exit, exitLockTimer);
+        exitLock.alpha = 0.85 + Math.sin(exitLockTimer * 0.004) * 0.15;
       }
 
       // Braziers
@@ -776,6 +765,28 @@ export async function initGame(
     console.error("[gamebootstrap] Failed to load level:", err);
     if (!caricamento.destroyed) caricamento.text = GameTexts.levelLoadFailed;
   }
+}
+
+/** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
+function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
+  lock.x = exit.centerX;
+  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003);
+  const p = snappedSpritePosition(lock);
+  lock.x = p.x;
+  lock.y = p.y;
+}
+
+/**
+ * Mark morente si disegna sopra il buio, fuori dalle RT: copia dallo sprite nascosto fotogramma, specchiatura,
+ * trasparenza e posizione, agganciata al pixel di gioco come il resto del mondo.
+ */
+function syncDeathOverlay(overlay: Sprite, source: Sprite): void {
+  overlay.texture = source.texture;
+  overlay.scale.x = source.scale.x;
+  overlay.alpha = source.alpha;
+  const p = snappedSpritePosition(source);
+  overlay.x = p.x;
+  overlay.y = p.y;
 }
 
 /** Rectangle intersection helper. */
@@ -870,9 +881,10 @@ export function destroyGame() {
   candlePacks = [];
   key = null;
   exit = null;
-  keyOverlayText?.destroy();
-  keyOverlayText = null;
-  keyOverlayTimer = 0;
+  exitLock?.destroy();
+  exitLock = null;
+  exitLockOpenTexture = null;
+  exitLockTimer = 0;
   for (const trap of traps) {
     trap.destroy();
   }

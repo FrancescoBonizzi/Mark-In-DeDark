@@ -5,19 +5,16 @@ Ambiente (dalla cartella Web/), una volta sola:
 Uso, dopo ogni modifica a grafica/:
   strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 
-Sorgenti:
-  grafica/pixel/<nome>.png  pixel art a misura nativa: un pixel dell'immagine è un pixel di gioco, che nel
-                            mondo vale 4 unità. L'atlas dichiara scale 0.25, così Pixi dà alle texture la
-                            misura logica di sempre (un frame da 32 px misura 128 unità).
-  grafica/lisce/<nome>.png  immagini sfumate a misura piena (scale 1): restano finché non sono ridisegnate
-                            come pixel art.
+Sorgenti: grafica/pixel/<nome>.png, pixel art a misura nativa. Un pixel dell'immagine è un pixel di gioco,
+che nel mondo vale 4 unità: l'atlas dichiara scale 0.25, così Pixi dà alle texture la misura logica di sempre
+(un frame da 32 px misura 128 unità).
 Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo:
 il level editor riconosce così il frame segnaposto dei pacchi (scripts/generate-spritepack-manifest.ts).
 
-Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json, togliendo le versioni
-precedenti: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio accanto a un JSON
-nuovo. meta.sorgenti è l'hash
-delle sorgenti, che il generatore del manifest ricalcola: se non coincide, la build si ferma.
+Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json, dopo aver svuotato la
+cartella, che contiene solo file generati: un nome nuovo a ogni cambio evita che il browser tenga in cache un
+PNG vecchio accanto a un JSON nuovo. meta.sorgenti è l'hash delle sorgenti, che il generatore del manifest
+ricalcola: se non coincide, la build si ferma.
 """
 import hashlib
 import json
@@ -28,7 +25,7 @@ from PIL import Image
 QUI = Path(__file__).resolve().parent
 GRAFICA = QUI.parent / "grafica"
 USCITA = QUI.parent / "public" / "assets" / "images" / "spriteSheets"
-SCALE = {"pixel": "0.25", "lisce": "1"}
+SCALE = {"pixel": "0.25"}
 LARGHEZZE = (512, 1024, 2048, 4096)
 
 
@@ -96,9 +93,6 @@ def impacchetta(tipo: str) -> None:
         estrudi(atlas, im, x, y)
 
     sorgenti = hash_sorgenti(cartella)
-    USCITA.mkdir(parents=True, exist_ok=True)
-    for vecchio in USCITA.glob(f"{tipo}-*"):
-        vecchio.unlink()
     provvisorio = USCITA / f"{tipo}.png"
     atlas.save(provvisorio, optimize=True)
     frames = {}
@@ -122,5 +116,8 @@ def impacchetta(tipo: str) -> None:
 
 
 if __name__ == "__main__":
+    USCITA.mkdir(parents=True, exist_ok=True)
+    for vecchio in [*USCITA.glob("*.png"), *USCITA.glob("*.json")]:
+        vecchio.unlink()
     for tipo in SCALE:
         impacchetta(tipo)
