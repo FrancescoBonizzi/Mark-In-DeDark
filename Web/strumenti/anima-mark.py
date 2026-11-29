@@ -48,10 +48,12 @@ PROMPT = {
                        "the candle flame flickers, no background",
     ("idle", "back"): "little boy standing still holding a raised candle, slight breathing and weight shifting, "
                       "the candle flame flickers, no background",
-    ("death", "front"): "the little boy is hit, staggers, drops to his knees and collapses face down on the "
-                        "ground, the candle falls and goes out, no background, no blood pool",
+    ("death", "front"): "the little boy is struck by an unseen monster: blood splashes from his chest, the candle "
+                        "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
+                        "jacket and drips to the ground, he stays standing facing the viewer, no background",
 }
-NOME = {"walking": "walking", "idle": "iddle"}  # nomi dei frame letti da Player.ts
+NOME = {"walking": "walking", "idle": "iddle", "death": "dying"}  # nomi dei frame letti da Player.ts
+FRAMES = {"walking": 8, "idle": 8, "death": 16}  # la morte dura 16 frame da 150 ms, come i 22 di oggi circa
 
 
 def chiave() -> str:
@@ -83,7 +85,8 @@ def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
 
 def corpo(azione: str, vista: str) -> dict:
     return {"prompt": PROMPT[(azione, vista)], "prompt_style": STILE[azione], "width": LATO, "height": LATO,
-            "num_images": 1, "frames_duration": 8, "input_image": primo_frame(vista), "return_spritesheet": True}
+            "num_images": 1, "frames_duration": FRAMES[azione], "input_image": primo_frame(vista),
+            "return_spritesheet": True}
 
 
 def genera(azione: str, vista: str) -> Path:
@@ -119,17 +122,23 @@ def normale(im: Image.Image) -> Image.Image:
 
 def monta(azione: str, vista: str, foglio: Path) -> None:
     sh = Image.open(foglio).convert("RGBA")
-    if sh.size != (4 * LATO, 2 * LATO):
-        raise SystemExit(f"{foglio}: atteso un foglio 4×2 da {LATO}, trovato {sh.size}")
-    frames = [sh.crop(((i % 4) * LATO, (i // 4) * LATO, (i % 4 + 1) * LATO, (i // 4 + 1) * LATO)) for i in range(8)]
-    USCITA.mkdir(parents=True, exist_ok=True)
-    for f in USCITA.glob(f"player_{vista}_{NOME[azione]}_*.png"):
+    n = FRAMES[azione]
+    colonne, righe = 4, n // 4
+    if sh.size != (colonne * LATO, righe * LATO):
+        raise SystemExit(f"{foglio}: atteso un foglio {colonne}×{righe} da {LATO}, trovato {sh.size}")
+    frames = [sh.crop(((i % colonne) * LATO, (i // colonne) * LATO, (i % colonne + 1) * LATO,
+                       (i // colonne + 1) * LATO)) for i in range(n)]
+    # La morte sta in Player/Death, dove Player.ts la cerca; senza normal, come oggi.
+    cartella = USCITA / "Death" if azione == "death" else USCITA
+    cartella.mkdir(parents=True, exist_ok=True)
+    for f in cartella.glob(f"player_{vista}_{NOME[azione]}_*.png"):
         f.unlink()
     for i, fr in enumerate(frames, 1):
         fr = nel_gioco(fr)
-        fr.save(USCITA / f"player_{vista}_{NOME[azione]}_{i}.png")
-        normale(fr).save(USCITA / f"player_{vista}_{NOME[azione]}_{i}_normal.png")
-    print(f"player_{vista}_{NOME[azione]}: 8 frame {LATO}×{LATO + SOTTO}")
+        fr.save(cartella / f"player_{vista}_{NOME[azione]}_{i}.png")
+        if azione != "death":
+            normale(fr).save(cartella / f"player_{vista}_{NOME[azione]}_{i}_normal.png")
+    print(f"player_{vista}_{NOME[azione]}: {n} frame {LATO}×{LATO + SOTTO}")
 
 
 def fermo_dalla_scheda(vista: str) -> None:
