@@ -36,9 +36,14 @@ Lavoriamo solo sulla versione web.
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
 `.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Bubu/bubu_front_walking_1.png` →
-`Bubu/bubu_front_walking_1`). Tutto sta in `Web/grafica/pixel/`: pixel art a misura nativa, un pixel
-dell'immagine = un pixel di gioco = 4 unità di mondo. Un personaggio è 32×32, una cella 48×48, con normal e
-specular map (`_normal`, `_spec`) della stessa misura. Niente immagini sfumate: la pixel art non si scala né
+`Bubu/bubu_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
+- `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
+  (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80 con i piedi a 16 righe dal fondo; una cella è
+  72×72.
+- `Web/grafica/pixel/`: gli asset non ancora rifatti, alla grana di 640×360, un pixel = 4 unità (scala 0.25).
+  Un personaggio è 32×32, una cella 48×48.
+Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Un asset rifatto si sposta da
+`pixel` a `fine`, non si copia: la build si ferma se un nome compare in entrambi. Niente immagini sfumate: la pixel art non si scala né
 si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
 `Effects/blood_decal_1..3`).
 
@@ -50,6 +55,10 @@ python3 -m venv strumenti/.venv && strumenti/.venv/bin/pip install pillow   # un
 strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 ```
 
+Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
+per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-mark.py`, ognuno con
+l'uso in testa.
+
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor
 riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegna in tutte le sue copie o
@@ -60,5 +69,6 @@ usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e
 logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 
-A schermo si vedono sempre 640×360 pixel di gioco, ingranditi di un intero n (`resize()` in
-`Web/src/pages/gamebootstrap.ts`, dettagli in `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`).
+A schermo si vedono sempre 960×540 pixel di gioco (`Web/src/world/pixelGrid.ts`), che riempiono la finestra:
+ingranditi di un intero quando ci sta, altrimenti disegnati all'intero superiore e ridotti sfumando
+(`resize()` in `Web/src/pages/gamebootstrap.ts`, dettagli in `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`).

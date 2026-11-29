@@ -1,22 +1,28 @@
 # Roadmap del revamp grafico
 
-Gli asset di Mark in DeDark furono disegnati a mano e in fretta. Si rifanno con immagini generate dall'API di
-OpenAI e ripulite a codice, con lo stesso giro di CiufCiufGame (`Web/strumenti/genera-immagini.py`,
-`pulisci-immagini.py`, `docs/prompt-pixel-art.md` in quel repository). Gli originali dei primi sprite sono nel
+Gli asset di Mark in DeDark furono disegnati a mano e in fretta. Si rifanno con immagini generate e riportate
+alla griglia del gioco (`Web/strumenti/`): gli ambienti con OpenAI, partendo dall'asset di oggi come
+riferimento; i personaggi con OpenAI per il primo frame (l'originale rifatto con lo stesso design) e Retro
+Diffusion per tutte le animazioni, che Francesco rivede segnalando i frame da rigenerare. Gli originali dei primi sprite sono nel
 backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Decisioni prese
 
-- **Area visibile 640×360 pixel di gioco**, uguale per tutti, ingrandita di un intero n di pixel del
-  dispositivo, con bordi neri attorno (lo «sharp bilinear», che riempiva la finestra, sfocava troppo dove n è
-  basso: scartato dopo il confronto a occhio). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
-  pixel di gioco largo 2,13 pixel: pixel diseguali.
-- **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
+- **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
+  porzione di mondo. Riempie la finestra: a ingrandimento intero quando ci sta, altrimenti disegnata
+  all'intero superiore e ridotta sfumando (in una finestra 1080p, a ×1 sarebbe stata minuscola; scelto in
+  partita). In origine gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni pixel di
+  gioco largo 2,13 pixel: pixel diseguali.
+- **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1920×1080, cioè a mezzo pixel
   di gioco, e restano più morbide degli sprite. L'alone ha la texture a pixel ma scala libera.
 - **Ogni sprite su pixel interi di gioco**, personaggi in movimento compresi: si disegnano agganciati, la
   logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
   di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.
-- **Una grana sola**: personaggi a 32×32 pixel di gioco, celle a 48×48, nessun asset con pixel più piccoli.
+- **Una grana alla fine, due durante il lavoro**: gli asset rifatti hanno pixel da 8/3 di unità (Mark alto 56
+  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. Tutto avviene sul branch
+  `revamp-960`, che arriva su master solo quando non resta niente alla grana vecchia.
+- **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
+  sospesa.
 - **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
   giardino innevato (pacco 1) e il primo piano del castello (pacco 2) sono il riferimento di stile.
 - **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di pacchi diversi, nati per
@@ -49,9 +55,13 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### 2. Pilota
 
-- [ ] Mark, il personaggio principale (24 frame di fermo e camminata in 3 direzioni, più 29 pezzi della
-  morte), e un pacco di pavimento, generati partendo dai frame di oggi: si giudica subito dal livello 1.
-- [ ] Giudicare in partita, al buio, la coerenza fra i fotogrammi delle animazioni.
+- [x] Scelto il processo, dopo il confronto fra OpenAI, PixelLab e Retro Diffusion: OpenAI per ambienti e
+  primo frame dei personaggi, Retro Diffusion per le animazioni (PixelLab scattava; il Pixel Fixer di Retro
+  Diffusion deformava; Retro Diffusion sul pavimento non reggeva i raccordi).
+- [x] Motore a 960×540, atlas `fine` accanto a `pixel`, hitbox dei personaggi indipendente dal disegno.
+- [x] Mark: fermo e camminata in 3 direzioni (8 frame) e morte (16 frame), alla grana nuova.
+- [x] Le 4 celle del pacco 1 a 72 pixel.
+- [ ] Ombre di Mark disegnate per la figura nuova (oggi sono quelle a 32 ingrandite).
 
 ### 3. Personaggi
 
@@ -79,6 +89,12 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   attraversabili, sangue, alone dei bracieri e lucchetto dell'uscita, comuni a tutti gli strati, insieme al primo strato rifatto.
 - [ ] Riassegnare i livelli agli strati (oggi tre livelli su cinque della campagna usano il pacco 3) e
   legare `LevelCustomization` (neve, luce ambiente) allo strato invece che al numero del livello.
+
+### In fondo al revamp
+
+- [ ] La scena della morte per mano dei mostri: i pezzi di Mark che partono a 360 gradi con spruzzi di sangue
+  (c'era nel gioco C#). I 7 pezzi del corpo restano quelli vecchi in `grafica/pixel/Player/Death/` finché non
+  si fa la scena; si rifaranno allora, con Retro Diffusion (`destroy`) o tagliati dalla scheda.
 
 ## Vincolo aperto
 
