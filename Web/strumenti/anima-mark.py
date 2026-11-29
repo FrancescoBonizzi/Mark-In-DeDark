@@ -40,13 +40,18 @@ STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_anima
          "death": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
 PROMPT = {
-    ("walking", "front"): "little boy walking toward the viewer, holding a candle",
+    ("walking", "front"): "front view, little boy walking toward the viewer in place, a seamless looping walk "
+                          "cycle: the last frame flows into the first. Contact, passing, contact, passing: the legs "
+                          "alternate evenly, steady body with a gentle bob, no jumps between frames. Holding a "
+                          "candle, no background, no smoke",
     ("walking", "side"): "strict side view profile, little boy walking to the right in place, a seamless looping "
                          "walk cycle: the last frame flows into the first. Contact, passing, contact, passing: each "
                          "leg swings forward past the other and is in front half of the time. Body and head stay in "
                          "profile, holding a candle, no background, no smoke",
-    ("walking", "back"): "little boy seen from behind walking away from the viewer in place, legs alternate, "
-                         "holding a candle, clean transparent background, no smoke, no glow, no aura",
+    ("walking", "back"): "back view, little boy seen from behind walking away from the viewer in place, a "
+                         "seamless looping walk cycle: the last frame flows into the first. Contact, passing, "
+                         "contact, passing: the legs alternate evenly, steady body with a gentle bob, no jumps "
+                         "between frames. Holding a candle, clean transparent background, no smoke, no glow, no aura",
     ("idle", "front"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
                        "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
                        "still",
@@ -61,10 +66,10 @@ PROMPT = {
                         "jacket and drips to the ground, he stays standing facing the viewer, no background",
 }
 NOME = {"walking": "walking", "idle": "iddle", "death": "dying"}  # nomi dei frame letti da Player.ts
-# Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. La camminata di lato
-# se ne fa dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
+# Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. Le camminate
+# se ne fanno dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
 FRAMES = {"walking": 8, "idle": 8, "death": 16}
-FRAMES_VISTA = {("walking", "side"): 16}
+FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 
 def chiave() -> str:
