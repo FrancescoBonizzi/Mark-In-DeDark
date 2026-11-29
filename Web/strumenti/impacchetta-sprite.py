@@ -85,6 +85,9 @@ def impacchetta(tipo: str) -> None:
         posizioni, altezza = disponi(misure, larghezza)
         if altezza <= larghezza:
             break
+    else:
+        # Oltre 4096 molte GPU (mobile, integrate) non caricano la texture: gli sprite sparirebbero in silenzio.
+        raise SystemExit(f"{tipo}: gli sprite non stanno in un atlas 4096×4096, serve un secondo foglio.")
     # Lati potenze di 2: le coordinate UV dei bordi dei texel restano frazioni binarie esatte, e il
     # campionamento nearest non decide a caso fra due texel quando un bordo cade sul centro di un pixel.
     altezza = 1 << max(0, altezza - 1).bit_length()
@@ -109,7 +112,7 @@ def impacchetta(tipo: str) -> None:
             "sourceSize": {"w": w, "h": h},
         }
     # Il nome prende l'hash del contenuto: cambia appena cambia un pixel o la disposizione dell'atlas.
-    contenuto = hashlib.sha256(provvisorio.read_bytes() + json.dumps(frames).encode()).hexdigest()
+    contenuto = hashlib.sha256(provvisorio.read_bytes() + json.dumps(frames).encode() + SCALE[tipo].encode()).hexdigest()
     nome_file = f"{tipo}-{contenuto[:10]}"
     provvisorio.rename(USCITA / f"{nome_file}.png")
     meta = {"image": f"{nome_file}.png", "format": "RGBA8888", "size": {"w": larghezza, "h": altezza},

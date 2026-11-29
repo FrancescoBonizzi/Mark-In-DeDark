@@ -107,7 +107,8 @@ export function getPackAvailability(packId: number): PackAvailability {
 // Preview canvas
 // ---------------------------------------------------------------------------
 
-// Una cella è 48×48 pixel di gioco: l'anteprima la mostra 1:1.
+// Una cella è 48×48 pixel di gioco: l'anteprima la mostra 1:1; i frame più alti o più bassi si riducono
+// mantenendo le proporzioni.
 const PREVIEW_CELL_SIZE = 48;
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -208,8 +209,10 @@ export function renderPackPreview(
                 if (!ctx) continue;
                 ctx.imageSmoothingEnabled = false;
                 ctx.clearRect(0, 0, PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
+                const s = Math.min(1, PREVIEW_CELL_SIZE / frame.w, PREVIEW_CELL_SIZE / frame.h);
+                const w = frame.w * s, h = frame.h * s;
                 ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h,
-                                   0, 0, PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
+                                   (PREVIEW_CELL_SIZE - w) / 2, (PREVIEW_CELL_SIZE - h) / 2, w, h);
             }
         }).catch(() => {
             for (const { canvas, frame } of canvases) {

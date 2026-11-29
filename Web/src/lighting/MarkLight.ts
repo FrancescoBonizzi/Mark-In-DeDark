@@ -20,7 +20,7 @@ export class MarkLight {
   radius: number;
   castsShadows: boolean;
   enabled: boolean;
-  /** Height above ground plane for normal mapping, in canvas pixels at LIGHT_CALIBRATION_ZOOM. */
+  /** Altezza sul pavimento per le normal map, in pixel della canvas logica a LIGHT_CALIBRATION_ZOOM. */
   z: number;
   /** Radius of the physical light source — controls penumbra softness. */
   sourceRadius: number;

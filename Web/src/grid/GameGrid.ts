@@ -18,8 +18,6 @@ import { WallInteractiveDoor } from "./WallInteractiveDoor";
 import { Z_GROUND, zForRiempimento } from "./ZIndexCalculator";
 
 export const GRID_COLS = 45;
-export const GRID_ROWS = 25;
-export const GRID_MAX_HEIGHT = GRID_ROWS * CELL_SIZE; // 4800
 
 export interface EnemyPlacement {
   objectType: ObjectTypes;

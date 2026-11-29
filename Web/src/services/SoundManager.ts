@@ -1,49 +1,10 @@
 import {Howl, Howler} from 'howler';
-import {AssetsRoot} from "../assets/constants.ts";
 
 class SoundManager {
     private sounds: Record<string, Howl> = {};
 
     constructor() {
         Howler.autoUnlock = true;
-    }
-
-    playMenuMusic() {
-        const key = 'musicMenu';
-        if (!this.sounds[key]) {
-            this.sounds[key] = new Howl({
-                src: [`${AssetsRoot}assets/sounds/music/menu.mp3`],
-                loop: true,
-                volume: 0.4,
-                onloaderror: () => { delete this.sounds[key]; },
-            });
-        }
-
-        if (this.sounds[key]?.playing())
-            return;
-
-        this.stopAllMusic();
-        this.sounds[key]?.play();
-    }
-
-    playGameMusic() {
-        const key = 'musicGame';
-        if (!this.sounds[key]) {
-            this.sounds[key] = new Howl({
-                src: [`${AssetsRoot}assets/sounds/music/game.mp3`],
-                loop: true,
-                volume: 0.4,
-                onloaderror: () => { delete this.sounds[key]; },
-            });
-        }
-
-        this.stopAllMusic();
-        this.sounds[key]?.play();
-    }
-
-    stopAllMusic() {
-        this.sounds['musicMenu']?.stop();
-        this.sounds['musicGame']?.stop();
     }
 
     play(name: string, src: string, options?: { loop?: boolean; volume?: number }): void {

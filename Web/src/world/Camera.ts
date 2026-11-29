@@ -118,14 +118,14 @@ class Camera {
   }
 
   private _applyTransform(): void {
-    const screenX = -this._cameraX * this._zoom + this._shakeOffsetX;
-    const screenY =
-      -this._cameraY * this._zoom + this._height + this._shakeOffsetY;
+    const screenX = -this._cameraX * this._zoom;
+    const screenY = -this._cameraY * this._zoom + this._height;
 
     // Il mondo si sposta a passi di un pixel di gioco: la griglia dei pixel resta ferma rispetto allo
-    // schermo invece di scivolare di mezzo pixel mentre la camera insegue.
-    this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL;
-    this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL;
+    // schermo invece di scivolare di mezzo pixel mentre la camera insegue. Lo scuotimento si somma dopo,
+    // arrotondato al pixel: agganciato al pixel di gioco, uno scuotimento da 1 sparirebbe.
+    this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL + Math.round(this._shakeOffsetX);
+    this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL + Math.round(this._shakeOffsetY);
   }
 }
 

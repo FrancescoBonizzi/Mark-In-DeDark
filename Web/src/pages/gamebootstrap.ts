@@ -118,8 +118,9 @@ function resolveCanvasScale(containerW: number, containerH: number, dpr: number)
   const deviceH = containerH * dpr;
   const fit = Math.min(deviceW / GAME_PIXELS_W, deviceH / GAME_PIXELS_H);
   const n = Math.max(1, Math.floor(fit));
+  // Sotto un pixel del dispositivo per pixel di gioco nessuna scala intera ci sta: si riduce al riquadro.
   const shownW =
-    CANVAS_SCALE_MODE === "intera" || fit < 1 ? GAME_PIXELS_W * n : Math.floor(GAME_PIXELS_W * fit);
+    CANVAS_SCALE_MODE === "intera" && fit >= 1 ? GAME_PIXELS_W * n : Math.floor(GAME_PIXELS_W * fit);
   const shownH = Math.round((shownW * GAME_PIXELS_H) / GAME_PIXELS_W);
   return {
     n,

@@ -69,7 +69,7 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  *   [0] _normalMappedGroundSprite  — ground with normal map lighting applied
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
- *   [3] camera._world              — torch particles and snow, drawn directly (outside the RTs, unlit)
+ *   [3] camera._world              — particelle della torcia e neve, disegnate direttamente (fuori dalle RT, senza luce)
  *
  * Per-frame pipeline:
  *   1. Ground base      → _groundRT
@@ -542,7 +542,7 @@ export class ShadowSystem {
       );
       if (debug.enabled) {
         const c = light.colorNormalVec3;
-        console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${light.z} distSq=${light.distanceSquaredForGround} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
+        console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${(light.z * k).toFixed(1)} distSq=${(light.distanceSquaredForGround * k * k).toFixed(0)} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
       }
       this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
       renderer.render({ container: this._groundNMFilterContainer, target: this._normalMappedGroundRT, clear: false });
