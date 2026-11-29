@@ -2,6 +2,7 @@
 
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita>
+  python3 strumenti/pulisci-immagini.py pavimento <file grezzo> <cella di uscita, es. grafica/fine/Grounds/pacco1/cell1>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -140,8 +141,73 @@ def scheda(grezza: Path, uscita: Path) -> None:
         print(f"{nome}: {nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
 
 
+CELLA = 72  # una cella del pavimento in pixel di gioco a 960×540
+BORDO_GREZZA = 8  # genera-immagini.py incolla la cella di riferimento a 8 pixel dal bordo della tela da 1024
+
+
+def prevalente_a_blocchi(im: Image.Image, lato: int) -> Image.Image:
+    """Riduce a lato×lato col colore prevalente di ogni blocco, escludendo 2 pixel di margine per lato.
+
+    Per le celle il modello disegna più fine della misura chiesta (griglia ricostruita a 106-128 pixel): la
+    ricostruzione della griglia irregolare darebbe una misura sbagliata, i blocchi fissi danno quella giusta.
+    """
+    im = im.convert("RGB")
+    px = im.load()
+    out = Image.new("RGB", (lato, lato))
+    po = out.load()
+    for j in range(lato):
+        for i in range(lato):
+            x0, x1 = i * im.width // lato + 2, (i + 1) * im.width // lato - 2
+            y0, y1 = j * im.height // lato + 2, (j + 1) * im.height // lato - 2
+            cs = [px[x, y] for y in range(y0, y1) for x in range(x0, x1)]
+            k = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in cs).most_common(1)[0][0]
+            sel = [c for c in cs if (c[0] // 8, c[1] // 8, c[2] // 8) == k]
+            po[i, j] = tuple(sum(c[q] for c in sel) // len(sel) for q in range(3))
+    return out
+
+
+def mappe(cella: Image.Image) -> tuple[Image.Image, Image.Image]:
+    """Normal e specular a codice, con la convenzione delle celle di oggi (misurata sul pacco 1): la luminanza fa
+    da altezza, R = -dL/dx e G = +dL/dy (y invertita), deviazione circa 18 attorno a 128, B pieno; specular
+    scuro con riflessi sui pixel più chiari. Le derivate girano attorno ai bordi, così le mappe si ripetono come
+    la cella."""
+    l = cella.size[0]
+    lum = [[luminanza(cella.getpixel((x, y))) for x in range(l)] for y in range(l)]
+    dx = [[lum[y][(x + 1) % l] - lum[y][(x - 1) % l] for x in range(l)] for y in range(l)]
+    dy = [[lum[(y + 1) % l][x] - lum[(y - 1) % l][x] for x in range(l)] for y in range(l)]
+    tutti = [v for r in dx + dy for v in r]
+    media = sum(tutti) / len(tutti)
+    dev = (sum((v - media) ** 2 for v in tutti) / len(tutti)) ** 0.5 or 1
+    k = 18.5 / dev
+    normale = Image.new("RGB", (l, l))
+    specular = Image.new("RGB", (l, l))
+    soglia = sorted(v for r in lum for v in r)[int(l * l * 0.97)]
+    for y in range(l):
+        for x in range(l):
+            r = max(0, min(255, round(128 - k * dx[y][x])))
+            g = max(0, min(255, round(128 + k * dy[y][x])))
+            normale.putpixel((x, y), (r, g, 255))
+            s = 200 if lum[y][x] >= soglia else 8
+            specular.putpixel((x, y), (s, s, s))
+    return normale, specular
+
+
+def pavimento(grezza: Path, uscita: Path) -> None:
+    """Una cella del pavimento: grezza 1024 di genera-immagini.py → cella 72×72 con le sue normal e specular."""
+    im = Image.open(grezza).crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA))
+    cella = prevalente_a_blocchi(im, CELLA)
+    normale, specular = mappe(cella)
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    cella.save(uscita.with_suffix(".png"))
+    normale.save(uscita.with_name(uscita.stem + "_normal.png"))
+    specular.save(uscita.with_name(uscita.stem + "_spec.png"))
+    print(f"{uscita.stem}: {CELLA}×{CELLA} con normal e specular")
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "pavimento":
+        pavimento(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         raise SystemExit(__doc__)

@@ -259,8 +259,8 @@ export class GameGrid {
       case GroundTypes.TrappolaTemporizzata:
       case GroundTypes.TriggerGoblin: {
         const trapTex =
-          this._config.groundTextures[
-            Math.floor(Math.random() * this._config.groundTextures.length)
+          this._config.trapGroundTextures[
+            Math.floor(Math.random() * this._config.trapGroundTextures.length)
           ];
         if (trapTex) cell.setGroundSprite(trapTex, Z_GROUND);
         cell.noDecals = true;

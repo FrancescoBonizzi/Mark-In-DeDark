@@ -5,9 +5,14 @@ Ambiente (dalla cartella Web/), una volta sola:
 Uso, dopo ogni modifica a grafica/:
   strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 
-Sorgenti: grafica/pixel/<nome>.png, pixel art a misura nativa. Un pixel dell'immagine è un pixel di gioco,
-che nel mondo vale 4 unità: l'atlas dichiara scale 0.25, così Pixi dà alle texture la misura logica di sempre
-(un frame da 32 px misura 128 unità).
+Sorgenti: grafica/<tipo>/<nome>.png, pixel art a misura nativa. Due grane durante il revamp:
+- `fine`: un pixel dell'immagine è un pixel di gioco a 960×540, 8/3 di unità: scale 0.375 (una cella da 72 px
+  misura 192 unità);
+- `pixel`: gli asset ancora alla grana di 640×360, un pixel = 4 unità: scale 0.25 (un frame da 32 px misura
+  128 unità).
+Un asset rifatto si sposta da `pixel` a `fine`, non si copia: con lo stesso nome nei due atlas il gioco
+prenderebbe quello vecchio e il level editor quello nuovo, e il generatore del manifest ferma la build.
+Il nome del tipo è di sole lettere minuscole: il generatore del manifest scarta gli altri.
 Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo:
 il level editor riconosce così il frame segnaposto dei pacchi (scripts/generate-spritepack-manifest.ts).
 
@@ -25,7 +30,7 @@ from PIL import Image
 QUI = Path(__file__).resolve().parent
 GRAFICA = QUI.parent / "grafica"
 USCITA = QUI.parent / "public" / "assets" / "images" / "spriteSheets"
-SCALE = {"pixel": "0.25"}
+SCALE = {"pixel": "0.25", "fine": "0.375"}
 LARGHEZZE = (512, 1024, 2048, 4096)
 
 
