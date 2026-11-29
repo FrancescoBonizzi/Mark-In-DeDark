@@ -59,7 +59,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
         // Speed up and tint
         enemy.movementSpeedMS = HUNTING_SPEED_MS;
         enemy.surroundingLight?.setTemporaryColor(RAGE_COLOR);
-        SoundManagerInstance.play('patrolSeenYou', `${AssetsRoot}sounds/effects/PatrolSeenYou.wav`, { volume: 0.7 });
+        SoundManagerInstance.play('patrolSeenYou', `${AssetsRoot}assets/sounds/effects/PatrolSeenYou.wav`, { volume: 0.7 });
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {

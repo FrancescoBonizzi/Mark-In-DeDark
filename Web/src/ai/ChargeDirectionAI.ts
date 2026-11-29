@@ -55,7 +55,7 @@ export class ChargeDirectionAI implements IEnemyAI {
 
         // Play charge wind-up animation
         enemy.playAnimationIfExists(this._chargeAnimName());
-        SoundManagerInstance.play('taurusCharge', `${AssetsRoot}sounds/effects/TaurusStartingCharge.wav`, { volume: 0.6 });
+        SoundManagerInstance.play('taurusCharge', `${AssetsRoot}assets/sounds/effects/TaurusStartingCharge.wav`, { volume: 0.6 });
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {

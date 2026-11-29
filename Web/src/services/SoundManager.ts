@@ -12,7 +12,7 @@ class SoundManager {
         const key = 'musicMenu';
         if (!this.sounds[key]) {
             this.sounds[key] = new Howl({
-                src: [`${AssetsRoot}sounds/music/menu.mp3`],
+                src: [`${AssetsRoot}assets/sounds/music/menu.mp3`],
                 loop: true,
                 volume: 0.4,
                 onloaderror: () => { delete this.sounds[key]; },
@@ -30,7 +30,7 @@ class SoundManager {
         const key = 'musicGame';
         if (!this.sounds[key]) {
             this.sounds[key] = new Howl({
-                src: [`${AssetsRoot}sounds/music/game.mp3`],
+                src: [`${AssetsRoot}assets/sounds/music/game.mp3`],
                 loop: true,
                 volume: 0.4,
                 onloaderror: () => { delete this.sounds[key]; },
