@@ -43,7 +43,13 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### 4. Ambienti
 
-- [ ] Guida di stile della discesa: sequenza degli strati, materiali e palette di ciascuno.
+- [ ] **Parlarne prima di rifare i livelli**: la guida di stile della discesa, con la sequenza degli strati,
+  i materiali e la palette di ciascuno.
+  - Scendere non deve voler dire ambienti piatti, tutti uguali ma più scuri: ogni strato è un luogo
+    riconoscibile del castello. Prima traccia: giardino → ingresso e bel salone → camere → cucine → segrete
+    → fogne → catacombe → abisso.
+  - Ogni strato ha almeno un'idea originale legata alla storia (la prova di coraggio di Mark nel castello),
+    non il luogo comune del genere. Esempio: nell'abisso i cadaveri sono murati dentro le colonne.
 - [ ] Togliere il riuso delle texture fra pacchi e la mescolanza usata per le transizioni.
 - [ ] Ogni strato: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice.
 - [ ] Rifare le decal venute peggio.
