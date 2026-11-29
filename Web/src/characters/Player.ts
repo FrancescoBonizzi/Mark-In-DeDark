@@ -104,7 +104,7 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
   const cellMs = PLAYER_SPEED * 1000;
   mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8, true, cellMs / 8));
-  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8, true, cellMs / 8));
+  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 10, true, cellMs / 10));
   mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, cellMs / 12));
   mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
