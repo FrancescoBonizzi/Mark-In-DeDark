@@ -6,3 +6,6 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Ambiente Python degli strumenti
+/strumenti/.venv/

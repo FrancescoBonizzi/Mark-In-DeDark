@@ -1,33 +1,27 @@
 import { Assets, Spritesheet, Texture } from 'pixi.js';
+import { SPRITE_SHEETS } from '../generatedSpritepacks';
 import { AssetsRoot } from './constants';
 import type MarkInDeDarkAssets from './MarkInDeDarkAssets';
 
-const imagesRoot = `${AssetsRoot}assets/images`;
-const spriteSheetsRoot = `${imagesRoot}/spriteSheets`;
+const spriteSheetsRoot = `${AssetsRoot}assets/images/spriteSheets`;
 
 export const loadAssets = async (): Promise<MarkInDeDarkAssets> => {
-    const sheetPromises = Array.from({ length: 6 }, (_, i) =>
-        Assets.load<Spritesheet>(`${spriteSheetsRoot}/Spritesheet-${i}.json`)
+    const spriteSheets = await Promise.all(
+        SPRITE_SHEETS.map(s => Assets.load<Spritesheet>(`${spriteSheetsRoot}/${s.json}`))
     );
-    const spriteSheets = await Promise.all(sheetPromises);
-
-    const [mainpage, levels, logo] = await Promise.all([
-        Assets.load<Texture>(`${imagesRoot}/menu/mainpage.png`),
-        Assets.load<Texture>(`${imagesRoot}/menu/levels.png`),
-        Assets.load<Texture>(`${imagesRoot}/menu/logo.png`),
-    ]);
-
-    return {
-        fontName: '',
-        spriteSheets,
-        menuImages: { mainpage, levels, logo },
-    };
+    return { spriteSheets };
 };
 
-export const getTexture = (sheets: Spritesheet[], name: string): Texture => {
+export const tryGetTexture = (sheets: Spritesheet[], name: string): Texture | null => {
     for (const sheet of sheets) {
         const tex = sheet.textures[name];
         if (tex) return tex;
     }
-    throw new Error(`Texture "${name}" not found in any spritesheet`);
+    return null;
+};
+
+export const getTexture = (sheets: Spritesheet[], name: string): Texture => {
+    const tex = tryGetTexture(sheets, name);
+    if (!tex) throw new Error(`Texture "${name}" not found in any spritesheet`);
+    return tex;
 };

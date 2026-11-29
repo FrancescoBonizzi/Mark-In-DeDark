@@ -1,18 +1,5 @@
 import { Spritesheet, Texture } from 'pixi.js';
-
-function tryGetTexture(sheets: Spritesheet[], name: string): Texture | null {
-    for (const sheet of sheets) {
-        const tex = sheet.textures[name];
-        if (tex) return tex;
-    }
-    return null;
-}
-
-function getTexture(sheets: Spritesheet[], name: string): Texture {
-    const tex = tryGetTexture(sheets, name);
-    if (!tex) throw new Error(`Texture "${name}" not found in any spritesheet`);
-    return tex;
-}
+import { getTexture, tryGetTexture } from '../assets/AssetsLoader';
 
 export interface LevelConfig {
     envTexturePackId: number;
