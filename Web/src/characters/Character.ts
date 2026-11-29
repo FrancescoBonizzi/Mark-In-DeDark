@@ -123,6 +123,8 @@ export abstract class Character {
   private static readonly DYING_DURATION_MS = 1000;
 
   // HitBox tolerance (matches C# Rectangle(24, 24, 48, 48))
+  /** Metà del frame di riferimento in unità di mondo: 32 pixel da 4 unità. */
+  private static readonly FRAME_HALF = 64;
   private static readonly HIT_X = 24;
   private static readonly HIT_Y = 24;
   private static readonly HIT_W = 48;
@@ -262,14 +264,12 @@ export abstract class Character {
   }
 
   get collisionRectangle(): Rectangle {
-    // Durante la caduta la texture è ritagliata dal basso: la misura viene dal fotogramma di partenza,
-    // altrimenti la hitbox scenderebbe con l'effetto visivo.
-    const frame = this._fallTextures?.main ?? this._mainSprite.texture;
-    const hw = frame.width / 2;
-    const hh = frame.height / 2;
+    // La hitbox non dipende dal disegno: un personaggio ridisegnato più grande (Mark a 960×540) non deve
+    // spostare le collisioni. FRAME_HALF è la metà dei frame da 32 pixel dei personaggi originali, su cui sono
+    // tarati HIT_*; vale anche durante la caduta, che ritaglia la texture dal basso.
     return new Rectangle(
-      this._x - hw + Character.HIT_X,
-      this._y - hh + Character.HIT_Y,
+      this._x - Character.FRAME_HALF + Character.HIT_X,
+      this._y - Character.FRAME_HALF + Character.HIT_Y,
       Character.HIT_W,
       Character.HIT_H,
     );
