@@ -1,8 +1,14 @@
 import { Application, Container, Renderer } from "pixi.js";
 
-class Camera {
-  private readonly _worldHeight: number;
+/**
+ * Zoom fisso: un pixel di gioco (4 unità di mondo) vale 2 pixel della canvas logica 1280×720, così si vedono
+ * 640×360 pixel di gioco. gamebootstrap.ts porta poi ogni pixel di gioco a n×n pixel del dispositivo.
+ */
+const ZOOM = 1 / 2;
+/** Passo di posizionamento del mondo in pixel della canvas logica: un pixel di gioco. */
+const GAME_PIXEL = 2;
 
+class Camera {
   private readonly _world: Container;
   private readonly _width: number;
   private readonly _height: number;
@@ -17,26 +23,15 @@ class Camera {
   private _shakeOffsetX = 0;
   private _shakeOffsetY = 0;
 
-  constructor(app: Application<Renderer>, worldHeight: number = 1500) {
-    this._worldHeight = worldHeight;
-
+  constructor(app: Application<Renderer>) {
     this._world = new Container();
-    this._world.height = this._worldHeight;
 
     this._width = app.screen.width;
     this._height = app.screen.height;
 
-    this._world.pivot.x = 0;
-    this._world.pivot.y = this._world.height;
-    // C# virtual resolution: 1920×1080 at zoom 0.8 → visible area 2400×1350 world units.
-    // PixiJS canvas: 1280×720 → to show same world area: zoom = 1280/2400 = 8/15 ≈ 0.5333.
-    this.setZoom(8 / 15);
+    this.setZoom(ZOOM);
 
     app.stage.addChild(this._world);
-  }
-
-  get worldHeight() {
-    return this._worldHeight;
   }
 
   /** Exposes the internal world Container for ShadowSystem transform mirroring. */
@@ -78,15 +73,6 @@ class Camera {
     this._world.removeChild(child);
   }
 
-  private worldToScreenX(worldX: number) {
-    return (worldX - this.x) * this._zoom;
-  }
-
-  isOutOfCameraLeft(sprite: { x: number; width: number }) {
-    const globalX = this.worldToScreenX(sprite.x);
-    return globalX + sprite.width <= 0;
-  }
-
   getZoom() {
     return this._zoom;
   }
@@ -94,21 +80,6 @@ class Camera {
   setZoom(zoom: number) {
     this._zoom = zoom;
     this._world.scale.set(zoom);
-    this._applyTransform();
-  }
-
-  setZoomAround(z: number, focusX: number, focusY: number) {
-    const s0 = this._zoom,
-      s1 = z;
-    if (s0 === s1) return;
-    const dx = (focusX - this._world.pivot.x) * (s0 - s1);
-    const dy = (focusY - this._world.pivot.y) * (s0 - s1);
-    const worldX = this._world.position.x + dx;
-    const worldY = this._world.position.y + dy;
-    this._zoom = s1;
-    this._world.scale.set(s1);
-    this._cameraX = -worldX / s1;
-    this._cameraY = (-worldY + this._height) / s1;
     this._applyTransform();
   }
 
@@ -151,8 +122,10 @@ class Camera {
     const screenY =
       -this._cameraY * this._zoom + this._height + this._shakeOffsetY;
 
-    this._world.x = Math.round(screenX);
-    this._world.y = Math.round(screenY);
+    // Il mondo si sposta a passi di un pixel di gioco: la griglia dei pixel resta ferma rispetto allo
+    // schermo invece di scivolare di mezzo pixel mentre la camera insegue.
+    this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL;
+    this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL;
   }
 }
 

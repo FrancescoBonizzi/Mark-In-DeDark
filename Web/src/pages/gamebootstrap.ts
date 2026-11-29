@@ -13,7 +13,7 @@ import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
 import { Goblin } from "../characters/enemies/Goblin";
 import { CELL_SIZE } from "../grid/GameCell";
-import { GameGrid, GRID_MAX_HEIGHT } from "../grid/GameGrid";
+import { GameGrid } from "../grid/GameGrid";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
@@ -45,14 +45,25 @@ import Camera from "../world/Camera";
 const GAME_W = 1280;
 const GAME_H = 720;
 const GAMEOVER_KEY = "mark-in-dedark-gameover";
-const MIN_INTEGER_CANVAS_SCALE = 2;
+/** Area visibile in pixel di gioco: un pixel di gioco vale 4 unità di mondo e 2 pixel delle RT da 1280×720. */
+const GAME_PIXELS_W = 640;
+const GAME_PIXELS_H = 360;
 
-type CanvasScaleMode = "integer" | "fractional";
+/**
+ * Come l'immagine arriva allo schermo. In entrambi i casi il backing store è 640n×360n pixel del dispositivo,
+ * con n intero, quindi ogni pixel di gioco è n×n.
+ * - "sharp-bilinear": la canvas riempie il riquadro 16:9 della finestra; il pezzo che manca a n si colma con
+ *   un ingrandimento lineare (bordo morbido di meno di un pixel del dispositivo fra due pixel di gioco).
+ * - "intera": la canvas resta a 640n×360n, con bordi neri attorno.
+ */
+type CanvasScaleMode = "sharp-bilinear" | "intera";
+const CANVAS_SCALE_MODE: CanvasScaleMode = "sharp-bilinear";
 
 let app: Application | null = null;
 let gameContainer: HTMLDivElement | null = null;
 let orientationOverlay: HTMLDivElement | null = null;
 let resizeObserver: ResizeObserver | null = null;
+let dprQuery: MediaQueryList | null = null;
 let camera: Camera | null = null;
 let grid: GameGrid | null = null;
 let shadowSystem: ShadowSystem | null = null;
@@ -98,25 +109,25 @@ function navigateToGameOver(): void {
   window.location.hash = "#/gameover";
 }
 
-function resolveCanvasScale(
-  containerW: number,
-  containerH: number,
-): { rawScale: number; appliedScale: number; scaleMode: CanvasScaleMode } {
-  const rawScale = Math.min(containerW / GAME_W, containerH / GAME_H);
-  const integerScale = Math.floor(rawScale);
-
-  if (integerScale >= MIN_INTEGER_CANVAS_SCALE) {
-    return {
-      rawScale,
-      appliedScale: integerScale,
-      scaleMode: "integer",
-    };
-  }
-
+/**
+ * Misure della canvas per un contenitore di containerW×containerH px CSS. Tutto si decide in pixel del
+ * dispositivo: n è il più grande intero di pixel del dispositivo per pixel di gioco che sta nel contenitore.
+ */
+function resolveCanvasScale(containerW: number, containerH: number, dpr: number) {
+  const deviceW = containerW * dpr;
+  const deviceH = containerH * dpr;
+  const fit = Math.min(deviceW / GAME_PIXELS_W, deviceH / GAME_PIXELS_H);
+  const n = Math.max(1, Math.floor(fit));
+  const shownW =
+    CANVAS_SCALE_MODE === "intera" || fit < 1 ? GAME_PIXELS_W * n : Math.floor(GAME_PIXELS_W * fit);
+  const shownH = Math.round((shownW * GAME_PIXELS_H) / GAME_PIXELS_W);
   return {
-    rawScale,
-    appliedScale: rawScale,
-    scaleMode: "fractional",
+    n,
+    // Pixel del dispositivo occupati dalla canvas e suo angolo, interi: il browser non la ricampiona.
+    shownW,
+    shownH,
+    left: Math.floor((deviceW - shownW) / 2),
+    top: Math.floor((deviceH - shownH) / 2),
   };
 }
 
@@ -205,11 +216,12 @@ export async function initGame(
     premultipliedAlpha: false,
     antialias: false,
     autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2),
+    resolution: 1,
   });
 
   app.canvas.classList.add("game-canvas");
-  app.canvas.style.imageRendering = "pixelated";
+  app.canvas.style.imageRendering =
+    CANVAS_SCALE_MODE === "intera" ? "pixelated" : "auto";
 
   try {
     await (
@@ -221,6 +233,7 @@ export async function initGame(
 
   resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(gameContainer);
+  watchDevicePixelRatio();
   resize();
 
   gameContainer.appendChild(app.canvas);
@@ -250,7 +263,7 @@ export async function initGame(
     );
     const levelCustomization = createLevelCustomization(currentLevelId);
 
-    camera = new Camera(app, GRID_MAX_HEIGHT);
+    camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);
 
     // Close all interactive doors after grid initialization
@@ -800,23 +813,37 @@ function resize() {
     }
   }
 
-  const { rawScale, appliedScale, scaleMode } = resolveCanvasScale(
-    containerW,
-    containerH,
-  );
-  const canvasW = Math.round(GAME_W * appliedScale);
-  const canvasH = Math.round(GAME_H * appliedScale);
+  const dpr = window.devicePixelRatio || 1;
+  const { n, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
 
-  app.renderer.resize(GAME_W, GAME_H);
-  app.canvas.style.width = canvasW + "px";
-  app.canvas.style.height = canvasH + "px";
-  app.canvas.dataset.scaleMode = scaleMode;
-  app.canvas.dataset.rawScale = rawScale.toFixed(4);
-  app.canvas.dataset.appliedScale = appliedScale.toFixed(4);
+  // Logica e RT restano 1280×720; il backing store è 640n×360n: un pixel di gioco = 2 pixel di RT = n pixel.
+  app.renderer.resize(GAME_W, GAME_H, n / 2);
+  app.canvas.style.position = "absolute";
+  app.canvas.style.left = left / dpr + "px";
+  app.canvas.style.top = top / dpr + "px";
+  app.canvas.style.width = shownW / dpr + "px";
+  app.canvas.style.height = shownH / dpr + "px";
+  app.canvas.dataset.scaleMode = CANVAS_SCALE_MODE;
+  app.canvas.dataset.pixelSize = String(n);
   app.canvas.dataset.renderWidth = String(GAME_W);
   app.canvas.dataset.renderHeight = String(GAME_H);
   app.stage.scale.set(1);
-  app.stage.position.set(0, 0);
+  // Le RT si copiano sul backing store a fattore n/2: con n dispari il centro di alcuni pixel cadrebbe
+  // esattamente sul bordo fra due texel, e il campionamento nearest sceglierebbe a caso. Spostare lo stage
+  // di 1/(4n) pixel di RT toglie ogni pareggio senza cambiare la misura dei pixel di gioco.
+  app.stage.position.set(-1 / (4 * n), -1 / (4 * n));
+}
+
+/** Spostando la finestra su uno schermo con densità diversa, il contenitore non cambia ma n sì. */
+function watchDevicePixelRatio() {
+  dprQuery?.removeEventListener("change", onDevicePixelRatioChange);
+  dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+  dprQuery.addEventListener("change", onDevicePixelRatioChange);
+}
+
+function onDevicePixelRatioChange() {
+  resize();
+  watchDevicePixelRatio();
 }
 
 export function destroyGame() {
@@ -868,6 +895,8 @@ export function destroyGame() {
 
   resizeObserver?.disconnect();
   resizeObserver = null;
+  dprQuery?.removeEventListener("change", onDevicePixelRatioChange);
+  dprQuery = null;
   orientationOverlay = null;
   camera = null;
   grid = null;
