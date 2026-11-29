@@ -101,24 +101,26 @@ function navigateToGameOver(): void {
 
 /**
  * Misure della canvas per un contenitore di containerW×containerH px CSS. Tutto si decide in pixel del
- * dispositivo: n è il più grande intero di pixel del dispositivo per pixel di gioco che sta nel contenitore,
- * e la canvas misura esattamente 960n×540n, con bordi neri attorno. Scartato lo «sharp bilinear» (riempire
- * la finestra colmando il resto con un ingrandimento lineare): dove n è basso, come un 1080p in finestra,
- * sfumava oltre un terzo dei bordi dei pixel.
+ * dispositivo. Il gioco riempie il contenitore (con bordi neri solo sul lato in più): fit è quanti pixel del
+ * dispositivo ci stanno per pixel di gioco. Se fit è intero il backing store è 960·fit×540·fit e il browser non
+ * ricampiona niente. Se non lo è, il gioco si disegna all'intero superiore n e il browser lo riduce sfumando
+ * (`image-rendering: auto`): in una finestra su un 1080p (fit circa 1,85) i bordi dei pixel si ammorbidiscono
+ * appena, mentre l'intero inferiore mostrerebbe il gioco a 960×540, minuscolo. Scelto da Francesco guardandolo
+ * in partita; a 640×360 lo stesso riempimento era stato scartato perché sfumava oltre un terzo dei bordi.
  */
 function resolveCanvasScale(containerW: number, containerH: number, dpr: number) {
   const deviceW = containerW * dpr;
   const deviceH = containerH * dpr;
   const fit = Math.min(deviceW / GAME_PIXELS_W, deviceH / GAME_PIXELS_H);
-  const n = Math.max(1, Math.floor(fit));
-  // Sotto un pixel del dispositivo per pixel di gioco nessuna scala intera ci sta: si riduce al riquadro.
-  const shrunk = fit < 1;
-  const shownW = shrunk ? Math.floor(GAME_PIXELS_W * fit) : GAME_PIXELS_W * n;
+  const exact = Number.isInteger(fit);
+  // Sotto un pixel del dispositivo per pixel di gioco si disegna a ×1 e si riduce al riquadro.
+  const n = Math.max(1, Math.ceil(fit));
+  const shownW = exact ? GAME_PIXELS_W * fit : Math.floor(GAME_PIXELS_W * fit);
   const shownH = Math.round((shownW * GAME_PIXELS_H) / GAME_PIXELS_W);
   return {
     n,
-    shrunk,
-    // Pixel del dispositivo occupati dalla canvas e suo angolo, interi: il browser non la ricampiona.
+    smooth: !exact,
+    // Pixel del dispositivo occupati dalla canvas e suo angolo, interi.
     shownW,
     shownH,
     left: Math.floor((deviceW - shownW) / 2),
@@ -827,7 +829,7 @@ function resize() {
   }
 
   const dpr = window.devicePixelRatio || 1;
-  const { n, shrunk, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
+  const { n, smooth, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
 
   // Logica e RT restano 1920×1080; il backing store è 960n×540n: un pixel di gioco = 2 pixel di RT = n pixel.
   app.renderer.resize(GAME_W, GAME_H, n / 2);
@@ -836,8 +838,8 @@ function resize() {
   app.canvas.style.top = top / dpr + "px";
   app.canvas.style.width = shownW / dpr + "px";
   app.canvas.style.height = shownH / dpr + "px";
-  // Ridotta, una scala a scatti salterebbe righe e colonne: meglio sfumare.
-  app.canvas.style.imageRendering = shrunk ? "auto" : "pixelated";
+  // Ridotta di un fattore non intero, una scala a scatti salterebbe righe e colonne: meglio sfumare.
+  app.canvas.style.imageRendering = smooth ? "auto" : "pixelated";
   app.canvas.dataset.pixelSize = String(n);
   app.canvas.dataset.renderWidth = String(GAME_W);
   app.canvas.dataset.renderHeight = String(GAME_H);
