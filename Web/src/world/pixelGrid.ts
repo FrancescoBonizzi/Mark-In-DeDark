@@ -46,6 +46,9 @@ export interface SnapSaved {
  * ridare con restoreSnappedChildren appena disegnato: la logica (collisioni, IA, animazioni) non vede mai
  * l'arrotondamento. Si salva lo sprite e non l'indice: un container con sortableChildren si riordina per
  * zIndex proprio durante il disegno.
+ *
+ * WARNING: vede solo i figli diretti che sono Sprite. Un Container annidato (o un effetto sullo stage che
+ * non chiama toGamePixel) torna a mezzo pixel senza nessun avviso.
  */
 export function snapChildren(container: Container, saved: SnapSaved): void {
   saved.children.length = 0;

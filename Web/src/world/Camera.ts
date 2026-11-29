@@ -1,4 +1,5 @@
 import { Application, Container, Renderer } from "pixi.js";
+import { GAME_PIXEL_UNITS } from "./pixelGrid";
 
 /**
  * Zoom fisso: un pixel di gioco (4 unità di mondo) vale 2 pixel della canvas logica 1280×720, così si vedono
@@ -6,7 +7,7 @@ import { Application, Container, Renderer } from "pixi.js";
  */
 const ZOOM = 1 / 2;
 /** Passo di posizionamento del mondo in pixel della canvas logica: un pixel di gioco. */
-const GAME_PIXEL = 2;
+const GAME_PIXEL = GAME_PIXEL_UNITS * ZOOM;
 
 /** Uno scostamento dello scuotimento in pixel di gioco interi, arrotondato per eccesso. */
 function shakeStep(offset: number): number {

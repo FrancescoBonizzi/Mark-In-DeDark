@@ -63,7 +63,7 @@ Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
 Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e
 Mark morente stanno sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
-texture a pixel, scala e posizione libere.
+texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
 
 Limite: su schermi con densità non intera (es. dpr 3 con n = 2) la misura CSS non è esprimibile
 esattamente e può comparire una riga o colonna doppia.

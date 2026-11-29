@@ -85,6 +85,9 @@ def impacchetta(tipo: str) -> None:
     else:
         # Oltre 4096 molte GPU (mobile, integrate) non caricano la texture: gli sprite sparirebbero in silenzio.
         raise SystemExit(f"{tipo}: gli sprite non stanno in un atlas 4096×4096, serve un secondo foglio.")
+    # Si svuota solo ora che l'atlas nuovo si può fare: un errore prima lascia in piedi quello vecchio.
+    for vecchio in [*USCITA.glob("*.png"), *USCITA.glob("*.json")]:
+        vecchio.unlink()
     # Lati potenze di 2: le coordinate UV dei bordi dei texel restano frazioni binarie esatte, e il
     # campionamento nearest non decide a caso fra due texel quando un bordo cade sul centro di un pixel.
     altezza = 1 << max(0, altezza - 1).bit_length()
@@ -117,7 +120,5 @@ def impacchetta(tipo: str) -> None:
 
 if __name__ == "__main__":
     USCITA.mkdir(parents=True, exist_ok=True)
-    for vecchio in [*USCITA.glob("*.png"), *USCITA.glob("*.json")]:
-        vecchio.unlink()
     for tipo in SCALE:
         impacchetta(tipo)

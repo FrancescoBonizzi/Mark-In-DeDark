@@ -262,8 +262,11 @@ export abstract class Character {
   }
 
   get collisionRectangle(): Rectangle {
-    const hw = this._mainSprite.texture.width / 2;
-    const hh = this._mainSprite.texture.height / 2;
+    // Durante la caduta la texture è ritagliata dal basso: la misura viene dal fotogramma di partenza,
+    // altrimenti la hitbox scenderebbe con l'effetto visivo.
+    const frame = this._fallTextures?.main ?? this._mainSprite.texture;
+    const hw = frame.width / 2;
+    const hh = frame.height / 2;
     return new Rectangle(
       this._x - hw + Character.HIT_X,
       this._y - hh + Character.HIT_Y,
@@ -427,6 +430,11 @@ export abstract class Character {
   }
 
   destroy(): void {
+    // I ritagli della caduta sono texture create qui, non frame dell'atlas: vanno distrutti a mano.
+    if (this._fallTextures) {
+      if (this._mainSprite.texture !== this._fallTextures.main) this._mainSprite.texture.destroy(false);
+      if (this._normalSprite.texture !== this._fallTextures.normal) this._normalSprite.texture.destroy(false);
+    }
     this._objectsContainer.removeChild(this._mainSprite);
     this._objectsNormalContainer.removeChild(this._normalSprite);
     this._mainSprite.destroy();

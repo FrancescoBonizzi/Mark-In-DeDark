@@ -12,7 +12,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   basso: scartato dopo il confronto a occhio). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
   pixel di gioco largo 2,13 pixel: pixel diseguali.
 - **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
-  di gioco, e restano più morbide degli sprite. L'alone ha la texture a pixel ma scala e posizione libere.
+  di gioco, e restano più morbide degli sprite. L'alone ha la texture a pixel ma scala libera.
 - **Ogni sprite su pixel interi di gioco**, personaggi in movimento compresi: si disegnano agganciati, la
   logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
   di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.

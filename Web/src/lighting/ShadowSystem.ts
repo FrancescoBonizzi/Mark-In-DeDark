@@ -335,17 +335,6 @@ export class ShadowSystem {
     this._deathFading = true;
   }
 
-  /** Resets death fade state (called on level restart). */
-  resetDeathFade(): void {
-    this._deathFading = false;
-    this._deathFadeElapsedMs = 0;
-    this._normalMappedGroundSprite.alpha = 1;
-    this._lightmapSprite.alpha = 1;
-    this._normalMappedObjectsSprite.alpha = 1;
-    this.worldIndicatorsContainer.alpha = 1;
-    this.playerDeathContainer.removeChildren();
-  }
-
   // -------------------------------------------------------------------------
   // Per-frame update
   // -------------------------------------------------------------------------
