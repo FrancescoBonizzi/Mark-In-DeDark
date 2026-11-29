@@ -166,14 +166,16 @@ def prevalente_a_blocchi(im: Image.Image, lato: int) -> Image.Image:
     return out
 
 
-COLORI_PACCO = 16  # una palette sola per le celle di un pacco: stessa neve e stesso muschio in tutte
+COLORI_NEVE = 16  # una palette sola per la neve delle celle di un pacco: stesso bianco in tutte
+SOGLIA_NEVE = 120  # luminanza: sopra è neve (bianco e ombre azzurre 130-220), sotto muschio ed erba (30-110)
 RILIEVO_A_MANO = Path(__file__).resolve().parent / "riferimenti" / "pavimento-oggi"
 
 
-def senza_puntini(cella: Image.Image, soglia: int = 5, giri: int = 2) -> Image.Image:
-    """Toglie i puntini isolati: un pixel diverso dal colore che hanno almeno `soglia` degli 8 vicini prende quel
-    colore. Il generatore sparge pixel singoli sulla neve e sul muschio che una persona non disegnerebbe. I
-    vicini si contano oltre il bordo dalla parte opposta, come quando la cella si ripete."""
+def senza_puntini(cella: Image.Image, neve: set, soglia: int = 5, giri: int = 2) -> Image.Image:
+    """Toglie i puntini isolati dalla neve: un pixel di neve diverso dal colore di neve che hanno almeno `soglia`
+    degli 8 vicini prende quel colore. Il generatore sparge pixel singoli che una persona non disegnerebbe. I
+    vicini si contano oltre il bordo dalla parte opposta, come quando la cella si ripete. Erba e muschio non si
+    toccano: lì i pixel sparsi sono il dettaglio."""
     l = cella.size[0]
     for _ in range(giri):
         px = cella.load()
@@ -181,10 +183,12 @@ def senza_puntini(cella: Image.Image, soglia: int = 5, giri: int = 2) -> Image.I
         po = out.load()
         for y in range(l):
             for x in range(l):
+                if px[x, y] not in neve:
+                    continue
                 vicini = Counter(px[(x + dx) % l, (y + dy) % l] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                                  if dx or dy)
                 colore, quanti = vicini.most_common(1)[0]
-                if quanti >= soglia and px[x, y] != colore:
+                if quanti >= soglia and colore in neve and px[x, y] != colore:
                     po[x, y] = colore
         cella = out
     return cella
@@ -193,24 +197,33 @@ def senza_puntini(cella: Image.Image, soglia: int = 5, giri: int = 2) -> Image.I
 def pacco(uscita: Path, grezze: list[Path]) -> None:
     """Le celle di un pacco (grezze di genera-immagini.py, nell'ordine cell1, cell2, …) a 72×72, approvate da
     Francesco il 30/11/2026:
-    - una palette comune di COLORI_PACCO colori senza retinatura, poi via i puntini isolati (con una palette per
-      cella i toni non combaciavano e i puntini restavano, fatti di tinte quasi uguali);
+    - la neve su una palette comune di COLORI_NEVE colori senza retinatura, poi via i puntini isolati (con una
+      palette per cella i toni non combaciavano e i puntini restavano, fatti di tinte quasi uguali);
+    - erba e muschio restano come li ha disegnati il generatore: nella palette comune perdevano ogni dettaglio
+      («una tinta verde piatta»);
     - normal e specular disegnate a mano delle celle originali (48), portate a 72 con interpolazione: il
-      rilievo ricavato dal colore (`mappe`) trasformava ogni macchia in un solco e la neve sembrava plastica."""
+      rilievo ricavato dal colore trasformava ogni macchia in un solco e la neve sembrava plastica."""
     celle = [prevalente_a_blocchi(Image.open(g).crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA,
                                                       1024 - BORDO_GREZZA)), CELLA) for g in grezze]
-    foglio = Image.new("RGB", (CELLA * len(celle), CELLA))
-    for i, c in enumerate(celle):
-        foglio.paste(c, (i * CELLA, 0))
-    palette = foglio.quantize(colors=COLORI_PACCO, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    tinte_neve = [c.getpixel((x, y)) for c in celle for y in range(CELLA) for x in range(CELLA)
+                  if luminanza(c.getpixel((x, y))) >= SOGLIA_NEVE]
+    campione = Image.new("RGB", (len(tinte_neve), 1))
+    campione.putdata(tinte_neve)
+    palette = campione.quantize(colors=COLORI_NEVE, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    neve = {tuple(palette.getpalette()[k * 3:k * 3 + 3]) for k in range(COLORI_NEVE)}
     uscita.mkdir(parents=True, exist_ok=True)
     for i, c in enumerate(celle, 1):
-        cella = senza_puntini(c.quantize(palette=palette, dither=Image.Dither.NONE).convert("RGB"))
-        cella.save(uscita / f"cell{i}.png")
+        quantizzata = c.quantize(palette=palette, dither=Image.Dither.NONE).convert("RGB")
+        cella = c.copy()
+        for y in range(CELLA):
+            for x in range(CELLA):
+                if luminanza(c.getpixel((x, y))) >= SOGLIA_NEVE:
+                    cella.putpixel((x, y), quantizzata.getpixel((x, y)))
+        senza_puntini(cella, neve).save(uscita / f"cell{i}.png")
         for mappa in ("_normal", "_spec"):
             Image.open(RILIEVO_A_MANO / f"cell{i}{mappa}.png").convert("RGB").resize(
                 (CELLA, CELLA), Image.BILINEAR).save(uscita / f"cell{i}{mappa}.png")
-        print(f"cell{i}: {CELLA}×{CELLA}, palette di {COLORI_PACCO} colori, rilievo a mano")
+        print(f"cell{i}: {CELLA}×{CELLA}, neve su {COLORI_NEVE} colori, erba intatta, rilievo a mano")
 
 
 if __name__ == "__main__":

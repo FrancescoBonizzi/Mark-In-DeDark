@@ -53,6 +53,9 @@ PROMPT = {
     ("idle", "back"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
                       "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
                       "still",
+    ("idle", "side"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                      "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                      "still",
     ("death", "front"): "the little boy is struck by an unseen monster: blood splashes from his chest, the candle "
                         "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
                         "jacket and drips to the ground, he stays standing facing the viewer, no background",
@@ -173,19 +176,6 @@ def monta(azione: str, vista: str, foglio: Path, primo: int = 1, ultimo: int = 0
     print(f"player_{vista}_{NOME[azione]}: {n} frame {LATO}×{LATO + SOTTO}")
 
 
-def fermo_dalla_scheda(vista: str) -> None:
-    """Il fermo come la scheda immobile, ripetuta sugli 8 frame: per la vista dove l'idle di Retro Diffusion fa
-    un passo (di lato)."""
-    cella = Image.open(io.BytesIO(base64.b64decode(primo_frame(vista))))
-    for f in USCITA.glob(f"player_{vista}_iddle_*.png"):
-        f.unlink()
-    for i in range(1, 9):
-        fr = nel_gioco(cella)
-        fr.save(USCITA / f"player_{vista}_iddle_{i}.png")
-        normale(fr).save(USCITA / f"player_{vista}_iddle_{i}_normal.png")
-    print(f"player_{vista}_iddle: scheda ferma su 8 frame")
-
-
 if __name__ == "__main__":
     a = sys.argv[1:]
     if len(a) == 3 and a[0] == "costo":
@@ -196,7 +186,5 @@ if __name__ == "__main__":
         monta(a[1], a[2], Path(a[3]), *(int(x) for x in a[4:]))
     elif len(a) == 2 and a[0] == "ciclo":
         ciclo(Path(a[1]))
-    elif len(a) == 2 and a[0] == "fermo-scheda":
-        fermo_dalla_scheda(a[1])
     else:
         raise SystemExit(__doc__)
