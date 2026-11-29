@@ -781,7 +781,7 @@ export async function initGame(
 /** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
 function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
   lock.x = exit.centerX;
-  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003);
+  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);
   const p = snappedSpritePosition(lock);
   lock.x = p.x;
   lock.y = p.y;

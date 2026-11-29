@@ -69,7 +69,7 @@ export class CandlePack {
         }
 
         this._bobTimer += deltaMS * this._BOB_SPEED;
-        this._sprite.y = this._baseY + floatOffset(this._bobTimer);
+        this._sprite.y = this._baseY + floatOffset(this._bobTimer, 2);
         syncNormalTwin(this._sprite, this._normalSprite);
     }
 

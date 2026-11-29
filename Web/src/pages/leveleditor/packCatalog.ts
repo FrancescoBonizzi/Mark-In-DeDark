@@ -210,10 +210,10 @@ export function renderPackPreview(
                 if (!ctx) continue;
                 // Pixel per unità di mondo dell'anteprima diviso pixel per unità dell'atlas.
                 const grana = 0.25 / SPRITE_SHEETS[ssIdx]!.scale;
-                // Ridotta di un fattore non intero, a scatti salterebbe un pixel ogni tre: meglio sfumare.
-                ctx.imageSmoothingEnabled = grana !== 1;
                 ctx.clearRect(0, 0, PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
                 const s = Math.min(grana, PREVIEW_CELL_SIZE / frame.w, PREVIEW_CELL_SIZE / frame.h);
+                // Ridotta, a scatti salterebbe righe e colonne: meglio sfumare. Ingrandita di un intero resta netta.
+                ctx.imageSmoothingEnabled = !Number.isInteger(s);
                 const w = frame.w * s, h = frame.h * s;
                 ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h,
                                    (PREVIEW_CELL_SIZE - w) / 2, (PREVIEW_CELL_SIZE - h) / 2, w, h);

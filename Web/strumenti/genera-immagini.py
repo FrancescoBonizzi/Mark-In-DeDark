@@ -8,7 +8,8 @@ Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
 La chiave si legge da ~/.config/ciufciuf/openai.key, la stessa di CiufCiufGame, e non si stampa mai.
 
-I prompt stanno qui e le regole di stile in docs/prompt-pixel-art.md: un solo posto da cui partono le immagini.
+I prompt stanno qui, un solo posto da cui partono le immagini; il processo e le trappole nella skill
+`asset-pixel-art-generati`.
 """
 import base64
 import io
@@ -28,6 +29,8 @@ QUI = Path(__file__).resolve().parent
 GREZZE = QUI / ".grezze"
 PIXEL = QUI.parent / "grafica" / "pixel"
 RIFERIMENTI = QUI / "riferimenti"
+# Il Mark da 32 pixel, rifatto e quindi uscito da grafica/pixel: resta qui come riferimento delle pose.
+MARK_ORIGINALE = RIFERIMENTI / "mark-originale"
 
 # Il gioco è buio: i personaggi devono staccare dal nero. Niente contorno nero (si mangia i pixel interni a 32
 # pixel): i bordi sono la tinta più scura di ciascun colore, come nel Mark disegnato a mano.
@@ -65,8 +68,8 @@ def png(im: Image.Image) -> bytes:
     return b.getvalue()
 
 
-def ingrandito(nome: str, fattore: int) -> Image.Image:
-    im = Image.open(PIXEL / f"{nome}.png").convert("RGBA")
+def ingrandito(nome: str, fattore: int, cartella: Path = PIXEL) -> Image.Image:
+    im = Image.open(cartella / f"{nome}.png").convert("RGBA")
     return im.resize((im.width * fattore, im.height * fattore), Image.NEAREST)
 
 
@@ -75,7 +78,7 @@ def pose_di_oggi() -> Image.Image:
     inquadratura, non lo stile."""
     tela = Image.new("RGBA", (1536, 1024))
     for i, d in enumerate(("front", "side", "back")):
-        fig = ingrandito(f"Player/player_{d}_iddle_1", INGRANDIMENTO)
+        fig = ingrandito(f"player_{d}_iddle_1", INGRANDIMENTO, MARK_ORIGINALE)
         tela.paste(fig, (64 + i * 480, (1024 - fig.height) // 2))
     return tela
 
@@ -89,7 +92,7 @@ def pose_di_oggi_48() -> Image.Image:
     quanto quella del riferimento, quindi Mark esce alto circa 48 suoi pixel."""
     tela = Image.new("RGBA", (1536, 1024))
     for i, d in enumerate(("front", "side", "back")):
-        fig = ingrandito(f"Player/player_{d}_iddle_1", 17)
+        fig = ingrandito(f"player_{d}_iddle_1", 17, MARK_ORIGINALE)
         tela.paste(fig, (-16 + i * 512, (1024 - fig.height) // 2))
     return tela
 
@@ -124,11 +127,12 @@ PAVIMENTO = (
 )
 
 
-NEVE_SCELTA = "pavimento-cell1/20261129-224332-2-rip.png"  # la neve ripetibile approvata
+# La neve ripetibile approvata (grezza pavimento-cell1/20261129-224332-2-rip.png), copiata fuori da .grezze.
+NEVE_SCELTA = RIFERIMENTI / "neve-scelta.png"
 
 
 def neve_scelta() -> Image.Image:
-    return Image.open(GREZZE / NEVE_SCELTA).convert("RGBA")
+    return Image.open(NEVE_SCELTA).convert("RGBA")
 
 
 def cella_di_oggi(i: int):

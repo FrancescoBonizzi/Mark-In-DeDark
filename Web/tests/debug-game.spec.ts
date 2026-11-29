@@ -1,8 +1,8 @@
 import { test } from "@playwright/test";
 import * as fs from "fs";
 
-// Punti sulla canvas del viewport di Playwright (1280×720): ci sta un ingrandimento ×1, la canvas è 960×540 con
-// Mark al centro (480, 270).
+// Punti in pixel di gioco (960×540, Mark al centro in 480, 270). La canvas li disegna ingranditi dell'intero che
+// riempie la finestra (1920×1080 nel viewport 1280×720), quindi si riportano alla sua misura prima di leggerli.
 const SAMPLE_POINTS: [string, number, number][] = [
   ["cx480y345_below", 480, 345], // pavimento sotto player
   ["cx480y195_above", 480, 195], // pavimento sopra player
@@ -27,8 +27,9 @@ async function samplePixels(
     const ctx = tmp.getContext("2d")!;
     ctx.drawImage(canvas, 0, 0);
     const result: Record<string, string> = {};
+    const k = canvas.width / 960;
     for (const [name, x, y] of pts) {
-      const d = ctx.getImageData(x, y, 1, 1).data;
+      const d = ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       result[name] = `(${d[0]},${d[1]},${d[2]})`;
     }
     return result;

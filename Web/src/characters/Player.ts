@@ -19,8 +19,9 @@ const TORCH_OFFSETS: TorchOffsets = {
   right: { x: 33, y: -48 },
   down: { x: 39, y: -47 },
 };
-// Le ombre sono quelle disegnate per il Mark da 32 pixel (128 unità): Mark rifatto è alto 56 pixel da 8/3 di
-// unità, circa 149 unità.
+// PONTE TEMPORANEO: le ombre sono quelle disegnate per il Mark da 32 pixel (128 unità), ingrandite a una scala non
+// intera perché Mark rifatto è alto 56 pixel da 8/3 di unità, circa 149 unità. Approvate così in partita; scala e
+// offset da 32 spariscono quando le ombre si ridisegnano nell'atlas `fine` (ROADMAP, fase 3).
 const TORCH_SHADOW_SCALE = (56 * 8) / 3 / 128;
 
 // Task 1 parity: in C# the player torch is the shadow-casting light used by Penumbra.

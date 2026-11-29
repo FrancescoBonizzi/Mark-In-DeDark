@@ -7,7 +7,6 @@ import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
-import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
 
@@ -363,8 +362,14 @@ export abstract class Character {
   /** Il fotogramma di partenza senza le ultime `rows` righe di pixel di gioco: la parte già nel buco. */
   private static _withoutBottomRows(texture: Texture, rows: number): Texture {
     const f = texture.frame;
-    const h = Math.max(GAME_PIXEL_UNITS, f.height - rows * GAME_PIXEL_UNITS);
+    const unit = Character._pixelUnits(texture);
+    const h = Math.max(unit, f.height - rows * unit);
     return new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y, f.width, h) });
+  }
+
+  /** Unità di mondo di un pixel del fotogramma: 8/3 nell'atlas `fine`, 4 in `pixel` finché il revamp non è finito. */
+  private static _pixelUnits(texture: Texture): number {
+    return 1 / texture.source.resolution;
   }
 
   private _updateFallingAnimation(deltaMS: number): void {
@@ -372,7 +377,8 @@ export abstract class Character {
     this._fallAlpha = Math.max(0, this._fallAlpha - Character.TRAP_OPACITY_RATE * deltaMS);
 
     const start = this._fallTextures!;
-    const sinkRows = Math.round(start.main.height / GAME_PIXEL_UNITS / 2);
+    const unit = Character._pixelUnits(start.main);
+    const sinkRows = Math.round(start.main.height / unit / 2);
     const rows = Math.min(sinkRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * sinkRows));
     if (rows !== this._fallSunkRows) {
       this._fallSunkRows = rows;
@@ -383,7 +389,7 @@ export abstract class Character {
     }
     // L'alto scende di quanto si accorcia lo sprite: il fondo resta fermo sull'orlo del buco.
     const visibleHeight = this._mainSprite.texture.height;
-    const y = this._fallTop + rows * GAME_PIXEL_UNITS + visibleHeight / 2;
+    const y = this._fallTop + rows * unit + visibleHeight / 2;
     const fadeMs = Math.max(0, this._fallElapsedMs - Character.TRAP_SINK_MS);
     const alpha = Math.min(this._fallAlpha, this._fallStartAlpha * Math.max(0, 1 - fadeMs / Character.TRAP_FADE_MS));
 
@@ -572,7 +578,9 @@ export abstract class Character {
       // frame dopo. Chi continua a camminare riparte di lì, e far passare la
       // camminata per il fermo la riporterebbe al primo frame a ogni cella.
       this._state = this._idleStateFor(this._state);
-      this._idleAfterArrival = true;
+      // Chi ha preso le animazioni in mano (la carica del Taurus) non riceve il fermo: prima scattava all'arrivo
+      // e non faceva niente, rimandato lo vedrebbe dopo che l'IA le ha restituite.
+      this._idleAfterArrival = !this.dontPlayDefaultAnimations;
     }
   }
 
