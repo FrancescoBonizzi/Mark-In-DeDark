@@ -22,7 +22,6 @@ Ogni nemico ha una sua personalità e un suo punto debole.
 - **Scheletro**: ti insegue se ti vede in linea retta. Esci dalla sua linea di vista e se ne andrà.
 - **Taurus**: carica in linea retta e sfonda i muri rompibili. Puoi indirizzarlo contro un muro, una trappola o gli altri nemici.
 - **Ghost**: attraversa i muri e attacca solo se ti muovi. Resta immobile e ti passerà attraverso.
-- **Bubu**: vuole spegnerti le candele, ma ha paura dei bracieri grossi.
 - **Goblin**: sa sempre dove sei, e diventa più veloce ogni volta che usi una candela.
 
 ![Diversi nemici di Mark in DeDark, ognuno con la propria luce colorata](docs/screenshots/mark-in-dedark-monsters.jpg)

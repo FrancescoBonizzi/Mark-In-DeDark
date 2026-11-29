@@ -17,7 +17,7 @@ export interface EnemyConfig extends CharacterConfig {
     nCellsCandleRange: number | null;
     player: Player;
     candlesManager: CandlesManager;
-    /** Duration (ms) to kill a candle on collision (Ghost=250, Bubu=500, default=3000). */
+    /** Duration (ms) to kill a candle on collision (Ghost=250, default=3000). */
     killCandleDurationMS?: number;
 }
 

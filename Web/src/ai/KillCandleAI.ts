@@ -14,7 +14,7 @@ export class KillCandleAI implements IEnemyAI {
     private readonly _nextAI: IEnemyAI;
     private _actions: CharacterActions[];
     private _status = KillCandleStatus.WalkingToCandle;
-    /** Optional die duration override in ms (Ghost=250, Bubu=500, default=3000). */
+    /** Optional die duration override in ms (Ghost=250, default=3000). */
     private readonly _killDurationMS: number;
 
     constructor(

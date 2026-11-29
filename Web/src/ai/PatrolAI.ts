@@ -20,7 +20,7 @@ export class PatrolAI implements IEnemyAI {
     protected readonly _waypoints: GameCell[];
     protected _waypointIndex: number;
     protected _actions: CharacterActions[] = [];
-    /** Kill duration for candles (override in subclasses: Ghost=250, Bubu=500). */
+    /** Kill duration for candles (override in subclasses: Ghost=250). */
     protected _killDurationMS = 3000;
 
     constructor(

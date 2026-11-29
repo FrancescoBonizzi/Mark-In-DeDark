@@ -323,7 +323,6 @@ export class GameGrid {
       case ObjectTypes.Goblin:
       case ObjectTypes.Taurus:
       case ObjectTypes.Ghost:
-      case ObjectTypes.Bubu:
         this.enemyPlacements.push({
           objectType: objectType as ObjectTypes,
           col,

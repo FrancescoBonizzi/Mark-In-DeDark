@@ -35,8 +35,8 @@ Lavoriamo solo sulla versione web.
 ## Sprite e atlas
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
-`.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Bubu/bubu_front_walking_1.png` →
-`Bubu/bubu_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
+`.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Zombie/zombie_front_walking_1.png` →
+`Zombie/zombie_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
 - `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
   (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80 con i piedi a 16 righe dal fondo; una cella è
   72×72.

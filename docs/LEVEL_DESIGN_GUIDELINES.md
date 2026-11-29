@@ -14,7 +14,6 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 8. Attiro il Taurus sulla trappola a morte istantaea per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
 9. Attiro il Taurus contro altri nemici così se li carica, li ammazza
 10. Sto fermo immobile quando il fantasma mi sta per attraversa, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco perché devo fare dei momenti in cui cammino e devi momenti in cui aspetto che mi attraversi e riprendo. (meccanica contro intruitiva ma per farla capire basta un testo)
-11. Attiro il Bubu in stanze con tanti braceri così si blocca e non mi segue più. Infatti il Bubu ha paura dei braceri grossi. La meccanica è "Come faccio a far sì che il Bubu rimanga dall'altra parte del braciere mentre io passo?". Lo attiri con una candela, lo fai avvicinare al braciere, lui si ferma, tu passi dall'altro lato. Oppure lo intrappi in una stanza con bracieri agli angoli.
 
 ## Trigger di testo / Come veicolare la storia
 
@@ -74,12 +73,6 @@ Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano e
 - **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente)
 - **Spegne candele:** sì, molto velocemente
 - **Attraversa i muri:** sì
-- **Luce propria:** sì
-
-### Bubu
-
-- **Personalità:** patrugliante che ha come obiettivo primario spegnere le candele del giocatore
-- **Spegne candele:** sì, è il suo comportamento principale
 - **Luce propria:** sì
 
 ### Goblin

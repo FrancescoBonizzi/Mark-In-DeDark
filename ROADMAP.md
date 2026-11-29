@@ -59,17 +59,18 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   primo frame dei personaggi, Retro Diffusion per le animazioni (PixelLab scattava; il Pixel Fixer di Retro
   Diffusion deformava; Retro Diffusion sul pavimento non reggeva i raccordi).
 - [x] Motore a 960×540, atlas `fine` accanto a `pixel`, hitbox dei personaggi indipendente dal disegno.
-- [x] Mark: fermo e camminata in 3 direzioni (8 frame) e morte (16 frame), alla grana nuova.
+- [x] Mark: fermo in 3 direzioni (8 frame), camminate in ciclo lunghe una cella (12 frame di lato, 8 verso il
+  giocatore, 10 di schiena) e morte (16 frame), alla grana nuova.
 - [x] Le 4 celle del pacco 1 a 72 pixel.
-- [ ] Ombre di Mark disegnate per la figura nuova (oggi sono quelle a 32 ingrandite).
+- [x] Ombre di Mark: quelle a 32 adattate alla figura nuova, ingrandite intorno ai piedi; approvate in partita.
 
 ### 3. Personaggi
 
-- [ ] Una scheda per personaggio (colore dominante, sagoma, tratti riconoscibili) approvata prima di generare.
+- [ ] Per ogni personaggio il primo frame di fronte, lato e schiena: l'originale rifatto da OpenAI, approvato
+  prima delle animazioni, come per Mark (ricetta nella skill `asset-pixel-art-generati`).
 - [ ] Goblin, Skeleton, Taurus, Zombie: ridisegnati senza perdere identità e colore dominante.
 - [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla).
-- [ ] **Bubu: decidere prima se resta.** Il timore è che i mostri siano troppi e il gioco diventi
-  disomogeneo; se ne parla prima di rifarlo, e dopo aver finito di progettare i livelli.
+- [x] Bubu tolto dal gioco (decisione del 30/11/2026): codice, sprite, editor e documenti.
 - [ ] Normal map piatte dei personaggi rigenerate dall'alfa; pezzi della morte e ombre rifatti.
 
 ### 4. Ambienti
@@ -98,5 +99,5 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Vincolo aperto
 
-I livelli non sono ancora tutti progettati (`TODO_UMANI_LIVELLI.md`): la sequenza degli strati e il destino del
-Bubu dipendono da quanti livelli ci saranno e da quali mostri usano.
+I livelli non sono ancora tutti progettati (`TODO_UMANI_LIVELLI.md`): la sequenza degli strati dipende da quanti
+livelli ci saranno e da quali mostri usano.

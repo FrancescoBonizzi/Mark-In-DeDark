@@ -40,7 +40,6 @@ export const enum ObjectTypes {
     Goblin = 7,
     Taurus = 8,
     Ghost = 10,
-    Bubu = 11,
     Lucina = 12,
     OggettoNonPassabile1 = 13,
     OggettoNonPassabile2 = 14,
