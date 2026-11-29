@@ -124,10 +124,19 @@ PAVIMENTO = (
 )
 
 
+NEVE_SCELTA = "pavimento-cell1/20261129-224332-2-rip.png"  # la neve ripetibile approvata
+
+
+def neve_scelta() -> Image.Image:
+    return Image.open(GREZZE / NEVE_SCELTA).convert("RGBA")
+
+
 def cella_di_oggi(i: int):
     def f() -> Image.Image:
         tela = Image.new("RGBA", (1024, 1024))
-        tela.paste(ingrandito(f"Grounds/pacco1/cell{i}", 21), (8, 8))
+        # Le celle di oggi (48 pixel) stanno fra i riferimenti: in grafica/ ci sono già quelle rifatte.
+        cella = Image.open(RIFERIMENTI / "pavimento-oggi" / f"cell{i}.png").convert("RGBA")
+        tela.paste(cella.resize((48 * 21, 48 * 21), Image.NEAREST), (8, 8))
         return tela
     return f
 
@@ -144,8 +153,13 @@ ASSET = {
         "1536x1024",
         [pose_di_oggi, stile],
     ),
-    **{f"pavimento-cell{i}": (PAVIMENTO + "The tile shows " + d + ".", "1024x1024", [cella_di_oggi(i)])
-       for i, d in CELLE.items()},
+    "pavimento-cell1": (PAVIMENTO + "The tile shows " + CELLE[1] + ".", "1024x1024", [cella_di_oggi(1)]),
+    # Le celle col sentiero prendono la neve dalla cella di sola neve già scelta: altrimenti ognuna ha un bianco
+    # suo e la griglia si vede.
+    **{f"pavimento-cell{i}": (PAVIMENTO + "The tile shows " + d + ". The snow must be exactly the snow of the "
+                              "second image: same colors, same texture, same blue shadow marks.", "1024x1024",
+                              [cella_di_oggi(i), neve_scelta])
+       for i, d in CELLE.items() if i != 1},
 }
 
 
@@ -196,9 +210,59 @@ def chiama(id_asset: str, n: int) -> Path:
     return file
 
 
+# Su quale asse ogni cella deve ripetersi con sé stessa: la neve su entrambi, i sentieri lungo il loro verso.
+# L'incrocio no: spostarlo porterebbe i bracci sui bordi.
+ASSI_CELLE = {1: "xy", 3: "x", 4: "y"}
+
+
+def ripetibile_cella(i: int, nome: str) -> Path:
+    """Rende ripetibile una cella del pavimento: la sposta di mezza misura lungo i suoi assi (le giunture finiscono
+    in mezzo, i bordi diventano l'interno continuo di prima) e chiede al modello di ridisegnarla togliendo la
+    giuntura, con i bordi uguali.
+
+    WARNING: con `gpt-image-2.6-sunburst` l'edit con maschera (il giro di CiufCiuf) non funziona: la fascia
+    mascherata torna nera con background "opaque" e trasparente senza, e il resto viene ridisegnato comunque.
+    """
+    import io
+
+    sorgente = Image.open(GREZZE / f"pavimento-cell{i}" / nome).convert("RGB").crop((8, 8, 1016, 1016))
+    l = sorgente.width
+    girata = Image.new("RGB", (l, l))
+    dx = l // 2 if "x" in ASSI_CELLE[i] else 0
+    dy = l // 2 if "y" in ASSI_CELLE[i] else 0
+    for ox in (0, -l):
+        for oy in (0, -l):
+            girata.paste(sorgente, (dx + ox, dy + oy))
+    b = io.BytesIO()
+    girata.resize((1024, 1024), Image.NEAREST).save(b, "PNG")
+    linee = {"xy": "a vertical and a horizontal line through the middle", "x": "a vertical line through the middle",
+             "y": "a horizontal line through the middle"}[ASSI_CELLE[i]]
+    prompt = (ASSET[f"pavimento-cell{i}"][0] + f" This image has a visible seam: {linee} where the pattern does not "
+              "continue. Redraw the same tile with the seam gone, so the pattern flows continuously across the "
+              "middle. Keep everything near the four outer edges exactly as it is, pixel for pixel; the path keeps "
+              "its width and position.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", b.getvalue())])
+    risposta = invia("images/edits", dati, tipo)
+    uscita = Image.open(io.BytesIO(base64.b64decode(risposta["data"][0]["b64_json"]))).convert("RGB")
+    # Stessa tela delle grezze (bordo di 8 pixel che pulisci-immagini.py taglia).
+    tela = Image.new("RGB", (1024, 1024))
+    tela.paste(uscita.resize((1008, 1008), Image.NEAREST), (8, 8))
+    file = GREZZE / f"pavimento-cell{i}" / f"{Path(nome).stem}-rip.png"
+    tela.save(file)
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": f"pavimento-cell{i}", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
+
+
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] == "elenco":
         print("\n".join(ASSET))
+        return
+    if sys.argv[1] == "ripetibile-cella":
+        print(ripetibile_cella(int(sys.argv[2]), sys.argv[3]).relative_to(QUI.parent))
         return
     id_asset = sys.argv[1]
     if id_asset not in ASSET:

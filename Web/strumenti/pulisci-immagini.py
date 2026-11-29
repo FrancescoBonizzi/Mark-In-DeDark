@@ -181,7 +181,10 @@ def mappe(cella: Image.Image) -> tuple[Image.Image, Image.Image]:
     k = 18.5 / dev
     normale = Image.new("RGB", (l, l))
     specular = Image.new("RGB", (l, l))
-    soglia = sorted(v for r in lum for v in r)[int(l * l * 0.97)]
+    # Riflessi solo sui pixel più chiari del colore di fondo: con la sola soglia di percentile, dove il fondo è il
+    # colore più chiaro (la neve) si accendevano tutte le zone uniformi, bordi della cella compresi.
+    fondo = luminanza(Counter(cella.getpixel((x, y)) for y in range(l) for x in range(l)).most_common(1)[0][0])
+    soglia = max(sorted(v for r in lum for v in r)[int(l * l * 0.97)], fondo + 6)
     for y in range(l):
         for x in range(l):
             r = max(0, min(255, round(128 - k * dx[y][x])))
@@ -194,6 +197,7 @@ def mappe(cella: Image.Image) -> tuple[Image.Image, Image.Image]:
 
 def pavimento(grezza: Path, uscita: Path) -> None:
     """Una cella del pavimento: grezza 1024 di genera-immagini.py → cella 72×72 con le sue normal e specular."""
+    # Le grezze rese ripetibili (genera-immagini.py ripetibile-cella) hanno la stessa tela.
     im = Image.open(grezza).crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA))
     cella = prevalente_a_blocchi(im, CELLA)
     normale, specular = mappe(cella)
