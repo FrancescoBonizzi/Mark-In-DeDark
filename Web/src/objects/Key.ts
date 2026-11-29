@@ -3,6 +3,7 @@ import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
 import { floatOffset } from '../world/pixelGrid';
+import { createNormalTwin } from './normalTwin';
 
 /** Collectible key that unlocks the level exit (port of C# CollectableObject for key). */
 export class Key {
@@ -10,6 +11,7 @@ export class Key {
     readonly surroundingLight: MarkLight;
 
     private readonly _sprite: Sprite;
+    private readonly _normalSprite: Sprite;
     private _collected = false;
     private _fadeAlpha = 1;
     private readonly _FADE_RATE = 1 / 500;
@@ -25,6 +27,7 @@ export class Key {
         x: number,
         y: number,
         container: Container,
+        normalContainer: Container,
     ) {
         const tex = getTexture(sheets, 'Objects/key');
         this._sprite = new Sprite(tex);
@@ -37,6 +40,7 @@ export class Key {
         // HitBoxTolerance(50, 50, 100, 100)
         this.collisionRectangle = new Rectangle(x - 50, y - 50, 100, 100);
         container.addChild(this._sprite);
+        this._normalSprite = createNormalTwin(this._sprite, getTexture(sheets, 'Objects/key_normal'), normalContainer);
 
         this.surroundingLight = new MarkLight({
             x,
@@ -71,6 +75,7 @@ export class Key {
         if (this._collected) {
             this._fadeAlpha = Math.max(0, this._fadeAlpha - this._FADE_RATE * deltaMS);
             this._sprite.alpha = this._fadeAlpha;
+            this._normalSprite.alpha = this._fadeAlpha;
             this.surroundingLight.opacity = this._fadeAlpha * 0.5;
             if (this._fadeAlpha <= 0) this.surroundingLight.enabled = false;
             return;
@@ -78,10 +83,12 @@ export class Key {
 
         this._bobTimer += deltaMS * this._BOB_SPEED;
         this._sprite.y = this._baseY + floatOffset(this._bobTimer, this._BOB_PIXELS);
+        this._normalSprite.y = this._sprite.y;
     }
 
     destroy(container: Container): void {
         container.removeChild(this._sprite);
         this._sprite.destroy();
+        this._normalSprite.destroy();
     }
 }

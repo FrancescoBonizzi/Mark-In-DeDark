@@ -340,6 +340,7 @@ export async function initGame(
           p.row * CELL_SIZE + CELL_SIZE / 2,
           p.count,
           grid!.objectsContainer,
+          grid!.objectsNormalContainer,
         ),
     );
 
@@ -399,6 +400,7 @@ export async function initGame(
       grid.keyCol * CELL_SIZE + CELL_SIZE / 2,
       grid.keyRow * CELL_SIZE + CELL_SIZE / 2,
       grid.objectsContainer,
+      grid.objectsNormalContainer,
     );
     shadowSystem.addLight(key.surroundingLight);
 
