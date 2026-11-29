@@ -7,7 +7,7 @@
 
 ### Qualità grafica
 
-- [x] Sprite a misura nativa (32×32 i personaggi) in `Web/grafica/`, due atlas al posto di sei, gioco ingrandito di un intero: vedi «Sprite e atlas» in `AGENTS.md` e `ROADMAP.md`.
+- [x] Sprite a misura nativa (32×32 i personaggi) in `Web/grafica/`, un atlas solo al posto di sei, gioco ingrandito di un intero: vedi «Sprite e atlas» in `AGENTS.md` e `ROADMAP.md`.
 
 ### Colonna sonora
 

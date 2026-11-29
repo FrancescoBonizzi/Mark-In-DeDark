@@ -86,7 +86,7 @@ export class GameCell {
   }
 
   /** Port of C# GameCell.ApplyBloodDecal — sparge macchia di sangue sulla cella. */
-  applyBloodDecal(position: CellRelativePosition, bloodTexture: Texture): void {
+  applyBloodDecal(position: CellRelativePosition, bloodTextures: readonly Texture[]): void {
     if (this.isUnLinked || this.noDecals) return;
 
     const randomDelta = 2 + Math.random(); // C#: Numbers.RandomBetween(2f, 3f)
@@ -126,12 +126,14 @@ export class GameCell {
         break;
     }
 
-    const sprite = new Sprite(bloodTexture);
+    // Il C# ruotava e scalava a caso: in pixel art la varietà viene da una delle macchie disegnate, ruotata
+    // di un multiplo di 90° e forse specchiata (8 orientamenti per misura).
+    const sprite = new Sprite(bloodTextures[Math.floor(Math.random() * bloodTextures.length)]!);
     sprite.anchor.set(0.5, 0.5);
     sprite.x = decalX;
     sprite.y = decalY;
-    sprite.rotation = Math.random() * 20; // C#: Numbers.RandomBetween(0f, 20f)
-    sprite.scale.set(0.3 + Math.random() * 0.7); // C#: Numbers.RandomBetween(0.3f, 1f)
+    sprite.rotation = Math.floor(Math.random() * 4) * (Math.PI / 2);
+    sprite.scale.x = Math.random() < 0.5 ? -1 : 1;
     sprite.zIndex = Z_GROUND_BLOOD;
     this._bloodSprite = sprite;
     this._groundContainer?.addChild(sprite);

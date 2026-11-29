@@ -1,4 +1,4 @@
-import {BLEND_MODES, Point, Texture, Ticker} from "pixi.js";
+import {BLEND_MODES, Point, Ticker} from "pixi.js";
 import Particle from "./Particle.ts";
 import Numbers from "../services/Numbers.ts";
 import Interval from "../primitives/Interval.ts";
@@ -21,48 +21,38 @@ abstract class ParticleSystem {
     private readonly _numParticles: Interval;
     private readonly _speed: Interval;
     private readonly _acceleration: Interval;
-    private readonly _rotationSpeed: Interval;
     private readonly _lifetimeSeconds: Interval;
     private readonly _scale: Interval;
-    private readonly _randomizedSpawnAngle: boolean;
     private readonly _spawnAngleDegrees: Interval;
     private readonly _perspectiveEffect: PerspectiveEffect | null;
 
     private readonly _colors: string[];
 
     protected constructor(
-        texture: Texture,
         camera: Camera,
         density: number,
         numParticles: Interval,
         speed: Interval,
         acceleration: Interval,
-        rotationSpeed: Interval,
         lifetimeSeconds: Interval,
         scale: Interval,
         spawnAngleInDegrees: Interval,
         textureBlendMode: BLEND_MODES | undefined = undefined,
-        randomizedSpawnAngle: boolean = false,
         perspectiveEffect: PerspectiveEffect | null = null,
         colors: string[] = []) {
 
         this._numParticles = numParticles;
         this._speed = speed;
         this._acceleration = acceleration;
-        this._rotationSpeed = rotationSpeed;
         this._lifetimeSeconds = lifetimeSeconds;
         this._scale = scale;
         this._spawnAngleDegrees = spawnAngleInDegrees;
-        this._randomizedSpawnAngle = randomizedSpawnAngle;
         this._perspectiveEffect = perspectiveEffect;
         this._colors = colors;
 
         this._activeParticles = new Array(density * numParticles.max)
             .fill(null)
-            .map(() => new Particle(
-                texture,
-                camera,
-                textureBlendMode));
+            .map(() => new Particle(camera, textureBlendMode));
 
         this._freeParticles = [...this._activeParticles];
         this._camera = camera;
@@ -130,11 +120,9 @@ abstract class ParticleSystem {
             position,
             speed,
             acceleration,
-            Numbers.randomBetweenInterval(this._rotationSpeed),
             color,
             Numbers.randomBetweenInterval(this._scale),
             Numbers.randomBetweenInterval(this._lifetimeSeconds),
-            this._randomizedSpawnAngle,
             this._perspectiveEffect !== null,
             z0,
             vz,

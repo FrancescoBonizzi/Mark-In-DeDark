@@ -1,9 +1,13 @@
 import { Sprite, Texture } from "pixi.js";
 import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
+import { toGamePixel } from "../world/pixelGrid";
 
 interface SnowflakeParticle {
   sprite: Sprite;
+  /** Posizione logica, continua; lo sprite si disegna sul pixel di gioco più vicino. */
+  x: number;
+  y: number;
   velocityX: number;
   velocityY: number;
   removed: boolean;
@@ -47,8 +51,10 @@ class SnowingLayer {
         particle.removed = true;
       }
 
-      particle.sprite.x += particle.velocityX * (deltaMS / 1000);
-      particle.sprite.y += particle.velocityY * (deltaMS / 1000);
+      particle.x += particle.velocityX * (deltaMS / 1000);
+      particle.y += particle.velocityY * (deltaMS / 1000);
+      particle.sprite.x = toGamePixel(particle.x);
+      particle.sprite.y = toGamePixel(particle.y);
     }
 
     for (let index = this._snowflakes.length - 1; index >= 0; index--) {
@@ -68,20 +74,26 @@ class SnowingLayer {
     this._snowflakes.length = 0;
   }
 
+  /** camera.y è il bordo inferiore della vista (Camera._applyTransform): il bordo superiore sta più in alto. */
+  private get _viewTop(): number {
+    return this._camera.y - this._camera.height;
+  }
+
   private _createParticle(): SnowflakeParticle {
     const sprite = new Sprite(this._texture);
-    sprite.anchor.set(0.5);
+    // Fiocchi da 1 o 2 pixel di gioco pieni: la texture è un pixel nativo, la scala resta intera.
+    sprite.scale.set(Math.random() < 0.5 ? 1 : 2);
     sprite.alpha = Numbers.randomBetween(0, 1);
-    sprite.x = Numbers.randomBetween(
-      this._camera.x,
-      this._camera.x + this._camera.width,
-    );
-    sprite.y = this._camera.y;
-    sprite.scale.set(Numbers.randomBetween(0.8, 1.5));
+    const x = Numbers.randomBetween(this._camera.x, this._camera.x + this._camera.width);
+    const y = this._viewTop;
+    sprite.x = toGamePixel(x);
+    sprite.y = toGamePixel(y);
     this._camera.addToWorld(sprite);
 
     return {
       sprite,
+      x,
+      y,
       velocityX: 0,
       velocityY: Numbers.randomBetween(40, 45),
       removed: false,
@@ -89,12 +101,12 @@ class SnowingLayer {
   }
 
   private _isOnScreen(particle: SnowflakeParticle): boolean {
+    const top = this._viewTop;
     return (
-      particle.sprite.y >= this._camera.y &&
-      particle.sprite.y <=
-        this._camera.y + this._camera.height + this._heightOffset &&
-      particle.sprite.x >= this._camera.x &&
-      particle.sprite.x <= this._camera.x + this._camera.width
+      particle.y >= top &&
+      particle.y <= top + this._camera.height + this._heightOffset &&
+      particle.x >= this._camera.x &&
+      particle.x <= this._camera.x + this._camera.width
     );
   }
 }

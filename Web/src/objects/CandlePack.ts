@@ -1,6 +1,8 @@
 import { Container, Rectangle, Sprite, Spritesheet } from 'pixi.js';
 import { getTexture } from '../assets/AssetsLoader';
 import { zForCharacter } from '../grid/ZIndexCalculator';
+import { floatOffset } from '../world/pixelGrid';
+import { createNormalTwin, syncNormalTwin } from './normalTwin';
 
 /** Collectable candle pack on the ground (port of C# CandlePack.cs). */
 export class CandlePack {
@@ -8,13 +10,14 @@ export class CandlePack {
     readonly collisionRectangle: Rectangle;
 
     private readonly _sprite: Sprite;
+    private readonly _normalSprite: Sprite;
     private _collected = false;
     private _fadeAlpha = 1;
     private readonly _FADE_RATE = 1 / 500; // fade out over 500ms
 
     private _bobTimer = 0;
     private readonly _BOB_SPEED = 0.003;
-    private readonly _BOB_AMP = 0.05;
+    private readonly _baseY: number;
 
     constructor(
         sheets: Spritesheet[],
@@ -22,6 +25,7 @@ export class CandlePack {
         y: number,
         count: number,
         container: Container,
+        normalContainer: Container,
     ) {
         this.count = count;
 
@@ -34,6 +38,7 @@ export class CandlePack {
         this._sprite.anchor.set(0.5);
         this._sprite.x = x;
         this._sprite.y = y;
+        this._baseY = y;
         this._sprite.zIndex = zForCharacter(y);
 
         // HitBoxTolerance(50, 50, 100, 100) from C#
@@ -42,6 +47,7 @@ export class CandlePack {
         );
 
         container.addChild(this._sprite);
+        this._normalSprite = createNormalTwin(this._sprite, getTexture(sheets, `${texName}_normal`), normalContainer);
     }
 
     get isCollected(): boolean { return this._collected; }
@@ -58,16 +64,17 @@ export class CandlePack {
         if (this._collected) {
             this._fadeAlpha = Math.max(0, this._fadeAlpha - this._FADE_RATE * deltaMS);
             this._sprite.alpha = this._fadeAlpha;
+            syncNormalTwin(this._sprite, this._normalSprite);
             return;
         }
 
-        // Bobbing scale animation
         this._bobTimer += deltaMS * this._BOB_SPEED;
-        this._sprite.scale.set(1 + Math.sin(this._bobTimer) * this._BOB_AMP);
+        this._sprite.y = this._baseY + floatOffset(this._bobTimer);
+        syncNormalTwin(this._sprite, this._normalSprite);
     }
 
-    destroy(container: Container): void {
-        container.removeChild(this._sprite);
+    destroy(): void {
         this._sprite.destroy();
+        this._normalSprite.destroy();
     }
 }

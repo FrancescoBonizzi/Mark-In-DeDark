@@ -103,7 +103,7 @@ export class GameGrid {
   /** Maps cells that carry a text trigger (stringCode) to the raw code string. */
   readonly cellTriggerTexts = new Map<GameCell, string>();
 
-  private _bloodTexture: Texture | undefined;
+  private _bloodTextures: readonly Texture[] = [];
   private readonly _pathCache = new Map<string, GameCell[]>();
 
   constructor(
@@ -533,16 +533,17 @@ export class GameGrid {
     }
   }
 
-  setBloodDecalTexture(texture: Texture): void {
-    this._bloodTexture = texture;
+  /** Macchie di sangue in più misure native: la pixel art non si scala, la varietà viene dai disegni. */
+  setBloodDecalTextures(textures: readonly Texture[]): void {
+    this._bloodTextures = textures;
   }
 
   /** Port of C# GameGrid.ApplyBloodDecal — sparge sangue sulla cella e le 8 adiacenti. */
   applyBloodDecal(worldX: number, worldY: number): void {
-    if (!this._bloodTexture) return;
+    if (this._bloodTextures.length === 0) return;
     const cell = this.getCellAtPixel(worldX, worldY);
     if (!cell) return;
-    const tex = this._bloodTexture;
+    const tex = this._bloodTextures;
 
     cell.applyBloodDecal(CellRelativePosition.Center, tex);
 

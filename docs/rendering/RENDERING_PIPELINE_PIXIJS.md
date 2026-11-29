@@ -59,9 +59,14 @@ con n dispari nessun pixel del dispositivo campioni esattamente sul bordo fra du
 sprite degli atlas sono pixel art a misura nativa con `meta.scale` 0.25: Pixi dà loro la misura logica di
 sempre (un frame da 32 px vale 128 unità di mondo).
 
-Limiti: particelle e neve stanno fuori dalle RT e hanno scale libere, quindi non seguono la grana; su
-schermi con densità non intera (es. dpr 3 con n = 2) la misura CSS non è esprimibile esattamente e
-può comparire una riga o colonna doppia.
+Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
+(`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
+Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e
+Mark morente stanno sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
+texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
+
+Limite: su schermi con densità non intera (es. dpr 3 con n = 2) la misura CSS non è esprimibile
+esattamente e può comparire una riga o colonna doppia.
 
 ## Parametri globali
 
