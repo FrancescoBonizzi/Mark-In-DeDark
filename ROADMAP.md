@@ -29,13 +29,14 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### 2. Pilota
 
-- [ ] Goblin completo (34 frame) e un pacco di pavimento, generati partendo dai frame di oggi.
+- [ ] Mark, il personaggio principale (24 frame di fermo e camminata in 3 direzioni, più 29 pezzi della
+  morte), e un pacco di pavimento, generati partendo dai frame di oggi: si giudica subito dal livello 1.
 - [ ] Giudicare in partita, al buio, la coerenza fra i fotogrammi delle animazioni.
 
 ### 3. Personaggi
 
 - [ ] Una scheda per personaggio (colore dominante, sagoma, tratti riconoscibili) approvata prima di generare.
-- [ ] Player, Goblin, Skeleton, Taurus, Zombie: ridisegnati senza perdere identità e colore dominante.
+- [ ] Goblin, Skeleton, Taurus, Zombie: ridisegnati senza perdere identità e colore dominante.
 - [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla).
 - [ ] **Bubu: decidere prima se resta.** Il timore è che i mostri siano troppi e il gioco diventi
   disomogeneo; se ne parla prima di rifarlo, e dopo aver finito di progettare i livelli.
