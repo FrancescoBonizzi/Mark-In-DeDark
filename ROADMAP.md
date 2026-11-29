@@ -76,7 +76,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dei pacchi 3-4 con il loro strato; pacchi di candele, oggetti non
-  attraversabili, sangue e alone dei bracieri, comuni a tutti gli strati, insieme al primo strato rifatto.
+  attraversabili, sangue, alone dei bracieri e lucchetto dell'uscita, comuni a tutti gli strati, insieme al primo strato rifatto.
 - [ ] Riassegnare i livelli agli strati (oggi tre livelli su cinque della campagna usano il pacco 3) e
   legare `LevelCustomization` (neve, luce ambiente) allo strato invece che al numero del livello.
 

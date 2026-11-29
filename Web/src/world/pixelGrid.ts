@@ -9,11 +9,12 @@ export function toGamePixel(v: number): number {
 }
 
 /**
- * Galleggiamento degli oggetti da raccogliere: su di un pixel di gioco e di nuovo giù, a ogni mezzo periodo
- * di `phase` (radianti). Cambiare misura deformerebbe la pixel art; spostarsi di un pixel intero no.
+ * Galleggiamento degli oggetti da raccogliere: sale fino a `pixels` pixel di gioco e torna giù seguendo un
+ * seno di `phase` (radianti), un pixel intero alla volta. Cambiare misura deformerebbe la pixel art;
+ * spostarsi di pixel interi no.
  */
-export function floatOffset(phase: number): number {
-  return Math.sin(phase) > 0 ? -GAME_PIXEL_UNITS : 0;
+export function floatOffset(phase: number, pixels = 1): number {
+  return -Math.round(((Math.sin(phase) + 1) / 2) * pixels) * GAME_PIXEL_UNITS;
 }
 
 function isSprite(c: Container): c is Sprite {

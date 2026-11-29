@@ -15,7 +15,9 @@ export class Key {
     private readonly _FADE_RATE = 1 / 500;
 
     private _bobTimer = 0;
-    private readonly _BOB_SPEED = 0.002;
+    // Un su e giù ogni 1,2 s circa, di 3 pixel: più lento o più basso non si legge come animazione.
+    private readonly _BOB_SPEED = 0.005;
+    private readonly _BOB_PIXELS = 3;
     private readonly _baseY: number;
 
     constructor(
@@ -75,7 +77,7 @@ export class Key {
         }
 
         this._bobTimer += deltaMS * this._BOB_SPEED;
-        this._sprite.y = this._baseY + floatOffset(this._bobTimer);
+        this._sprite.y = this._baseY + floatOffset(this._bobTimer, this._BOB_PIXELS);
     }
 
     destroy(container: Container): void {

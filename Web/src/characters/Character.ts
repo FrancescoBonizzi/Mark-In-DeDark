@@ -106,13 +106,16 @@ export abstract class Character {
   private _isFallingInTrap = false;
   private _fallElapsedMs = 0;
   private _fallAlpha = 1;
+  private _fallStartAlpha = 1;
   private _fallTop = 0;
   private _fallTextures: { main: Texture; normal: Texture } | null = null;
   private _fallSunkRows = 0;
   // Dal C#: opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
   private static readonly TRAP_OPACITY_RATE = 0.009 / 35;
-  /** Tempo in cui lo sprite sprofonda del tutto: quanto il rimpicciolimento del C# (~0,5 s). */
+  /** Tempo in cui lo sprite scende nel buco per metà della sua altezza. */
   private static readonly TRAP_SINK_MS = 500;
+  /** Dissolvenza dello sprite dopo la discesa; la morte resta alla scadenza di TRAP_OPACITY_RATE. */
+  private static readonly TRAP_FADE_MS = 500;
 
   // Placeholder dying timer: transitions Dying → Dead after a fixed delay.
   // Task 6 will replace this with a proper death animation check (animation.isFinished).
@@ -335,6 +338,7 @@ export abstract class Character {
     this._normalSprite.y = this._y;
     this._fallElapsedMs = 0;
     this._fallAlpha = this._mainSprite.alpha;
+    this._fallStartAlpha = this._fallAlpha;
     this._fallSunkRows = 0;
     this._fallTextures = { main: this._mainSprite.texture, normal: this._normalSprite.texture };
     this._fallTop = this._y - this._mainSprite.texture.height / 2;
@@ -352,8 +356,8 @@ export abstract class Character {
     this._fallAlpha = Math.max(0, this._fallAlpha - Character.TRAP_OPACITY_RATE * deltaMS);
 
     const start = this._fallTextures!;
-    const totalRows = Math.round(start.main.height / GAME_PIXEL_UNITS);
-    const rows = Math.min(totalRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * totalRows));
+    const sinkRows = Math.round(start.main.height / GAME_PIXEL_UNITS / 2);
+    const rows = Math.min(sinkRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * sinkRows));
     if (rows !== this._fallSunkRows) {
       this._fallSunkRows = rows;
       for (const [sprite, texture] of [[this._mainSprite, start.main], [this._normalSprite, start.normal]] as const) {
@@ -363,9 +367,9 @@ export abstract class Character {
     }
     // L'alto scende di quanto si accorcia lo sprite: il fondo resta fermo sull'orlo del buco.
     const visibleHeight = this._mainSprite.texture.height;
-    const sunk = rows >= totalRows ? 0 : rows * GAME_PIXEL_UNITS;
-    const y = this._fallTop + sunk + visibleHeight / 2;
-    const alpha = rows >= totalRows ? 0 : this._fallAlpha;
+    const y = this._fallTop + rows * GAME_PIXEL_UNITS + visibleHeight / 2;
+    const fadeMs = Math.max(0, this._fallElapsedMs - Character.TRAP_SINK_MS);
+    const alpha = Math.min(this._fallAlpha, this._fallStartAlpha * Math.max(0, 1 - fadeMs / Character.TRAP_FADE_MS));
 
     this._mainSprite.alpha = alpha;
     this._mainSprite.y = y;
