@@ -1,0 +1,159 @@
+"""Anima Mark con Retro Diffusion partendo dalla scheda e monta i frame nell'atlas `fine`.
+
+Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
+  python3 strumenti/anima-mark.py costo <azione> <vista>
+  python3 strumenti/anima-mark.py genera <azione> <vista>     → strumenti/.grezze/mark-rd/<azione>-<vista>/<ora>.png
+  python3 strumenti/anima-mark.py monta <azione> <vista> <foglio>
+    azione: walking | idle | death; vista: front | side | back
+
+Il primo frame è la scheda in strumenti/riferimenti/mark-scheda (Mark originale rifatto da OpenAI e riportato
+alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela 64×64 con la figura in basso: le sue
+animazioni hanno pixel veri e non si ripuliscono. Un'animazione venuta male (alone attorno alla figura, gambe
+che non passano sotto il busto) si rigenera, non si ritocca: gli errori li segnala Francesco guardandole.
+
+`monta` taglia il foglio 4×2 e mette ogni frame su una tela 64×80 con 16 righe vuote sotto i piedi: col centro
+dello sprite a metà tela i piedi cadono a +64 unità, la linea dei personaggi da 32 pixel. Le normal sono piatte
+dall'alfa, come per gli altri oggetti rifatti.
+"""
+import base64
+import io
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+from PIL import Image
+
+QUI = Path(__file__).resolve().parent
+SCHEDA = QUI / "riferimenti" / "mark-scheda"
+GREZZE = QUI / ".grezze" / "mark-rd"
+USCITA = QUI.parent / "grafica" / "fine" / "Player"
+BASE = "https://api.retrodiffusion.ai/v2"
+LATO = 64  # tela di Retro Diffusion: multipla di 8, con margine attorno ai 56 pixel di Mark
+SOTTO = 16  # righe vuote sotto i piedi nel frame del gioco
+STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__idle",
+         "death": "rd_advanced_animation__custom_action"}
+# I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
+PROMPT = {
+    ("walking", "front"): "little boy walking toward the viewer, holding a candle",
+    ("walking", "side"): "strict side view profile, little boy walking to the right in place, legs alternate and "
+                         "cross under the body in the passing pose, body and head stay in profile, holding a "
+                         "candle, no background, no smoke",
+    ("walking", "back"): "little boy seen from behind walking away from the viewer in place, legs alternate, "
+                         "holding a candle, clean transparent background, no smoke, no glow, no aura",
+    ("idle", "front"): "little boy standing still holding a raised candle, slight breathing and weight shifting, "
+                       "the candle flame flickers, no background",
+    ("idle", "back"): "little boy standing still holding a raised candle, slight breathing and weight shifting, "
+                      "the candle flame flickers, no background",
+    ("death", "front"): "the little boy is hit, staggers, drops to his knees and collapses face down on the "
+                        "ground, the candle falls and goes out, no background, no blood pool",
+}
+NOME = {"walking": "walking", "idle": "iddle"}  # nomi dei frame letti da Player.ts
+
+
+def chiave() -> str:
+    return (Path.home() / ".config" / "retrodiffusion" / "api.key").read_text().strip()
+
+
+def primo_frame(vista: str) -> str:
+    """La scheda sulla tela 64×64, piedi sull'ultima riga, in base64."""
+    fig = Image.open(SCHEDA / f"{vista}.png").convert("RGBA")
+    tela = Image.new("RGBA", (LATO, LATO))
+    tela.paste(fig, ((LATO - fig.width) // 2, LATO - fig.height))
+    b = io.BytesIO()
+    tela.save(b, "PNG")
+    return base64.b64encode(b.getvalue()).decode()
+
+
+def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
+    h = {"X-RD-Token": chiave(), "Content-Type": "application/json", "User-Agent": "mark-in-dedark/1.0"}
+    if corpo is not None and not corpo.get("check_cost"):
+        h["Idempotency-Key"] = str(uuid.uuid4())
+    r = urllib.request.Request(BASE + percorso, data=json.dumps(corpo).encode() if corpo else None, headers=h,
+                               method=metodo)
+    try:
+        with urllib.request.urlopen(r, timeout=300) as f:
+            return json.load(f)
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"{metodo} {percorso}: {e.code} {e.read()[:400]!r}")
+
+
+def corpo(azione: str, vista: str) -> dict:
+    return {"prompt": PROMPT[(azione, vista)], "prompt_style": STILE[azione], "width": LATO, "height": LATO,
+            "num_images": 1, "frames_duration": 8, "input_image": primo_frame(vista), "return_spritesheet": True}
+
+
+def genera(azione: str, vista: str) -> Path:
+    x = chiama("POST", "/inferences", {**corpo(azione, vista), "async": True})
+    while x.get("status") in ("accepted", "pending", "running"):
+        time.sleep(3)
+        x = chiama("GET", f"/inferences/tasks/{x['task_id']}")
+    if x.get("status") not in (None, "succeeded"):
+        raise SystemExit(f"generazione fallita (rimborsata): {json.dumps(x)[:400]}")
+    ris = x.get("result", x)
+    dati = [base64.b64decode(s) for s in ris.get("base64_images") or []]
+    dati += [urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "mark-in-dedark/1.0"})).read()
+             for u in ris.get("output_urls") or []]
+    cartella = GREZZE / f"{azione}-{vista}"
+    cartella.mkdir(parents=True, exist_ok=True)
+    file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}.png"
+    file.write_bytes(dati[0])
+    print(file.relative_to(QUI.parent), "saldo:", chiama("GET", "/inferences/credits").get("balance"))
+    return file
+
+
+def nel_gioco(cella: Image.Image) -> Image.Image:
+    t = Image.new("RGBA", (LATO, LATO + SOTTO))
+    t.paste(cella, (0, 0))
+    return t
+
+
+def normale(im: Image.Image) -> Image.Image:
+    n = Image.new("RGBA", im.size, (128, 128, 255, 0))
+    n.putalpha(im.getchannel("A"))
+    return n
+
+
+def monta(azione: str, vista: str, foglio: Path) -> None:
+    sh = Image.open(foglio).convert("RGBA")
+    if sh.size != (4 * LATO, 2 * LATO):
+        raise SystemExit(f"{foglio}: atteso un foglio 4×2 da {LATO}, trovato {sh.size}")
+    frames = [sh.crop(((i % 4) * LATO, (i // 4) * LATO, (i % 4 + 1) * LATO, (i // 4 + 1) * LATO)) for i in range(8)]
+    USCITA.mkdir(parents=True, exist_ok=True)
+    for f in USCITA.glob(f"player_{vista}_{NOME[azione]}_*.png"):
+        f.unlink()
+    for i, fr in enumerate(frames, 1):
+        fr = nel_gioco(fr)
+        fr.save(USCITA / f"player_{vista}_{NOME[azione]}_{i}.png")
+        normale(fr).save(USCITA / f"player_{vista}_{NOME[azione]}_{i}_normal.png")
+    print(f"player_{vista}_{NOME[azione]}: 8 frame {LATO}×{LATO + SOTTO}")
+
+
+def fermo_dalla_scheda(vista: str) -> None:
+    """Il fermo come la scheda immobile, ripetuta sugli 8 frame: per la vista dove l'idle di Retro Diffusion fa
+    un passo (di lato)."""
+    cella = Image.open(io.BytesIO(base64.b64decode(primo_frame(vista))))
+    for f in USCITA.glob(f"player_{vista}_iddle_*.png"):
+        f.unlink()
+    for i in range(1, 9):
+        fr = nel_gioco(cella)
+        fr.save(USCITA / f"player_{vista}_iddle_{i}.png")
+        normale(fr).save(USCITA / f"player_{vista}_iddle_{i}_normal.png")
+    print(f"player_{vista}_iddle: scheda ferma su 8 frame")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if len(a) == 3 and a[0] == "costo":
+        print(chiama("POST", "/inferences", {**corpo(a[1], a[2]), "check_cost": True}).get("balance_cost"))
+    elif len(a) == 3 and a[0] == "genera":
+        genera(a[1], a[2])
+    elif len(a) == 4 and a[0] == "monta":
+        monta(a[1], a[2], Path(a[3]))
+    elif len(a) == 2 and a[0] == "fermo-scheda":
+        fermo_dalla_scheda(a[1])
+    else:
+        raise SystemExit(__doc__)

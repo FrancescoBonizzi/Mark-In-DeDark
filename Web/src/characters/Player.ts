@@ -12,12 +12,16 @@ import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Characte
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
 const FRAME_DURATION_MS = 150; // ms per frame (from C# CharactersAnimationsMillisecondsBetweenFrames)
 
+// Sulla fiamma della candela nei frame di Mark (tela 64×80, grana 960×540): misurata sulla scheda.
 const TORCH_OFFSETS: TorchOffsets = {
-  up: { x: -30, y: -38 },
-  left: { x: -38, y: -38 },
-  right: { x: 38, y: -38 },
-  down: { x: 35, y: -30 },
+  up: { x: -44, y: -45 },
+  left: { x: -33, y: -48 },
+  right: { x: 33, y: -48 },
+  down: { x: 39, y: -47 },
 };
+// Le ombre sono quelle disegnate per il Mark da 32 pixel (128 unità): Mark rifatto è alto 56 pixel da 8/3 di
+// unità, circa 149 unità.
+const TORCH_SHADOW_SCALE = (56 * 8) / 3 / 128;
 
 // Task 1 parity: in C# the player torch is the shadow-casting light used by Penumbra.
 
@@ -85,12 +89,12 @@ function buildTorchCharacterShadowAnimations(sheets: Spritesheet[]): AnimationsM
 
 function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = new AnimationsManager();
-  mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 4));
-  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 4));
-  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 4));
-  mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 4));
-  mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 4));
-  mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 4));
+  mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8));
+  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8));
+  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 8));
+  mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
+  mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
+  mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 8));
   mgr.add("Dying", buildDeathAnimation(sheets));
   return mgr;
 }
@@ -140,6 +144,7 @@ export class Player extends Character {
       container: shadowContainer,
       animations: buildTorchCharacterShadowAnimations(sheets),
       offsets: TORCH_SHADOW_OFFSETS,
+      scale: TORCH_SHADOW_SCALE,
     } : null;
 
     super(grid, objectsContainer, objectsNormalContainer, {

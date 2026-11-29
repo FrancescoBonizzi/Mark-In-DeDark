@@ -23,6 +23,8 @@ export interface ShadowConfig {
   container: Container;
   animations: AnimationsManager;
   offsets: ShadowOffsets;
+  /** Ingrandimento dell'ombra rispetto al disegno originale: per un personaggio ridisegnato più alto. */
+  scale?: number;
 }
 
 /** Directional offsets for the torch light position relative to worldCenter. */
@@ -93,6 +95,7 @@ export abstract class Character {
   // Shadow
   private readonly _shadowSprite: Sprite | null;
   private readonly _shadowAnimations: AnimationsManager | null;
+  private _shadowScale = 1;
   private readonly _shadowOffsets: ShadowOffsets | null;
   private readonly _shadowContainer: Container | null;
   /** Current offset applied to the shadow sprite — updated whenever direction changes, read every frame. */
@@ -190,6 +193,8 @@ export abstract class Character {
         this._shadowAnimations.currentFrameTexture,
       );
       this._shadowSprite.anchor.set(0.5);
+      this._shadowScale = config.shadow.scale ?? 1;
+      this._shadowSprite.scale.set(this._shadowScale);
       this._shadowSprite.tint = 0x000000;
       this._shadowSprite.alpha = 0.9;
       // Position at idle-down offset
@@ -648,7 +653,7 @@ export abstract class Character {
   ): void {
     if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
     this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = flipped ? -1 : 1;
+    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
     this._currentShadowOffset = offset;
     this._shadowSprite.x = this._x + offset.x;
     this._shadowSprite.y = this._y + offset.y;
@@ -661,7 +666,7 @@ export abstract class Character {
   ): void {
     if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
     this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = flipped ? -1 : 1;
+    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
     this._currentShadowOffset = offset;
     this._shadowSprite.x = this._x + offset.x;
     this._shadowSprite.y = this._y + offset.y;
