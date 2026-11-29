@@ -34,7 +34,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 ### 1. Tecnico: pixel art vera
 
 - [x] Estrarre ogni frame dagli atlas, ridurlo a misura nativa (÷4) e versionarlo come sorgente
-  (`Web/grafica/`, come si gestisce in `AGENTS.md`).
+  (`Web/grafica/`, come si gestisce in `CLAUDE.md`).
 - [x] Impacchettare le sorgenti in un atlas solo (fino al punto 1bis ce n'era un secondo per le immagini lisce).
 - [x] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
 - [x] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).

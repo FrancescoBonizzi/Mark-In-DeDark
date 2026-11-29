@@ -1,4 +1,4 @@
-# AGENTS.md
+# CLAUDE.md
 
 Questo repository contiene due versioni dello stesso videgioco:
 
