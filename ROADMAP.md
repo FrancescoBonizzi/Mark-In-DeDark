@@ -7,10 +7,12 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Decisioni prese
 
-- **Area visibile 640×360 pixel di gioco**, ingrandita di un fattore intero (×2 a 720p, ×3 a 1080p, ×4 a
-  1440p). Oggi gli sprite sono ingranditi ×4 dentro gli atlas e lo zoom della camera 8/15 rende ogni pixel di
-  gioco largo 2,13 pixel di schermo: pixel diseguali.
-- **La luce resta liscia**: luci, ombre e normal map si calcolano alla risoluzione dello schermo, come oggi.
+- **Area visibile 640×360 pixel di gioco**, uguale per tutti, ingrandita di un intero n di pixel del
+  dispositivo; la canvas riempie la finestra con lo «sharp bilinear» (il pezzo che manca a n si colma con un
+  ingrandimento lineare). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
+  pixel di gioco largo 2,13 pixel: pixel diseguali.
+- **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
+  di gioco, e restano più morbide degli sprite.
 - **Una grana sola**: personaggi a 32×32 pixel di gioco, celle a 48×48, nessun asset con pixel più piccoli.
 - **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
   giardino innevato (pacco 1) e il primo piano del castello (pacco 2) sono il riferimento di stile.
@@ -22,10 +24,13 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### 1. Tecnico: pixel art vera
 
-- [ ] Estrarre ogni frame dagli atlas attuali, ridurlo a misura nativa (÷4) e versionarlo come sorgente.
-- [ ] Impacchettare i sorgenti in un solo atlas, con JSON e manifest dei pacchi letti da gioco e level editor.
-- [ ] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
-- [ ] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
+- [x] Estrarre ogni frame dagli atlas, ridurlo a misura nativa (÷4) e versionarlo come sorgente
+  (`Web/grafica/`, come si gestisce in `AGENTS.md`).
+- [x] Impacchettare le sorgenti: un atlas di pixel art e uno delle 12 immagini lisce (chiuso dal punto 1bis).
+- [x] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
+- [x] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
+- [ ] **Check visuale umano**: sharp bilinear (predefinito) contro intera con bordi neri; si cambia con
+  `CANVAS_SCALE_MODE` in `Web/src/pages/gamebootstrap.ts`.
 
 ### 1bis. Le immagini non pixel art
 
@@ -33,6 +38,12 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   dei pacchi 3-4 a grana 2, normal map delle trappole, oggetti non attraversabili da 38 e 76 px): capire
   come portarle a grana di gioco (ridisegnarle, generarle, o disegnare a codice gli effetti come l'alone)
   e chiudere il secondo atlas, così ne resta uno solo.
+- [ ] Effetti con scale e rotazioni libere (pulsazione di chiave e pacco candele, particelle della torcia,
+  neve, sangue, caduta in trappola): portarli a passi di pixel di gioco. Particelle e neve oggi sono
+  disegnate fuori dalle RT, sopra tutto e senza luce. Controllare a schermo se la neve nasce davvero al
+  bordo inferiore della vista (`SnowingManager`, da `camera.y`).
+- [ ] Decidere se i personaggi in movimento si agganciano al pixel di gioco: oggi si muovono a passi di
+  mezzo pixel, e al bordo contro il pavimento i pixel appaiono sfasati di mezzo pixel.
 
 ### 2. Pilota
 
