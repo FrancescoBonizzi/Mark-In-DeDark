@@ -101,10 +101,11 @@ function buildTorchCharacterShadowAnimations(sheets: Spritesheet[]): AnimationsM
 
 function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = new AnimationsManager();
-  mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8));
-  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8));
-  // Un ciclo laterale (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
-  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, (PLAYER_SPEED * 1000) / 12));
+  // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
+  const cellMs = PLAYER_SPEED * 1000;
+  mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8, true, cellMs / 8));
+  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8, true, cellMs / 8));
+  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, cellMs / 12));
   mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
   mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 8));
