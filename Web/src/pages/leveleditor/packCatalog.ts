@@ -10,6 +10,7 @@ import {
     PACK_IDS,
     SPRITEPACK_MANIFEST,
     RIEMPIMENTO_FRAMES,
+    SPRITE_SHEETS,
     type FrameCoord,
 } from '../../generatedSpritepacks';
 
@@ -106,8 +107,9 @@ export function getPackAvailability(packId: number): PackAvailability {
 // Preview canvas
 // ---------------------------------------------------------------------------
 
-const FRAME_SIZE = 192;
-const PREVIEW_CELL_SIZE = 40;
+// Una cella è 48×48 pixel di gioco: l'anteprima la mostra 1:1; i frame più alti o più bassi si riducono
+// mantenendo le proporzioni.
+const PREVIEW_CELL_SIZE = 48;
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -199,15 +201,18 @@ export function renderPackPreview(
     // Carica spritesheet e disegna
     const neededSS = new Set(canvases.map(c => c.frame.ss));
     neededSS.forEach(ssIdx => {
-        const url = `${assetsRoot}assets/images/spriteSheets/Spritesheet-${ssIdx}.png`;
+        const url = `${assetsRoot}assets/images/spriteSheets/${SPRITE_SHEETS[ssIdx]!.image}`;
         loadImage(url).then(img => {
             for (const { canvas, frame } of canvases) {
                 if (frame.ss !== ssIdx) continue;
                 const ctx = canvas.getContext('2d');
                 if (!ctx) continue;
+                ctx.imageSmoothingEnabled = false;
                 ctx.clearRect(0, 0, PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
-                ctx.drawImage(img, frame.x, frame.y, FRAME_SIZE, FRAME_SIZE,
-                                   0, 0, PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
+                const s = Math.min(1, PREVIEW_CELL_SIZE / frame.w, PREVIEW_CELL_SIZE / frame.h);
+                const w = frame.w * s, h = frame.h * s;
+                ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h,
+                                   (PREVIEW_CELL_SIZE - w) / 2, (PREVIEW_CELL_SIZE - h) / 2, w, h);
             }
         }).catch(() => {
             for (const { canvas, frame } of canvases) {

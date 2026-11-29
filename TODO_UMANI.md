@@ -7,16 +7,7 @@
 
 ### Qualità grafica
 
-- Dato che tutti gli asset sono disegnati in realtà in 32x32, conviene rifare tutti gli spritesheet in 32x32 e caricarli davvero così, in questo modo costano molto meno lato hardware! E poi upscaliamo dentro al gioco.
-
-Quindi devo:
-
-- Riprendere in mano Spriter
-- Batchare con photoshop o script AI con qualche libreria tutte le immagini per rigenerarle davvero 32x32, ma con la stessa identica struttura cartelle
-- Rigenereare gli spritesheet, se ho culo ne viene uno solo
-- Ricaricare tutto
-- Impostare il gioco per zoommare/upscalare perché sarebbe tutto minuscolo
-- FORSE potrebbero esserci problemi di offset/pivot in giro, non lo so
+- [x] Sprite a misura nativa (32×32 i personaggi) in `Web/grafica/`, due atlas al posto di sei, gioco ingrandito di un intero: vedi «Sprite e atlas» in `AGENTS.md` e `ROADMAP.md`.
 
 ### Colonna sonora
 

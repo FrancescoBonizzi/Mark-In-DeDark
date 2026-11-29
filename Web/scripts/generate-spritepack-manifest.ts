@@ -1,9 +1,14 @@
 /**
- * Genera Web/src/generatedSpritepacks.ts scansionando i file
- * Web/public/assets/images/spriteSheets/Spritesheet-*.json.
+ * Genera Web/src/generatedSpritepacks.ts scansionando gli atlas
+ * Web/public/assets/images/spriteSheets/<tipo>-<hash>.json scritti da
+ * strumenti/impacchetta-sprite.py.
+ *
+ * Elenca gli atlas da caricare (SPRITE_SHEETS) e si ferma se un atlas non
+ * corrisponde più alle sorgenti in Web/grafica/<tipo>/: chi cambia uno sprite
+ * deve reimpacchettare.
  *
  * Per ogni "pacco" trovato nei nomi dei frame (es. Grounds/pacco2/cell1)
- * raccoglie le coordinate {ss, x, y} di:
+ * raccoglie le coordinate {ss, x, y, w, h} (ss = indice in SPRITE_SHEETS) di:
  *   - celle Terra  (Grounds/paccoN/cellM)
  *   - decal        (Grounds/paccoN/Decals/decal_M)
  *   - muri speciali(Grounds/paccoN/SpecialWalls/wall_special_M)
@@ -17,6 +22,7 @@
  *   npx tsx Web/scripts/generate-spritepack-manifest.ts
  */
 
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
@@ -31,6 +37,22 @@ const ssDir = path.join(
   "spriteSheets",
 );
 const outFile = path.join(__dirname, "..", "src", "generatedSpritepacks.ts");
+const graficaDir = path.join(__dirname, "..", "grafica");
+
+/** Stesso calcolo di hash_sorgenti in strumenti/impacchetta-sprite.py: percorso, NUL, byte, NUL. */
+function hashSorgenti(cartella: string): string {
+  const files = (fs.readdirSync(cartella, { recursive: true }) as string[])
+    .map((f) => f.split(path.sep).join("/"))
+    .filter((f) => f.endsWith(".png"))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const h = crypto.createHash("sha256");
+  for (const f of files) {
+    h.update(Buffer.from(f + "\0", "utf-8"));
+    h.update(fs.readFileSync(path.join(cartella, f)));
+    h.update(Buffer.from("\0"));
+  }
+  return h.digest("hex");
+}
 
 // ---------------------------------------------------------------------------
 // Lettura frame da tutti i JSON
@@ -40,6 +62,14 @@ interface FrameCoord {
   ss: number;
   x: number;
   y: number;
+  w: number;
+  h: number;
+}
+
+interface SheetInfo {
+  json: string;
+  image: string;
+  scale: number;
 }
 
 interface RawPackData {
@@ -65,23 +95,35 @@ function getOrCreate(packId: number): RawPackData {
 
 const ssFiles = fs
   .readdirSync(ssDir)
-  .filter((f) => /^Spritesheet-\d+\.json$/.test(f))
+  .filter((f) => /^[a-z]+-[0-9a-f]+\.json$/.test(f))
   .sort();
+const sheets: SheetInfo[] = [];
 
 for (const file of ssFiles) {
-  const ssIdx = parseInt(file.match(/(\d+)/)![1]!, 10);
+  const ssIdx = sheets.length;
   const data = JSON.parse(fs.readFileSync(path.join(ssDir, file), "utf-8")) as {
     frames: Record<
       string,
       { frame: { x: number; y: number; w: number; h: number } }
     >;
+    meta: { image: string; scale: string; sorgenti: string };
   };
+  const tipo = file.split("-")[0]!;
+  const attuale = hashSorgenti(path.join(graficaDir, tipo));
+  if (attuale !== data.meta.sorgenti) {
+    throw new Error(
+      `L'atlas ${file} non corrisponde alle sorgenti in grafica/${tipo}/: ` +
+        `rilancia strumenti/impacchetta-sprite.py (vedi l'intestazione dello script).`,
+    );
+  }
+  sheets.push({ json: file, image: data.meta.image, scale: parseFloat(data.meta.scale) });
 
   for (const [name, val] of Object.entries(data.frames)) {
     const pm = name.match(/pacco(\d+)/);
     if (!pm) continue;
     const packId = parseInt(pm[1]!, 10);
-    const coord: FrameCoord = { ss: ssIdx, x: val.frame.x, y: val.frame.y };
+    const { x, y, w, h } = val.frame;
+    const coord: FrameCoord = { ss: ssIdx, x, y, w, h };
     const pd = getOrCreate(packId);
 
     let m: RegExpMatchArray | null;
@@ -123,7 +165,15 @@ const [pss, px, py] = placeholderKey.split(":").map(Number) as [
   number,
   number,
 ];
-const placeholder: FrameCoord = { ss: pss, x: px, y: py };
+// Il segnaposto è un'immagine ripetuta in più pacchi: se compare una volta sola, la regola ha scelto
+// una texture vera e il level editor la nasconderebbe.
+if (coordFreq.get(placeholderKey)! < 2) {
+  throw new Error("Nessun frame segnaposto: la coordinata più frequente compare una volta sola.");
+}
+const placeholderFrame = [...packs.values()]
+  .flatMap((pd) => [...pd.cells.values(), ...pd.decals.values(), ...pd.specwalls.values()])
+  .find((c) => c.ss === pss && c.x === px && c.y === py)!;
+const placeholder: FrameCoord = placeholderFrame;
 
 console.info(`\n${"=".repeat(60)}`);
 console.info(`  GENERATE-SPRITEPACK-MANIFEST`);
@@ -141,7 +191,7 @@ const packIds = [...packs.keys()].sort((a, b) => a - b);
 console.info(`🎨 Pack trovati: ${packIds.length} → [${packIds.join(", ")}]`);
 
 function coordStr(c: FrameCoord): string {
-  return `{ss:${c.ss},x:${c.x},y:${c.y}}`;
+  return `{ss:${c.ss},x:${c.x},y:${c.y},w:${c.w},h:${c.h}}`;
 }
 
 function isPlaceholder(c: FrameCoord): boolean {
@@ -182,7 +232,11 @@ const output = `// GENERATO AUTOMATICAMENTE — non modificare manualmente.
 // Rigenera con: npx tsx Web/scripts/generate-spritepack-manifest.ts
 // oppure tramite: npm run build
 
-export interface FrameCoord { ss: number; x: number; y: number }
+export interface FrameCoord { ss: number; x: number; y: number; w: number; h: number }
+export interface SpriteSheetInfo { json: string; image: string; scale: number }
+
+/** Atlas da caricare, nell'ordine a cui rimanda FrameCoord.ss. */
+export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = ${JSON.stringify(sheets)};
 export interface PackFrame   { frame: FrameCoord; real: boolean }
 
 export interface PackData {

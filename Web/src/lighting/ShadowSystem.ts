@@ -11,7 +11,7 @@ import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
 import { Hull } from "./Hull";
-import type { MarkLight } from "./MarkLight";
+import { LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
 import { NormalMapFilter } from "./NormalMapFilter";
 
 // Task 1 parity: keep PixiJS render passes aligned with C# while handling web asset gaps.
@@ -69,7 +69,7 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  *   [0] _normalMappedGroundSprite  — ground with normal map lighting applied
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
- *   [3] camera._world              — empty (no children added by bootstrap)
+ *   [3] camera._world              — particelle della torcia e neve, disegnate direttamente (fuori dalle RT, senza luce)
  *
  * Per-frame pipeline:
  *   1. Ground base      → _groundRT
@@ -341,6 +341,9 @@ export class ShadowSystem {
   update(app: Application, deltaMS: number): void {
     const renderer = app.renderer;
     const cw = this._camera.worldContainer;
+    // z, distanze e blur delle luci sono in pixel di RT tarati a LIGHT_CALIBRATION_ZOOM: k li porta allo zoom
+    // attuale, così luce, attenuazione e penombra restano le stesse rispetto al mondo.
+    const k = cw.scale.x / LIGHT_CALIBRATION_ZOOM;
     const debug = this._readRenderDebugConfig();
 
     this._lightmapSprite.blendMode = debug.disableMultiply
@@ -539,9 +542,9 @@ export class ShadowSystem {
       );
       if (debug.enabled) {
         const c = light.colorNormalVec3;
-        console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${light.z} distSq=${light.distanceSquaredForGround} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
+        console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${(light.z * k).toFixed(1)} distSq=${(light.distanceSquaredForGround * k * k).toFixed(0)} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
       }
-      this._normalMapFilter.setLight(sx, sy, light.z, light.colorNormalVec3, light.distanceSquaredForGround, light.opacity);
+      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
       renderer.render({ container: this._groundNMFilterContainer, target: this._normalMappedGroundRT, clear: false });
     }
 
@@ -595,7 +598,7 @@ export class ShadowSystem {
         light.position.y + light.deltaForWall.y,
         cw,
       );
-      this._normalMapFilter.setLight(sx, sy, light.z, light.colorNormalVec3, light.distanceSquaredForWall, light.opacity);
+      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity);
       renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
     }
 
@@ -665,7 +668,7 @@ export class ShadowSystem {
       perLightContainer.destroy({ children: true });
 
       // Blur pass — use pre-created container (no allocation)
-      this._blurFilter.strength = light.sourceRadius * 0.15;
+      this._blurFilter.strength = light.sourceRadius * 0.15 * k;
       renderer.render({ container: this._blurPassContainer, target: this._blurredRT, clear: true });
 
       // Additive composite → lightmap (pre-created sprite)

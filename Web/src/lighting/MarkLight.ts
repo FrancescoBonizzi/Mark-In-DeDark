@@ -3,6 +3,13 @@
  * linear ping-pong cycle (port of C# ColorChangingObject + MarkLight).
  */
 // Task 1 parity: preserve C# light semantics for glow masks and per-pass rendering behaviour.
+
+/**
+ * Zoom della camera a cui sono tarati z e distanceSquared di ogni luce: sono in pixel della canvas logica,
+ * non in unità di mondo. ShadowSystem li riporta allo zoom attuale (z × k, distanze² × k², k = zoom / questo).
+ */
+export const LIGHT_CALIBRATION_ZOOM = 8 / 15;
+
 export class MarkLight {
   position: { x: number; y: number };
   color1: number;
@@ -13,7 +20,7 @@ export class MarkLight {
   radius: number;
   castsShadows: boolean;
   enabled: boolean;
-  /** Height above ground plane — used by normal mapping (Task 5). */
+  /** Altezza sul pavimento per le normal map, in pixel della canvas logica a LIGHT_CALIBRATION_ZOOM. */
   z: number;
   /** Radius of the physical light source — controls penumbra softness. */
   sourceRadius: number;
@@ -46,11 +53,11 @@ export class MarkLight {
       opacity?: number;
       radius?: number;
       castsShadows?: boolean;
-      z?: number;
+      z: number;
       sourceRadius?: number;
-      distanceSquared?: number;
+      distanceSquared: number;
       distanceSquaredForWall?: number;
-    } = {},
+    },
   ) {
     this.position = { x: options.x ?? 0, y: options.y ?? 0 };
     this.color1 = options.color1 ?? 0xffaa44;
@@ -61,9 +68,9 @@ export class MarkLight {
     this.radius = options.radius ?? 800;
     this.castsShadows = options.castsShadows ?? true;
     this.enabled = true;
-    this.z = options.z ?? 90;
+    this.z = options.z;
     this.sourceRadius = options.sourceRadius ?? 20;
-    this._distanceSquared = options.distanceSquared ?? 5_860; // C# 20_600 × zoom²(8/15)² = 5860
+    this._distanceSquared = options.distanceSquared;
     this._distanceSquaredForWall =
       options.distanceSquaredForWall ?? this._distanceSquared;
   }
