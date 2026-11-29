@@ -84,6 +84,8 @@ export abstract class Character {
 
   // Buffered input
   private _nextAction: CharacterActions = CharacterActions.Idle;
+  /** Arrivato in una cella, l'animazione da fermo parte all'update dopo se non riparte una mossa. */
+  private _idleAfterArrival = false;
 
   // Movement config
   protected readonly _canGoOverWalls: boolean;
@@ -233,6 +235,12 @@ export abstract class Character {
 
     if (!this.isDying) {
       this._handleBufferedInput();
+      if (this._idleAfterArrival) {
+        // L'arrivo nella cella è del frame prima: se nel frattempo non è
+        // partita un'altra mossa, ora sì che il personaggio è fermo.
+        this._idleAfterArrival = false;
+        if (!this.isMoving) this._playIdleAnimation(this._state);
+      }
       this._advanceLerp(deltaMS);
     }
 
@@ -560,9 +568,11 @@ export abstract class Character {
     if (this._lerpAmount >= 1) {
       this._x = this._nextX;
       this._y = this._nextY;
-      // Transition to idle when arrived
+      // Arrivato: lo stato è subito fermo, ma l'animazione da fermo aspetta il
+      // frame dopo. Chi continua a camminare riparte di lì, e far passare la
+      // camminata per il fermo la riporterebbe al primo frame a ogni cella.
       this._state = this._idleStateFor(this._state);
-      this._playIdleAnimation(this._state);
+      this._idleAfterArrival = true;
     }
   }
 

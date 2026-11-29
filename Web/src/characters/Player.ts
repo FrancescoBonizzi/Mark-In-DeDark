@@ -26,13 +26,24 @@ const TORCH_SHADOW_SCALE = (56 * 8) / 3 / 128;
 // Task 1 parity: in C# the player torch is the shadow-casting light used by Penumbra.
 
 // C# CharacterShadowConfiguration — TorchCharacter type (player, goblin, skeleton)
-const TORCH_SHADOW_OFFSETS: ShadowOffsets = {
+const TORCH_SHADOW_OFFSETS_32: ShadowOffsets = {
   up:       { x:  32, y: 32 },
   left:     { x:  32, y:  0 },  // sprite will be flipped
   right:    { x: -32, y:  0 },
   down:     { x:  -8, y:  0 },
   downIdle: { x: -32, y:  0 },
 };
+
+// I piedi stanno a +64 unità dal centro sia nel Mark da 32 sia in quello rifatto. L'ombra si ingrandisce
+// intorno al centro della sua texture, quindi gli offset del Mark da 32 si scalano intorno ai piedi: scalati
+// intorno al centro, l'ombra scivolerebbe sotto i piedi.
+const FEET_Y = 64;
+const TORCH_SHADOW_OFFSETS = Object.fromEntries(
+  Object.entries(TORCH_SHADOW_OFFSETS_32).map(([dir, o]) => [
+    dir,
+    { x: o.x * TORCH_SHADOW_SCALE, y: FEET_Y + (o.y - FEET_Y) * TORCH_SHADOW_SCALE },
+  ]),
+) as unknown as ShadowOffsets;
 
 function buildAnimation(
   sheets: Spritesheet[],
@@ -92,7 +103,8 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = new AnimationsManager();
   mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8));
   mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8));
-  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, 100));
+  // Un ciclo laterale (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
+  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, (PLAYER_SPEED * 1000) / 12));
   mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
   mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 8));
