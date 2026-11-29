@@ -3,7 +3,8 @@
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-mark.py costo <azione> <vista>
   python3 strumenti/anima-mark.py genera <azione> <vista>     → strumenti/.grezze/mark-rd/<azione>-<vista>/<ora>.png
-  python3 strumenti/anima-mark.py monta <azione> <vista> <foglio>
+  python3 strumenti/anima-mark.py ciclo <foglio>                → i tratti del foglio che si chiudono in ciclo
+  python3 strumenti/anima-mark.py monta <azione> <vista> <foglio> [primo ultimo]
     azione: walking | idle | death; vista: front | side | back
 
 Il primo frame è la scheda in strumenti/riferimenti/mark-scheda (Mark originale rifatto da OpenAI e riportato
@@ -25,7 +26,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 QUI = Path(__file__).resolve().parent
 SCHEDA = QUI / "riferimenti" / "mark-scheda"
@@ -34,26 +35,33 @@ USCITA = QUI.parent / "grafica" / "fine" / "Player"
 BASE = "https://api.retrodiffusion.ai/v2"
 LATO = 64  # tela di Retro Diffusion: multipla di 8, con margine attorno ai 56 pixel di Mark
 SOTTO = 16  # righe vuote sotto i piedi nel frame del gioco
-STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__idle",
+# Il fermo usa lo stile dei movimenti minimi: con `idle` capelli e corpo ondeggiavano troppo.
+STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__subtle_motion",
          "death": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
 PROMPT = {
     ("walking", "front"): "little boy walking toward the viewer, holding a candle",
-    ("walking", "side"): "strict side view profile, little boy walking to the right in place, legs alternate and "
-                         "cross under the body in the passing pose, body and head stay in profile, holding a "
-                         "candle, no background, no smoke",
+    ("walking", "side"): "strict side view profile, little boy walking to the right in place, a seamless looping "
+                         "walk cycle: the last frame flows into the first. Contact, passing, contact, passing: each "
+                         "leg swings forward past the other and is in front half of the time. Body and head stay in "
+                         "profile, holding a candle, no background, no smoke",
     ("walking", "back"): "little boy seen from behind walking away from the viewer in place, legs alternate, "
                          "holding a candle, clean transparent background, no smoke, no glow, no aura",
-    ("idle", "front"): "little boy standing still holding a raised candle, slight breathing and weight shifting, "
-                       "the candle flame flickers, no background",
-    ("idle", "back"): "little boy standing still holding a raised candle, slight breathing and weight shifting, "
-                      "the candle flame flickers, no background",
+    ("idle", "front"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                       "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                       "still",
+    ("idle", "back"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                      "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                      "still",
     ("death", "front"): "the little boy is struck by an unseen monster: blood splashes from his chest, the candle "
                         "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
                         "jacket and drips to the ground, he stays standing facing the viewer, no background",
 }
 NOME = {"walking": "walking", "idle": "iddle", "death": "dying"}  # nomi dei frame letti da Player.ts
-FRAMES = {"walking": 8, "idle": 8, "death": 16}  # la morte dura 16 frame da 150 ms, come i 22 di oggi circa
+# Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. La camminata di lato
+# se ne fa dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
+FRAMES = {"walking": 8, "idle": 8, "death": 16}
+FRAMES_VISTA = {("walking", "side"): 16}
 
 
 def chiave() -> str:
@@ -85,7 +93,8 @@ def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
 
 def corpo(azione: str, vista: str) -> dict:
     return {"prompt": PROMPT[(azione, vista)], "prompt_style": STILE[azione], "width": LATO, "height": LATO,
-            "num_images": 1, "frames_duration": FRAMES[azione], "input_image": primo_frame(vista),
+            "num_images": 1, "frames_duration": FRAMES_VISTA.get((azione, vista), FRAMES[azione]),
+            "input_image": primo_frame(vista),
             "return_spritesheet": True}
 
 
@@ -120,14 +129,37 @@ def normale(im: Image.Image) -> Image.Image:
     return n
 
 
-def monta(azione: str, vista: str, foglio: Path) -> None:
+def fogli(foglio: Path) -> list[Image.Image]:
+    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono."""
     sh = Image.open(foglio).convert("RGBA")
-    n = FRAMES[azione]
-    colonne, righe = 4, n // 4
-    if sh.size != (colonne * LATO, righe * LATO):
-        raise SystemExit(f"{foglio}: atteso un foglio {colonne}×{righe} da {LATO}, trovato {sh.size}")
-    frames = [sh.crop(((i % colonne) * LATO, (i // colonne) * LATO, (i % colonne + 1) * LATO,
-                       (i // colonne + 1) * LATO)) for i in range(n)]
+    if sh.width != 4 * LATO or sh.height % LATO:
+        raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {LATO}, trovato {sh.size}")
+    return [sh.crop(((i % 4) * LATO, (i // 4) * LATO, (i % 4 + 1) * LATO, (i // 4 + 1) * LATO))
+            for i in range(4 * sh.height // LATO)]
+
+
+def diversi(a: Image.Image, b: Image.Image) -> int:
+    """Pixel che cambiano davvero fra due frame."""
+    return sum(1 for v in ImageChops.difference(a, b).convert("L").get_flattened_data() if v > 40)
+
+
+def ciclo(foglio: Path) -> None:
+    """Retro Diffusion parte dalla posa ferma della scheda, quindi l'animazione non si chiude su sé stessa e il
+    gioco, ricominciando, fa uno scatto. Elenca i tratti più lunghi di 6 frame il cui frame successivo
+    all'ultimo è quasi uguale al primo: un tratto con la chiusura sotto la mediana fra frame vicini gira pulito."""
+    fr = fogli(foglio)
+    vicini = sorted(diversi(fr[i], fr[i + 1]) for i in range(len(fr) - 1))
+    print("mediana fra frame vicini:", vicini[len(vicini) // 2])
+    tratti = sorted((diversi(fr[j], fr[i]), i + 1, j) for i in range(len(fr)) for j in range(i + 6, len(fr)))
+    for chiusura, primo, ultimo in tratti[:4]:
+        print(f"frame {primo}-{ultimo}: chiusura {chiusura}")
+
+
+def monta(azione: str, vista: str, foglio: Path, primo: int = 1, ultimo: int = 0) -> None:
+    """Monta i frame da `primo` a `ultimo` (da 1, compresi; 0 = fino in fondo)."""
+    tutti = fogli(foglio)
+    frames = tutti[primo - 1:ultimo or len(tutti)]
+    n = len(frames)
     # La morte sta in Player/Death, dove Player.ts la cerca; senza normal, come oggi.
     cartella = USCITA / "Death" if azione == "death" else USCITA
     cartella.mkdir(parents=True, exist_ok=True)
@@ -160,8 +192,10 @@ if __name__ == "__main__":
         print(chiama("POST", "/inferences", {**corpo(a[1], a[2]), "check_cost": True}).get("balance_cost"))
     elif len(a) == 3 and a[0] == "genera":
         genera(a[1], a[2])
-    elif len(a) == 4 and a[0] == "monta":
-        monta(a[1], a[2], Path(a[3]))
+    elif len(a) in (4, 6) and a[0] == "monta":
+        monta(a[1], a[2], Path(a[3]), *(int(x) for x in a[4:]))
+    elif len(a) == 2 and a[0] == "ciclo":
+        ciclo(Path(a[1]))
     elif len(a) == 2 and a[0] == "fermo-scheda":
         fermo_dalla_scheda(a[1])
     else:

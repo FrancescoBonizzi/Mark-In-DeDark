@@ -2,7 +2,7 @@
 
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita>
-  python3 strumenti/pulisci-immagini.py pavimento <file grezzo> <cella di uscita, es. grafica/fine/Grounds/pacco1/cell1>
+  python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -166,52 +166,57 @@ def prevalente_a_blocchi(im: Image.Image, lato: int) -> Image.Image:
     return out
 
 
-def mappe(cella: Image.Image) -> tuple[Image.Image, Image.Image]:
-    """Normal e specular a codice, con la convenzione delle celle di oggi (misurata sul pacco 1): la luminanza fa
-    da altezza, R = -dL/dx e G = +dL/dy (y invertita), deviazione circa 18 attorno a 128, B pieno; specular
-    scuro con riflessi sui pixel più chiari. Le derivate girano attorno ai bordi, così le mappe si ripetono come
-    la cella."""
+COLORI_PACCO = 16  # una palette sola per le celle di un pacco: stessa neve e stesso muschio in tutte
+RILIEVO_A_MANO = Path(__file__).resolve().parent / "riferimenti" / "pavimento-oggi"
+
+
+def senza_puntini(cella: Image.Image, soglia: int = 5, giri: int = 2) -> Image.Image:
+    """Toglie i puntini isolati: un pixel diverso dal colore che hanno almeno `soglia` degli 8 vicini prende quel
+    colore. Il generatore sparge pixel singoli sulla neve e sul muschio che una persona non disegnerebbe. I
+    vicini si contano oltre il bordo dalla parte opposta, come quando la cella si ripete."""
     l = cella.size[0]
-    lum = [[luminanza(cella.getpixel((x, y))) for x in range(l)] for y in range(l)]
-    dx = [[lum[y][(x + 1) % l] - lum[y][(x - 1) % l] for x in range(l)] for y in range(l)]
-    dy = [[lum[(y + 1) % l][x] - lum[(y - 1) % l][x] for x in range(l)] for y in range(l)]
-    tutti = [v for r in dx + dy for v in r]
-    media = sum(tutti) / len(tutti)
-    dev = (sum((v - media) ** 2 for v in tutti) / len(tutti)) ** 0.5 or 1
-    k = 18.5 / dev
-    normale = Image.new("RGB", (l, l))
-    specular = Image.new("RGB", (l, l))
-    # Riflessi solo sui pixel più chiari del colore di fondo: con la sola soglia di percentile, dove il fondo è il
-    # colore più chiaro (la neve) si accendevano tutte le zone uniformi, bordi della cella compresi.
-    fondo = luminanza(Counter(cella.getpixel((x, y)) for y in range(l) for x in range(l)).most_common(1)[0][0])
-    soglia = max(sorted(v for r in lum for v in r)[int(l * l * 0.97)], fondo + 6)
-    for y in range(l):
-        for x in range(l):
-            r = max(0, min(255, round(128 - k * dx[y][x])))
-            g = max(0, min(255, round(128 + k * dy[y][x])))
-            normale.putpixel((x, y), (r, g, 255))
-            s = 200 if lum[y][x] >= soglia else 8
-            specular.putpixel((x, y), (s, s, s))
-    return normale, specular
+    for _ in range(giri):
+        px = cella.load()
+        out = cella.copy()
+        po = out.load()
+        for y in range(l):
+            for x in range(l):
+                vicini = Counter(px[(x + dx) % l, (y + dy) % l] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                                 if dx or dy)
+                colore, quanti = vicini.most_common(1)[0]
+                if quanti >= soglia and px[x, y] != colore:
+                    po[x, y] = colore
+        cella = out
+    return cella
 
 
-def pavimento(grezza: Path, uscita: Path) -> None:
-    """Una cella del pavimento: grezza 1024 di genera-immagini.py → cella 72×72 con le sue normal e specular."""
-    # Le grezze rese ripetibili (genera-immagini.py ripetibile-cella) hanno la stessa tela.
-    im = Image.open(grezza).crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA))
-    cella = prevalente_a_blocchi(im, CELLA)
-    normale, specular = mappe(cella)
-    uscita.parent.mkdir(parents=True, exist_ok=True)
-    cella.save(uscita.with_suffix(".png"))
-    normale.save(uscita.with_name(uscita.stem + "_normal.png"))
-    specular.save(uscita.with_name(uscita.stem + "_spec.png"))
-    print(f"{uscita.stem}: {CELLA}×{CELLA} con normal e specular")
+def pacco(uscita: Path, grezze: list[Path]) -> None:
+    """Le celle di un pacco (grezze di genera-immagini.py, nell'ordine cell1, cell2, …) a 72×72, approvate da
+    Francesco il 30/11/2026:
+    - una palette comune di COLORI_PACCO colori senza retinatura, poi via i puntini isolati (con una palette per
+      cella i toni non combaciavano e i puntini restavano, fatti di tinte quasi uguali);
+    - normal e specular disegnate a mano delle celle originali (48), portate a 72 con interpolazione: il
+      rilievo ricavato dal colore (`mappe`) trasformava ogni macchia in un solco e la neve sembrava plastica."""
+    celle = [prevalente_a_blocchi(Image.open(g).crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA,
+                                                      1024 - BORDO_GREZZA)), CELLA) for g in grezze]
+    foglio = Image.new("RGB", (CELLA * len(celle), CELLA))
+    for i, c in enumerate(celle):
+        foglio.paste(c, (i * CELLA, 0))
+    palette = foglio.quantize(colors=COLORI_PACCO, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    uscita.mkdir(parents=True, exist_ok=True)
+    for i, c in enumerate(celle, 1):
+        cella = senza_puntini(c.quantize(palette=palette, dither=Image.Dither.NONE).convert("RGB"))
+        cella.save(uscita / f"cell{i}.png")
+        for mappa in ("_normal", "_spec"):
+            Image.open(RILIEVO_A_MANO / f"cell{i}{mappa}.png").convert("RGB").resize(
+                (CELLA, CELLA), Image.BILINEAR).save(uscita / f"cell{i}{mappa}.png")
+        print(f"cell{i}: {CELLA}×{CELLA}, palette di {COLORI_PACCO} colori, rilievo a mano")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]))
-    elif len(sys.argv) == 4 and sys.argv[1] == "pavimento":
-        pavimento(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
+        pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:
         raise SystemExit(__doc__)

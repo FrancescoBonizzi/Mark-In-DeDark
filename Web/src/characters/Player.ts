@@ -39,6 +39,7 @@ function buildAnimation(
   baseName: string,
   frameCount: number,
   loop = true,
+  frameDurationMs = FRAME_DURATION_MS,
 ): SpriteAnimation {
   const frames = Array.from({ length: frameCount }, (_, i) =>
     getTexture(sheets, `${baseName}_${i + 1}`),
@@ -51,7 +52,7 @@ function buildAnimation(
     }
   }).filter((t): t is NonNullable<typeof t> => t !== null);
 
-  return new SpriteAnimation(frames, normalFrames, FRAME_DURATION_MS, loop);
+  return new SpriteAnimation(frames, normalFrames, frameDurationMs, loop);
 }
 
 // Some death frames are absent from the spritesheets (2, 4, 6, 8 missing) —
@@ -91,7 +92,7 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = new AnimationsManager();
   mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8));
   mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 8));
-  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 8));
+  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, 100));
   mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
   mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 8));
