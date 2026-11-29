@@ -27,6 +27,13 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [ ] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
 - [ ] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
 
+### 1bis. Le immagini non pixel art
+
+- [ ] Le 12 immagini che non sono pixel art ×4 (alone delle luci, sangue, fumo, pacchi di candele, pilastri
+  dei pacchi 3-4 a grana 2, normal map delle trappole, oggetti non attraversabili da 38 e 76 px): capire
+  come portarle a grana di gioco (ridisegnarle, generarle, o disegnare a codice gli effetti come l'alone)
+  e chiudere il secondo atlas, così ne resta uno solo.
+
 ### 2. Pilota
 
 - [ ] Mark, il personaggio principale (24 frame di fermo e camminata in 3 direzioni, più 29 pezzi della
