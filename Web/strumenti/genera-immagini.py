@@ -213,8 +213,40 @@ ZOMBIE_VESTITO = (
     "blur, no text, no ground shadow, fully transparent background. "
 )
 
+# Lo Scheletro da 32 pixel, primo frame della camminata nelle tre viste.
+SCHELETRO_ORIGINALE = RIFERIMENTI / "scheletro-originale"
+
+
+def pose_scheletro() -> Image.Image:
+    """Come pose_zombie: ingrandito ×21, esce alto circa 64 pixel del modello."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"skeleton_{d}_walking_1", 21, SCHELETRO_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Lo Scheletro è uno dei bambini scesi molto prima di Mark: ne restano le ossa, pochi brandelli della stessa
+# giacca e la sua candela, con la fiamma viola dell'originale.
+SCHELETRO_SCHEDA = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same skeleton in the first image (facing the viewer, facing right, "
+    "seen from behind) as higher-resolution pixel art, drawn exactly as if each figure were 64 pixels tall, then "
+    "scaled up: every pixel is a perfect square of one flat color, and each figure stays exactly as tall and as "
+    "wide as in the first image. Keep EXACTLY the same skeleton: the same bones, skull, glowing purple eye "
+    "sockets, pose, proportions and bone colors, only refined with the extra pixels. Two changes only, because he "
+    "is one of the boys sent down here long, long ago like the boy in the second image: a few faded, rotten "
+    "shreds of that boy's same green hooded jacket still hang from his shoulders and ribs (just rags, most of the "
+    "bones stay visible), and the purple flame he holds is now the flame of a short melted candle stub, like the "
+    "boy's candle, held in the same hand, still burning with the same purple flame. NO black outline: edges are a "
+    "darker shade of each area's own color. Flat shading with 3 tones per material, no gradients, no dithering, "
+    "no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
+)
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    "scheletro-scheda": (SCHELETRO_SCHEDA, "1536x1024", [pose_scheletro, mark_scheda]),
     **{f"zombie-vestito-{n}": (ZOMBIE_VESTITO, "1536x1024", [zombie_scelto(n), mark_scheda]) for n in (2, 3)},
     "zombie-scheda": (ZOMBIE_SCHEDA, "1536x1024", [pose_zombie]),
     "mark-originale-48": (ORIGINALE_48, "1536x1024", [pose_di_oggi_48]),

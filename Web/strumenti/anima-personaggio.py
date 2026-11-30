@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie; azione: walking | idle | death | attack; vista: front | side | back
+    personaggio: mark | zombie | scheletro; azione: walking | idle | death | attack; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -109,6 +109,32 @@ PROMPT_ZOMBIE = {
 }
 
 
+# Lo Scheletro: ossa, brandelli della giacca di Mark e un mozzicone di candela con la fiamma viola. Le lezioni
+# dello Zombie entrano nei prompt: braccia quasi ferme nella camminata, un solo fendente con l'arco bianco e
+# spesso che segue la mano libera (la candela resta nell'altra), di schiena l'arco davanti a lui.
+SCHELETRO = ("skeleton with old bones, glowing purple eye sockets and a few faded rotten shreds of a green hooded "
+             "jacket on his shoulders and ribs, holding a short melted candle stub with a purple flame in one hand")
+CICLO = ("a seamless looping walk cycle: the last frame flows into the first. Contact, passing, contact, passing: the "
+         "legs alternate evenly, no jumps between frames")
+FENDENTE = ("he pulls his free hand back, then swipes it in one wide claw slash; the candle stays steady in the other "
+            "hand. A thick bright pure white crescent slash trail follows exactly the path of the swinging hand, "
+            "drawn right behind the moving hand on the strike frames, then fades; then he returns to the starting "
+            "pose. Only the free arm attacks, the slash is white, never purple, no background")
+PROMPT_SCHELETRO = {
+    ("walking", "front"): f"front view, a {SCHELETRO}, walking toward the viewer in place, rattling steps, {CICLO}. "
+                          "The candle arm stays still, the other arm swings only slightly, no background",
+    ("walking", "side"): f"strict side view profile, a {SCHELETRO}, walking to the right in place, {CICLO}, each leg "
+                         "swings forward past the other, body and skull stay in profile. The candle arm stays "
+                         "still, no background",
+    ("walking", "back"): f"back view, a {SCHELETRO} seen from behind, walking away from the viewer in place, {CICLO}. "
+                         "Both arms stay almost still, the candle steady, no background",
+    ("attack", "front"): f"front view, a {SCHELETRO}: {FENDENTE}",
+    ("attack", "side"): f"strict side view profile facing right, a {SCHELETRO}: {FENDENTE}",
+    ("attack", "back"): f"back view, a {SCHELETRO} seen from behind: {FENDENTE.replace('in one wide claw slash', 'across in front of him, away from the viewer, in one wide claw slash')} "
+                        "The slash is in front of him, on the far side of his body: from behind we only see the "
+                        "ends of the white arc at his sides, nothing crosses his back",
+}
+
 @dataclass(frozen=True)
 class Personaggio:
     scheda: Path  # le tre viste ferme, figura con i piedi sull'ultima riga
@@ -143,6 +169,9 @@ PERSONAGGI = {
     # Lo Zombie è alto 64: tela 64×80 con 8 righe libere sopra la testa e 8 sotto i piedi, frame 64×96.
     "zombie": Personaggio(QUI / "riferimenti" / "zombie-scheda", QUI / ".grezze" / "zombie-rd", GRAFICA / "Zombie",
                           "zombie", 80, 72, PROMPT_ZOMBIE),
+    # Lo Scheletro è alto 64 come lo Zombie.
+    "scheletro": Personaggio(QUI / "riferimenti" / "scheletro-scheda", QUI / ".grezze" / "scheletro-rd",
+                             GRAFICA / "Skeleton", "skeleton", 80, 72, PROMPT_SCHELETRO),
 }
 
 
