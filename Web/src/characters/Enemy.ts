@@ -11,7 +11,7 @@ import { IdleAI } from '../ai/IdleAI';
 import { KillCandleAI } from '../ai/KillCandleAI';
 import { ChargeDirectionAI } from '../ai/ChargeDirectionAI';
 
-/** Colpi che un mostro dà a Mark quando lo prende: uno solo passava inosservato. */
+/** Colpi che un mostro dà a Mark quando lo prende, se il mostro non ne dice altri: uno solo passava inosservato. */
 const KILL_STRIKES = 3;
 
 export interface EnemyConfig extends CharacterConfig {
@@ -22,6 +22,8 @@ export interface EnemyConfig extends CharacterConfig {
     candlesManager: CandlesManager;
     /** Duration (ms) to kill a candle on collision (Ghost=250, default=3000). */
     killCandleDurationMS?: number;
+    /** Colpi prima che Mark muoia (KILL_STRIKES se manca): il Ghost, lento, ne dà meno. */
+    killStrikes?: number;
 }
 
 function intersects(a: Rectangle, b: Rectangle): boolean {
@@ -44,6 +46,7 @@ export abstract class Enemy extends Character {
     /** Colpi ancora da dare a Mark dopo averlo preso. */
     private _killStrikesLeft = 0;
     private readonly _killCandleDurationMS: number;
+    private readonly _killStrikes: number;
     private _gameFinished = false;
 
     constructor(
@@ -59,6 +62,7 @@ export abstract class Enemy extends Character {
         this._candlesManager = config.candlesManager;
         this._killsCandlesOnCollision = config.killsCandlesOnCollision;
         this._killCandleDurationMS = config.killCandleDurationMS ?? 3000;
+        this._killStrikes = config.killStrikes ?? KILL_STRIKES;
     }
 
     /** Switch AI and return Idle (used by AI classes to chain to the next AI). */
@@ -161,7 +165,7 @@ export abstract class Enemy extends Character {
     override update(deltaMS: number): void {
         if (this.isDead) return;
         // Ucciso Mark, l'attacco va avanti fino all'ultimo frame: prima il nemico restava fermo sul primo.
-        // Niente IA né movimento: l'input è già Idle. I colpi sono KILL_STRIKES, uno dopo l'altro.
+        // Niente IA né movimento: l'input è già Idle. I colpi sono _killStrikes, uno dopo l'altro.
         if (this._gameFinished) {
             if (this._killStrikesLeft > 0 && this.isAttacking && this._animations.currentAnimation?.isFinished) {
                 this._killStrikesLeft--;
@@ -194,7 +198,7 @@ export abstract class Enemy extends Character {
             this.attack(this._player);
             // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
             this._drawInFrontOf = this._player;
-            this._killStrikesLeft = KILL_STRIKES - 1;
+            this._killStrikesLeft = this._killStrikes - 1;
             this._player.die();
             this.currentAI = new IdleAI();
             this._gameFinished = true;

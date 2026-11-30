@@ -12,6 +12,8 @@ import { buildEnemyAnimations } from "./enemyAnimations";
 const SPEED_S = 1.0;
 /** Il verde menta della sua luce, anche colore della pulsazione nella pausa vicino a Mark. */
 const LIGHT_COLOR = 0x9ceec0;
+/** Un respiro della pulsazione mentre è in ascolto: due nei 1,5 s dell'ascolto. */
+const LISTEN_PULSE_MS = 750;
 const TORCH_OFFSETS = {
   up: { x: 0, y: 0 },
   left: { x: 0, y: 0 },
@@ -20,7 +22,7 @@ const TORCH_OFFSETS = {
 };
 
 export class GhostEnemy extends Enemy {
-  private _hoverPulseTime: number = 0;
+  private _listenPulseTime: number = 0;
   private readonly _normalOpacity: number = 1.0;
 
   constructor(
@@ -75,6 +77,8 @@ export class GhostEnemy extends Enemy {
       player,
       candlesManager,
       killCandleDurationMS: 250,
+      // Un colpo dura 1,2 s: con tre, la morte partiva dopo 3,6 s.
+      killStrikes: 2,
     };
     super(grid, objectsContainer, objectsNormalContainer, config);
   }
@@ -82,21 +86,21 @@ export class GhostEnemy extends Enemy {
   override update(deltaMS: number): void {
     super.update(deltaMS);
 
-    const hovering =
-      this.currentAI instanceof PatrolGhostAI && this.currentAI.isHovering;
+    const listening =
+      this.currentAI instanceof PatrolGhostAI && this.currentAI.isListening;
 
-    if (hovering) {
-      this._hoverPulseTime += deltaMS;
-      // Pulse rapido ~6Hz: 0→1
-      const pulse = (Math.sin(this._hoverPulseTime * 0.018) + 1) / 2;
+    if (listening) {
+      this._listenPulseTime += deltaMS;
+      // Pulsa lento, un respiro ogni LISTEN_PULSE_MS, partendo dal suo colore: è in ascolto.
+      const pulse = (1 - Math.cos((this._listenPulseTime / LISTEN_PULSE_MS) * Math.PI * 2)) / 2;
       // Tint: dal verde menta della sua luce al bianco, effetto "brillante"
       this._mainSprite.tint = mix(LIGHT_COLOR, 0xffffff, pulse);
       if (this.surroundingLight) {
         this.surroundingLight.opacity = this._normalOpacity + pulse * 1.5;
       }
     } else {
-      if (this._hoverPulseTime > 0) {
-        this._hoverPulseTime = 0;
+      if (this._listenPulseTime > 0) {
+        this._listenPulseTime = 0;
         this._mainSprite.tint = 0xffffff;
         if (this.surroundingLight) {
           this.surroundingLight.opacity = this._normalOpacity;

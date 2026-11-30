@@ -72,13 +72,13 @@ Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano e
 
 ### Ghost
 
-- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente)
+- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente). Vicino al giocatore ogni tanto si ferma ad ascoltare per 1,5 s e pulsa: se il giocatore si muove entro 3 celle, il Ghost gli va dritto addosso attraverso i muri
 - **Spegne candele:** sì, molto velocemente
 - **Attraversa i muri:** sì
 - **Luce propria:** sì
 
 ### Goblin
 
-- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. Diventa più veloce ogni volta che il giocatore usa una candela.
+- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. Nell'originale accelerava a ogni candela usata; nel web no, perché diventava troppo punitivo.
 - **Spegne candele:** sì, le cerca attivamente
 - **Luce propria:** sì
