@@ -770,8 +770,12 @@ export abstract class Character {
     }
   }
 
+  /** Disegnato sempre davanti a questo personaggio (il mostro che colpisce Mark), qualunque sia la riga. */
+  protected _drawInFrontOf: Character | null = null;
+
   private _recalculateZIndex(): void {
-    const z = zForCharacter(this._y);
+    let z = zForCharacter(this._y);
+    if (this._drawInFrontOf) z = Math.max(z, zForCharacter(this._drawInFrontOf._y) + 0.00001);
     this._mainSprite.zIndex = z;
     this._normalSprite.zIndex = z;
   }

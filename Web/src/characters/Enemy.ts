@@ -182,6 +182,8 @@ export abstract class Enemy extends Character {
             intersects(this.collisionRectangle, this._player.collisionRectangle)) {
             this.customActionOnPlayerDead();
             this.attack(this._player);
+            // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
+            this._drawInFrontOf = this._player;
             this._player.die();
             this.currentAI = new IdleAI();
             this._gameFinished = true;

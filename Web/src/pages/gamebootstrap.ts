@@ -678,6 +678,13 @@ export async function initGame(
         // Show "Game Over" message
         hud?.showMessage(GameTexts.gameOver, "#ff4444", true);
 
+        // Il mondo va al nero in 1,5 s, con Mark in chiaro sopra, ma solo dopo il colpo del mostro che l'ha
+        // ucciso: partendo subito, il buio e Mark in primo piano coprivano l'attacco.
+        deathFadePending = true;
+      }
+
+      if (deathFadePending && shadowSystem && !enemies.some((e) => e.isFinishingKill)) {
+        deathFadePending = false;
         // Create a sprite of the player in world coords, added to playerDeathContainer
         // (which mirrors camera transform — so world coords map to correct screen position)
         const ds = new Sprite(player.mainSprite.texture);
@@ -685,18 +692,10 @@ export async function initGame(
         syncDeathOverlay(ds, player.mainSprite);
         shadowSystem.playerDeathContainer.addChild(ds);
         deathOverlaySprite = ds;
-
-        // Il mondo va al nero in 1,5 s (playerDeathContainer resta visibile), ma solo dopo il colpo del mostro
-        // che ha ucciso Mark: partendo subito, il buio copriva l'attacco.
-        deathFadePending = true;
-
+        // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
+        shadowSystem.startDeathFade(1500);
         // Hide the player from the objects pipeline to avoid double-drawing
         player.mainSprite.visible = false;
-      }
-
-      if (deathFadePending && shadowSystem && !enemies.some((e) => e.isFinishingKill)) {
-        deathFadePending = false;
-        shadowSystem.startDeathFade(1500);
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
