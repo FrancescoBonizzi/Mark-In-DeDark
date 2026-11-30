@@ -9,11 +9,13 @@ import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
 const SPEED_S = 0.8;
+// Sugli sprite la luce si calcola 60 unità più in alto (MarkLight.deltaForWall): +25 la porta sul petto dello
+// Zombie alto 64. Più in alto illuminava solo la testa e il vestito restava al buio.
 const TORCH_OFFSETS = {
-  up: { x: 0, y: -10 },
-  left: { x: 0, y: -20 },
-  right: { x: 0, y: -10 },
-  down: { x: 0, y: -10 },
+  up: { x: 0, y: 25 },
+  left: { x: 0, y: 25 },
+  right: { x: 0, y: 25 },
+  down: { x: 0, y: 25 },
 };
 
 export class Zombie extends Enemy {
@@ -48,6 +50,8 @@ export class Zombie extends Enemy {
       color1: 0x8bef5a,
       color2: 0x6dbc45,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²
+      // Raggio sugli sprite (e sui muri vicini) allargato per la figura alta 64; il pavimento resta a 2 200.
+      distanceSquaredForWall: 5_000,
     });
 
     const ai = new PatrolAI(waypoints, grid, candlesManager, player, true);
