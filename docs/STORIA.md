@@ -27,10 +27,13 @@ Ogni mostro è un modo diverso di non avercela fatta.
   modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.
   È un toro enorme dentro la giacca di Mark, che gli è scoppiata addosso: il cappuccio dietro il collo, le
   maniche a brandelli sulle zampe davanti. Carica in linea retta, sfonda i muri fragili e spegne le candele.
-- **Goblin**, **Ghost**: da decidere, quando verranno ridisegnati.
+- **Goblin** (per ora solo nei livelli demo). L'avidità di luce: un bambino che ha bruciato tutte le sue
+  candele e da allora dà la caccia a quelle degli altri. Più piccolo di Mark; insegue Mark ovunque sia e spegne
+  le candele che trova sulla sua strada.
+- **Ghost**: da decidere, quando verrà ridisegnato.
 
 ## Da decidere
 
-- Che cosa rappresentano Goblin e Ghost.
+- Che cosa rappresenta il Ghost.
 - Se il fratello di Mark è uno dei mostri incontrati, e quale.
 - Come finisce la prova.

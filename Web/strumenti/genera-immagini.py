@@ -320,8 +320,45 @@ TAURUS_VISTA = (
 TAURUS_VISTE = {"front": "facing the viewer, three-quarter top-down view", "side": "seen from the side, facing right",
                 "back": "seen from behind, three-quarter top-down view"}
 
+# Il Goblin da 32 pixel, primo frame della camminata nelle tre viste. Più piccolo di Mark: 48 pixel.
+GOBLIN_ORIGINALE = RIFERIMENTI / "goblin-originale"
+
+
+def pose_goblin() -> Image.Image:
+    """Come pose_zombie, ma ingrandito ×16: esce alto circa 48 pixel del modello."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"goblin_{d}_walking_1", 16, GOBLIN_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Il Goblin è l'avidità di luce: un bambino sceso come Mark che ha bruciato tutte le sue candele e da allora dà la
+# caccia a quelle degli altri. Due modi di farlo vedere, da provare.
+GOBLIN_BASE = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same goblin in the first image (facing the viewer, facing right, seen "
+    "from behind) as higher-resolution pixel art, drawn exactly as if each figure were 48 pixels tall, then scaled "
+    "up: every pixel is a perfect square of one flat color, and each figure stays exactly as tall and as wide as in "
+    "the first image. Keep EXACTLY the same goblin: green skin, big pointed ears with purple insides, purple eyes, "
+    "the same pose, proportions and the club in the other hand, only refined with the extra pixels. He was once a "
+    "boy like the one in the second image, sent down here, who burned all his candles and since then hunts the "
+    "candles of others, greedy for light. "
+)
+GOBLIN_CONCETTI = {
+    "a": "Show it with the boy's clothes: he wears what is left of the boy's same green hooded jacket, torn and too "
+         "big for him, its pockets stuffed with stolen melted candle stubs, white wax dripped and caked all over "
+         "it; the glowing thing he holds is now a stolen lit candle stub with the same yellow-green flame.",
+    "b": "Show it with stolen candles: a belt and a strap across his chest full of stolen melted candle stubs, a "
+         "torn scrap of the boy's same green hood on his head between the ears, wax drips on his skin; the glowing "
+         "thing he holds is now a stolen lit candle stub with the same yellow-green flame.",
+}
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
+       for k, v in GOBLIN_CONCETTI.items()},
     **{f"taurus-{d}": (TAURUS_VISTA.format(vista=v, alto=80 if d != "side" else 55), "1024x1024",
                        [taurus_scelto, taurus_vista(d)]) for d, v in TAURUS_VISTE.items()},
     **{f"taurus-concetto-{k}": (TAURUS_BASE + v + TAURUS_FINE, "1024x1024", [taurus_fronte, mark_fronte])

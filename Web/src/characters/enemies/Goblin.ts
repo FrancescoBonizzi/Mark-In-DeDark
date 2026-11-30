@@ -7,6 +7,8 @@ import { Enemy, EnemyConfig } from "../Enemy";
 import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
+// Nell'originale accelerava di 0,1 s per cella a ogni candela usata da Mark (GoblinSpeedIncrementForEachCandleTaken):
+// lasciato fuori di proposito, perché in partita diventava troppo punitivo.
 const BASE_SPEED_S = 0.8;
 
 const TORCH_OFFSETS = {
