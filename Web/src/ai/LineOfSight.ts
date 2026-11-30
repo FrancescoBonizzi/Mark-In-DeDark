@@ -36,12 +36,12 @@ export function checkLineOfSight(
     if (sameCol) {
         const targetIsAbove = targetCell.row < enemyCell.row;
         // "above" in grid = north (lower row index). Facing up = GoingUp / IdleUp.
-        if (targetIsAbove && (st === CharacterState.GoingUp || st === CharacterState.IdleUp)) return null;
-        if (!targetIsAbove && (st === CharacterState.GoingDown || st === CharacterState.IdleDown)) return null;
+        if (!targetIsAbove && (st === CharacterState.GoingUp || st === CharacterState.IdleUp)) return null;
+        if (targetIsAbove && (st === CharacterState.GoingDown || st === CharacterState.IdleDown)) return null;
     } else {
         const targetIsLeft = targetCell.col < enemyCell.col;
-        if (targetIsLeft && (st === CharacterState.GoingLeft || st === CharacterState.IdleLeft)) return null;
-        if (!targetIsLeft && (st === CharacterState.GoingRight || st === CharacterState.IdleRight)) return null;
+        if (!targetIsLeft && (st === CharacterState.GoingLeft || st === CharacterState.IdleLeft)) return null;
+        if (targetIsLeft && (st === CharacterState.GoingRight || st === CharacterState.IdleRight)) return null;
     }
 
     // 3. Path must be a straight line (all actions the same direction)
