@@ -11,6 +11,9 @@ import { IdleAI } from '../ai/IdleAI';
 import { KillCandleAI } from '../ai/KillCandleAI';
 import { ChargeDirectionAI } from '../ai/ChargeDirectionAI';
 
+/** Colpi che un mostro dà a Mark quando lo prende: uno solo passava inosservato. */
+const KILL_STRIKES = 3;
+
 export interface EnemyConfig extends CharacterConfig {
     initialAI: IEnemyAI;
     killsCandlesOnCollision: boolean;
@@ -38,6 +41,8 @@ export abstract class Enemy extends Character {
     protected readonly _player: Player;
     protected readonly _candlesManager: CandlesManager;
     private readonly _killsCandlesOnCollision: boolean;
+    /** Colpi ancora da dare a Mark dopo averlo preso. */
+    private _killStrikesLeft = 0;
     private readonly _killCandleDurationMS: number;
     private _gameFinished = false;
 
@@ -109,9 +114,10 @@ export abstract class Enemy extends Character {
         return this._state === CharacterState.Attacking;
     }
 
-    /** Ha ucciso Mark e il colpo è ancora a metà: la dissolvenza del game over aspetta che finisca. */
+    /** Ha ucciso Mark e i colpi non sono finiti: la dissolvenza del game over aspetta l'ultimo. */
     get isFinishingKill(): boolean {
-        return this._gameFinished && this.isAttacking && !this._animations.currentAnimation?.isFinished;
+        return this._gameFinished && this.isAttacking &&
+            (this._killStrikesLeft > 0 || !this._animations.currentAnimation?.isFinished);
     }
 
     /** Returns to idle animation after smashing. */
@@ -155,8 +161,12 @@ export abstract class Enemy extends Character {
     override update(deltaMS: number): void {
         if (this.isDead) return;
         // Ucciso Mark, l'attacco va avanti fino all'ultimo frame: prima il nemico restava fermo sul primo.
-        // Niente IA né movimento: l'input è già Idle.
+        // Niente IA né movimento: l'input è già Idle. I colpi sono KILL_STRIKES, uno dopo l'altro.
         if (this._gameFinished) {
+            if (this._killStrikesLeft > 0 && this.isAttacking && this._animations.currentAnimation?.isFinished) {
+                this._killStrikesLeft--;
+                this._animations.forcePlay(this._animations.currentName);
+            }
             super.update(deltaMS);
             return;
         }
@@ -184,6 +194,7 @@ export abstract class Enemy extends Character {
             this.attack(this._player);
             // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
             this._drawInFrontOf = this._player;
+            this._killStrikesLeft = KILL_STRIKES - 1;
             this._player.die();
             this.currentAI = new IdleAI();
             this._gameFinished = true;
