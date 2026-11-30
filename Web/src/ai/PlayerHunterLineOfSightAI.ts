@@ -131,7 +131,6 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                 // Restore speed and color
                 enemy.movementSpeedMS = this._originalSpeedMS;
                 enemy.surroundingLight?.resetColor();
-                this._patrolAI.clearActions();
                 return enemy.setNewAI(this._patrolAI);
             }
         }

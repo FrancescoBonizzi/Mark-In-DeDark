@@ -10,6 +10,12 @@ import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
 const SPEED_S = 1.0;
+/** Il verde menta della sua luce, da cui parte la pulsazione mentre segue Mark. */
+const LIGHT_COLOR = 0x9ceec0;
+/** Un respiro della pulsazione mentre segue Mark. */
+const FOLLOW_PULSE_MS = 750;
+/** Quanto si accende la sua luce al colmo del respiro. */
+const FOLLOW_PULSE_LIGHT = 1.5;
 const TORCH_OFFSETS = {
   up: { x: 0, y: 0 },
   left: { x: 0, y: 0 },
@@ -18,6 +24,7 @@ const TORCH_OFFSETS = {
 };
 
 export class GhostEnemy extends Enemy {
+  private _pulseMs = 0;
 
   constructor(
     grid: GameGrid,
@@ -48,7 +55,7 @@ export class GhostEnemy extends Enemy {
       opacity: 1.0,
       radius: 300,
       castsShadows: false,
-      color1: 0x9ceec0,
+      color1: LIGHT_COLOR,
       color2: 0xefc0e3,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²
       // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
@@ -77,6 +84,23 @@ export class GhostEnemy extends Enemy {
     super(grid, objectsContainer, objectsNormalContainer, config);
   }
 
+  override update(deltaMS: number): void {
+    super.update(deltaMS);
+    // Mentre segue Mark pulsa lento, dal verde menta al bianco, e la sua luce respira con lui: è il segnale che
+    // l'ha sentito. Per la sua strada non pulsa.
+    const following = this.currentAI instanceof PatrolGhostAI && this.currentAI.isFollowing;
+    if (following) {
+      this._pulseMs += deltaMS;
+      const pulse = (1 - Math.cos((this._pulseMs / FOLLOW_PULSE_MS) * Math.PI * 2)) / 2;
+      this._mainSprite.tint = mix(LIGHT_COLOR, 0xffffff, pulse);
+      if (this.surroundingLight) this.surroundingLight.opacity = 1 + pulse * FOLLOW_PULSE_LIGHT;
+    } else if (this._pulseMs > 0) {
+      this._pulseMs = 0;
+      this._mainSprite.tint = 0xffffff;
+      if (this.surroundingLight) this.surroundingLight.opacity = 1;
+    }
+  }
+
   /** Ghost cannot die. */
   override die(): void {
     // no-op
@@ -97,3 +121,9 @@ export class GhostEnemy extends Enemy {
   }
 }
 
+
+/** Fra due colori RGB, con t da 0 (a) a 1 (b). */
+function mix(a: number, b: number, t: number): number {
+  const ch = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - t) + ((b >> shift) & 0xff) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}

@@ -67,6 +67,7 @@ export abstract class Enemy extends Character {
 
     /** Switch AI and return Idle (used by AI classes to chain to the next AI). */
     setNewAI(ai: IEnemyAI): CharacterActions {
+        if (ai !== this.currentAI) ai.resume?.(this);
         this.currentAI = ai;
         return CharacterActions.Idle;
     }

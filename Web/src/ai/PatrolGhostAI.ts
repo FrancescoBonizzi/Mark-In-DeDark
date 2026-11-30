@@ -4,6 +4,7 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameGrid } from '../grid/GameGrid';
 import type { GameCell } from '../grid/GameCell';
 import type { Player } from '../characters/Player';
+import { nearestWaypointIndex } from './patrolRoute';
 
 /** Se Mark si muove entro queste celle (orizzontale più verticale, attraverso i muri), il Ghost lo segue. */
 const FOLLOW_DISTANCE = 4;
@@ -35,23 +36,30 @@ export class PatrolGhostAI implements IEnemyAI {
         this._waypointIndex = waypoints.length > 1 ? 1 : 0;
     }
 
+    /** Sta seguendo Mark (GhostEnemy lo fa pulsare). */
+    get isFollowing(): boolean {
+        return this._following;
+    }
+
+    resume(enemy: Enemy): void {
+        this._actions = [];
+        const cell = enemy.currentCell;
+        if (cell && this._waypoints.length > 0) this._waypointIndex = nearestWaypointIndex(this._waypoints, cell);
+    }
+
     update(enemy: Enemy, _deltaMS: number): CharacterActions {
         const enemyCell = enemy.currentCell;
         const playerCell = this._player.currentCell;
         if (enemyCell && playerCell && this._player.isMoving && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
-            if (!this._following) {
-                this._following = true;
-                // A metà strada il giro riprenderà verso la stessa tappa: senza tornare indietro di una, la saltava.
-                if (this._actions.length > 0 && this._waypoints.length > 0) {
-                    this._waypointIndex = (this._waypointIndex - 1 + this._waypoints.length) % this._waypoints.length;
-                }
-            }
+            this._following = true;
             // Un passo alla volta: Mark intanto si sposta, e alla cella dopo si ricalcola.
-            this._actions = [];
             return this._grid.findActionsToPathIgnoringWalls(enemyCell, playerCell)[0] ?? CharacterActions.Idle;
         }
-        // Mark fermo o lontano: riprende il giro ricalcolando la strada dalla cella in cui è.
-        this._following = false;
+        // Mark fermo o lontano: riprende il giro dalla tappa più vicina.
+        if (this._following) {
+            this._following = false;
+            this.resume(enemy);
+        }
 
         if (this._actions.length > 0) {
             return this._actions.shift()!;

@@ -7,6 +7,7 @@ import type { CandlesManager } from '../objects/CandlesManager';
 import type { Player } from '../characters/Player';
 import { KillCandleAI } from './KillCandleAI';
 import { RandomMovementAI } from './RandomMovementAI';
+import { nearestWaypointIndex } from './patrolRoute';
 
 /**
  * Cyclic waypoint patrol AI (port of C# PatrolAI).
@@ -39,8 +40,11 @@ export class PatrolAI implements IEnemyAI {
         this._waypointIndex = waypoints.length > 1 ? 1 : 0;
     }
 
-    clearActions(): void {
+    /** Tornando al giro: la strada in sospeso era calcolata da un'altra cella, si riparte dalla tappa più vicina. */
+    resume(enemy: Enemy): void {
         this._actions = [];
+        const cell = enemy.currentCell;
+        if (cell && this._waypoints.length > 0) this._waypointIndex = nearestWaypointIndex(this._waypoints, cell);
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {
