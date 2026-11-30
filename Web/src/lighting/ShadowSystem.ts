@@ -604,7 +604,7 @@ export class ShadowSystem {
         light.position.y + light.deltaForWall.y,
         cw,
       );
-      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity);
+      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
       renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
     }
 

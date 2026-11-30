@@ -9,14 +9,13 @@ import { GameCell } from '../../grid/GameCell';
 import { buildEnemyAnimations } from './enemyAnimations';
 
 const SPEED_S = 0.6;
-// Sulla fiamma della candela, misurata sul primo frame di ogni vista (x), e 60 unità sotto di essa (y): sugli
-// sprite la luce si calcola 60 unità più in alto (MarkLight.deltaForWall), così illumina il corpo attorno alla
-// fiamma invece della cima del teschio.
+// Sulla fiamma della candela, misurata sul primo frame di ogni vista. Su sprite e muri illumina dalla fiamma stessa
+// (deltaForWall nullo): col valore di base (60 sopra) illuminava la cima del teschio.
 const TORCH_OFFSETS = {
-    up:    { x: -45, y: 20 },
-    left:  { x: -37, y: 28 },
-    right: { x:  37, y: 28 },
-    down:  { x:  45, y: 28 },
+    up:    { x: -45, y: -40 },
+    left:  { x: -37, y: -32 },
+    right: { x:  37, y: -32 },
+    down:  { x:  45, y: -32 },
 };
 
 export class Skeleton extends Enemy {
@@ -49,6 +48,7 @@ export class Skeleton extends Enemy {
             // Raggio sugli sprite allargato per la figura alta 64, come lo Zombie; il pavimento resta a 2 200.
             distanceSquaredForWall: 5_000,
         });
+        torch.deltaForWall = { x: 0, y: 0 };
 
         const ai = new PatrolHunterLineOfSightAI(waypoints, grid, candlesManager, player);
 

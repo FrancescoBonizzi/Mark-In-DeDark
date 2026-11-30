@@ -33,6 +33,11 @@ export class MarkLight {
   isGlowEnabled = true;
   /** Whether this light contributes to the additional glow mask composited on the shadow lightmap. */
   drawInAdditionalLightMask = true;
+  /**
+   * Quota dell'intensità usata sugli sprite e sui muri (passata con deltaForWall), il pavimento resta a piena
+   * intensità. Serve a una luce tenuta vicino al viso, che altrimenti lo brucia.
+   */
+  wallOpacityFactor = 1;
   /** Scale of the glow sprite for this light (C# _lightMaskDrawingInfos.Scale = 2). */
   lightMaskScale = 2.0;
 

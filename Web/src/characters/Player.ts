@@ -133,6 +133,11 @@ export class Player extends Character {
     });
     // C#: player glow is used for specular, but excluded from additional lightmask composited on Penumbra lightmap.
     torchLight.drawInAdditionalLightMask = false;
+    // Su sprite e muri la candela illumina dal petto (30 unità sotto la fiamma) e a metà intensità: col valore di
+    // base (60 sopra) e piena intensità bruciava il viso e lasciava gambe e stivali al buio. Ombre e pavimento non
+    // cambiano.
+    torchLight.deltaForWall = { x: 0, y: 30 };
+    torchLight.wallOpacityFactor = 0.5;
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
