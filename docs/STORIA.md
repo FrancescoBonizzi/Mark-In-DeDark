@@ -30,10 +30,12 @@ Ogni mostro è un modo diverso di non avercela fatta.
 - **Goblin** (per ora solo nei livelli demo). L'avidità di luce: un bambino che ha bruciato tutte le sue
   candele e da allora dà la caccia a quelle degli altri. Più piccolo di Mark; insegue Mark ovunque sia e spegne
   le candele che trova sulla sua strada.
-- **Ghost**: da decidere, quando verrà ridisegnato.
+- **Ghost** (per ora solo nei livelli demo). La paura: un bambino che, laggiù, si è nascosto immobile al buio
+  così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
+  chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Vicino a Mark ogni
+  tanto si ferma mezzo secondo e pulsa della sua luce.
 
 ## Da decidere
 
-- Che cosa rappresenta il Ghost.
 - Se il fratello di Mark è uno dei mostri incontrati, e quale.
 - Come finisce la prova.

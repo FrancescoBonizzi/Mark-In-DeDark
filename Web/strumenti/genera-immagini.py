@@ -355,8 +355,45 @@ GOBLIN_CONCETTI = {
          "thing he holds is now a stolen lit candle stub with the same yellow-green flame.",
 }
 
+# Il Ghost da 32 pixel (una palla verde menta con gli occhi magenta), primo frame del volo nelle tre viste: dà
+# solo i colori. La misura e le pose le dà Mark rifatto (56), perché il Ghost nuovo è un bambino come lui.
+GHOST_ORIGINALE = RIFERIMENTI / "ghost-originale"
+
+
+def colori_ghost() -> Image.Image:
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"ghost_{d}_walking_1", 12, GHOST_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Il Ghost è la paura: un bambino sceso come Mark che si è nascosto immobile al buio così a lungo da diventare
+# aria; ora attacca chi si muove, come lui non osava fare. Due modi di farlo vedere, da provare.
+GHOST_BASE = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Draw three sprites of the same ghost, in the same layout, size and pixel size as the boy in the first image: "
+    "facing the viewer, facing right, seen from behind. Drawn exactly as if each figure were 56 pixels tall, then "
+    "scaled up: every pixel is a perfect square of one flat color, and each figure is as tall as the boy in the "
+    "first image. The ghost was once a boy like him, sent down here, who hid motionless in the dark for so long "
+    "that he turned into air. He floats a little above the ground: no feet, the lower body fades into a few "
+    "ragged wisps. Use the colors of the second image: pale glowing mint green with darker green shades, and "
+    "bright magenta eyes. Drawn with opaque pixels, no transparency effects. "
+)
+GHOST_CONCETTI = {
+    "a": "Show it with the boy's clothes: the boy's same hooded jacket has become a long faded mint-green sheet "
+         "draped over the ghost, the hood pulled low over the face so that only two glowing magenta eyes show in "
+         "the dark under the hood; the sleeves hang empty and ragged, no hands visible.",
+    "b": "Show the boy himself made of pale mint-green mist: the same messy hair, the outline of the same hooded "
+         "jacket with its pockets, his arms wrapped tight around himself as if still hiding and afraid, glowing "
+         "magenta eyes wide open; below the waist the body thins into wisps.",
+}
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    **{f"ghost-concetto-{k}": (GHOST_BASE + v + TAURUS_FINE, "1536x1024", [mark_scheda, colori_ghost])
+       for k, v in GHOST_CONCETTI.items()},
     **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
        for k, v in GOBLIN_CONCETTI.items()},
     **{f"taurus-{d}": (TAURUS_VISTA.format(vista=v, alto=80 if d != "side" else 55), "1024x1024",

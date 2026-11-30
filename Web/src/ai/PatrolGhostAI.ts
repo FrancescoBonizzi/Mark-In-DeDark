@@ -20,8 +20,9 @@ const HOVER_CELL_COOLDOWN = 5;
  * Ghost patrol AI — same as PatrolAI but uses wall-ignoring pathfinding
  * (port of C# PatrolGhostAI).
  *
- * Aggiunta fase Hovering: se il Ghost è entro 4 celle dal player,
- * ha il 15% di probabilità ogni 60 frame di fermarsi 500ms ("annusare").
+ * Aggiunta fase Hovering (non c'è nel C#): se il Ghost è entro HOVER_TRIGGER_DISTANCE celle dal player, a ogni
+ * controllo (al massimo uno ogni HOVER_CELL_COOLDOWN passi) ha HOVER_PROBABILITY di fermarsi HOVER_DURATION_MS
+ * ("annusare").
  */
 export class PatrolGhostAI implements IEnemyAI {
     private readonly _grid: GameGrid;
