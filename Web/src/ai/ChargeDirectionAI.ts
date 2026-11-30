@@ -132,6 +132,9 @@ export class ChargeDirectionAI implements IEnemyAI {
         this._elapsed = 0;
         this._status = ChargeStatus.Stunned;
         enemy.dontPlayDefaultAnimations = false;
+        // Fermo contro il muro, rivolto verso di esso: senza, la corsa continuava per i 2 s dello stordimento,
+        // perché l'arrivo nella cella è già passato e nessun altro fa partire il fermo.
+        enemy.setDirectionAnimation(this._direction);
     }
 
     private _chargeAnimName(): string {
