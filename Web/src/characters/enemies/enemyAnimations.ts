@@ -13,13 +13,15 @@ export interface EnemyAnimationTimings {
     walkCycleMs: number;
     /** Un attacco intero. */
     attackMs: number;
+    /** Da fermo ripete il ciclo di camminata invece del primo frame: chi fluttua (il Ghost) non si ferma mai. */
+    idleMoves?: boolean;
 }
 
 /**
  * Builds the standard enemy AnimationsManager.
  * type  — e.g. "Zombie/zombie"
  * Frames per animation: walk front/back/side, attack front/back/side.
- * Idle uses the first walk frame (single-frame animation).
+ * Idle uses the first walk frame (single-frame animation), or the whole walk cycle with `idleMoves`.
  */
 export function buildEnemyAnimations(
     sheets: Spritesheet[],
@@ -39,9 +41,10 @@ export function buildEnemyAnimations(
     mgr.add('WalkSide',  walk(`${type}_side_walking`, walkFrames.side));
 
     // Idle = first walk frame (no separate "iddle" frames for enemies)
-    mgr.add('IdleDown',  buildSingleFrame(sheets, `${type}_front_walking`));
-    mgr.add('IdleUp',    buildSingleFrame(sheets, `${type}_back_walking`));
-    mgr.add('IdleSide',  buildSingleFrame(sheets, `${type}_side_walking`));
+    const idle = (base: string, n: number) => (timings?.idleMoves ? walk(base, n) : buildSingleFrame(sheets, base));
+    mgr.add('IdleDown',  idle(`${type}_front_walking`, walkFrames.front));
+    mgr.add('IdleUp',    idle(`${type}_back_walking`, walkFrames.back));
+    mgr.add('IdleSide',  idle(`${type}_side_walking`, walkFrames.side));
 
     // Attack animations play once (loop=false) so isFinished signals when to return to idle.
     mgr.add('AttackDown', attack(`${type}_front_attack`, attackFrames.front));

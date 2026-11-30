@@ -226,9 +226,12 @@ PROMPT_GHOST = {
     ("float", "back"): f"back view, a {GHOST} seen from behind, {FLUTTUA}",
     ("attack", "front"): f"front view, a {GHOST}: {ARTIGLIATA}",
     ("attack", "side"): f"strict side view profile facing right, a {GHOST}: {ARTIGLIATA}",
-    ("attack", "back"): f"back view, a {GHOST} seen from behind: {ARTIGLIATA}. The slash is in front of it, on the "
-                        "far side of its body: from behind we only see the ends of the arc at its sides and above its "
-                        "hood, nothing crosses its back",
+    # Di schiena le prime prove si giravano verso chi guarda a metà colpo: va detto che resta di spalle.
+    ("attack", "back"): f"back view, a {GHOST} seen from behind, attacking something in front of it, away from the "
+                        f"viewer: {ARTIGLIATA}. It stays seen from behind on every frame and never turns around: we "
+                        "never see its face or its eyes, only the back of the hood and of the sheet. The slash is in "
+                        "front of it, on the far side of its body: from behind we only see the ends of the arc at its "
+                        "sides and above its hood, nothing crosses its back",
 }
 
 @dataclass(frozen=True)
