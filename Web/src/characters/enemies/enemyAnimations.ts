@@ -1,27 +1,18 @@
-import { Spritesheet, Texture } from 'pixi.js';
-import { getTexture } from '../../assets/AssetsLoader';
+import { Spritesheet } from 'pixi.js';
+import { buildFrameAnimation, FRAME_DURATION_MS } from '../../animation/frameAnimation';
 import { SpriteAnimation } from '../../animation/SpriteAnimation';
 import { AnimationsManager } from '../../animation/AnimationsManager';
 
-const FRAME_DURATION_MS = 150;
-
-function buildAnim(
-    sheets: Spritesheet[],
-    baseName: string,
-    frameCount: number,
-    loop = true,
-): SpriteAnimation {
-    const frames: Texture[] = [];
-    const normals: Texture[] = [];
-    for (let i = 1; i <= frameCount; i++) {
-        frames.push(getTexture(sheets, `${baseName}_${i}`));
-        try { normals.push(getTexture(sheets, `${baseName}_${i}_normal`)); } catch { /* no normal */ }
-    }
-    return new SpriteAnimation(frames, normals, FRAME_DURATION_MS, loop);
+function buildSingleFrame(sheets: Spritesheet[], baseName: string): SpriteAnimation {
+    return buildFrameAnimation(sheets, baseName, 1);
 }
 
-function buildSingleFrame(sheets: Spritesheet[], baseName: string): SpriteAnimation {
-    return buildAnim(sheets, baseName, 1);
+/** Durate totali dei nemici rifatti; senza, ogni frame dura FRAME_DURATION_MS come nei nemici di oggi. */
+export interface EnemyAnimationTimings {
+    /** Un ciclo di camminata: quanto il nemico impiega per una cella, così i piedi non scivolano. */
+    walkCycleMs: number;
+    /** Un attacco intero. */
+    attackMs: number;
 }
 
 /**
@@ -35,12 +26,17 @@ export function buildEnemyAnimations(
     type: string,
     walkFrames: { front: number; back: number; side: number },
     attackFrames: { front: number; back: number; side: number },
+    timings?: EnemyAnimationTimings,
 ): AnimationsManager {
     const mgr = new AnimationsManager();
+    const walk = (base: string, n: number) =>
+        buildFrameAnimation(sheets, base, n, true, timings ? timings.walkCycleMs / n : FRAME_DURATION_MS);
+    const attack = (base: string, n: number) =>
+        buildFrameAnimation(sheets, base, n, false, timings ? timings.attackMs / n : FRAME_DURATION_MS);
 
-    mgr.add('WalkDown',  buildAnim(sheets, `${type}_front_walking`, walkFrames.front));
-    mgr.add('WalkUp',    buildAnim(sheets, `${type}_back_walking`,  walkFrames.back));
-    mgr.add('WalkSide',  buildAnim(sheets, `${type}_side_walking`,  walkFrames.side));
+    mgr.add('WalkDown',  walk(`${type}_front_walking`, walkFrames.front));
+    mgr.add('WalkUp',    walk(`${type}_back_walking`, walkFrames.back));
+    mgr.add('WalkSide',  walk(`${type}_side_walking`, walkFrames.side));
 
     // Idle = first walk frame (no separate "iddle" frames for enemies)
     mgr.add('IdleDown',  buildSingleFrame(sheets, `${type}_front_walking`));
@@ -48,9 +44,9 @@ export function buildEnemyAnimations(
     mgr.add('IdleSide',  buildSingleFrame(sheets, `${type}_side_walking`));
 
     // Attack animations play once (loop=false) so isFinished signals when to return to idle.
-    mgr.add('AttackDown', buildAnim(sheets, `${type}_front_attack`, attackFrames.front, false));
-    mgr.add('AttackUp',   buildAnim(sheets, `${type}_back_attack`,  attackFrames.back,  false));
-    mgr.add('AttackSide', buildAnim(sheets, `${type}_side_attack`,  attackFrames.side,  false));
+    mgr.add('AttackDown', attack(`${type}_front_attack`, attackFrames.front));
+    mgr.add('AttackUp',   attack(`${type}_back_attack`, attackFrames.back));
+    mgr.add('AttackSide', attack(`${type}_side_attack`, attackFrames.side));
 
     return mgr;
 }

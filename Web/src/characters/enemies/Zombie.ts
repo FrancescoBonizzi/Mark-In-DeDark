@@ -31,8 +31,10 @@ export class Zombie extends Enemy {
     const animations = buildEnemyAnimations(
       sheets,
       "Zombie/zombie",
-      { front: 4, back: 4, side: 4 },
-      { front: 4, back: 4, side: 4 },
+      { front: 12, back: 10, side: 11 },
+      { front: 8, back: 8, side: 8 },
+      // Un ciclo di camminata per cella; l'attacco dura quanto quello di oggi (5 colpi sui 3 s di una candela).
+      { walkCycleMs: SPEED_S * 1000, attackMs: 600 },
     );
     animations.play("IdleDown");
 

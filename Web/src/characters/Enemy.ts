@@ -109,6 +109,9 @@ export abstract class Enemy extends Character {
         if (this._state === CharacterState.Attacking) {
             this._state = CharacterState.IdleDown;
             this._animations.play('IdleDown');
+            // Il fermo è frontale: dopo un attacco verso sinistra resterebbe specchiato.
+            this._mainSprite.scale.x = 1;
+            this._normalSprite.scale.x = 1;
         }
     }
 
@@ -140,7 +143,13 @@ export abstract class Enemy extends Character {
     // -------------------------------------------------------------------------
 
     override update(deltaMS: number): void {
-        if (this._gameFinished || this.isDead) return;
+        if (this.isDead) return;
+        // Ucciso Mark, l'attacco va avanti fino all'ultimo frame: prima il nemico restava fermo sul primo.
+        // Niente IA né movimento: l'input è già Idle.
+        if (this._gameFinished) {
+            super.update(deltaMS);
+            return;
+        }
 
         // 1. Candle collision (if configured and not in a charge or kill-candle state)
         if (this._killsCandlesOnCollision &&
@@ -167,6 +176,7 @@ export abstract class Enemy extends Character {
             this.currentAI = new IdleAI();
             this._gameFinished = true;
             this._stopCurrentMovement();
+            this.handleInput(CharacterActions.Idle);
         }
 
         // 3. Wait for attack animation to finish, then return to idle.

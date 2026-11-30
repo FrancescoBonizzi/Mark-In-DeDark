@@ -1,5 +1,6 @@
 import { Container, Spritesheet } from "pixi.js";
 import { AnimationsManager } from "../animation/AnimationsManager";
+import { buildFrameAnimation, FRAME_DURATION_MS } from "../animation/frameAnimation";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
 import { getTexture } from "../assets/AssetsLoader";
 import { GameGrid } from "../grid/GameGrid";
@@ -10,7 +11,6 @@ import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
-const FRAME_DURATION_MS = 150; // ms per frame (from C# CharactersAnimationsMillisecondsBetweenFrames)
 
 // Sulla fiamma della candela nei frame di Mark (tela 64×80, grana 960×540): misurata sulla scheda.
 const TORCH_OFFSETS: TorchOffsets = {
@@ -45,27 +45,6 @@ const TORCH_SHADOW_OFFSETS = Object.fromEntries(
     { x: o.x * TORCH_SHADOW_SCALE, y: FEET_Y + (o.y - FEET_Y) * TORCH_SHADOW_SCALE },
   ]),
 ) as unknown as ShadowOffsets;
-
-function buildAnimation(
-  sheets: Spritesheet[],
-  baseName: string,
-  frameCount: number,
-  loop = true,
-  frameDurationMs = FRAME_DURATION_MS,
-): SpriteAnimation {
-  const frames = Array.from({ length: frameCount }, (_, i) =>
-    getTexture(sheets, `${baseName}_${i + 1}`),
-  );
-  const normalFrames = Array.from({ length: frameCount }, (_, i) => {
-    try {
-      return getTexture(sheets, `${baseName}_${i + 1}_normal`);
-    } catch {
-      return null;
-    }
-  }).filter((t): t is NonNullable<typeof t> => t !== null);
-
-  return new SpriteAnimation(frames, normalFrames, frameDurationMs, loop);
-}
 
 // Some death frames are absent from the spritesheets (2, 4, 6, 8 missing) —
 // load only existing ones via try/catch, matching C# AssetsLoader frame-skip logic.
@@ -104,12 +83,12 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = new AnimationsManager();
   // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
   const cellMs = PLAYER_SPEED * 1000;
-  mgr.add("WalkDown", buildAnimation(sheets, "Player/player_front_walking", 8, true, cellMs / 8));
-  mgr.add("WalkUp", buildAnimation(sheets, "Player/player_back_walking", 10, true, cellMs / 10));
-  mgr.add("WalkSide", buildAnimation(sheets, "Player/player_side_walking", 12, true, cellMs / 12));
-  mgr.add("IdleDown", buildAnimation(sheets, "Player/player_front_iddle", 8));
-  mgr.add("IdleUp", buildAnimation(sheets, "Player/player_back_iddle", 8));
-  mgr.add("IdleSide", buildAnimation(sheets, "Player/player_side_iddle", 8));
+  mgr.add("WalkDown", buildFrameAnimation(sheets, "Player/player_front_walking", 8, true, cellMs / 8));
+  mgr.add("WalkUp", buildFrameAnimation(sheets, "Player/player_back_walking", 10, true, cellMs / 10));
+  mgr.add("WalkSide", buildFrameAnimation(sheets, "Player/player_side_walking", 12, true, cellMs / 12));
+  mgr.add("IdleDown", buildFrameAnimation(sheets, "Player/player_front_iddle", 8));
+  mgr.add("IdleUp", buildFrameAnimation(sheets, "Player/player_back_iddle", 8));
+  mgr.add("IdleSide", buildFrameAnimation(sheets, "Player/player_side_iddle", 8));
   mgr.add("Dying", buildDeathAnimation(sheets));
   return mgr;
 }

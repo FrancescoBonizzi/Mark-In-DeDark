@@ -5,7 +5,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
   python3 strumenti/anima-personaggio.py <personaggio> genera <azione> <vista>
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
-  python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo]
+  python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
     personaggio: mark | zombie; azione: walking | idle | death | attack; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
@@ -81,15 +81,31 @@ PROMPT_ZOMBIE = {
                          "forward, a seamless looping walk cycle: the last frame flows into the first. Contact, "
                          "passing, contact, passing: each leg swings forward past the other, slow heavy dragging "
                          "steps, body and head stay in profile, no background",
+    # Di schiena le braccia si agitavano troppo («i movimenti delle braccia sono troppo accentuati»).
     ("walking", "back"): f"back view, a {ZOMBIE} seen from behind, shambling away from the viewer in place, a seamless "
                          "looping walk cycle: the last frame flows into the first. Contact, passing, contact, "
-                         "passing: the legs alternate evenly, slow heavy dragging steps, no background",
-    ("attack", "front"): f"front view, a {ZOMBIE} lunges toward the viewer and claws down with both hands, then "
-                         "returns to the starting pose, no background",
-    ("attack", "side"): f"strict side view profile facing right, a {ZOMBIE} lunges to the right and claws with both "
-                        "hands, then returns to the starting pose, no background",
-    ("attack", "back"): f"back view, a {ZOMBIE} seen from behind lunges away from the viewer and claws down with both "
-                        "hands, then returns to the starting pose, no background",
+                         "passing: the legs alternate evenly, slow heavy dragging steps. Both arms stay held still, "
+                         "stretched forward, with only a very slight sway: the arms barely move, no background",
+    # L'attacco dell'originale: un braccio caricato dietro, poi un unico fendente che lascia nell'aria un arco
+    # chiaro, il segno del colpo («come se fendesse l'aria, come nell'originale, che era molto importante»).
+    ("attack", "front"): f"front view, a {ZOMBIE}: he pulls one clawed hand back, then swipes it down and across in "
+                         "front of his body in one wide claw slash. On the strike frames a bright pale lavender-white "
+                         "crescent slash trail cuts through the air along the path of the hand, like a sword swoosh; "
+                         "then he returns to the starting pose. Only one arm attacks, the body leans slightly into the "
+                         "hit, no background",
+    # Di lato l'arco compariva a caso, non dove passava la mano; di schiena finiva anche dietro la schiena.
+    # L'arco va bianco e spesso: quelli viola e sottili non piacciono.
+    ("attack", "side"): f"strict side view profile facing right, a {ZOMBIE}: he pulls one clawed hand back, then swipes "
+                        "it forward to the right in one wide claw slash. A thick bright pure white crescent slash trail "
+                        "follows exactly the path of the swinging hand: it starts at the hand and sweeps along with it, "
+                        "drawn right behind the moving claw on the strike frames, then fades. Then he returns to the "
+                        "starting pose. Only one arm attacks, the slash is white, never purple, no background",
+    ("attack", "back"): f"back view, a {ZOMBIE} seen from behind: he pulls one clawed hand back, then swipes it across "
+                        "in front of him, away from the viewer, in one wide claw slash. A thick bright pure white "
+                        "crescent slash trail cuts the air in front of him, on the far side of his body: from behind "
+                        "we only see the ends of the white arc sticking out at the sides and above his shoulders, "
+                        "partly hidden by his body; nothing crosses his back. Then he returns to the starting pose. "
+                        "Only one arm attacks, the slash is white, never purple, no background",
 }
 
 
@@ -109,6 +125,15 @@ class Personaggio:
         pixel sotto il centro."""
         return 2 * (self.piedi - 24) - self.alto
 
+
+# Colori da sostituire al montaggio, per foglio: l'arco del colpo è uscito di un colore solo, che nello Zombie
+# non compare altrove, ma giallo o viola invece del bianco-lavanda dell'originale (213, 217, 248). Un cambio di
+# colore riapplicato a ogni montaggio, non un ritocco del disegno.
+ARCO = (213, 217, 248, 255)
+RICOLORA: dict[str, dict[tuple[int, int, int, int], tuple[int, int, int, int]]] = {
+    "20261130-100332-60412418.png": {(250, 250, 115, 255): ARCO},  # Zombie, attacco di lato E
+    "20261130-100643-486f3477.png": {(64, 28, 186, 255): ARCO},  # Zombie, attacco di schiena F
+}
 
 GRAFICA = QUI.parent / "grafica" / "fine"
 PERSONAGGI = {
@@ -189,8 +214,10 @@ def normale(im: Image.Image) -> Image.Image:
 
 
 def fogli(p: Personaggio, foglio: Path) -> list[Image.Image]:
-    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono."""
+    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono, coi colori di RICOLORA."""
     sh = Image.open(foglio).convert("RGBA")
+    if mappa := RICOLORA.get(foglio.name):
+        sh.putdata([mappa.get(c, c) for c in sh.get_flattened_data()])
     if sh.width != 4 * LARGO or sh.height % p.alto:
         raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {LARGO}×{p.alto}, trovato {sh.size}")
     return [sh.crop(((i % 4) * LARGO, (i // 4) * p.alto, (i % 4 + 1) * LARGO, (i // 4 + 1) * p.alto))
@@ -214,10 +241,25 @@ def ciclo(p: Personaggio, foglio: Path) -> None:
         print(f"frame {primo}-{ultimo}: chiusura {chiusura}")
 
 
-def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1, ultimo: int = 0) -> None:
-    """Monta i frame da `primo` a `ultimo` (da 1, compresi; 0 = fino in fondo)."""
+def verso_la_scheda(p: Personaggio, vista: str, frames: list[Image.Image]) -> list[Image.Image]:
+    """Ruota un ciclo perché parta dal frame più simile alla scheda: nei nemici il primo frame della camminata fa
+    anche da fermo, e un fermo a metà passo si vede a ogni sosta."""
+    rif = Image.new("RGBA", frames[0].size)
+    fig = Image.open(p.scheda / f"{vista}.png").convert("RGBA")
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    rif.paste(fig, ((rif.width - fig.width) // 2, p.piedi - fig.height))
+    i = min(range(len(frames)), key=lambda k: diversi(frames[k], rif))
+    return frames[i:] + frames[:i]
+
+
+def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1, ultimo: int = 0,
+          ruota: bool = False) -> None:
+    """Monta i frame da `primo` a `ultimo` (da 1, compresi; 0 = fino in fondo), ruotati verso la scheda se
+    `ruota`."""
     tutti = fogli(p, foglio)
     frames = tutti[primo - 1:ultimo or len(tutti)]
+    if ruota:
+        frames = verso_la_scheda(p, vista, frames)
     n = len(frames)
     # La morte sta in Player/Death, dove Player.ts la cerca; senza normal, come oggi.
     cartella = p.uscita / "Death" if azione == "death" else p.uscita
@@ -241,8 +283,8 @@ if __name__ == "__main__":
         print(chiama("POST", "/inferences", {**corpo(p, a[1], a[2]), "check_cost": True}).get("balance_cost"))
     elif len(a) == 3 and a[0] == "genera":
         genera(p, a[1], a[2])
-    elif len(a) in (4, 6) and a[0] == "monta":
-        monta(p, a[1], a[2], Path(a[3]), *(int(x) for x in a[4:]))
+    elif len(a) in (4, 6, 7) and a[0] == "monta":
+        monta(p, a[1], a[2], Path(a[3]), *(int(x) for x in a[4:6]), *(a[6:] == ["ruota"],) * (len(a) == 7))
     elif len(a) == 2 and a[0] == "ciclo":
         ciclo(p, Path(a[1]))
     else:
