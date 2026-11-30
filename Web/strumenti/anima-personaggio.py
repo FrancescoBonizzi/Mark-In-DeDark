@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | attack | run | charge | death; vista: front | side | back
+    personaggio: mark | zombie | scheletro | taurus | goblin | ghost; azione: walking | idle | attack | run | charge | death | float; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -37,6 +37,8 @@ STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_anima
          "attack": "rd_advanced_animation__attack",
          # La morte di Mark: una sola animazione di fronte, usata qualunque sia la direzione in cui guarda.
          "death": "rd_advanced_animation__custom_action",
+         # Il Ghost non cammina: con lo stile della camminata gli spuntano le gambe.
+         "float": "rd_advanced_animation__custom_action",
          # Il Taurus: la corsa della carica è una camminata al galoppo, la preparazione un'azione descritta.
          "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
@@ -69,10 +71,10 @@ PROMPT_MARK = {
                               "end only scattered bloody pieces lie on the ground, no background",
 }
 NOME = {"walking": "walking", "idle": "iddle", "attack": "attack", "run": "run", "charge": "charge",
-        "death": "dying"}  # nomi dei frame letti da Player.ts
+        "death": "dying", "float": "walking"}  # nomi dei frame letti da Player.ts
 # Frame chiesti a Retro Diffusion. Le camminate se ne fanno dare 16 per trovarci dentro un tratto che si chiude
 # in ciclo (comando `ciclo`).
-FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8, "death": 16}
+FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8, "death": 16, "float": 16}
 FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 # Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
@@ -208,6 +210,27 @@ PROMPT_GOBLIN = {
 }
 
 
+GHOST = ("child ghost: a long faded mint-green sheet that was once a hooded jacket, the hood pulled low over the face "
+         "with only two glowing magenta eyes in the dark under it, empty ragged sleeves, the lower edge fraying into "
+         "wisps, floating above the ground with no legs and no feet")
+FLUTTUA = ("floating forward in place: it bobs gently up and down while the ragged hem, sleeves and wisps flutter "
+           "behind it as it glides. A seamless loop: the last frame flows into the first, no jumps between frames. "
+           "The hood and the eyes stay steady, never any legs or feet, no background")
+ARTIGLIATA = ("it rears up and lunges forward, the sheet flaring wide open and the empty sleeves reaching out like "
+              "claws, the magenta eyes flashing brighter, then it sinks back to the starting pose. A thick bright pale "
+              "mint-white crescent slash trail sweeps right in front of it on the strike frames, then fades. No legs, "
+              "no feet, no background")
+PROMPT_GHOST = {
+    ("float", "front"): f"front view, a {GHOST}, {FLUTTUA}",
+    ("float", "side"): f"strict side view profile facing right, a {GHOST}, {FLUTTUA}",
+    ("float", "back"): f"back view, a {GHOST} seen from behind, {FLUTTUA}",
+    ("attack", "front"): f"front view, a {GHOST}: {ARTIGLIATA}",
+    ("attack", "side"): f"strict side view profile facing right, a {GHOST}: {ARTIGLIATA}",
+    ("attack", "back"): f"back view, a {GHOST} seen from behind: {ARTIGLIATA}. The slash is in front of it, on the "
+                        "far side of its body: from behind we only see the ends of the arc at its sides and above its "
+                        "hood, nothing crosses its back",
+}
+
 @dataclass(frozen=True)
 class Personaggio:
     scheda: Path  # le tre viste ferme, figura con i piedi sull'ultima riga
@@ -251,6 +274,9 @@ PERSONAGGI = {
     # Il Goblin è alto 48, più piccolo di Mark: stessa tela di Mark, 64×64 coi piedi sul fondo, frame 64×80.
     "goblin": Personaggio(QUI / "riferimenti" / "goblin-scheda", QUI / ".grezze" / "goblin-rd", GRAFICA / "Goblin",
                           "goblin", 64, 64, PROMPT_GOBLIN),
+    # Il Ghost è alto 56 come Mark, sbuffi in fondo al posto dei piedi: stessa tela di Mark.
+    "ghost": Personaggio(QUI / "riferimenti" / "ghost-scheda", QUI / ".grezze" / "ghost-rd", GRAFICA / "Ghost",
+                         "ghost", 64, 64, PROMPT_GHOST),
     "taurus": Personaggio(QUI / "riferimenti" / "taurus-scheda", QUI / ".grezze" / "taurus-rd", GRAFICA / "Taurus",
                           "taurus", 96, 88, PROMPT_TAURUS, largo=96),
 }
