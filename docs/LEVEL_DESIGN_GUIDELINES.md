@@ -19,6 +19,8 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 
 I trigger di testo popolano il diario (che si apre con il tasto T), e servono per veicolare una storia. È fondamentale mettere i trigger legati alla storia in punti in cui il personaggio deve passare per forza, quindi corridoi da 1 cella, così non se li perde.
 
+Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
+
 ## Principi
 
 ### Non fare mai un livello dove la soluzione è "cerca nel buio"

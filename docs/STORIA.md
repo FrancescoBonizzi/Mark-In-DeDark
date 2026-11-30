@@ -1,0 +1,36 @@
+# La storia di Mark in DeDark
+
+Il riferimento per testi, livelli e grafica: chi è Mark, perché è laggiù, cosa sono i mostri. Nasce dalle
+scelte del revamp a 960×540 (novembre 2026); ciò che non è ancora deciso è segnato come tale. Una scelta
+nuova sulla storia si scrive qui, nello stesso cambio che la porta nel gioco.
+
+## Mark e la prova
+
+Mark è un bambino mandato giù, da solo, per una prova di coraggio: un rituale. Indossa i vestiti del rituale,
+una giacca verde col cappuccio, e ha una candela. Le candele da posare sono poche, e servono più a ingannare i
+mostri che a fare luce.
+
+Prima di lui ne sono scesi altri, e non sono tornati: sono rimasti laggiù e sono diventati mostri. Fra loro
+anche suo fratello. Il gioco lo lascia intuire senza dirlo: ogni mostro porta addosso qualcosa dei vestiti del
+rituale, cioè qualcosa di Mark.
+
+## I mostri
+
+Ogni mostro è un modo diverso di non avercela fatta.
+
+- **Zombie** (dal livello 3). Uno dei bambini scesi prima, che non ce l'ha fatta. Ha la stessa giacca verde
+  di Mark, strappata. Nel livello 3 Mark la riconosce: «Ha la mia stessa giacca...», «Anche mio fratello
+  l'aveva, quando è sceso.», «...non può essere lui.».
+- **Scheletro** (dal livello 5). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
+  di candela come quella di Mark che arde di una fiamma viola.
+- **Taurus** (per ora solo nei livelli demo). La rabbia: bambini che, laggiù, si sono trasformati come unico
+  modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.
+  È un toro enorme dentro la giacca di Mark, che gli è scoppiata addosso: il cappuccio dietro il collo, le
+  maniche a brandelli sulle zampe davanti. Carica in linea retta, sfonda i muri fragili e spegne le candele.
+- **Goblin**, **Ghost**: da decidere, quando verranno ridisegnati.
+
+## Da decidere
+
+- Che cosa rappresentano Goblin e Ghost.
+- Se il fratello di Mark è uno dei mostri incontrati, e quale.
+- Come finisce la prova.
