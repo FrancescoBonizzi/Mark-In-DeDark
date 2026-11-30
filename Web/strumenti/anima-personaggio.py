@@ -32,10 +32,11 @@ from PIL import Image, ImageChops
 
 QUI = Path(__file__).resolve().parent
 BASE = "https://api.retrodiffusion.ai/v2"
-LARGO = 64  # tela di Retro Diffusion, larghezza: multipla di 8, con margine attorno alla figura
 # Il fermo usa lo stile dei movimenti minimi: con `idle` capelli e corpo ondeggiavano troppo.
 STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__subtle_motion",
-         "death": "rd_advanced_animation__custom_action", "attack": "rd_advanced_animation__attack"}
+         "death": "rd_advanced_animation__custom_action", "attack": "rd_advanced_animation__attack",
+         # Il Taurus: la corsa della carica è una camminata al galoppo, la preparazione un'azione descritta.
+         "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
 PROMPT_MARK = {
     ("walking", "front"): "front view, little boy walking toward the viewer in place, a seamless looping walk "
@@ -63,10 +64,10 @@ PROMPT_MARK = {
                         "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
                         "jacket and drips to the ground, he stays standing facing the viewer, no background",
 }
-NOME = {"walking": "walking", "idle": "iddle", "death": "dying", "attack": "attack"}  # nomi dei frame letti da Player.ts
+NOME = {"walking": "walking", "idle": "iddle", "death": "dying", "attack": "attack", "run": "run", "charge": "charge"}  # nomi dei frame letti da Player.ts
 # Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. Le camminate
 # se ne fanno dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
-FRAMES = {"walking": 8, "idle": 8, "death": 16, "attack": 8}
+FRAMES = {"walking": 8, "idle": 8, "death": 16, "attack": 8, "run": 8, "charge": 8}
 FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 # Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
@@ -135,6 +136,43 @@ PROMPT_SCHELETRO = {
                         "ends of the white arc at his sides, nothing crosses his back",
 }
 
+# Il Taurus: un ragazzo che la rabbia ha trasformato in toro dentro la giacca di Mark, che gli è scoppiata addosso.
+TAURUS = ("huge dark purple-grey bull monster with white horns and glowing red eyes, wearing the torn remains of a "
+          "green hooded jacket burst open on his swollen shoulders and back, shredded sleeves around his front legs")
+PROMPT_TAURUS = {
+    ("walking", "front"): f"front view, a {TAURUS}, walking slowly and heavily toward the viewer in place on four legs, "
+                          f"{CICLO}, the head stays low and steady, no background",
+    ("walking", "side"): f"strict side view profile facing right, a {TAURUS}, walking slowly and heavily to the right in "
+                         f"place on four legs, {CICLO}, each leg pair moves forward in turn, no background",
+    ("walking", "back"): f"back view, a {TAURUS} seen from behind, walking slowly and heavily away from the viewer in "
+                         f"place on four legs, {CICLO}, no background",
+    ("run", "front"): f"front view, a {TAURUS}, charging at full speed toward the viewer in place, galloping hard with "
+                      "the head down and the horns forward, a seamless looping gallop cycle, no background",
+    ("run", "side"): f"strict side view profile facing right, a {TAURUS}, charging at full speed to the right in place, "
+                     "galloping hard with the head down and the horns forward, a seamless looping gallop cycle, no "
+                     "background",
+    ("run", "back"): f"back view, a {TAURUS} seen from behind, charging at full speed away from the viewer in place, "
+                     "galloping hard with the head down, a seamless looping gallop cycle, no background",
+    ("charge", "front"): f"front view, a {TAURUS} getting ready to charge toward the viewer: he lowers his head with the "
+                         "horns forward and scrapes the ground with one front hoof, snorting with rage, a looping "
+                         "motion, no background",
+    ("charge", "side"): f"strict side view profile facing right, a {TAURUS} getting ready to charge to the right: he "
+                        "lowers his head with the horns forward and scrapes the ground with one front hoof, snorting "
+                        "with rage, a looping motion, no background",
+    ("charge", "back"): f"back view, a {TAURUS} seen from behind getting ready to charge away from the viewer: he "
+                        "lowers his head and scrapes the ground with one front hoof, a looping motion, no background",
+    ("attack", "front"): f"front view, a {TAURUS} rams toward the viewer and tosses his horns up in one violent "
+                         "goring strike; a thick bright pure white crescent slash trail follows exactly the path of the "
+                         "horns on the strike frames, then fades; then he returns to the starting pose, no background",
+    ("attack", "side"): f"strict side view profile facing right, a {TAURUS} rams to the right and tosses his horns up in "
+                        "one violent goring strike; a thick bright pure white crescent slash trail follows exactly the "
+                        "path of the horns on the strike frames, then fades; then he returns to the starting pose, no "
+                        "background",
+    ("attack", "back"): f"back view, a {TAURUS} seen from behind rams away from the viewer and tosses his horns up in "
+                        "one violent goring strike; the thick bright pure white slash trail is in front of him, so from "
+                        "behind we only see its ends at his sides; then he returns to the starting pose, no background",
+}
+
 @dataclass(frozen=True)
 class Personaggio:
     scheda: Path  # le tre viste ferme, figura con i piedi sull'ultima riga
@@ -144,6 +182,7 @@ class Personaggio:
     alto: int  # tela di Retro Diffusion, altezza
     piedi: int  # riga sotto i piedi nella tela di Retro Diffusion
     prompt: dict[tuple[str, str], str]
+    largo: int = 64  # tela di Retro Diffusion e del gioco, larghezza, multipla di 8 (il Taurus di lato è lungo)
 
     @property
     def sotto(self) -> int:
@@ -172,6 +211,10 @@ PERSONAGGI = {
     # Lo Scheletro è alto 64 come lo Zombie.
     "scheletro": Personaggio(QUI / "riferimenti" / "scheletro-scheda", QUI / ".grezze" / "scheletro-rd",
                              GRAFICA / "Skeleton", "skeleton", 80, 72, PROMPT_SCHELETRO),
+    # Il Taurus è alto 80 di fronte e lungo circa 80 di lato: tela 96×96 con 8 righe libere sopra e sotto,
+    # frame 96×128 in gioco (piedi sempre 24 pixel sotto il centro).
+    "taurus": Personaggio(QUI / "riferimenti" / "taurus-scheda", QUI / ".grezze" / "taurus-rd", GRAFICA / "Taurus",
+                          "taurus", 96, 88, PROMPT_TAURUS, largo=96),
 }
 
 
@@ -183,8 +226,8 @@ def primo_frame(p: Personaggio, vista: str) -> str:
     """La scheda sulla tela di Retro Diffusion, piedi sulla riga `piedi`, in base64."""
     fig = Image.open(p.scheda / f"{vista}.png").convert("RGBA")
     fig = fig.crop(fig.getchannel("A").getbbox())
-    tela = Image.new("RGBA", (LARGO, p.alto))
-    tela.paste(fig, ((LARGO - fig.width) // 2, p.piedi - fig.height))
+    tela = Image.new("RGBA", (p.largo, p.alto))
+    tela.paste(fig, ((p.largo - fig.width) // 2, p.piedi - fig.height))
     b = io.BytesIO()
     tela.save(b, "PNG")
     return base64.b64encode(b.getvalue()).decode()
@@ -204,7 +247,7 @@ def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
 
 
 def corpo(p: Personaggio, azione: str, vista: str) -> dict:
-    return {"prompt": p.prompt[(azione, vista)], "prompt_style": STILE[azione], "width": LARGO, "height": p.alto,
+    return {"prompt": p.prompt[(azione, vista)], "prompt_style": STILE[azione], "width": p.largo, "height": p.alto,
             "num_images": 1, "frames_duration": FRAMES_VISTA.get((azione, vista), FRAMES[azione]),
             "input_image": primo_frame(p, vista),
             "return_spritesheet": True}
@@ -231,7 +274,7 @@ def genera(p: Personaggio, azione: str, vista: str) -> Path:
 
 
 def nel_gioco(p: Personaggio, cella: Image.Image) -> Image.Image:
-    t = Image.new("RGBA", (LARGO, p.alto + p.sotto))
+    t = Image.new("RGBA", (p.largo, p.alto + p.sotto))
     t.paste(cella, (0, 0))
     return t
 
@@ -247,9 +290,9 @@ def fogli(p: Personaggio, foglio: Path) -> list[Image.Image]:
     sh = Image.open(foglio).convert("RGBA")
     if mappa := RICOLORA.get(foglio.name):
         sh.putdata([mappa.get(c, c) for c in sh.get_flattened_data()])
-    if sh.width != 4 * LARGO or sh.height % p.alto:
-        raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {LARGO}×{p.alto}, trovato {sh.size}")
-    return [sh.crop(((i % 4) * LARGO, (i // 4) * p.alto, (i % 4 + 1) * LARGO, (i // 4 + 1) * p.alto))
+    if sh.width != 4 * p.largo or sh.height % p.alto:
+        raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {p.largo}×{p.alto}, trovato {sh.size}")
+    return [sh.crop(((i % 4) * p.largo, (i // 4) * p.alto, (i % 4 + 1) * p.largo, (i // 4 + 1) * p.alto))
             for i in range(4 * sh.height // p.alto)]
 
 
@@ -300,7 +343,7 @@ def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1,
         fr.save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}.png")
         if azione != "death":
             normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
-    print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {LARGO}×{p.alto + p.sotto}")
+    print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {p.largo}×{p.alto + p.sotto}")
 
 
 if __name__ == "__main__":

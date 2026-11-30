@@ -244,8 +244,88 @@ SCHELETRO_SCHEDA = (
     "no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
 )
 
+# Il Taurus da 32 pixel. È più grosso degli altri (circa 80 pixel di fronte) e di lato è lungo: le prove del concetto
+# si fanno sulla sola vista di fronte, ingrandita ×27 (alta circa 840 pixel d'immagine, circa 80 del modello).
+TAURUS_ORIGINALE = RIFERIMENTI / "taurus-originale"
+
+
+def taurus_fronte() -> Image.Image:
+    tela = Image.new("RGBA", (1024, 1024))
+    fig = ingrandito("taurus_front_walking_1", 27, TAURUS_ORIGINALE)
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+def mark_fronte() -> Image.Image:
+    tela = Image.new("RGBA", (1024, 1024))
+    fig = Image.open(RIFERIMENTI / "mark-scheda" / "front.png").convert("RGBA")
+    fig = fig.resize((fig.width * 14, fig.height * 14), Image.NEAREST)
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# I Taurus sono ragazzi scesi come Mark che la rabbia ha trasformato in bestie, per superare la prova; non
+# torneranno più come prima. Due modi di farlo vedere, da provare.
+TAURUS_BASE = (
+    "Pixel art game sprite, 16-bit era style, for a dark top-down adventure set in an old castle at night. Redraw "
+    "this exact sprite of the same bull monster in the first image (facing the viewer, three-quarter top-down view) "
+    "as higher-resolution pixel art, drawn exactly as if the figure were 80 pixels tall, then scaled up: every "
+    "pixel is a perfect square of one flat color, and the figure stays exactly as tall and as wide as in the first "
+    "image. Keep EXACTLY the same bull: dark purple-grey hide, white horns, glowing red eyes, same pose and "
+    "proportions. He was once a boy like the one in the second image, sent down here, who turned into this beast "
+    "out of rage and will never be the same again. "
+)
+TAURUS_FINE = (
+    " NO black outline: edges are a darker shade of each area's own color. Flat shading with 3 tones per material, "
+    "no gradients, no dithering, no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
+)
+TAURUS_CONCETTI = {
+    "a": "Show it with the boy's clothes: he still wears the boy's same green hooded jacket, burst open at the seams "
+         "across his swollen shoulders and back, the sleeves ripped into shreds around his front legs, as if the "
+         "boy's body had grown into the beast inside his clothes.",
+    "b": "Show it with traces of the boy left on the beast: a tuft of the boy's same messy chestnut-brown hair "
+         "between the horns, the boy's red-brown boots split open on the hind hooves, and a few scraps of the "
+         "green jacket caught on the hide.",
+}
+
+def taurus_vista(d: str):
+    """La vista `d` del Taurus di oggi, ingrandita ×27, da sola su una tela 1024×1024 (di lato è troppo lungo per
+    stare in fila con le altre due)."""
+    def f() -> Image.Image:
+        tela = Image.new("RGBA", (1024, 1024))
+        fig = ingrandito(f"taurus_{d}_walking_1", 27, TAURUS_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+        return tela
+    return f
+
+
+def taurus_scelto() -> Image.Image:
+    """La prova A1 scelta da Francesco: il design di riferimento per le tre viste."""
+    return Image.open(RIFERIMENTI / "taurus-a1.png").convert("RGBA")
+
+
+# Le tre viste del Taurus col design A1. Il bordo del cappuccio sulla fronte («sulla testa viene un verde
+# strano») non deve esserci: il cappuccio strappato pende dietro il collo.
+TAURUS_VISTA = (
+    "Pixel art game sprite, 16-bit era style. Draw the same bull monster as in the first image, with EXACTLY the "
+    "same design, colors, hide, horns, red eyes, size of pixels and the same torn green jacket burst open on his "
+    "shoulders and back, {vista}. Keep the pose and the proportions of the second image. The torn hood of the "
+    "jacket hangs behind his neck: no green and no jacket collar on his head or across his forehead. Drawn exactly "
+    "as if the figure were {alto} pixels tall, then scaled up: every pixel is a perfect square of one flat color, "
+    "the figure as big as in the second image."
+) + TAURUS_FINE
+TAURUS_VISTE = {"front": "facing the viewer, three-quarter top-down view", "side": "seen from the side, facing right",
+                "back": "seen from behind, three-quarter top-down view"}
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    **{f"taurus-{d}": (TAURUS_VISTA.format(vista=v, alto=80 if d != "side" else 55), "1024x1024",
+                       [taurus_scelto, taurus_vista(d)]) for d, v in TAURUS_VISTE.items()},
+    **{f"taurus-concetto-{k}": (TAURUS_BASE + v + TAURUS_FINE, "1024x1024", [taurus_fronte, mark_fronte])
+       for k, v in TAURUS_CONCETTI.items()},
     "scheletro-scheda": (SCHELETRO_SCHEDA, "1536x1024", [pose_scheletro, mark_scheda]),
     **{f"zombie-vestito-{n}": (ZOMBIE_VESTITO, "1536x1024", [zombie_scelto(n), mark_scheda]) for n in (2, 3)},
     "zombie-scheda": (ZOMBIE_SCHEDA, "1536x1024", [pose_zombie]),
