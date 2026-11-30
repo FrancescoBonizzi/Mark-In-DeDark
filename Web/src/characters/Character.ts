@@ -80,6 +80,8 @@ export abstract class Character {
   private _lerpAmount = 1; // 1 = idle (arrived)
   private _elapsedMS = 0;
   protected _movementSpeedMS: number; // ms per cell
+  /** La velocità per cui è tarato il ciclo di camminata: le IA che accelerano (inseguimento) la cambiano. */
+  private readonly _baseMovementSpeedMS: number;
 
   // Buffered input
   private _nextAction: CharacterActions = CharacterActions.Idle;
@@ -144,6 +146,7 @@ export abstract class Character {
     this._objectsContainer = objectsContainer;
     this._objectsNormalContainer = objectsNormalContainer;
     this._movementSpeedMS = config.movementSpeed * 1000;
+    this._baseMovementSpeedMS = this._movementSpeedMS;
     this._canGoOverWalls = config.canGoOverWalls ?? false;
 
     // Initial position
@@ -260,8 +263,13 @@ export abstract class Character {
       }
     }
 
-    this._animations.update(deltaMS);
-    if (this._shadowAnimations) this._shadowAnimations.update(deltaMS);
+    // Camminando più veloce del solito (inseguimento), il ciclo accelera di pari passo: altrimenti i piedi
+    // scivolano. Le animazioni prese in mano dall'IA (la carica del Taurus) restano alla loro velocità.
+    const walkRate = this._isMovingState(this._state) && !this.dontPlayDefaultAnimations
+      ? this._baseMovementSpeedMS / this._movementSpeedMS
+      : 1;
+    this._animations.update(deltaMS * walkRate);
+    if (this._shadowAnimations) this._shadowAnimations.update(deltaMS * walkRate);
     this._syncSprites();
     this._recalculateZIndex();
 

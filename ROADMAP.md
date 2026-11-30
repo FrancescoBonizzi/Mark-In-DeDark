@@ -71,7 +71,9 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [x] Zombie: alto 64 col vestito di Mark strappato (uno dei bambini mandati giù prima di lui), camminata in ciclo
   lunga una cella e attacco col fendente bianco dell'originale.
 - [x] I testi del livello 3 riscritti per lo Zombie col vestito di Mark: la giacca come quella del fratello.
-- [ ] Skeleton, Goblin, Taurus: ridisegnati con la stessa ricetta, nell'ordine in cui compaiono nella campagna.
+- [x] Scheletro: alto 64, ossa coi brandelli della giacca di Mark e una candela con la fiamma viola; camminata in
+  ciclo che accelera quando insegue, attacco col fendente bianco.
+- [ ] Goblin, Taurus: ridisegnati con la stessa ricetta, quando compariranno nella campagna.
 - [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla).
 - [x] Bubu tolto dal gioco (decisione del 30/11/2026): codice, sprite, editor e documenti.
 - [ ] Normal map piatte dei personaggi rigenerate dall'alfa; pezzi della morte e ombre rifatti.

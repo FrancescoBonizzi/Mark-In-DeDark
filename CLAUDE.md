@@ -38,7 +38,7 @@ Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per fra
 `.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Goblin/goblin_front_walking_1.png` →
 `Goblin/goblin_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
 - `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
-  (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80, lo Zombie 64 su una tela 64×96: i piedi stanno sempre 24 righe sotto
+  (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80, Zombie e Scheletro 64 su una tela 64×96: i piedi stanno sempre 24 righe sotto
   il centro della tela. Una cella è 72×72.
 - `Web/grafica/pixel/`: gli asset non ancora rifatti, alla grana di 640×360, un pixel = 4 unità (scala 0.25).
   Un personaggio è 32×32, una cella 48×48.
