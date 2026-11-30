@@ -76,7 +76,8 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [x] Taurus: alto 80, un ragazzo che la rabbia ha trasformato in toro dentro la giacca di Mark scoppiata;
   camminata, preparazione, corsa della carica e cornata con la scia bianca; luce rosso-arancio sul corpo.
 - [x] Vista dei mostri come nell'originale: vedono Mark davanti a sé, non alle spalle (nel porting era invertita).
-- [ ] Goblin: ridisegnato con la stessa ricetta (livello di prova di Francesco: test-goblin.mark).
+- [x] Goblin: alto 48, l'avidità di luce: la giacca di Mark troppo grande piena di mozziconi rubati, una candela
+  rubata in mano e la clava; camminata in ciclo e colpo di clava con l'arco bianco (provato nel demo 9).
 - [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla; livello di prova: test-ghost.mark).
 - [x] Bubu tolto dal gioco (decisione del 30/11/2026): codice, sprite, editor e documenti.
 - [ ] Normal map piatte dei personaggi rigenerate dall'alfa; pezzi della morte e ombre rifatti.

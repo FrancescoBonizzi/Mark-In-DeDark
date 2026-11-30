@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie | scheletro; azione: walking | idle | death | attack; vista: front | side | back
+    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | death | attack; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -178,6 +178,31 @@ PROMPT_TAURUS = {
                         f"from behind we see it rise past both sides of his head. {CORNATA} no background",
 }
 
+# Il Goblin: l'avidità di luce, un bambino che ha bruciato le sue candele e ruba quelle degli altri. Tiene una
+# candela rubata in una mano e la clava nell'altra; il colpo è la clava, con l'arco bianco e spesso degli altri.
+GOBLIN = ("small green goblin with big pointed ears with purple insides and purple eyes, wearing the torn, too big "
+          "remains of a green hooded jacket stuffed with stolen candle stubs and caked with white wax, holding a "
+          "lit candle stub with a yellow-green flame in one hand and a wooden club in the other")
+CLAVATA = ("he raises the wooden club, then swings it down in one heavy blow; the candle stays steady in the other "
+           "hand. A thick bright pure white crescent slash trail follows exactly the path of the club head, drawn "
+           "right behind the moving club on the strike frames, then fades; then he returns to the starting pose. "
+           "Only the club arm attacks, the club stays rigid wood, the slash is white, never purple, no background")
+PROMPT_GOBLIN = {
+    ("walking", "front"): f"front view, a {GOBLIN}, walking toward the viewer in place, quick small greedy steps, "
+                          f"{CICLO}. The candle arm stays still, no background",
+    ("walking", "side"): f"strict side view profile, a {GOBLIN}, walking to the right in place, quick small greedy "
+                         f"steps, {CICLO}, each leg swings forward past the other, body and head stay in profile. The "
+                         "candle arm stays still, no background",
+    ("walking", "back"): f"back view, a {GOBLIN} seen from behind, walking away from the viewer in place, quick small "
+                         f"steps, {CICLO}. Both arms stay almost still, the candle steady, no background",
+    ("attack", "front"): f"front view, a {GOBLIN}: {CLAVATA}",
+    ("attack", "side"): f"strict side view profile facing right, a {GOBLIN}: {CLAVATA}",
+    ("attack", "back"): f"back view, a {GOBLIN} seen from behind: {CLAVATA} The slash is in front of him, on the far "
+                        "side of his body: from behind we only see the ends of the white arc at his sides and above "
+                        "his head, nothing crosses his back",
+}
+
+
 @dataclass(frozen=True)
 class Personaggio:
     scheda: Path  # le tre viste ferme, figura con i piedi sull'ultima riga
@@ -218,6 +243,9 @@ PERSONAGGI = {
                              GRAFICA / "Skeleton", "skeleton", 80, 72, PROMPT_SCHELETRO),
     # Il Taurus è alto 80 di fronte e lungo circa 80 di lato: tela 96×96 con 8 righe libere sopra e sotto,
     # frame 96×128 in gioco (piedi sempre 24 pixel sotto il centro).
+    # Il Goblin è alto 48, più piccolo di Mark: stessa tela di Mark, 64×64 coi piedi sul fondo, frame 64×80.
+    "goblin": Personaggio(QUI / "riferimenti" / "goblin-scheda", QUI / ".grezze" / "goblin-rd", GRAFICA / "Goblin",
+                          "goblin", 64, 64, PROMPT_GOBLIN),
     "taurus": Personaggio(QUI / "riferimenti" / "taurus-scheda", QUI / ".grezze" / "taurus-rd", GRAFICA / "Taurus",
                           "taurus", 96, 88, PROMPT_TAURUS, largo=96),
 }
