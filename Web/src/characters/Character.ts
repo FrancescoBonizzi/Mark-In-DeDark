@@ -261,14 +261,14 @@ export abstract class Character {
         // Animation-driven: wait for death animation to finish.
         if (this._animations.currentAnimation?.isFinished) {
           this._state = CharacterState.Dead;
-          if (this.surroundingLight) this.surroundingLight.enabled = false;
+          if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
         }
       } else {
         // Timer fallback for entities without a death animation.
         this._dyingTimerMs -= deltaMS;
         if (this._dyingTimerMs <= 0) {
           this._state = CharacterState.Dead;
-          if (this.surroundingLight) this.surroundingLight.enabled = false;
+          if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
         }
       }
     }
@@ -772,6 +772,9 @@ export abstract class Character {
 
   /** Disegnato sempre davanti a questo personaggio (il mostro che colpisce Mark), qualunque sia la riga. */
   protected _drawInFrontOf: Character | null = null;
+
+  /** La luce resta accesa a morte finita: Mark muore mentre il mondo sfuma al nero, che la porta via con sé. */
+  protected keepsLightWhenDead = false;
 
   private _recalculateZIndex(): void {
     let z = zForCharacter(this._y);

@@ -95,6 +95,8 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
 
 /** Concrete Player class (port of C# Player.cs). */
 export class Player extends Character {
+  // Spenta a fine animazione, la candela toglieva di colpo il chiaro a terra mentre il buio era a metà.
+  protected override keepsLightWhenDead = true;
   private _candlesManager: CandlesManager | null = null;
   /** Called when the player tries to interact but gets a feedback message. */
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
