@@ -72,6 +72,8 @@ let playerDyingDetected = false;
 let deathOverlaySprite: Sprite | null = null;
 /** Mark sta morendo, ma il mostro che l'ha colpito non ha finito il colpo: il buio parte dopo. */
 let deathFadePending = false;
+/** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
+const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
 /** Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre. */
@@ -675,9 +677,6 @@ export async function initGame(
           }),
         );
 
-        // Show "Game Over" message
-        hud?.showMessage(GameTexts.gameOver, "#ff4444", true);
-
         // Il mondo va al nero in 1,5 s, con Mark in chiaro sopra, ma solo dopo il colpo del mostro che l'ha
         // ucciso: partendo subito, il buio e Mark in primo piano coprivano l'attacco.
         deathFadePending = true;
@@ -694,6 +693,7 @@ export async function initGame(
         deathOverlaySprite = ds;
         // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
         shadowSystem.startDeathFade(1500);
+        hud?.showGameOver(GameTexts.gameOver);
         // Hide the player from the objects pipeline to avoid double-drawing
         player.mainSprite.visible = false;
       }
@@ -701,10 +701,11 @@ export async function initGame(
       // Sync death overlay sprite with the ongoing death animation each frame
       if (deathOverlaySprite && player.isDying) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
 
-      // Navigate to gameover when death animation completes
+      // A morte finita Mark resta sul nero, con la scritta, prima della schermata di game over: dopo 0,8 s
+      // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        setTimeout(navigateToGameOver, 800);
+        setTimeout(navigateToGameOver, DEAD_HOLD_MS);
       }
 
       // Cell text triggers (tutorial / ambient hints)

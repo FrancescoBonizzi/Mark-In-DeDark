@@ -157,6 +157,8 @@ export class GameHud {
     }
   }
 
+  private _gameOverEl: HTMLDivElement | null = null;
+
   showMessage(text: string, color: string, isImportant = false): void {
     // Deduplication: skip se l'ultimo popup attivo ha lo stesso testo
     const last = this._popups[this._popups.length - 1];
@@ -181,6 +183,19 @@ export class GameHud {
     this._popups.push({ el, startBottom, elapsed: 0, text });
 
     // Aggiungi al diario come evento automatico (colore secondario)
+    this._addToDiaryInternal(text, 0, true);
+  }
+
+  /** La scritta del game over, grande al centro sopra Mark: in basso, fra i popup, non si notava. */
+  showGameOver(text: string): void {
+    if (this._gameOverEl) return;
+    const el = document.createElement("div");
+    el.className = "hud-game-over";
+    el.textContent = text;
+    this._el.parentElement?.appendChild(el) ?? this._el.appendChild(el);
+    this._gameOverEl = el;
+    // Il frame dopo, così la transizione parte da opacità 0
+    requestAnimationFrame(() => el.classList.add("visible"));
     this._addToDiaryInternal(text, 0, true);
   }
 
@@ -269,5 +284,6 @@ export class GameHud {
     this._el.remove();
     // Rimuovi eventuali popup rimasti
     for (const p of this._popups) p.el.remove();
+    this._gameOverEl?.remove();
   }
 }
