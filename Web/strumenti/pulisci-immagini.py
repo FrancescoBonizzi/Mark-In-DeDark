@@ -107,11 +107,17 @@ def campiona(im: Image.Image, bx: list[int], by: list[int]) -> Image.Image:
     return out
 
 
-def togli_righe(im: Image.Image, quante: int) -> Image.Image:
-    """Toglie `quante` righe, ogni volta quella più simile alla precedente: porta meno disegno."""
+PIEDI = 8  # righe in fondo alla figura che la riduzione non tocca
+TESTA = 20  # righe in cima (orecchie, occhi) che la riduzione non tocca
+
+def togli_righe(im: Image.Image, quante: int, salva_sopra: int = 0, salva_sotto: int = 0) -> Image.Image:
+    """Toglie `quante` righe, ogni volta quella più simile alla precedente: porta meno disegno. Le prime
+    `salva_sopra` e le ultime `salva_sotto` righe non si toccano: le righe dei piedi e delle orecchie hanno pochi
+    pixel, quindi poche differenze, e venivano tolte per prime (il Goblin, ridotto da 55 a 48 righe, era rimasto
+    senza piedi; salvati i piedi, perdeva le orecchie e l'occhio di lato). Si toglie dal corpo."""
     for _ in range(quante):
         px = im.load()
-        r = min(range(1, im.height), key=lambda y: sum(px[x, y] != px[x, y - 1] for x in range(im.width)))
+        r = min(range(1 + salva_sopra, im.height - salva_sotto), key=lambda y: sum(px[x, y] != px[x, y - 1] for x in range(im.width)))
         out = Image.new("RGBA", (im.width, im.height - 1))
         out.paste(im.crop((0, 0, im.width, r)), (0, 0))
         out.paste(im.crop((0, r + 1, im.width, im.height)), (0, r))
@@ -132,7 +138,7 @@ def scheda(grezza: Path, uscita: Path, lato: int = LATO) -> None:
     uscita.mkdir(parents=True, exist_ok=True)
     for nome, nativa in zip(("front", "side", "back"), native):
         l, a = min(LATO, round(nativa.width * scala)), min(LATO, round(nativa.height * scala))
-        figura = togli_righe(nativa, nativa.height - a)
+        figura = togli_righe(nativa, nativa.height - a, TESTA, PIEDI)
         figura = togli_righe(figura.transpose(Image.TRANSPOSE), figura.width - l).transpose(Image.TRANSPOSE)
         tela = Image.new("RGBA", (LATO, LATO))
         tela.paste(figura, ((LATO - figura.width) // 2, LATO - figura.height))
