@@ -32,9 +32,8 @@ Ogni mostro è un modo diverso di non avercela fatta.
   le candele che trova sulla sua strada.
 - **Ghost** (per ora solo nei livelli demo). La paura: un bambino che, laggiù, si è nascosto immobile al buio
   così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
-  chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Vicino a Mark ogni
-  tanto si ferma ad ascoltare, pulsando lento della sua luce: se in quel momento Mark si muove a poche celle da
-  lui, lo sente e gli va dritto addosso.
+  chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Se Mark si muove a
+  poche celle da lui, lo sente e lo segue; appena Mark si ferma, torna al suo giro.
 
 ## Da decidere
 

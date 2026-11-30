@@ -79,7 +79,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - [x] Goblin: alto 48, l'avidità di luce: la giacca di Mark troppo grande piena di mozziconi rubati, una candela
   rubata in mano e la clava; camminata in ciclo e colpo di clava con l'arco bianco (provato nel demo 9).
 - [x] Ghost: la paura (docs/STORIA.md), un lenzuolo che era la giacca di Mark col cappuccio calato, alto 56; volo e
-  attacco da Retro Diffusion, fluttua anche da fermo; vicino a Mark si ferma ad ascoltare e, se Mark si muove, gli va addosso; 2 colpi (demo 10).
+  attacco da Retro Diffusion, fluttua anche da fermo; se Mark si muove entro 4 celle lo segue, se si ferma torna al giro; 2 colpi (demo 10).
 - [x] Bubu tolto dal gioco (decisione del 30/11/2026): codice, sprite, editor e documenti.
 - [ ] Normal map piatte dei personaggi rigenerate dall'alfa; ombre rifatte.
 

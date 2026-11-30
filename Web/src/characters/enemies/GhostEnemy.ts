@@ -10,10 +10,6 @@ import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
 const SPEED_S = 1.0;
-/** Il verde menta della sua luce, anche colore della pulsazione nella pausa vicino a Mark. */
-const LIGHT_COLOR = 0x9ceec0;
-/** Un respiro della pulsazione mentre è in ascolto: due nei 1,5 s dell'ascolto. */
-const LISTEN_PULSE_MS = 750;
 const TORCH_OFFSETS = {
   up: { x: 0, y: 0 },
   left: { x: 0, y: 0 },
@@ -22,8 +18,6 @@ const TORCH_OFFSETS = {
 };
 
 export class GhostEnemy extends Enemy {
-  private _listenPulseTime: number = 0;
-  private readonly _normalOpacity: number = 1.0;
 
   constructor(
     grid: GameGrid,
@@ -42,7 +36,7 @@ export class GhostEnemy extends Enemy {
       { front: 9, back: 8, side: 9 },
       { front: 8, back: 8, side: 8 },
       // Un ciclo di volo per cella; l'attacco dura quanto quello del Ghost originale (8 frame da 150 ms). Fluttua
-      // anche da fermo (la pausa vicino a Mark): sul primo frame del volo sembrerebbe appeso.
+      // anche da fermo: sul primo frame del volo sembrerebbe appeso.
       { walkCycleMs: SPEED_S * 1000, attackMs: 1200, idleMoves: true },
     );
     animations.play("IdleDown");
@@ -54,7 +48,7 @@ export class GhostEnemy extends Enemy {
       opacity: 1.0,
       radius: 300,
       castsShadows: false,
-      color1: LIGHT_COLOR,
+      color1: 0x9ceec0,
       color2: 0xefc0e3,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²
       // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
@@ -83,32 +77,6 @@ export class GhostEnemy extends Enemy {
     super(grid, objectsContainer, objectsNormalContainer, config);
   }
 
-  override update(deltaMS: number): void {
-    super.update(deltaMS);
-
-    const listening =
-      this.currentAI instanceof PatrolGhostAI && this.currentAI.isListening;
-
-    if (listening) {
-      this._listenPulseTime += deltaMS;
-      // Pulsa lento, un respiro ogni LISTEN_PULSE_MS, partendo dal suo colore: è in ascolto.
-      const pulse = (1 - Math.cos((this._listenPulseTime / LISTEN_PULSE_MS) * Math.PI * 2)) / 2;
-      // Tint: dal verde menta della sua luce al bianco, effetto "brillante"
-      this._mainSprite.tint = mix(LIGHT_COLOR, 0xffffff, pulse);
-      if (this.surroundingLight) {
-        this.surroundingLight.opacity = this._normalOpacity + pulse * 1.5;
-      }
-    } else {
-      if (this._listenPulseTime > 0) {
-        this._listenPulseTime = 0;
-        this._mainSprite.tint = 0xffffff;
-        if (this.surroundingLight) {
-          this.surroundingLight.opacity = this._normalOpacity;
-        }
-      }
-    }
-  }
-
   /** Ghost cannot die. */
   override die(): void {
     // no-op
@@ -129,8 +97,3 @@ export class GhostEnemy extends Enemy {
   }
 }
 
-/** Fra due colori RGB, con t da 0 (a) a 1 (b). */
-function mix(a: number, b: number, t: number): number {
-  const ch = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - t) + ((b >> shift) & 0xff) * t);
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-}

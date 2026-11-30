@@ -72,7 +72,7 @@ Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano e
 
 ### Ghost
 
-- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente). Vicino al giocatore ogni tanto si ferma ad ascoltare per 1,5 s e pulsa: se il giocatore si muove entro 3 celle, il Ghost gli va dritto addosso attraverso i muri
+- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente). Se il giocatore si muove entro 4 celle, il Ghost lo segue attraverso i muri; appena si ferma, torna al suo giro
 - **Spegne candele:** sì, molto velocemente
 - **Attraversa i muri:** sì
 - **Luce propria:** sì
