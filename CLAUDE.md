@@ -59,7 +59,7 @@ Col server di sviluppo già acceso, dopo l'impacchettamento serve `npm run gener
 rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non carica il livello.
 
 Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
-per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-mark.py`, ognuno con
+per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
 l'uso in testa.
 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non

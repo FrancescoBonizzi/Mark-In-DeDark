@@ -145,8 +145,78 @@ def cella_di_oggi(i: int):
     return f
 
 
+# Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
+ZOMBIE_ORIGINALE = RIFERIMENTI / "zombie-originale"
+
+
+def pose_zombie() -> Image.Image:
+    """Lo Zombie di oggi di fronte, di lato e di schiena, ingrandito ×21 su una tela 1536×1024: il modello
+    disegna la figura alta quanto il riferimento con pixel di 10-11 pixel d'immagine, quindi esce alto circa 64
+    suoi pixel, la misura scelta (più alto di Mark, che ne ha 56)."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"zombie_{d}_walking_1", 21, ZOMBIE_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+ZOMBIE_SCHEDA = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same zombie (facing the viewer, facing right, seen from behind) as "
+    "higher-resolution pixel art, drawn exactly as if each figure were 64 pixels tall, then scaled up: every pixel "
+    "is a perfect square of one flat color, and each figure stays exactly as tall and as wide as in the image. "
+    "Keep EXACTLY the same character design, the same pose, the same proportions, the same colors and palette: "
+    "teal-green skin, red stitched scars across the bald head and face, glowing yellow eyes, open mouth, torn dark "
+    "brown rags, arms reaching forward. Do not redesign anything and do not add new elements: only refine the "
+    "drawing with the extra pixels (face, scars, folds of the rags, fingers, highlights). Standing still with both "
+    "feet on the ground. NO black outline: edges are a darker shade of each area's own color. Flat shading with 3 "
+    "tones per material, no gradients, no dithering, no anti-aliasing, no blur, no text, no ground shadow, fully "
+    "transparent background. "
+)
+
+def zombie_scelto(n: int):
+    """Una variante pulita del primo frame dello Zombie, ingrandita ×11 (alta circa 700 pixel d'immagine)."""
+    def f() -> Image.Image:
+        tela = Image.new("RGBA", (1536, 1024))
+        for i, d in enumerate(("front", "side", "back")):
+            fig = Image.open(GREZZE / "zombie-scheda" / f"pulita-{n}" / f"{d}.png").convert("RGBA")
+            fig = fig.resize((fig.width * 11, fig.height * 11), Image.NEAREST)
+            fig = fig.crop(fig.getchannel("A").getbbox())
+            tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+        return tela
+    return f
+
+
+def mark_scheda() -> Image.Image:
+    """Le tre viste di Mark rifatto, ingrandite ×11, per i vestiti."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = Image.open(RIFERIMENTI / "mark-scheda" / f"{d}.png").convert("RGBA")
+        fig = fig.resize((fig.width * 11, fig.height * 11), Image.NEAREST)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Lo Zombie è uno dei bambini mandati giù prima di Mark: porta i resti dei suoi stessi vestiti.
+ZOMBIE_VESTITO = (
+    "Pixel art game sprite sheet, 16-bit era style. Redraw the same three sprites of the zombie in the first image "
+    "(facing the viewer, facing right, seen from behind), keeping EXACTLY his body, pose, proportions, size, "
+    "teal-green skin, red stitched scars, glowing yellow eyes and open mouth, and the same pixel size. Change only "
+    "his clothes: he wears what is left of the very same outfit as the boy in the second image, as if he had been "
+    "sent down here long ago like that boy and never came back: the same bright green hooded jacket with chest "
+    "pockets, now torn, ripped at the sleeves and hem, faded and stained with dirt, hanging in shreds; the same "
+    "navy-blue trousers, torn at the knees; the same red-brown boots, worn out and split. The jacket must be "
+    "clearly recognizable as the boy's jacket. No candle. NO black outline: edges are a darker shade of each "
+    "area's own color. Flat shading with 3 tones per material, no gradients, no dithering, no anti-aliasing, no "
+    "blur, no text, no ground shadow, fully transparent background. "
+)
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    **{f"zombie-vestito-{n}": (ZOMBIE_VESTITO, "1536x1024", [zombie_scelto(n), mark_scheda]) for n in (2, 3)},
+    "zombie-scheda": (ZOMBIE_SCHEDA, "1536x1024", [pose_zombie]),
     "mark-originale-48": (ORIGINALE_48, "1536x1024", [pose_di_oggi_48]),
     "mark-scheda": (
         STILE + MARK + GRIGLIA_32

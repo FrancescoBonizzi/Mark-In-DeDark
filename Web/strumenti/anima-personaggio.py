@@ -1,0 +1,249 @@
+"""Anima un personaggio con Retro Diffusion partendo dalla sua scheda e monta i frame nell'atlas `fine`.
+
+Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
+  python3 strumenti/anima-personaggio.py <personaggio> costo <azione> <vista>
+  python3 strumenti/anima-personaggio.py <personaggio> genera <azione> <vista>
+      → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
+  python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
+  python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo]
+    personaggio: mark | zombie; azione: walking | idle | death | attack; vista: front | side | back
+
+Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
+OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
+basso: le sue animazioni hanno pixel veri e non si ripuliscono. Un'animazione venuta male si rigenera, non si
+ritocca: gli errori li segnala Francesco guardandole.
+
+`monta` taglia il foglio a 4 colonne e mette ogni frame su una tela con righe vuote sotto (`Personaggio.sotto`): col centro
+dello sprite a metà tela i piedi cadono a +64 unità (24 pixel di gioco sotto il centro), la linea dei personaggi
+da 32 pixel, qualunque sia l'altezza della figura. Le normal sono piatte dall'alfa.
+"""
+import base64
+import io
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+QUI = Path(__file__).resolve().parent
+BASE = "https://api.retrodiffusion.ai/v2"
+LARGO = 64  # tela di Retro Diffusion, larghezza: multipla di 8, con margine attorno alla figura
+# Il fermo usa lo stile dei movimenti minimi: con `idle` capelli e corpo ondeggiavano troppo.
+STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__subtle_motion",
+         "death": "rd_advanced_animation__custom_action", "attack": "rd_advanced_animation__attack"}
+# I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
+PROMPT_MARK = {
+    ("walking", "front"): "front view, little boy walking toward the viewer in place, a seamless looping walk "
+                          "cycle: the last frame flows into the first. Contact, passing, contact, passing: the legs "
+                          "alternate evenly, steady body with a gentle bob, no jumps between frames. Holding a "
+                          "candle, no background, no smoke",
+    ("walking", "side"): "strict side view profile, little boy walking to the right in place, a seamless looping "
+                         "walk cycle: the last frame flows into the first. Contact, passing, contact, passing: each "
+                         "leg swings forward past the other and is in front half of the time. Body and head stay in "
+                         "profile, holding a candle, no background, no smoke",
+    ("walking", "back"): "back view, little boy seen from behind walking away from the viewer in place, a "
+                         "seamless looping walk cycle: the last frame flows into the first. Contact, passing, "
+                         "contact, passing: the legs alternate evenly, steady body with a gentle bob, no jumps "
+                         "between frames. Holding a candle, clean transparent background, no smoke, no glow, no aura",
+    ("idle", "front"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                       "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                       "still",
+    ("idle", "back"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                      "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                      "still",
+    ("idle", "side"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
+                      "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
+                      "still",
+    ("death", "front"): "the little boy is struck by an unseen monster: blood splashes from his chest, the candle "
+                        "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
+                        "jacket and drips to the ground, he stays standing facing the viewer, no background",
+}
+NOME = {"walking": "walking", "idle": "iddle", "death": "dying", "attack": "attack"}  # nomi dei frame letti da Player.ts
+# Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. Le camminate
+# se ne fanno dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
+FRAMES = {"walking": 8, "idle": 8, "death": 16, "attack": 8}
+FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
+
+# Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
+ZOMBIE = ("zombie with teal-green skin, red stitched scars and glowing yellow eyes, wearing the torn remains of a "
+          "green hooded jacket, navy trousers and red-brown boots")
+PROMPT_ZOMBIE = {
+    ("walking", "front"): f"front view, a {ZOMBIE}, shambling toward the viewer in place, arms reaching forward, a "
+                          "seamless looping walk cycle: the last frame flows into the first. Contact, passing, contact, "
+                          "passing: the legs alternate evenly, slow heavy dragging steps, no jumps between frames, no "
+                          "background",
+    ("walking", "side"): f"strict side view profile, a {ZOMBIE}, shambling to the right in place, arms reaching "
+                         "forward, a seamless looping walk cycle: the last frame flows into the first. Contact, "
+                         "passing, contact, passing: each leg swings forward past the other, slow heavy dragging "
+                         "steps, body and head stay in profile, no background",
+    ("walking", "back"): f"back view, a {ZOMBIE} seen from behind, shambling away from the viewer in place, a seamless "
+                         "looping walk cycle: the last frame flows into the first. Contact, passing, contact, "
+                         "passing: the legs alternate evenly, slow heavy dragging steps, no background",
+    ("attack", "front"): f"front view, a {ZOMBIE} lunges toward the viewer and claws down with both hands, then "
+                         "returns to the starting pose, no background",
+    ("attack", "side"): f"strict side view profile facing right, a {ZOMBIE} lunges to the right and claws with both "
+                        "hands, then returns to the starting pose, no background",
+    ("attack", "back"): f"back view, a {ZOMBIE} seen from behind lunges away from the viewer and claws down with both "
+                        "hands, then returns to the starting pose, no background",
+}
+
+
+@dataclass(frozen=True)
+class Personaggio:
+    scheda: Path  # le tre viste ferme, figura con i piedi sull'ultima riga
+    grezze: Path
+    uscita: Path  # cartella dei frame in grafica/fine
+    prefisso: str  # nome dei frame: <prefisso>_<vista>_<azione>_<n>
+    alto: int  # tela di Retro Diffusion, altezza
+    piedi: int  # riga sotto i piedi nella tela di Retro Diffusion
+    prompt: dict[tuple[str, str], str]
+
+    @property
+    def sotto(self) -> int:
+        """Righe vuote da aggiungere sotto: la tela del gioco è alta 2·(piedi − 24), così i piedi stanno 24
+        pixel sotto il centro."""
+        return 2 * (self.piedi - 24) - self.alto
+
+
+GRAFICA = QUI.parent / "grafica" / "fine"
+PERSONAGGI = {
+    # Mark è alto 56: tela 64×64 con i piedi sul fondo, frame 64×80.
+    "mark": Personaggio(QUI / "riferimenti" / "mark-scheda", QUI / ".grezze" / "mark-rd", GRAFICA / "Player",
+                        "player", 64, 64, PROMPT_MARK),
+    # Lo Zombie è alto 64: tela 64×80 con 8 righe libere sopra la testa e 8 sotto i piedi, frame 64×96.
+    "zombie": Personaggio(QUI / "riferimenti" / "zombie-scheda", QUI / ".grezze" / "zombie-rd", GRAFICA / "Zombie",
+                          "zombie", 80, 72, PROMPT_ZOMBIE),
+}
+
+
+def chiave() -> str:
+    return (Path.home() / ".config" / "retrodiffusion" / "api.key").read_text().strip()
+
+
+def primo_frame(p: Personaggio, vista: str) -> str:
+    """La scheda sulla tela di Retro Diffusion, piedi sulla riga `piedi`, in base64."""
+    fig = Image.open(p.scheda / f"{vista}.png").convert("RGBA")
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    tela = Image.new("RGBA", (LARGO, p.alto))
+    tela.paste(fig, ((LARGO - fig.width) // 2, p.piedi - fig.height))
+    b = io.BytesIO()
+    tela.save(b, "PNG")
+    return base64.b64encode(b.getvalue()).decode()
+
+
+def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
+    h = {"X-RD-Token": chiave(), "Content-Type": "application/json", "User-Agent": "mark-in-dedark/1.0"}
+    if corpo is not None and not corpo.get("check_cost"):
+        h["Idempotency-Key"] = str(uuid.uuid4())
+    r = urllib.request.Request(BASE + percorso, data=json.dumps(corpo).encode() if corpo else None, headers=h,
+                               method=metodo)
+    try:
+        with urllib.request.urlopen(r, timeout=300) as f:
+            return json.load(f)
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"{metodo} {percorso}: {e.code} {e.read()[:400]!r}")
+
+
+def corpo(p: Personaggio, azione: str, vista: str) -> dict:
+    return {"prompt": p.prompt[(azione, vista)], "prompt_style": STILE[azione], "width": LARGO, "height": p.alto,
+            "num_images": 1, "frames_duration": FRAMES_VISTA.get((azione, vista), FRAMES[azione]),
+            "input_image": primo_frame(p, vista),
+            "return_spritesheet": True}
+
+
+def genera(p: Personaggio, azione: str, vista: str) -> Path:
+    x = chiama("POST", "/inferences", {**corpo(p, azione, vista), "async": True})
+    while x.get("status") in ("accepted", "pending", "running"):
+        time.sleep(3)
+        x = chiama("GET", f"/inferences/tasks/{x['task_id']}")
+    if x.get("status") not in (None, "succeeded"):
+        raise SystemExit(f"generazione fallita (rimborsata): {json.dumps(x)[:400]}")
+    ris = x.get("result", x)
+    dati = [base64.b64decode(s) for s in ris.get("base64_images") or []]
+    dati += [urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "mark-in-dedark/1.0"})).read()
+             for u in ris.get("output_urls") or []]
+    cartella = p.grezze / f"{azione}-{vista}"
+    cartella.mkdir(parents=True, exist_ok=True)
+    # Il task in coda al nome: due generazioni finite nello stesso secondo si sovrascrivevano.
+    file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-{x.get('task_id', '')[:8]}.png"
+    file.write_bytes(dati[0])
+    print(file.relative_to(QUI.parent), "saldo:", chiama("GET", "/inferences/credits").get("balance"))
+    return file
+
+
+def nel_gioco(p: Personaggio, cella: Image.Image) -> Image.Image:
+    t = Image.new("RGBA", (LARGO, p.alto + p.sotto))
+    t.paste(cella, (0, 0))
+    return t
+
+
+def normale(im: Image.Image) -> Image.Image:
+    n = Image.new("RGBA", im.size, (128, 128, 255, 0))
+    n.putalpha(im.getchannel("A"))
+    return n
+
+
+def fogli(p: Personaggio, foglio: Path) -> list[Image.Image]:
+    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono."""
+    sh = Image.open(foglio).convert("RGBA")
+    if sh.width != 4 * LARGO or sh.height % p.alto:
+        raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {LARGO}×{p.alto}, trovato {sh.size}")
+    return [sh.crop(((i % 4) * LARGO, (i // 4) * p.alto, (i % 4 + 1) * LARGO, (i // 4 + 1) * p.alto))
+            for i in range(4 * sh.height // p.alto)]
+
+
+def diversi(a: Image.Image, b: Image.Image) -> int:
+    """Pixel che cambiano davvero fra due frame."""
+    return sum(1 for v in ImageChops.difference(a, b).convert("L").get_flattened_data() if v > 40)
+
+
+def ciclo(p: Personaggio, foglio: Path) -> None:
+    """Retro Diffusion parte dalla posa ferma della scheda, quindi l'animazione non si chiude su sé stessa e il
+    gioco, ricominciando, fa uno scatto. Elenca i tratti più lunghi di 6 frame il cui frame successivo
+    all'ultimo è quasi uguale al primo: un tratto con la chiusura sotto la mediana fra frame vicini gira pulito."""
+    fr = fogli(p, foglio)
+    vicini = sorted(diversi(fr[i], fr[i + 1]) for i in range(len(fr) - 1))
+    print("mediana fra frame vicini:", vicini[len(vicini) // 2])
+    tratti = sorted((diversi(fr[j], fr[i]), i + 1, j) for i in range(len(fr)) for j in range(i + 6, len(fr)))
+    for chiusura, primo, ultimo in tratti[:4]:
+        print(f"frame {primo}-{ultimo}: chiusura {chiusura}")
+
+
+def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1, ultimo: int = 0) -> None:
+    """Monta i frame da `primo` a `ultimo` (da 1, compresi; 0 = fino in fondo)."""
+    tutti = fogli(p, foglio)
+    frames = tutti[primo - 1:ultimo or len(tutti)]
+    n = len(frames)
+    # La morte sta in Player/Death, dove Player.ts la cerca; senza normal, come oggi.
+    cartella = p.uscita / "Death" if azione == "death" else p.uscita
+    cartella.mkdir(parents=True, exist_ok=True)
+    for f in cartella.glob(f"{p.prefisso}_{vista}_{NOME[azione]}_*.png"):
+        f.unlink()
+    for i, fr in enumerate(frames, 1):
+        fr = nel_gioco(p, fr)
+        fr.save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}.png")
+        if azione != "death":
+            normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
+    print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {LARGO}×{p.alto + p.sotto}")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] not in PERSONAGGI:
+        raise SystemExit(__doc__)
+    p, a = PERSONAGGI[a[0]], a[1:]
+    if len(a) == 3 and a[0] == "costo":
+        print(chiama("POST", "/inferences", {**corpo(p, a[1], a[2]), "check_cost": True}).get("balance_cost"))
+    elif len(a) == 3 and a[0] == "genera":
+        genera(p, a[1], a[2])
+    elif len(a) in (4, 6) and a[0] == "monta":
+        monta(p, a[1], a[2], Path(a[3]), *(int(x) for x in a[4:]))
+    elif len(a) == 2 and a[0] == "ciclo":
+        ciclo(p, Path(a[1]))
+    else:
+        raise SystemExit(__doc__)

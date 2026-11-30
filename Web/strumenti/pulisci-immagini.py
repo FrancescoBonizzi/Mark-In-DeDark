@@ -1,7 +1,7 @@
 """Riporta le grezze di genera-immagini.py alla griglia del gioco.
 
 Uso (dalla cartella Web/, serve Pillow):
-  python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita>
+  python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
@@ -119,9 +119,11 @@ def togli_righe(im: Image.Image, quante: int) -> Image.Image:
     return im
 
 
-def scheda(grezza: Path, uscita: Path) -> None:
-    """Le tre viste di Mark fermo (fronte, lato verso destra, schiena) a LATO×LATO, stessa scala per tutte: la
-    più alta occupa tutte le righe, i piedi stanno sull'ultima riga, il corpo è centrato."""
+def scheda(grezza: Path, uscita: Path, lato: int = LATO) -> None:
+    """Le tre viste ferme di un personaggio (fronte, lato verso destra, schiena) a lato×lato, stessa scala per
+    tutte: la più alta occupa tutte le righe, i piedi stanno sull'ultima riga, il corpo è centrato. Mark è alto
+    56 (LATO), lo Zombie 64."""
+    LATO = lato
     viste = figure(Image.open(grezza).convert("RGBA"))
     if len(viste) != 3:
         raise SystemExit(f"{grezza.name}: attese 3 figure, trovate {len(viste)}")
@@ -227,8 +229,8 @@ def pacco(uscita: Path, grezze: list[Path]) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "scheda":
-        scheda(Path(sys.argv[2]), Path(sys.argv[3]))
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
+        scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:
