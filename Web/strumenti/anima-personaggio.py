@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | attack | run | charge; vista: front | side | back
+    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | attack | run | charge | death; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -35,6 +35,8 @@ BASE = "https://api.retrodiffusion.ai/v2"
 # Il fermo usa lo stile dei movimenti minimi: con `idle` capelli e corpo ondeggiavano troppo.
 STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__subtle_motion",
          "attack": "rd_advanced_animation__attack",
+         # La morte di Mark: una sola animazione di fronte, usata qualunque sia la direzione in cui guarda.
+         "death": "rd_advanced_animation__custom_action",
          # Il Taurus: la corsa della carica è una camminata al galoppo, la preparazione un'azione descritta.
          "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
@@ -60,11 +62,17 @@ PROMPT_MARK = {
     ("idle", "side"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
                       "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
                       "still",
+    # Provata anche una morte in cui si accascia a faccia in giù: scelta questa, che si spappola.
+    ("death", "front"): "front view, the little boy is hit by an unseen monster and bursts apart in a gory "
+                              "splatter: his body tears into chunks of flesh, limbs and bright red blood that fly "
+                              "outward and fall to the ground around his feet, the candle falls and goes out, at the "
+                              "end only scattered bloody pieces lie on the ground, no background",
 }
-NOME = {"walking": "walking", "idle": "iddle", "attack": "attack", "run": "run", "charge": "charge"}  # nomi dei frame letti da Player.ts
+NOME = {"walking": "walking", "idle": "iddle", "attack": "attack", "run": "run", "charge": "charge",
+        "death": "dying"}  # nomi dei frame letti da Player.ts
 # Frame chiesti a Retro Diffusion. Le camminate se ne fanno dare 16 per trovarci dentro un tratto che si chiude
-# in ciclo (comando `ciclo`). La morte di Mark non è un'animazione: si spappola (strumenti/pezzi-morte.py).
-FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8}
+# in ciclo (comando `ciclo`).
+FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8, "death": 16}
 FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 # Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
@@ -370,7 +378,9 @@ def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1,
     for i, fr in enumerate(frames, 1):
         fr = nel_gioco(p, fr)
         fr.save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}.png")
-        normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
+        # La morte si disegna sopra il buio del game over, dove le normali non servono.
+        if azione != "death":
+            normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
     print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {p.largo}×{p.alto + p.sotto}")
 
 

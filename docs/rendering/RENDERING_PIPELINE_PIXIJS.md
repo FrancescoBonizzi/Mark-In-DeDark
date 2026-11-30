@@ -62,9 +62,9 @@ unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non anc
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre), i pezzi
-di Mark che esplode (`effects/BodyExplosion.ts`) e Mark che cade in trappola stanno sullo stage fuori dalle RT
-(gli ultimi due in `playerDeathContainer`, sopra il buio del game over) e si agganciano da sé. Fa eccezione l'alone, che è luce:
+Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
+sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
 
 Limite: su schermi con densità non intera (es. dpr 3 con n = 2) la misura CSS non è esprimibile

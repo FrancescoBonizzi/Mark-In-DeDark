@@ -255,8 +255,8 @@ export abstract class Character {
       this._advanceLerp(deltaMS);
     }
 
-    // Senza un'animazione di morte, il morente diventa morto dopo un tempo fisso; Mark invece quando i suoi
-    // pezzi sono fermi (finishDying, da Player).
+    // Senza un'animazione di morte, il morente diventa morto dopo un tempo fisso; Mark invece a fine animazione
+    // (finishDying, da Player).
     if (this.isDying && !this._isFallingInTrap && !this.endsDyingItself) {
       this._dyingTimerMs -= deltaMS;
       if (this._dyingTimerMs <= 0) this.finishDying();
@@ -356,7 +356,7 @@ export abstract class Character {
   die(): void {
     if (this.isDead || this.isDying) return;
     this.onDeath?.(this._x, this._y);
-    // Chi chiude la morte da sé (Mark, che esplode dopo i colpi) resta fermo sul posto, girato com'era: senza,
+    // Chi chiude la morte da sé (Mark, che si spappola dopo i colpi) resta fermo sul posto, girato com'era: senza,
     // l'animazione in corso (la camminata) continuava sul posto.
     if (this.endsDyingItself) this._playIdleAnimation(this._isMovingState(this._state) ? this._idleStateFor(this._state) : this._state);
     this._state = CharacterState.Dying;
@@ -737,12 +737,7 @@ export abstract class Character {
   // -------------------------------------------------------------------------
 
   private _syncSprites(): void {
-    if (this._bodyHidden) {
-      this._mainSprite.visible = false;
-      this._normalSprite.visible = false;
-      if (this._shadowSprite) this._shadowSprite.visible = false;
-      return;
-    }
+    if (this._shadowHidden && this._shadowSprite) this._shadowSprite.visible = false;
     const tex = this._animations.currentFrameTexture;
     this._mainSprite.texture = tex;
     this._mainSprite.x = this._x;
@@ -774,11 +769,11 @@ export abstract class Character {
   /** La luce resta accesa a morte finita: Mark muore mentre il mondo sfuma al nero, che la porta via con sé. */
   protected keepsLightWhenDead = false;
 
-  /** La morte la chiude la sottoclasse con finishDying(), non il timer di 1 s (Mark: quando i pezzi sono fermi). */
+  /** La morte la chiude la sottoclasse con finishDying(), non il timer di 1 s (Mark: a fine animazione). */
   protected endsDyingItself = false;
 
-  /** Il corpo non si disegna più (Mark esploso): né lo sprite, né le normali, né l'ombra. */
-  protected _bodyHidden = false;
+  /** L'ombra non si disegna più (Mark che si spappola: l'ombra da in piedi resterebbe sotto i pezzi). */
+  protected _shadowHidden = false;
 
   protected finishDying(): void {
     this._state = CharacterState.Dead;

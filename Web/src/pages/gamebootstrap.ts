@@ -698,18 +698,15 @@ export async function initGame(
         // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
         shadowSystem.startDeathFade(1500);
         hud?.showGameOver(GameTexts.gameOver);
-        if (player.isFallingInTrap) {
-          // La caduta in trappola la disegna una copia di Mark sopra il buio (playerDeathContainer segue la camera)
-          const ds = new Sprite(player.mainSprite.texture);
-          ds.anchor.set(0.5);
-          syncDeathOverlay(ds, player.mainSprite);
-          shadowSystem.playerDeathContainer.addChild(ds);
-          deathOverlaySprite = ds;
-          player.mainSprite.visible = false;
-        } else {
-          // Preso da un mostro: si spappola, e i pezzi restano sopra il buio
-          player.explode(shadowSystem.playerDeathContainer);
-        }
+        // Preso da un mostro si spappola; la morte, come la caduta in trappola, la disegna una copia di Mark sopra
+        // il buio (playerDeathContainer segue la camera), che resta sull'ultimo frame
+        if (!player.isFallingInTrap) player.playDeath();
+        const ds = new Sprite(player.mainSprite.texture);
+        ds.anchor.set(0.5);
+        syncDeathOverlay(ds, player.mainSprite);
+        shadowSystem.playerDeathContainer.addChild(ds);
+        deathOverlaySprite = ds;
+        player.mainSprite.visible = false;
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
@@ -770,7 +767,7 @@ export async function initGame(
       // Torch fire particles (C# CandleFireParticleSystem)
       if (torchFireParticles) {
         // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
-        if (!player.isDead && !player.hasExploded && !player.isFallingInTrap && player.surroundingLight) {
+        if (!player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.surroundingLight) {
           const p = player.surroundingLight.position;
           torchFireParticles.addParticles(new Point(p.x, p.y));
         }

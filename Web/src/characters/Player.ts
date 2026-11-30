@@ -8,22 +8,9 @@ import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { GameTexts } from "../ui/GameTexts";
-import { BodyExplosion, BodyPiece } from "../effects/BodyExplosion";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
-
-// I pezzi in cui Mark si spappola e dove sta il centro di ognuno rispetto al centro di Mark, in pixel di gioco:
-// li stampa strumenti/pezzi-morte.py, che li taglia dalla scheda di fronte.
-const PIECES = [
-  { name: "armL", x: -15.0, y: -3.5 },
-  { name: "armR", x: 14.0, y: -15.5 },
-  { name: "head", x: 1.0, y: -21.5 },
-  { name: "legL", x: -5.5, y: 13.5 },
-  { name: "legR", x: 4.5, y: 13.5 },
-  { name: "torso", x: -1.0, y: -4.0 },
-  { name: "guts", x: -1.0, y: -4.0 },
-];
 
 // Sulla fiamma della candela nei frame di Mark (tela 64×80, grana 960×540): misurata sulla scheda.
 const TORCH_OFFSETS: TorchOffsets = {
@@ -88,6 +75,8 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   mgr.add("IdleDown", buildFrameAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildFrameAnimation(sheets, "Player/player_back_iddle", 8));
   mgr.add("IdleSide", buildFrameAnimation(sheets, "Player/player_side_iddle", 8));
+  // Una sola morte, vista di fronte, qualunque sia la direzione in cui guardava: si spappola, una volta.
+  mgr.add("Dying", buildFrameAnimation(sheets, "Player/player_front_dying", 16, false));
   return mgr;
 }
 
@@ -95,10 +84,9 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
 export class Player extends Character {
   // Spenta a fine animazione, la candela toglieva di colpo il chiaro a terra mentre il buio era a metà.
   protected override keepsLightWhenDead = true;
-  // Colpito, Mark resta in piedi finché il mostro non ha finito; poi esplode, e muore quando i pezzi sono fermi.
+  // Colpito, Mark resta in piedi finché il mostro non ha finito; poi si spappola, e muore a fine animazione.
   protected override endsDyingItself = true;
-  private readonly _pieces: BodyPiece[];
-  private _explosion: BodyExplosion | null = null;
+  private _deathPlaying = false;
   private _candlesManager: CandlesManager | null = null;
   /** Called when the player tries to interact but gets a feedback message. */
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
@@ -158,18 +146,19 @@ export class Player extends Character {
       torch: { light: torchLight, offsets: TORCH_OFFSETS },
       ...(shadowConfig !== null ? { shadow: shadowConfig } : {}),
     });
-    this._pieces = PIECES.map((p) => ({ texture: getTexture(sheets, `Player/Death/player_${p.name}`), x: p.x, y: p.y }));
   }
 
-  /** Mark si spappola: il corpo sparisce e i pezzi volano in `container` (sopra il buio del game over). */
-  explode(container: Container): void {
-    if (!this.isDying || this._explosion) return;
-    this._bodyHidden = true;
-    this._explosion = new BodyExplosion(container, this._pieces, this._x, this._y);
+  /** Mark si spappola: parte l'animazione di morte, sempre di fronte, e la sua ombra da in piedi sparisce. */
+  playDeath(): void {
+    if (!this.isDying || this._deathPlaying) return;
+    this._deathPlaying = true;
+    this._shadowHidden = true;
+    this._setFlip(false);
+    this._animations.forcePlay("Dying");
   }
 
-  get hasExploded(): boolean {
-    return this._explosion !== null;
+  get isPlayingDeath(): boolean {
+    return this._deathPlaying;
   }
 
   /** Wire up the CandlesManager so the player can place candles. */
@@ -195,11 +184,8 @@ export class Player extends Character {
       this._updateWinAnimation(deltaMS);
       return;
     }
-    if (this._explosion && !this.isDead) {
-      this._explosion.update(deltaMS);
-      if (this._explosion.isSettled) this.finishDying();
-    }
     super.update(deltaMS);
+    if (this._deathPlaying && !this.isDead && this._animations.currentAnimation?.isFinished) this.finishDying();
   }
 
   private _updateWinAnimation(deltaMS: number): void {

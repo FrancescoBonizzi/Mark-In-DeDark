@@ -102,9 +102,9 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### In fondo al revamp
 
-- [x] La morte per mano dei mostri: dopo i 3 colpi Mark si spappola, 7 pezzi tagliati dalla scheda
-  (`strumenti/pezzi-morte.py`) che partono a 360 gradi, girano a scatti di 90° e lasciano gocce di sangue; restano
-  sul nero con la scritta. L'animazione di morte in piedi è stata tolta.
+- [x] La morte per mano dei mostri: dopo i 3 colpi Mark si spappola, un'animazione sola vista di fronte per ogni
+  direzione (Retro Diffusion, `anima-personaggio.py mark … death front`); l'ultimo frame resta sul nero con la
+  scritta. Tolte la morte in piedi e l'esplosione in pezzi tagliati dalla scheda, provata e scartata.
 
 ## Vincolo aperto
 
