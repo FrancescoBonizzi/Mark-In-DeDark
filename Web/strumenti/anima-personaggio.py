@@ -230,6 +230,13 @@ RICOLORA: dict[str, dict[tuple[int, int, int, int], tuple[int, int, int, int]]] 
     "20261130-100643-486f3477.png": {(64, 28, 186, 255): ARCO},  # Zombie, attacco di schiena F
 }
 
+# Colori da sostituire solo da una riga del frame in giù, per foglio: (colore, prima riga, nuovo). Il sangue della
+# morte di Mark è lo stesso quasi nero dei capelli, che stanno sopra la riga 30: «il sangue più rosso senza
+# rigenerare l'animazione», rosso vivo scelto da Francesco.
+DA_RIGA: dict[str, tuple[tuple[int, int, int, int], int, tuple[int, int, int, int]]] = {
+    "20261129-231343.png": ((30, 20, 20, 255), 30, (190, 30, 36, 255)),  # Mark, morte di fronte
+}
+
 GRAFICA = QUI.parent / "grafica" / "fine"
 PERSONAGGI = {
     # Mark è alto 56: tela 64×64 con i piedi sul fondo, frame 64×80.
@@ -319,14 +326,24 @@ def normale(im: Image.Image) -> Image.Image:
 
 
 def fogli(p: Personaggio, foglio: Path) -> list[Image.Image]:
-    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono, coi colori di RICOLORA."""
+    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono, coi colori di RICOLORA
+    e di DA_RIGA."""
     sh = Image.open(foglio).convert("RGBA")
     if mappa := RICOLORA.get(foglio.name):
         sh.putdata([mappa.get(c, c) for c in sh.get_flattened_data()])
     if sh.width != 4 * p.largo or sh.height % p.alto:
         raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {p.largo}×{p.alto}, trovato {sh.size}")
-    return [sh.crop(((i % 4) * p.largo, (i // 4) * p.alto, (i % 4 + 1) * p.largo, (i // 4 + 1) * p.alto))
-            for i in range(4 * sh.height // p.alto)]
+    frames = [sh.crop(((i % 4) * p.largo, (i // 4) * p.alto, (i % 4 + 1) * p.largo, (i // 4 + 1) * p.alto))
+              for i in range(4 * sh.height // p.alto)]
+    if regola := DA_RIGA.get(foglio.name):
+        colore, riga, nuovo = regola
+        for f in frames:
+            px = f.load()
+            for y in range(riga, f.height):
+                for x in range(f.width):
+                    if px[x, y] == colore:
+                        px[x, y] = nuovo
+    return frames
 
 
 def diversi(a: Image.Image, b: Image.Image) -> int:
