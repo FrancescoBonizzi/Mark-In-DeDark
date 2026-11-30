@@ -93,10 +93,15 @@ export abstract class Enemy extends Character {
         }
     }
 
-    /** Plays a named animation if it exists (used by ChargeDirectionAI for Taurus-only anims). */
-    playAnimationIfExists(name: string): void {
+    /**
+     * Plays a named animation if it exists (used by ChargeDirectionAI for Taurus-only anims). Le animazioni di
+     * lato sono disegnate verso destra: `flipped` le specchia per sinistra, perché con dontPlayDefaultAnimations
+     * nessun altro imposta il verso e il Taurus caricava girato com'era nell'ultimo passo.
+     */
+    playAnimationIfExists(name: string, flipped = false): void {
         if (this._animations.has(name)) {
             this._animations.forcePlay(name);
+            this._setFlip(flipped);
         }
     }
 

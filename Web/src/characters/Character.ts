@@ -44,6 +44,11 @@ export interface CharacterConfig {
   torch?: {
     light: MarkLight;
     offsets: TorchOffsets;
+    /**
+     * deltaForWall della luce per direzione, quando la parte da illuminare cambia di posto con la vista (la testa
+     * del Taurus sta davanti di lato e in alto di schiena). Senza, resta quello impostato sulla luce.
+     */
+    spriteDeltas?: TorchOffsets;
   };
   shadow?: ShadowConfig;
 }
@@ -94,6 +99,7 @@ export abstract class Character {
   // Torch
   readonly surroundingLight: MarkLight | null;
   private readonly _torchOffsets: TorchOffsets | null;
+  private readonly _torchSpriteDeltas: TorchOffsets | null;
 
   // Shadow
   private readonly _shadowSprite: Sprite | null;
@@ -180,11 +186,13 @@ export abstract class Character {
     if (config.torch) {
       this.surroundingLight = config.torch.light;
       this._torchOffsets = config.torch.offsets;
+      this._torchSpriteDeltas = config.torch.spriteDeltas ?? null;
       this.surroundingLight.position.x = this._x + this._torchOffsets.down.x;
       this.surroundingLight.position.y = this._y + this._torchOffsets.down.y;
     } else {
       this.surroundingLight = null;
       this._torchOffsets = null;
+      this._torchSpriteDeltas = null;
     }
 
     // Shadow (C#: CharacterShadowConfiguration — black sprite, alpha 0.9, drawn on ground RT)
@@ -698,7 +706,7 @@ export abstract class Character {
     this._shadowSprite.y = this._y + offset.y;
   }
 
-  private _setFlip(flipped: boolean): void {
+  protected _setFlip(flipped: boolean): void {
     this._mainSprite.scale.x = flipped ? -1 : 1;
     this._normalSprite.scale.x = flipped ? -1 : 1;
   }
@@ -751,7 +759,10 @@ export abstract class Character {
 
   private _updateLightPosition(): void {
     if (!this.surroundingLight || !this._torchOffsets) return;
-    const offset = this._torchOffsetForState();
+    const offset = this._forDirection(this._torchOffsets);
+    if (this._torchSpriteDeltas) {
+      this.surroundingLight.deltaForWall = this._forDirection(this._torchSpriteDeltas);
+    }
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
     this.surroundingLight.position.x = lerp(
@@ -766,20 +777,20 @@ export abstract class Character {
     );
   }
 
-  private _torchOffsetForState(): { x: number; y: number } {
-    if (!this._torchOffsets) return { x: 0, y: 0 };
+  /** Il valore della direzione in cui il personaggio guarda. */
+  private _forDirection(values: TorchOffsets): { x: number; y: number } {
     switch (this._state) {
       case CharacterState.GoingUp:
       case CharacterState.IdleUp:
-        return this._torchOffsets.up;
+        return values.up;
       case CharacterState.GoingLeft:
       case CharacterState.IdleLeft:
-        return this._torchOffsets.left;
+        return values.left;
       case CharacterState.GoingRight:
       case CharacterState.IdleRight:
-        return this._torchOffsets.right;
+        return values.right;
       default:
-        return this._torchOffsets.down;
+        return values.down;
     }
   }
 

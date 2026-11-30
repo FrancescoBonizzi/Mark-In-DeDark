@@ -54,7 +54,7 @@ export class ChargeDirectionAI implements IEnemyAI {
         enemy.dontPlayDefaultAnimations = true;
 
         // Play charge wind-up animation
-        enemy.playAnimationIfExists(this._chargeAnimName());
+        enemy.playAnimationIfExists(this._chargeAnimName(), this._direction === CharacterActions.Left);
         SoundManagerInstance.play('taurusCharge', `${AssetsRoot}assets/sounds/effects/TaurusStartingCharge.wav`, { volume: 0.6 });
     }
 
@@ -66,7 +66,7 @@ export class ChargeDirectionAI implements IEnemyAI {
                 if (this._elapsed >= START_DURATION_MS) {
                     this._elapsed = 0;
                     this._status = ChargeStatus.Charging;
-                    enemy.playAnimationIfExists(this._runAnimName());
+                    enemy.playAnimationIfExists(this._runAnimName(), this._direction === CharacterActions.Left);
                 }
                 // Pulse opacity fast (≈4 Hz) to make wind-up visually aggressive
                 if (enemy.surroundingLight) {

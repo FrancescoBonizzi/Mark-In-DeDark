@@ -139,13 +139,20 @@ PROMPT_SCHELETRO = {
 # Il Taurus: un ragazzo che la rabbia ha trasformato in toro dentro la giacca di Mark, che gli è scoppiata addosso.
 TAURUS = ("huge dark purple-grey bull monster with white horns and glowing red eyes, wearing the torn remains of a "
           "green hooded jacket burst open on his swollen shoulders and back, shredded sleeves around his front legs")
+# La cornata: corna rigide e una scia bianca che segue la punta, come l'arco dello Zombie.
+CORNATA = ("The horns are solid hard bone and never bend or change shape. A thick bright pure white crescent slash "
+           "trail follows exactly the path of the horn tips: it starts at the horns and sweeps up along with them on "
+           "the strike frames, then fades. Then he returns to the starting pose. The slash is white, never purple, "
+           "the legs stay planted,")
 PROMPT_TAURUS = {
     ("walking", "front"): f"front view, a {TAURUS}, walking slowly and heavily toward the viewer in place on four legs, "
                           f"{CICLO}, the head stays low and steady, no background",
     ("walking", "side"): f"strict side view profile facing right, a {TAURUS}, walking slowly and heavily to the right in "
-                         f"place on four legs, {CICLO}, each leg pair moves forward in turn, no background",
+                         f"place on four legs, {CICLO}, each leg pair moves forward in turn, an even steady pace "
+                         "with no hitch, pause or jump between frames, no background",
     ("walking", "back"): f"back view, a {TAURUS} seen from behind, walking slowly and heavily away from the viewer in "
-                         f"place on four legs, {CICLO}, no background",
+                         f"place on four legs, {CICLO}, all four are bull legs with hooves, the hind legs bend "
+                         "backward at the hock like a bull's, never human legs, no background",
     ("run", "front"): f"front view, a {TAURUS}, charging at full speed toward the viewer in place, galloping hard with "
                       "the head down and the horns forward, a seamless looping gallop cycle, no background",
     ("run", "side"): f"strict side view profile facing right, a {TAURUS}, charging at full speed to the right in place, "
@@ -160,17 +167,15 @@ PROMPT_TAURUS = {
                         "lowers his head with the horns forward and scrapes the ground with one front hoof, snorting "
                         "with rage, a looping motion, no background",
     ("charge", "back"): f"back view, a {TAURUS} seen from behind getting ready to charge away from the viewer: he "
-                        "lowers his head and scrapes the ground with one front hoof, a looping motion, no background",
-    ("attack", "front"): f"front view, a {TAURUS} rams toward the viewer and tosses his horns up in one violent "
-                         "goring strike; a thick bright pure white crescent slash trail follows exactly the path of the "
-                         "horns on the strike frames, then fades; then he returns to the starting pose, no background",
-    ("attack", "side"): f"strict side view profile facing right, a {TAURUS} rams to the right and tosses his horns up in "
-                        "one violent goring strike; a thick bright pure white crescent slash trail follows exactly the "
-                        "path of the horns on the strike frames, then fades; then he returns to the starting pose, no "
-                        "background",
-    ("attack", "back"): f"back view, a {TAURUS} seen from behind rams away from the viewer and tosses his horns up in "
-                        "one violent goring strike; the thick bright pure white slash trail is in front of him, so from "
-                        "behind we only see its ends at his sides; then he returns to the starting pose, no background",
+                        "lowers his head and scrapes the ground with one front hoof, the hind legs stay planted "
+                        "under the body and the legs never splay outward, a looping motion, no background",
+    ("attack", "front"): f"front view, a {TAURUS}: he pulls his head back, then lunges toward the viewer and hooks "
+                         f"his horns up in one violent goring strike. {CORNATA} no background",
+    ("attack", "side"): f"strict side view profile facing right, a {TAURUS}: he pulls his head back, then lunges to the "
+                        f"right and hooks his horns up in one violent goring strike. {CORNATA} no background",
+    ("attack", "back"): f"back view, a {TAURUS} seen from behind: he pulls his head back, then lunges away from the "
+                        f"viewer and hooks his horns up in one violent goring strike; the slash is in front of him, so "
+                        f"from behind we see it rise past both sides of his head. {CORNATA} no background",
 }
 
 @dataclass(frozen=True)
