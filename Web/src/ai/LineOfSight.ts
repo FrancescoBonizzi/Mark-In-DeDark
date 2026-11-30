@@ -2,6 +2,7 @@ import { CharacterActions } from '../interaction/CharacterActions';
 import { CharacterState } from '../characters/CharacterState';
 import { GameGrid } from '../grid/GameGrid';
 import type { Enemy } from '../characters/Enemy';
+import type { GameCell } from '../grid/GameCell';
 
 /**
  * Shared line-of-sight algorithm (port of C# PatrolHunterLineOfSightAI.PathToPositionIfFacingAndSameDirection).
@@ -19,8 +20,10 @@ export function checkLineOfSight(
     targetX: number,
     targetY: number,
     grid: GameGrid,
+    /** Da dove guarda: di base la cella in cui si trova; a metà passo, quella in cui sta arrivando. */
+    fromCell: GameCell | null = enemy.currentCell,
 ): CharacterActions[] | null {
-    const enemyCell = enemy.currentCell;
+    const enemyCell = fromCell;
     if (!enemyCell) return null;
 
     const targetCell = grid.getCellAtPixel(targetX, targetY);

@@ -202,6 +202,8 @@ export abstract class Enemy extends Character {
         if (!this.isMoving && !this.isDying) {
             const action = this.currentAI.update(this, deltaMS);
             this.handleInput(action);
+        } else if (!this.isDying) {
+            this.currentAI.whileMoving?.(this, deltaMS);
         }
 
         // 5. Base Character update (lerp, sprites, torch)

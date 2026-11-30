@@ -92,6 +92,8 @@ export abstract class Character {
   private _nextAction: CharacterActions = CharacterActions.Idle;
   /** Arrivato in una cella, l'animazione da fermo parte all'update dopo se non riparte una mossa. */
   private _idleAfterArrival = false;
+  /** Durata del passo in corso se è stato accorciato (hurryCurrentStep); null = la velocità del personaggio. */
+  private _stepDurationMS: number | null = null;
 
   // Movement config
   protected readonly _canGoOverWalls: boolean;
@@ -311,6 +313,24 @@ export abstract class Character {
     return this._lerpAmount < 1 && !this.isDead && !this.isDying;
   }
 
+  /** La cella verso cui sta andando (quella in cui si trova, se è fermo). */
+  get nextCell(): GameCell | null {
+    return this._grid.getCellAtPixel(this._nextX, this._nextY);
+  }
+
+  /**
+   * Chiude il passo in corso in `durationMS`, da dove si trova: per chi deve reagire subito invece di aspettare la
+   * fine di un passo lento (il Taurus ne fa uno ogni 1,5 s, e l'IA decide solo al centro di una cella).
+   */
+  hurryCurrentStep(durationMS: number): void {
+    if (!this.isMoving || this._stepDurationMS !== null) return;
+    this._startX = this._x;
+    this._startY = this._y;
+    this._elapsedMS = 0;
+    this._lerpAmount = 0;
+    this._stepDurationMS = durationMS;
+  }
+
   get state(): CharacterState {
     return this._state;
   }
@@ -432,6 +452,7 @@ export abstract class Character {
     this._nextX = this._x;
     this._nextY = this._y;
     this._elapsedMS = 0;
+    this._stepDurationMS = null;
   }
 
   /** Plays the idle animation for a given direction action (used by Enemy.attack and ChargeDirectionAI). */
@@ -554,6 +575,7 @@ export abstract class Character {
     this._nextY = nextCell.centerY;
     this._lerpAmount = 0;
     this._elapsedMS = 0;
+    this._stepDurationMS = null;
     this._state = movingState;
 
     this._playWalkAnimation(movingState);
@@ -570,7 +592,7 @@ export abstract class Character {
     this._startY = this._nextY;
     this._nextX = tmpX;
     this._nextY = tmpY;
-    this._elapsedMS = this._movementSpeedMS - this._elapsedMS;
+    this._elapsedMS = (this._stepDurationMS ?? this._movementSpeedMS) - this._elapsedMS;
     this._lerpAmount = 1 - this._lerpAmount;
 
     const newState = this._stateForAction(action);
@@ -583,13 +605,14 @@ export abstract class Character {
   private _advanceLerp(deltaMS: number): void {
     if (this._lerpAmount >= 1) return;
     this._elapsedMS += deltaMS;
-    this._lerpAmount = Math.min(this._elapsedMS / this._movementSpeedMS, 1);
+    this._lerpAmount = Math.min(this._elapsedMS / (this._stepDurationMS ?? this._movementSpeedMS), 1);
     this._x = lerp(this._startX, this._nextX, this._lerpAmount);
     this._y = lerp(this._startY, this._nextY, this._lerpAmount);
 
     if (this._lerpAmount >= 1) {
       this._x = this._nextX;
       this._y = this._nextY;
+      this._stepDurationMS = null;
       // Arrivato: lo stato è subito fermo, ma l'animazione da fermo aspetta il
       // frame dopo. Chi continua a camminare riparte di lì, e far passare la
       // camminata per il fermo la riporterebbe al primo frame a ogni cella.
