@@ -70,6 +70,8 @@ let elapsedMs = 0;
 let gameEnded = false;
 let playerDyingDetected = false;
 let deathOverlaySprite: Sprite | null = null;
+/** Mark sta morendo, ma il mostro che l'ha colpito non ha finito il colpo: il buio parte dopo. */
+let deathFadePending = false;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
 /** Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre. */
@@ -151,6 +153,7 @@ export async function initGame(
   gameEnded = false;
   playerDyingDetected = false;
   deathOverlaySprite = null;
+  deathFadePending = false;
   triggeredCells = new Set();
   lockedExitNotified = false;
   exitLock = null;
@@ -683,11 +686,17 @@ export async function initGame(
         shadowSystem.playerDeathContainer.addChild(ds);
         deathOverlaySprite = ds;
 
-        // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
-        shadowSystem.startDeathFade(1500);
+        // Il mondo va al nero in 1,5 s (playerDeathContainer resta visibile), ma solo dopo il colpo del mostro
+        // che ha ucciso Mark: partendo subito, il buio copriva l'attacco.
+        deathFadePending = true;
 
         // Hide the player from the objects pipeline to avoid double-drawing
         player.mainSprite.visible = false;
+      }
+
+      if (deathFadePending && shadowSystem && !enemies.some((e) => e.isFinishingKill)) {
+        deathFadePending = false;
+        shadowSystem.startDeathFade(1500);
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
@@ -873,6 +882,7 @@ export function destroyGame() {
   hud?.destroy();
   hud = null;
   deathOverlaySprite = null;
+  deathFadePending = false;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

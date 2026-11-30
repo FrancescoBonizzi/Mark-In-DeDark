@@ -109,6 +109,11 @@ export abstract class Enemy extends Character {
         return this._state === CharacterState.Attacking;
     }
 
+    /** Ha ucciso Mark e il colpo è ancora a metà: la dissolvenza del game over aspetta che finisca. */
+    get isFinishingKill(): boolean {
+        return this._gameFinished && this.isAttacking && !this._animations.currentAnimation?.isFinished;
+    }
+
     /** Returns to idle animation after smashing. */
     stopAttacking(): void {
         if (this._state === CharacterState.Attacking) {
