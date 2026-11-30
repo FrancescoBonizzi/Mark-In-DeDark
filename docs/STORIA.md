@@ -33,7 +33,7 @@ Ogni mostro è un modo diverso di non avercela fatta.
 - **Ghost** (per ora solo nei livelli demo). La paura: un bambino che, laggiù, si è nascosto immobile al buio
   così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
   chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Se Mark si muove a
-  poche celle da lui, lo sente e lo segue, pulsando della sua luce; appena Mark si ferma, torna al suo giro.
+  poche celle da lui, lo sente e lo segue, più veloce di lui, pulsando della sua luce; appena Mark si ferma, torna al suo giro.
 
 ## Da decidere
 

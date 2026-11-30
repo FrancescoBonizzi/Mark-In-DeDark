@@ -8,14 +8,16 @@ import { nearestWaypointIndex } from './patrolRoute';
 
 /** Se Mark si muove entro queste celle (orizzontale più verticale, attraverso i muri), il Ghost lo segue. */
 const FOLLOW_DISTANCE = 4;
+/** Mentre segue Mark va più veloce di lui (Mark: 600 ms per cella), o non lo prenderebbe mai; per il giro resta lento. */
+const FOLLOW_SPEED_MS = 450;
 
 /**
  * Ghost patrol AI — same as PatrolAI but uses wall-ignoring pathfinding
  * (port of C# PatrolGhostAI).
  *
  * Aggiunto l'inseguimento (non c'è nel C#): il Ghost è la paura e attacca chi si muove. A ogni cella, se Mark si
- * muove entro FOLLOW_DISTANCE celle, il Ghost fa un passo verso di lui attraverso i muri; se Mark sta fermo o è
- * lontano, riprende il giro verso la tappa a cui stava andando.
+ * muove entro FOLLOW_DISTANCE celle, il Ghost fa un passo verso di lui attraverso i muri, a FOLLOW_SPEED_MS per
+ * cella; se Mark sta fermo o è lontano, torna lento e riprende il giro dalla tappa più vicina.
  */
 export class PatrolGhostAI implements IEnemyAI {
     private readonly _grid: GameGrid;
@@ -24,6 +26,8 @@ export class PatrolGhostAI implements IEnemyAI {
     private _waypointIndex: number;
     private _actions: CharacterActions[] = [];
     private _following = false;
+    /** La velocità del giro, da rimettere quando smette di seguire. */
+    private _patrolSpeedMS: number | null = null;
 
     constructor(
         waypoints: GameCell[],
@@ -42,6 +46,10 @@ export class PatrolGhostAI implements IEnemyAI {
     }
 
     resume(enemy: Enemy): void {
+        if (this._patrolSpeedMS !== null) {
+            enemy.movementSpeedMS = this._patrolSpeedMS;
+            this._patrolSpeedMS = null;
+        }
         this._actions = [];
         const cell = enemy.currentCell;
         if (cell && this._waypoints.length > 0) this._waypointIndex = nearestWaypointIndex(this._waypoints, cell);
@@ -51,7 +59,11 @@ export class PatrolGhostAI implements IEnemyAI {
         const enemyCell = enemy.currentCell;
         const playerCell = this._player.currentCell;
         if (enemyCell && playerCell && this._player.isMoving && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
-            this._following = true;
+            if (!this._following) {
+                this._following = true;
+                this._patrolSpeedMS = enemy.movementSpeedMS;
+                enemy.movementSpeedMS = FOLLOW_SPEED_MS;
+            }
             // Un passo alla volta: Mark intanto si sposta, e alla cella dopo si ricalcola.
             return this._grid.findActionsToPathIgnoringWalls(enemyCell, playerCell)[0] ?? CharacterActions.Idle;
         }
