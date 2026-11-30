@@ -60,7 +60,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   Diffusion deformava; Retro Diffusion sul pavimento non reggeva i raccordi).
 - [x] Motore a 960×540, atlas `fine` accanto a `pixel`, hitbox dei personaggi indipendente dal disegno.
 - [x] Mark: fermo in 3 direzioni (8 frame), camminate in ciclo lunghe una cella (12 frame di lato, 8 verso il
-  giocatore, 10 di schiena) e morte (16 frame), alla grana nuova.
+  giocatore, 10 di schiena), alla grana nuova.
 - [x] Le 4 celle del pacco 1 a 72 pixel.
 - [x] Ombre di Mark: quelle a 32 adattate alla figura nuova, ingrandite intorno ai piedi; approvate in partita.
 
@@ -80,7 +80,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   rubata in mano e la clava; camminata in ciclo e colpo di clava con l'arco bianco (provato nel demo 9).
 - [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla; livello di prova: test-ghost.mark).
 - [x] Bubu tolto dal gioco (decisione del 30/11/2026): codice, sprite, editor e documenti.
-- [ ] Normal map piatte dei personaggi rigenerate dall'alfa; pezzi della morte e ombre rifatti.
+- [ ] Normal map piatte dei personaggi rigenerate dall'alfa; ombre rifatte.
 
 ### 4. Ambienti
 
@@ -102,9 +102,9 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ### In fondo al revamp
 
-- [ ] La scena della morte per mano dei mostri: i pezzi di Mark che partono a 360 gradi con spruzzi di sangue
-  (c'era nel gioco C#). I 7 pezzi del corpo restano quelli vecchi in `grafica/pixel/Player/Death/` finché non
-  si fa la scena; si rifaranno allora, con Retro Diffusion (`destroy`) o tagliati dalla scheda.
+- [x] La morte per mano dei mostri: dopo i 3 colpi Mark si spappola, 7 pezzi tagliati dalla scheda
+  (`strumenti/pezzi-morte.py`) che partono a 360 gradi, girano a scatti di 90° e lasciano gocce di sangue; restano
+  sul nero con la scritta. L'animazione di morte in piedi è stata tolta.
 
 ## Vincolo aperto
 

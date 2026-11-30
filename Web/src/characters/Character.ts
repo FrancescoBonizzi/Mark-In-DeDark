@@ -131,8 +131,7 @@ export abstract class Character {
   /** Dissolvenza dello sprite dopo la discesa; la morte resta alla scadenza di TRAP_OPACITY_RATE. */
   private static readonly TRAP_FADE_MS = 500;
 
-  // Placeholder dying timer: transitions Dying → Dead after a fixed delay.
-  // Task 6 will replace this with a proper death animation check (animation.isFinished).
+  // Dal morente al morto dopo un tempo fisso, per chi non chiude la morte da sé.
   private _dyingTimerMs = 0;
   private static readonly DYING_DURATION_MS = 1000;
 
@@ -256,21 +255,11 @@ export abstract class Character {
       this._advanceLerp(deltaMS);
     }
 
-    if (this.isDying && !this._isFallingInTrap) {
-      if (this._animations.has("Dying")) {
-        // Animation-driven: wait for death animation to finish.
-        if (this._animations.currentAnimation?.isFinished) {
-          this._state = CharacterState.Dead;
-          if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
-        }
-      } else {
-        // Timer fallback for entities without a death animation.
-        this._dyingTimerMs -= deltaMS;
-        if (this._dyingTimerMs <= 0) {
-          this._state = CharacterState.Dead;
-          if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
-        }
-      }
+    // Senza un'animazione di morte, il morente diventa morto dopo un tempo fisso; Mark invece quando i suoi
+    // pezzi sono fermi (finishDying, da Player).
+    if (this.isDying && !this._isFallingInTrap && !this.endsDyingItself) {
+      this._dyingTimerMs -= deltaMS;
+      if (this._dyingTimerMs <= 0) this.finishDying();
     }
 
     // Camminando più veloce del solito (inseguimento), il ciclo accelera di pari passo: altrimenti i piedi
@@ -354,6 +343,11 @@ export abstract class Character {
     return true;
   }
 
+  /** Sta cadendo in una trappola: la morte la disegna l'overlay sopra il buio, non un'esplosione. */
+  get isFallingInTrap(): boolean {
+    return this._isFallingInTrap;
+  }
+
   /** Exposes the main display sprite (texture + scale.x flip) for external death overlay rendering. */
   get mainSprite(): Sprite {
     return this._mainSprite;
@@ -362,14 +356,11 @@ export abstract class Character {
   die(): void {
     if (this.isDead || this.isDying) return;
     this.onDeath?.(this._x, this._y);
+    // Chi chiude la morte da sé (Mark, che esplode dopo i colpi) resta fermo sul posto, girato com'era: senza,
+    // l'animazione in corso (la camminata) continuava sul posto.
+    if (this.endsDyingItself) this._playIdleAnimation(this._isMovingState(this._state) ? this._idleStateFor(this._state) : this._state);
     this._state = CharacterState.Dying;
-    if (this._animations.has("Dying")) {
-      // Animation-driven death: transition to Dead when animation completes.
-      this._animations.forcePlay("Dying");
-    } else {
-      // Fallback timer for entities without a death animation (enemies).
-      this._dyingTimerMs = Character.DYING_DURATION_MS;
-    }
+    this._dyingTimerMs = Character.DYING_DURATION_MS;
   }
 
   /**
@@ -377,7 +368,8 @@ export abstract class Character {
    * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce.
    */
   fallInTrap(trapCenterX: number, trapCenterY: number): void {
-    if (this.isDead || this._isFallingInTrap) return;
+    // Già morente (Mark colpito, poi in pezzi) non cade: come nel C#, i pezzi resterebbero fermi a mezz'aria.
+    if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
     this._state = CharacterState.Dying;
     // Snap to trap center
@@ -745,6 +737,12 @@ export abstract class Character {
   // -------------------------------------------------------------------------
 
   private _syncSprites(): void {
+    if (this._bodyHidden) {
+      this._mainSprite.visible = false;
+      this._normalSprite.visible = false;
+      if (this._shadowSprite) this._shadowSprite.visible = false;
+      return;
+    }
     const tex = this._animations.currentFrameTexture;
     this._mainSprite.texture = tex;
     this._mainSprite.x = this._x;
@@ -775,6 +773,17 @@ export abstract class Character {
 
   /** La luce resta accesa a morte finita: Mark muore mentre il mondo sfuma al nero, che la porta via con sé. */
   protected keepsLightWhenDead = false;
+
+  /** La morte la chiude la sottoclasse con finishDying(), non il timer di 1 s (Mark: quando i pezzi sono fermi). */
+  protected endsDyingItself = false;
+
+  /** Il corpo non si disegna più (Mark esploso): né lo sprite, né le normali, né l'ombra. */
+  protected _bodyHidden = false;
+
+  protected finishDying(): void {
+    this._state = CharacterState.Dead;
+    if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
+  }
 
   private _recalculateZIndex(): void {
     let z = zForCharacter(this._y);

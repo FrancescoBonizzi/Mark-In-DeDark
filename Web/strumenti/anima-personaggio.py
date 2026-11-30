@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | death | attack; vista: front | side | back
+    personaggio: mark | zombie | scheletro | taurus | goblin; azione: walking | idle | attack | run | charge; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -34,7 +34,7 @@ QUI = Path(__file__).resolve().parent
 BASE = "https://api.retrodiffusion.ai/v2"
 # Il fermo usa lo stile dei movimenti minimi: con `idle` capelli e corpo ondeggiavano troppo.
 STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_animation__subtle_motion",
-         "death": "rd_advanced_animation__custom_action", "attack": "rd_advanced_animation__attack",
+         "attack": "rd_advanced_animation__attack",
          # Il Taurus: la corsa della carica è una camminata al galoppo, la preparazione un'azione descritta.
          "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
@@ -60,14 +60,11 @@ PROMPT_MARK = {
     ("idle", "side"): "almost still: the boy stands holding a raised candle, only the candle flame flickers "
                       "softly and the chest rises very slightly with a slow breath; hair, head, arms and legs stay "
                       "still",
-    ("death", "front"): "the little boy is struck by an unseen monster: blood splashes from his chest, the candle "
-                        "flame goes out, he turns pale, his arms drop and spread, a dark blood stain grows on his "
-                        "jacket and drips to the ground, he stays standing facing the viewer, no background",
 }
-NOME = {"walking": "walking", "idle": "iddle", "death": "dying", "attack": "attack", "run": "run", "charge": "charge"}  # nomi dei frame letti da Player.ts
-# Frame chiesti a Retro Diffusion. La morte dura 16 frame da 150 ms, come i 22 di oggi circa. Le camminate
-# se ne fanno dare 16 per trovarci dentro un tratto che si chiude in ciclo (comando `ciclo`).
-FRAMES = {"walking": 8, "idle": 8, "death": 16, "attack": 8, "run": 8, "charge": 8}
+NOME = {"walking": "walking", "idle": "iddle", "attack": "attack", "run": "run", "charge": "charge"}  # nomi dei frame letti da Player.ts
+# Frame chiesti a Retro Diffusion. Le camminate se ne fanno dare 16 per trovarci dentro un tratto che si chiude
+# in ciclo (comando `ciclo`). La morte di Mark non è un'animazione: si spappola (strumenti/pezzi-morte.py).
+FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8}
 FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 # Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
@@ -230,13 +227,6 @@ RICOLORA: dict[str, dict[tuple[int, int, int, int], tuple[int, int, int, int]]] 
     "20261130-100643-486f3477.png": {(64, 28, 186, 255): ARCO},  # Zombie, attacco di schiena F
 }
 
-# Colori da sostituire solo da una riga del frame in giù, per foglio: (colore, prima riga, nuovo). Il sangue della
-# morte di Mark è lo stesso quasi nero dei capelli, che stanno sopra la riga 30: «il sangue più rosso senza
-# rigenerare l'animazione», rosso vivo scelto da Francesco.
-DA_RIGA: dict[str, tuple[tuple[int, int, int, int], int, tuple[int, int, int, int]]] = {
-    "20261129-231343.png": ((30, 20, 20, 255), 30, (190, 30, 36, 255)),  # Mark, morte di fronte
-}
-
 GRAFICA = QUI.parent / "grafica" / "fine"
 PERSONAGGI = {
     # Mark è alto 56: tela 64×64 con i piedi sul fondo, frame 64×80.
@@ -326,24 +316,14 @@ def normale(im: Image.Image) -> Image.Image:
 
 
 def fogli(p: Personaggio, foglio: Path) -> list[Image.Image]:
-    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono, coi colori di RICOLORA
-    e di DA_RIGA."""
+    """I frame di un foglio di Retro Diffusion: 4 colonne, tante righe quante ne servono, coi colori di RICOLORA."""
     sh = Image.open(foglio).convert("RGBA")
     if mappa := RICOLORA.get(foglio.name):
         sh.putdata([mappa.get(c, c) for c in sh.get_flattened_data()])
     if sh.width != 4 * p.largo or sh.height % p.alto:
         raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne da {p.largo}×{p.alto}, trovato {sh.size}")
-    frames = [sh.crop(((i % 4) * p.largo, (i // 4) * p.alto, (i % 4 + 1) * p.largo, (i // 4 + 1) * p.alto))
-              for i in range(4 * sh.height // p.alto)]
-    if regola := DA_RIGA.get(foglio.name):
-        colore, riga, nuovo = regola
-        for f in frames:
-            px = f.load()
-            for y in range(riga, f.height):
-                for x in range(f.width):
-                    if px[x, y] == colore:
-                        px[x, y] = nuovo
-    return frames
+    return [sh.crop(((i % 4) * p.largo, (i // 4) * p.alto, (i % 4 + 1) * p.largo, (i // 4 + 1) * p.alto))
+            for i in range(4 * sh.height // p.alto)]
 
 
 def diversi(a: Image.Image, b: Image.Image) -> int:
@@ -383,16 +363,14 @@ def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1,
     if ruota:
         frames = verso_la_scheda(p, vista, frames)
     n = len(frames)
-    # La morte sta in Player/Death, dove Player.ts la cerca; senza normal, come oggi.
-    cartella = p.uscita / "Death" if azione == "death" else p.uscita
+    cartella = p.uscita
     cartella.mkdir(parents=True, exist_ok=True)
     for f in cartella.glob(f"{p.prefisso}_{vista}_{NOME[azione]}_*.png"):
         f.unlink()
     for i, fr in enumerate(frames, 1):
         fr = nel_gioco(p, fr)
         fr.save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}.png")
-        if azione != "death":
-            normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
+        normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
     print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {p.largo}×{p.alto + p.sotto}")
 
 

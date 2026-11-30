@@ -72,6 +72,12 @@ let playerDyingDetected = false;
 let deathOverlaySprite: Sprite | null = null;
 /** Mark sta morendo, ma il mostro che l'ha colpito non ha finito il colpo: il buio parte dopo. */
 let deathFadePending = false;
+/** Quando Mark è stato preso (elapsedMs), per il limite ai colpi. */
+let deathStartedMs = 0;
+/** Il colpo più lungo è del Ghost (3 × 1,2 s): oltre questo l'esplosione parte comunque. */
+const MAX_STRIKES_MS = 5000;
+/** Il passaggio alla schermata finale, da annullare se si esce dalla partita prima. */
+let navigationTimer: ReturnType<typeof setTimeout> | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
@@ -156,6 +162,7 @@ export async function initGame(
   playerDyingDetected = false;
   deathOverlaySprite = null;
   deathFadePending = false;
+  deathStartedMs = 0;
   triggeredCells = new Set();
   lockedExitNotified = false;
   exitLock = null;
@@ -619,7 +626,8 @@ export async function initGame(
       }
 
       // Exit collision — locked feedback or win
-      if (exit && !player.isDead) {
+      // Anche morente no: preso nello stesso frame in cui tocca la porta, vincerebbe e morirebbe insieme.
+      if (exit && !player.isDead && !player.isDying) {
         if (intersects(player.collisionRectangle, exit.collisionRectangle)) {
           // B1: porta si apre solo quando il player arriva con la chiave
           if (!exit.isOpen && key?.isCollected) {
@@ -646,7 +654,7 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            setTimeout(navigateToGameOver, 1200);
+            navigationTimer = setTimeout(navigateToGameOver, 1200);
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -677,25 +685,31 @@ export async function initGame(
           }),
         );
 
-        // Il mondo va al nero in 1,5 s, con Mark in chiaro sopra, ma solo dopo il colpo del mostro che l'ha
-        // ucciso: partendo subito, il buio e Mark in primo piano coprivano l'attacco.
+        // Il mondo va al nero in 1,5 s, ma solo dopo i colpi del mostro che l'ha preso: partendo subito, il buio
+        // copriva l'attacco.
         deathFadePending = true;
+        deathStartedMs = elapsedMs;
       }
 
-      if (deathFadePending && shadowSystem && !enemies.some((e) => e.isFinishingKill)) {
+      // I colpi hanno un limite: un attacco che non arrivasse mai in fondo lascerebbe Mark in piedi per sempre.
+      const strikesOver = !enemies.some((e) => e.isFinishingKill) || elapsedMs - deathStartedMs > MAX_STRIKES_MS;
+      if (deathFadePending && shadowSystem && strikesOver) {
         deathFadePending = false;
-        // Create a sprite of the player in world coords, added to playerDeathContainer
-        // (which mirrors camera transform — so world coords map to correct screen position)
-        const ds = new Sprite(player.mainSprite.texture);
-        ds.anchor.set(0.5);
-        syncDeathOverlay(ds, player.mainSprite);
-        shadowSystem.playerDeathContainer.addChild(ds);
-        deathOverlaySprite = ds;
         // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
         shadowSystem.startDeathFade(1500);
         hud?.showGameOver(GameTexts.gameOver);
-        // Hide the player from the objects pipeline to avoid double-drawing
-        player.mainSprite.visible = false;
+        if (player.isFallingInTrap) {
+          // La caduta in trappola la disegna una copia di Mark sopra il buio (playerDeathContainer segue la camera)
+          const ds = new Sprite(player.mainSprite.texture);
+          ds.anchor.set(0.5);
+          syncDeathOverlay(ds, player.mainSprite);
+          shadowSystem.playerDeathContainer.addChild(ds);
+          deathOverlaySprite = ds;
+          player.mainSprite.visible = false;
+        } else {
+          // Preso da un mostro: si spappola, e i pezzi restano sopra il buio
+          player.explode(shadowSystem.playerDeathContainer);
+        }
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
@@ -705,7 +719,7 @@ export async function initGame(
       // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        setTimeout(navigateToGameOver, DEAD_HOLD_MS);
+        navigationTimer = setTimeout(navigateToGameOver, DEAD_HOLD_MS);
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -755,7 +769,8 @@ export async function initGame(
 
       // Torch fire particles (C# CandleFireParticleSystem)
       if (torchFireParticles) {
-        if (!player.isDead && !player.isDying && player.surroundingLight) {
+        // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
+        if (!player.isDead && !player.hasExploded && !player.isFallingInTrap && player.surroundingLight) {
           const p = player.surroundingLight.position;
           torchFireParticles.addParticles(new Point(p.x, p.y));
         }
@@ -872,6 +887,9 @@ function onDevicePixelRatioChange() {
 }
 
 export function destroyGame() {
+  // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
+  if (navigationTimer !== null) clearTimeout(navigationTimer);
+  navigationTimer = null;
   if (!app) return;
 
   if (visibilityHandler) {

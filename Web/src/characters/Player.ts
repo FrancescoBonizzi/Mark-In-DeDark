@@ -8,9 +8,22 @@ import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { GameTexts } from "../ui/GameTexts";
+import { BodyExplosion, BodyPiece } from "../effects/BodyExplosion";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
+
+// I pezzi in cui Mark si spappola e dove sta il centro di ognuno rispetto al centro di Mark, in pixel di gioco:
+// li stampa strumenti/pezzi-morte.py, che li taglia dalla scheda di fronte.
+const PIECES = [
+  { name: "armL", x: -15.0, y: -3.5 },
+  { name: "armR", x: 14.0, y: -15.5 },
+  { name: "head", x: 1.0, y: -21.5 },
+  { name: "legL", x: -5.5, y: 13.5 },
+  { name: "legR", x: 4.5, y: 13.5 },
+  { name: "torso", x: -1.0, y: -4.0 },
+  { name: "guts", x: -1.0, y: -4.0 },
+];
 
 // Sulla fiamma della candela nei frame di Mark (tela 64×80, grana 960×540): misurata sulla scheda.
 const TORCH_OFFSETS: TorchOffsets = {
@@ -46,20 +59,6 @@ const TORCH_SHADOW_OFFSETS = Object.fromEntries(
   ]),
 ) as unknown as ShadowOffsets;
 
-// Some death frames are absent from the spritesheets (2, 4, 6, 8 missing) —
-// load only existing ones via try/catch, matching C# AssetsLoader frame-skip logic.
-function buildDeathAnimation(sheets: Spritesheet[]): SpriteAnimation {
-  const frames: ReturnType<typeof getTexture>[] = [];
-  for (let i = 1; i <= 26; i++) {
-    try {
-      frames.push(getTexture(sheets, `Player/Death/player_front_dying_${i}`));
-    } catch {
-      /* frame not in spritesheet, skip */
-    }
-  }
-  return new SpriteAnimation(frames, [], FRAME_DURATION_MS, false);
-}
-
 function buildShadowAnim(sheets: Spritesheet[], baseName: string, frameCount: number): SpriteAnimation {
   const frames = Array.from({ length: frameCount }, (_, i) =>
     getTexture(sheets, `${baseName}_${i + 1}`),
@@ -89,7 +88,6 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   mgr.add("IdleDown", buildFrameAnimation(sheets, "Player/player_front_iddle", 8));
   mgr.add("IdleUp", buildFrameAnimation(sheets, "Player/player_back_iddle", 8));
   mgr.add("IdleSide", buildFrameAnimation(sheets, "Player/player_side_iddle", 8));
-  mgr.add("Dying", buildDeathAnimation(sheets));
   return mgr;
 }
 
@@ -97,6 +95,10 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
 export class Player extends Character {
   // Spenta a fine animazione, la candela toglieva di colpo il chiaro a terra mentre il buio era a metà.
   protected override keepsLightWhenDead = true;
+  // Colpito, Mark resta in piedi finché il mostro non ha finito; poi esplode, e muore quando i pezzi sono fermi.
+  protected override endsDyingItself = true;
+  private readonly _pieces: BodyPiece[];
+  private _explosion: BodyExplosion | null = null;
   private _candlesManager: CandlesManager | null = null;
   /** Called when the player tries to interact but gets a feedback message. */
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
@@ -156,6 +158,18 @@ export class Player extends Character {
       torch: { light: torchLight, offsets: TORCH_OFFSETS },
       ...(shadowConfig !== null ? { shadow: shadowConfig } : {}),
     });
+    this._pieces = PIECES.map((p) => ({ texture: getTexture(sheets, `Player/Death/player_${p.name}`), x: p.x, y: p.y }));
+  }
+
+  /** Mark si spappola: il corpo sparisce e i pezzi volano in `container` (sopra il buio del game over). */
+  explode(container: Container): void {
+    if (!this.isDying || this._explosion) return;
+    this._bodyHidden = true;
+    this._explosion = new BodyExplosion(container, this._pieces, this._x, this._y);
+  }
+
+  get hasExploded(): boolean {
+    return this._explosion !== null;
   }
 
   /** Wire up the CandlesManager so the player can place candles. */
@@ -180,6 +194,10 @@ export class Player extends Character {
     if (this._isExiting) {
       this._updateWinAnimation(deltaMS);
       return;
+    }
+    if (this._explosion && !this.isDead) {
+      this._explosion.update(deltaMS);
+      if (this._explosion.isSettled) this.finishDying();
     }
     super.update(deltaMS);
   }

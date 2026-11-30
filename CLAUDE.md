@@ -70,7 +70,7 @@ riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegn
 in nessuna.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark morente), mentre la
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto, pezzi di Mark e Mark che cade in trappola), mentre la
 logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 
