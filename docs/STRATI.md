@@ -78,7 +78,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Pavimento**: neve battuta, sentieri di ghiaia, aiuole sepolte
 - **Muri**: siepi di bosso potate squadrate: il giardino è un labirinto
 - **Pilastri**: statue di pietra coperte di neve, colonnine con vasi
-- **Muri speciali**: cancellata di ferro fra due siepi, arco di rami, siepe con un varco: da qui si vede il castello illuminato
+- **Muri speciali**: la facciata del castello attorno al portone d'uscita (2 finestra con la grata, 3 pietra con l'edera, 4 pietra con la neve al piede); poi cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato (1, 5, 6, quando un livello li usa)
 - **Muro fragile**: siepe secca di rami intrecciati
 - **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale, uscita dal portone del castello
 - **Trappole**: copertura: lastra di ghiaccio su una fontana; buco: un pozzo aperto

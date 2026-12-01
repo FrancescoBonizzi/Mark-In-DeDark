@@ -251,9 +251,9 @@ SIEPE_PEZZI = {"wall_horizontal_1": 72, "wall_horizontal_2": 72, "wall_horizonta
                "wall_vertical_1": 24, "wall_vertical_2": 24, "pillar_1": 30, "pillar_2": 30}
 
 
-def siepe_di_oggi(nome: str):
+def siepe_di_oggi(nome: str, cartella: Path = SIEPE_OGGI):
     def f() -> Image.Image:
-        pezzo = Image.open(SIEPE_OGGI / f"{nome}.png").convert("RGBA")
+        pezzo = Image.open(cartella / f"{nome}.png").convert("RGBA")
         k = 1008 // pezzo.height
         tela = Image.new("RGBA", (1024, 1024))
         tela.paste(pezzo.resize((pezzo.width * k, pezzo.height * k), Image.NEAREST), ((1024 - pezzo.width * k) // 2, 8))
@@ -274,6 +274,29 @@ def prompt_siepe(nome: str) -> str:
             "Where the piece touches its left and right edges it must stay the same, so pieces join side by side. "
             "No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent "
             "background where the original is transparent.")
+
+
+# Facciata del castello nel giardino: il livello 2 chiude la fila in alto con questi tre speciali attorno al portone
+# d'uscita. Sono i pezzi di pietra del pacco 2 (grana 48), ridisegnati alla grana 72 come le siepi.
+FACCIATA_OGGI = PIXEL / "Grounds" / "pacco2" / "SpecialWalls"
+FACCIATA_PEZZI = {
+    "wall_special_2": "a window with a dark iron grate, framed by carved stone, set in the wall",
+    "wall_special_3": "dark green ivy climbing over the stones",
+    "wall_special_4": "plain stone blocks with a drift of snow piled at the foot",
+}
+
+
+def prompt_facciata(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: a piece of the stone "
+            "facade of an old castle, seen from the snowy garden at night, with " + FACCIATA_PEZZI[nome] + ". "
+            "Redraw this exact piece as higher-resolution pixel art: VERY FINE pixel art, drawn exactly as if this "
+            "piece were only 72 pixels wide and 72 pixels tall, then scaled up. Keep EXACTLY the same layout, the "
+            "same stone courses and their height, the same colors and palette, the same dark band on top, the same "
+            "snow at the foot, the same position and size in the image; do not redesign anything, only refine it "
+            "with the extra pixels (stone texture, chips, mortar, highlights). Where the piece touches its left and "
+            "right edges the stone courses must stay at the same height, so pieces join side by side. No outline, "
+            "no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background where "
+            "the original is transparent.")
 
 
 # Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
@@ -552,6 +575,7 @@ ASSET = {
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
     **{f"siepe-{n}": (prompt_siepe(n), "1024x1024", [siepe_di_oggi(n)]) for n in SIEPE_PEZZI},
+    **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
                           "image is only a layout guide: the flat grey cross marks where the path goes and how wide "
                           "it is (one third of the tile). The snow must be exactly the snow of the second image: "
