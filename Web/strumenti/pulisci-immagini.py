@@ -3,6 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
+  python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -234,9 +235,63 @@ def pacco(uscita: Path, grezze: list[Path]) -> None:
         print(f"cell{i}: {CELLA}×{CELLA}, neve su {COLORI_NEVE} colori, erba intatta, rilievo a mano")
 
 
+MASCHERE_SENTIERO = ["0", "N", "E", "S", "O", "NE", "NS", "NO", "ES", "EO", "SO", "NES", "NEO", "NSO", "ESO", "NESO"]
+BANDA_BORDO = 3  # pixel di gioco imposti su ogni lato, perché le forme si raccordino fra loro e col pavimento
+
+
+def e_neve(c) -> bool:
+    """Neve e sue ombre sono azzurre; la ghiaia è grigio-bruna: si distinguono dal blu, non dalla luminanza."""
+    return c[2] - c[0] > 25
+
+
+def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
+    """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
+    .grezze/sentiero-incrocio) a 72×72:
+    - la neve riportata ai colori del pavimento già approvato, poi via i puntini;
+    - su ogni lato una banda di BANDA_BORDO pixel presa dall'incrocio (se il braccio c'è) o dal pavimento (se
+      non c'è), così ogni forma si raccorda con le vicine e con il pavimento qualunque sia la sua grezza;
+    - rilievo piatto finché il passo B.8 della fase 4 non sceglie come farlo."""
+    grezze = Path(__file__).resolve().parent / ".grezze"
+
+    def ultima(cartella: str) -> Path:
+        return sorted((grezze / cartella).glob("*.png"))[-1]
+
+    def riduci(f: Path) -> Image.Image:
+        return prevalente_a_blocchi(Image.open(f).convert("RGB").crop(
+            (BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)), CELLA)
+
+    pav = Image.open(pavimento).convert("RGB")
+    tinte = sorted({pav.getpixel((x, y)) for y in range(CELLA) for x in range(CELLA)})
+    palette_img = Image.new("P", (1, 1))
+    palette_img.putpalette([v for t in tinte for v in t] + [0, 0, 0] * (256 - len(tinte)))
+    neve = set(tinte)
+    incrocio = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
+    b = BANDA_BORDO
+    lati = {"N": (0, 0, CELLA, b), "S": (0, CELLA - b, CELLA, CELLA), "O": (0, 0, b, CELLA), "E": (CELLA - b, 0, CELLA, CELLA)}
+    uscita.mkdir(parents=True, exist_ok=True)
+    for m in MASCHERE_SENTIERO:
+        c = incrocio.copy() if m == "NESO" else riduci(ultima(f"sentiero-{m}"))
+        q = c.quantize(palette=palette_img, dither=Image.Dither.NONE).convert("RGB")
+        for y in range(CELLA):
+            for x in range(CELLA):
+                if e_neve(c.getpixel((x, y))):
+                    c.putpixel((x, y), q.getpixel((x, y)))
+        c = senza_puntini(c, neve)
+        for lato, box in lati.items():
+            c.paste((incrocio if lato in m else pav).crop(box), box[:2])
+        # Gli angoli non toccano mai un braccio (i bracci stanno nel terzo centrale): sempre pavimento.
+        for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
+            c.paste(pav.crop(box), box[:2])
+        c.save(uscita / f"sentiero_{m}.png")
+        Image.new("RGB", (CELLA, CELLA), (128, 128, 255)).save(uscita / f"sentiero_{m}_normal.png")
+    print(f"{len(MASCHERE_SENTIERO)} forme in {uscita}")
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "sentiero":
+        sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:

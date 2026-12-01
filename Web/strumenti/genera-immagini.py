@@ -174,7 +174,10 @@ def forma_sentiero(maschera: str, incrocio: str) -> Path:
     tieni = [BRACCI[l] for l in "NESO" if l in maschera]
     togli = [BRACCI[l] for l in "NESO" if l not in maschera]
     if not tieni:
-        forma = "The path is now only a small round patch of gravel in the middle of the tile, touching no edge."
+        # Al primo giro il modello ha restituito l'incrocio intero: va detto che i quattro bracci spariscono.
+        forma = ("Remove all four arms of the cross completely: what remains is only a small round patch of "
+                 "gravel, about one third of the tile wide, in the middle of the tile, surrounded by snow on every "
+                 "side and touching no edge.")
     elif len(tieni) == 1:
         forma = (f"The path now comes only from {tieni[0]} and ends in the middle of the tile with a natural "
                  "rounded end.")
