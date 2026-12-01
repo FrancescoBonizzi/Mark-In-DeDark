@@ -3,6 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
+  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>
 
 Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/ (esclusa da git) e i token
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
@@ -143,6 +144,60 @@ def cella_di_oggi(i: int):
         tela.paste(cella.resize((48 * 21, 48 * 21), Image.NEAREST), (8, 8))
         return tela
     return f
+
+
+# Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
+# vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
+# di quell'incrocio, così hanno tutte la stessa ghiaia.
+SENTIERO = (
+    "a path of small packed gravel pebbles in cold grey and brown tones, with a few pebbles scattered into the "
+    "snow along its soft edges, crossing the snow"
+)
+BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
+
+
+def sagoma_incrocio() -> Image.Image:
+    """La neve scelta con un incrocio piatto grigio-bruno largo un terzo della cella: dà solo forma e larghezza.
+    Con la siepe di oggi come riferimento il modello ridisegnava la siepe (verde, larga), non la ghiaia."""
+    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(tela)
+    terzo = 1024 // 3
+    d.rectangle((terzo, 0, 2 * terzo, 1023), fill=(122, 112, 100, 255))
+    d.rectangle((0, terzo, 1023, 2 * terzo), fill=(122, 112, 100, 255))
+    return tela
+
+
+def forma_sentiero(maschera: str, incrocio: str) -> Path:
+    """Una forma del sentiero come edit dell'incrocio scelto (grezza in .grezze/sentiero-incrocio/)."""
+    sorgente = GREZZE / "sentiero-incrocio" / incrocio
+    tieni = [BRACCI[l] for l in "NESO" if l in maschera]
+    togli = [BRACCI[l] for l in "NESO" if l not in maschera]
+    if not tieni:
+        forma = "The path is now only a small round patch of gravel in the middle of the tile, touching no edge."
+    elif len(tieni) == 1:
+        forma = (f"The path now comes only from {tieni[0]} and ends in the middle of the tile with a natural "
+                 "rounded end.")
+    else:
+        forma = ("The path now connects only " + " and ".join(tieni)
+                 + (", turning with a smooth curve in the middle." if maschera in ("NE", "ES", "SO", "NO")
+                    else "."))
+    prompt = (PAVIMENTO + "The first image is the tile to edit: " + SENTIERO + ". " + forma + " Remove the path "
+              "toward " + (" and ".join(togli) if togli else "no edge") + ": there it is replaced by the same snow. "
+              "Keep everything else exactly as it is: same gravel, same snow, same colors, same width of the path, "
+              "and where the path touches an edge it stays at exactly the same position and width.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "background": "opaque", "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", sorgente.read_bytes()), ("image[]", png(neve_scelta()))])
+    risposta = invia("images/edits", dati, tipo)
+    cartella = GREZZE / f"sentiero-{maschera}"
+    cartella.mkdir(parents=True, exist_ok=True)
+    file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-da-{Path(incrocio).stem}.png"
+    file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": f"sentiero-{maschera}", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
 
 
 # Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
@@ -420,6 +475,12 @@ ASSET = {
                               "second image: same colors, same texture, same blue shadow marks.", "1024x1024",
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
+    "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
+                          "image is only a layout guide: the flat grey cross marks where the gravel path goes and "
+                          "how wide it is (one third of the tile); draw real gravel there, with soft irregular snowy "
+                          "edges, no straight lines. No grass, no moss, no hedge, nothing green. The snow must be "
+                          "exactly the snow of the second image: same colors, same texture, same blue shadow marks.",
+                          "1024x1024", [sagoma_incrocio, neve_scelta]),
 }
 
 
@@ -453,7 +514,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 def chiama(id_asset: str, n: int) -> Path:
     prompt, formato, riferimenti = ASSET[id_asset]
     campi = {"model": MODELLO, "prompt": prompt, "size": formato, "quality": "high", "n": "1",
-             "background": "opaque" if id_asset.startswith("pavimento") else "transparent",
+             "background": "opaque" if id_asset.startswith(("pavimento", "sentiero")) else "transparent",
              "output_format": "png"}
     if riferimenti:
         dati, tipo = multipart(campi, [("image[]", png(f())) for f in riferimenti])
@@ -520,6 +581,9 @@ def ripetibile_cella(i: int, nome: str) -> Path:
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] == "elenco":
         print("\n".join(ASSET))
+        return
+    if sys.argv[1] == "forma-sentiero":
+        print(forma_sentiero(sys.argv[2], sys.argv[3]).relative_to(QUI.parent))
         return
     if sys.argv[1] == "ripetibile-cella":
         print(ripetibile_cella(int(sys.argv[2]), sys.argv[3]).relative_to(QUI.parent))
