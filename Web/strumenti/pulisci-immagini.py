@@ -247,6 +247,9 @@ def e_neve(c) -> bool:
 # I piedi dei personaggi stanno 24 pixel sotto il centro della cella (riga 60 di 72): la fascia orizzontale del
 # sentiero va nella metà bassa, come la siepe di prima (righe 38-59). Le grezze la disegnano al centro.
 ABBASSA_SENTIERO = 14
+# Le grezze disegnano la ghiaia larga 17 pixel, «striminzita» per Francesco (01/12/2026): si allarga di tanti
+# pixel per lato, copiando la ghiaia che sta poco dentro il bordo (la tessitura dei sassi resta la stessa).
+ALLARGA_SENTIERO = 3
 
 
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
@@ -288,15 +291,32 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
     base = pavimento.with_suffix("")
     pav_n = Image.open(f"{base}_normal.png").convert("RGB")
     pav_s = Image.open(f"{base}_spec.png").convert("RGB")
+    def allarga(g: Image.Image) -> Image.Image:
+        for _ in range(ALLARGA_SENTIERO):
+            prima = g.copy()
+            for y in range(CELLA):
+                for x in range(CELLA):
+                    if prima.getpixel((x, y))[3]:
+                        continue
+                    for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                        x1, y1 = x + dx, y + dy
+                        if 0 <= x1 < CELLA and 0 <= y1 < CELLA and prima.getpixel((x1, y1))[3]:
+                            # il sasso tre passi più dentro, se c'è: ripete la tessitura invece di una tinta sola
+                            x2, y2 = x + 3 * dx, y + 3 * dy
+                            dentro = 0 <= x2 < CELLA and 0 <= y2 < CELLA and prima.getpixel((x2, y2))[3]
+                            g.putpixel((x, y), prima.getpixel((x2, y2) if dentro else (x1, y1)))
+                            break
+        return g
+
     incrocio_grezzo = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
-    incrocio = abbassa(incrocio_grezzo, incrocio_grezzo)
+    incrocio = allarga(abbassa(incrocio_grezzo, incrocio_grezzo))
     b = BANDA_BORDO
     lati = {"N": (0, 0, CELLA, b), "S": (0, CELLA - b, CELLA, CELLA), "O": (0, 0, b, CELLA), "E": (CELLA - b, 0, CELLA, CELLA)}
     vuoto = Image.new("RGBA", (CELLA, CELLA))
     uscita.mkdir(parents=True, exist_ok=True)
     for m in MASCHERE_SENTIERO:
-        ghiaia = incrocio.copy() if m == "NESO" else abbassa(riduci(ultima(f"sentiero-{m}")),
-                                                             incrocio_grezzo if "N" in m else None)
+        ghiaia = incrocio.copy() if m == "NESO" else allarga(abbassa(riduci(ultima(f"sentiero-{m}")),
+                                                                     incrocio_grezzo if "N" in m else None))
         for lato, box in lati.items():
             ghiaia.paste((incrocio if lato in m else vuoto).crop(box), box[:2])
         for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
