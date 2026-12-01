@@ -48,6 +48,11 @@ attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno
 - [ ] Semplificare quanto serve disegnare per ogni strato e quanto offre l'editor: all'epoca fu
   sovraingegnerizzato (per esempio le mattonelle grosse), e si può rivedere tutto. Ostacoli e bracieri diventano
   dello strato, e tutto resta piazzabile dall'editor.
+  Deciso il 01/12/2026: si dipingono solo le celle percorribili (muri di bordo e riempimento scuro li mette il
+  gioco; restano a mano le pareti interne); un solo pavimento con varianti a caso; il sentiero come elemento unico
+  in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista (le decal di muro comprese); una
+  trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
+  una volta con uno script.
 - [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
