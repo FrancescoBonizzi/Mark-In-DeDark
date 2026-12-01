@@ -9,98 +9,25 @@
 import {
     PACK_IDS,
     SPRITEPACK_MANIFEST,
-    RIEMPIMENTO_FRAMES,
     SPRITE_SHEETS,
     type FrameCoord,
 } from '../../generatedSpritepacks';
-
-// ---------------------------------------------------------------------------
-// Mappatura valore editor → indice nel pack (0-based)
-// ---------------------------------------------------------------------------
-
-/** groundType editor → indice cella (0-based) nel pack */
-const GROUND_TO_IDX: Readonly<Record<number, number>> = {
-    1:  0,   // Terra1
-    6:  1,   // Terra2
-    9:  2,   // Terra3
-    10: 3,   // Terra4
-    11: 4,   // Terra5
-    12: 5,   // Terra6
-    13: 6,   // Terra7
-    14: 7,   // Terra8
-    15: 8,   // Terra9
-    16: 9,   // Terra10
-};
-
-/** wallType editor → indice decal (0-based) nel pack */
-const WALL_TO_DECAL_IDX: Readonly<Record<number, number>> = {
-    7:  0,   // Decal1
-    8:  1,   // Decal2
-    9:  2,   // Decal3
-    10: 3,   // Decal4
-    11: 4,   // Decal5
-    16: 5,   // Decal6
-    17: 6,   // Decal7
-    18: 7,   // Decal8
-};
-
-/** wallType editor → indice muro speciale (0-based) nel pack */
-const WALL_TO_SPECWALL_IDX: Readonly<Record<number, number>> = {
-    4:  0,   // M1
-    12: 1,   // M2
-    13: 2,   // M3
-    14: 3,   // M4
-    15: 4,   // M5
-};
-
-/** Label Terra per indice cella (0-based) */
-const CELL_IDX_TO_LABEL: Readonly<Record<number, string>> = {
-    0: 'Terra1', 1: 'Terra2', 2: 'Terra3', 3: 'Terra4', 4: 'Terra5',
-    5: 'Terra6', 6: 'Terra7', 7: 'Terra8', 8: 'Terra9', 9: 'Terra10',
-};
 
 // ---------------------------------------------------------------------------
 // Interfaccia pubblica
 // ---------------------------------------------------------------------------
 
 export interface PackAvailability {
-    /** Set di groundType values disponibili (frame real) per questo pack */
-    availableGrounds: ReadonlySet<number>;
-    /** Set di wallType values per decal con frame real in questo pack */
-    availableDecals: ReadonlySet<number>;
-    /** Set di wallType values per muri speciali (M1-M5) con frame real */
-    availableSpecialWalls: ReadonlySet<number>;
+    /** Per ogni muro speciale (valore 11..16): com'è disegnato nel pacco, o null se il pacco non ha l'immagine. */
+    specialWalls: ReadonlyMap<number, 'intero' | 'appoggiato' | null>;
 }
 
-/**
- * Restituisce la disponibilità di ground, decal e muri speciali per il pack.
- * Considera "disponibile" solo i frame marcati `real: true` nel manifesto.
- */
+/** Cosa ha il pacco: l'editor offre tutti e sei i muri speciali e dice quali non hanno ancora l'immagine. */
 export function getPackAvailability(packId: number): PackAvailability {
     const pd = SPRITEPACK_MANIFEST[packId];
-
-    const availableGrounds = new Set<number>();
-    if (pd) {
-        for (const [wallStr, idx] of Object.entries(GROUND_TO_IDX)) {
-            if (pd.cells[idx]?.real) availableGrounds.add(Number(wallStr));
-        }
-    }
-
-    const availableDecals = new Set<number>();
-    if (pd) {
-        for (const [wallStr, idx] of Object.entries(WALL_TO_DECAL_IDX)) {
-            if (pd.decals[idx]?.real) availableDecals.add(Number(wallStr));
-        }
-    }
-
-    const availableSpecialWalls = new Set<number>();
-    if (pd) {
-        for (const [wallStr, idx] of Object.entries(WALL_TO_SPECWALL_IDX)) {
-            if (pd.specwalls[idx]?.real) availableSpecialWalls.add(Number(wallStr));
-        }
-    }
-
-    return { availableGrounds, availableDecals, availableSpecialWalls };
+    const specialWalls = new Map<number, 'intero' | 'appoggiato' | null>();
+    for (let slot = 0; slot < 6; slot++) specialWalls.set(11 + slot, pd?.specials[slot]?.kind ?? null);
+    return { specialWalls };
 }
 
 // ---------------------------------------------------------------------------
@@ -127,7 +54,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 
 /**
  * Renderizza la preview delle texture del pack nel container.
- * Sezioni: Terra | Riempimento | Decal | Muri speciali
+ * Sezioni: Pavimento | Sentiero | Massa | Muri speciali
  */
 export function renderPackPreview(
     packId: number,
@@ -167,35 +94,21 @@ export function renderPackPreview(
         container.appendChild(sep);
     }
 
-    // Terra — solo frame reali
-    pd.cells.forEach((pf, idx) => {
-        if (!pf.real) return;
-        makeItem(pf.frame, CELL_IDX_TO_LABEL[idx] ?? `Cell${idx + 1}`);
-    });
-
-    // Riempimento — sempre presenti per tutti i pack
-    addSep();
-    RIEMPIMENTO_FRAMES.forEach((frame, idx) => {
-        makeItem(frame, `Riemp${idx + 1}`);
-    });
-
-    // Decal — solo frame reali
-    const realDecals = pd.decals.filter(pf => pf.real);
-    if (realDecals.length > 0) {
+    // Pavimento (varianti), sentiero (pezzi per maschera delle vicine), massa dei muri, muri speciali
+    pd.floor.forEach((frame, idx) => makeItem(frame, `Pav${idx + 1}`));
+    const pathEntries = Object.entries(pd.path);
+    if (pathEntries.length > 0) {
         addSep();
-        pd.decals.forEach((pf, idx) => {
-            if (!pf.real) return;
-            makeItem(pf.frame, `D${idx + 1}`);
-        });
+        pathEntries.forEach(([mask, frame]) => makeItem(frame, `Sent ${mask}`));
     }
-
-    // Muri speciali — solo frame reali
-    const realSpecwalls = pd.specwalls.filter(pf => pf.real);
-    if (realSpecwalls.length > 0) {
+    if (pd.mass) {
         addSep();
-        pd.specwalls.forEach((pf, idx) => {
-            if (!pf.real) return;
-            makeItem(pf.frame, `M${idx + 1}`);
+        makeItem(pd.mass, 'Massa');
+    }
+    if (pd.specials.some(sp => sp)) {
+        addSep();
+        pd.specials.forEach((sp, idx) => {
+            if (sp) makeItem(sp.frame, `S${idx + 1}`);
         });
     }
 

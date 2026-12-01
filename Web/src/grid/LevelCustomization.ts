@@ -23,22 +23,24 @@ export interface LevelCustomization {
   isSnowing: boolean;
 }
 
-// Task 1 parity: match C# LevelCustomizations (GlowScale=2 only on levels 1-2, else 1).
-export function createLevelCustomization(levelId: number): LevelCustomization {
+/**
+ * La personalizzazione segue lo strato (il pacco del livello), non il numero del livello: il giardino (pacco 1) ha
+ * neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono al buio totale. Prima la decideva
+ * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque pacco.
+ */
+export function createLevelCustomization(packId: number): LevelCustomization {
   const defaultPillar: CollisionOffset = { x: 16, y: 144, w: 48, h: 32 };
   const smallPillar: CollisionOffset = { x: 22, y: 144, w: 40, h: 24 };
+  const garden = packId === 1;
 
   return {
     wallFixedVerticalOffset: { x: 12, y: 96, w: 40, h: 192 },
     wallFixedHorizontalOffset: { x: 0, y: 136, w: 192, h: 32 },
-    pillarOffset: levelId <= 2 ? smallPillar : defaultPillar,
-    penumbraAmbientColor: levelId <= 2 ? 0x686868 : 0x000000,
+    pillarOffset: garden ? smallPillar : defaultPillar,
+    penumbraAmbientColor: garden ? 0x686868 : 0x000000,
     penumbraAmbientAlpha: 1.0,
-    // C#: livelli 1-2 = (0.11, 0.10, 0.22), livelli 3-8 = Vector3.Zero (nero totale)
-    normalMapAmbienceColor:
-      levelId <= 2 ? { r: 0.11, g: 0.1, b: 0.22 } : { r: 0, g: 0, b: 0 },
-    // C#: default GlowScale=1, levels 1-2 override to 2.
-    glowScale: levelId <= 2 ? 2.0 : 1.0,
-    isSnowing: levelId <= 2,
+    normalMapAmbienceColor: garden ? { r: 0.11, g: 0.1, b: 0.22 } : { r: 0, g: 0, b: 0 },
+    glowScale: garden ? 2.0 : 1.0,
+    isSnowing: garden,
   };
 }

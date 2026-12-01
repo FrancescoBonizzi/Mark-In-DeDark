@@ -1,38 +1,21 @@
+// Formato dei livelli V5 (GameGridSerializerV5, dicembre 2026): chi disegna un livello dipinge solo dove si
+// cammina; muri di bordo, massa attorno alle stanze, varianti del pavimento e forma del sentiero li sceglie il gioco.
+
 export const enum GroundTypes {
-    NonCella = 0,
-    Terra1 = 1,
-    // 3, 5 e 7 erano la trappola a morte istantanea, la Trappola Goblin e il Buio, tolti il 01/12/2026 perché
-    // nessun livello li usava: restano riservati, così un numero vecchio non cambia significato.
-    TrappolaTemporizzata = 4,
-    Terra2 = 6,
-    Riempimento1 = 8,
-    Terra3 = 9,
-    Terra4 = 10,
-    Terra5 = 11,
-    Terra6 = 12,
-    Terra7 = 13,
-    Terra8 = 14,
-    Terra9 = 15,
-    Terra10 = 16,
-    Riempimento2 = 17,
-    Riempimento3 = 18,
-    Riempimento4 = 19,
-    Riempimento5 = 20,
-    Riempimento6 = 21,
-    Riempimento7 = 22,
-    Riempimento8 = 23,
-    Riempimento9 = 24,
-    Riempimento10 = 25,
-    Riempimento11 = 26,
-    Riempimento12 = 27,
-    Riempimento13 = 28,
+    /** Fuori dalle stanze: il gioco ci mette la massa dei muri dove tocca una stanza, nero oltre. */
+    Vuoto = 0,
+    /** Il pavimento dello strato, con le varianti scelte dalla posizione. */
+    Pavimento = 1,
+    /** Il sentiero dello strato: il pezzo (dritto, curva, incrocio…) dipende dalle celle vicine di sentiero. */
+    Sentiero = 2,
+    /** La copertura che cede dopo che ci si ferma sopra, e lascia il buco. */
+    Trappola = 3,
 }
 
 export const enum ObjectTypes {
-    Cancella = 0,
-    Giocatore = 1,
+    // 0, 1 e 3 erano Cancella, Giocatore e Uscita del formato V4: la partenza di Mark e l'uscita ora le portano i
+    // muri Ingresso e Uscita della stessa cella.
     Chiave = 2,
-    Uscita = 3,
     Candele = 4,
     Zombie = 5,
     Scheletro = 6,
@@ -50,21 +33,22 @@ export const enum WallTypes {
     Occludente = 1,
     Fragile = 2,
     Porta = 3,
-    Muro1 = 4,
+    /** Il portone d'ingresso: nella sua cella parte Mark. */
     Ingresso = 5,
+    /** Il portone d'uscita: la sua cella è l'uscita del livello. */
     Uscita = 6,
-    Decal1 = 7,
-    Decal2 = 8,
-    Decal3 = 9,
-    Decal4 = 10,
-    Decal5 = 11,
-    Muro2 = 12,
-    Muro3 = 13,
-    Muro4 = 14,
-    Muro5 = 15,
-    Decal6 = 16,
-    Decal7 = 17,
-    Decal8 = 18,
+    /** I sei muri speciali dello strato (interi o appoggiati su un muro normale); solo sopra e sotto. */
+    Speciale1 = 11,
+    Speciale2 = 12,
+    Speciale3 = 13,
+    Speciale4 = 14,
+    Speciale5 = 15,
+    Speciale6 = 16,
+}
+
+/** Indice 0..5 dello slot di un muro speciale, o -1 se il muro non è speciale. */
+export function specialWallSlot(wallType: WallTypes): number {
+    return wallType >= WallTypes.Speciale1 && wallType <= WallTypes.Speciale6 ? wallType - WallTypes.Speciale1 : -1;
 }
 
 export const enum WallPositions {

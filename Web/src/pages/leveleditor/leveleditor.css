@@ -326,15 +326,10 @@
     text-shadow: 0 0 2px #000;
 }
 
-/* Label riempimento — numero piccolo in centro */
-.cell-fill-label {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 8px;
-    color: #666;
-    pointer-events: none;
+/* Nota accanto a un muro speciale: senza immagine nel pacco, o appoggiato su un muro normale */
+.tool-note {
+    opacity: 0.6;
+    font-size: 0.85em;
 }
 
 /* "A" per celle con stringCode */

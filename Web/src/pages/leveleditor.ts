@@ -72,13 +72,28 @@ function loadAutosaveIfAvailable(): EditorState | null {
   try {
     const bundle = parseLevel(saved);
     return createStateFromBundle(bundle, filename);
-  } catch {
+  } catch (err) {
+    // Un autosalvataggio che non si legge più (per esempio nel formato V4) non si butta in silenzio: si scarica
+    // com'è, così il lavoro resta convertibile a mano.
     window.alert(
-      "Errore nel ripristinare l'autosalvataggio. Verrà avviato un livello vuoto.",
+      `L'autosalvataggio non si può aprire (${String(err)}).\n\n` +
+        "Lo scarico com'è come file, poi parto da un livello vuoto.",
     );
+    downloadText(saved, filename.replace(/\.mark$/, "") + "-autosalvataggio.mark");
     clearAutosave();
     return null;
   }
+}
+
+function downloadText(text: string, filename: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function formatTime(date: Date): string {
@@ -170,10 +185,6 @@ export function renderLevelEditorPage(container: HTMLElement): void {
     (packId) => {
       state.grid.envTexturePackId = packId;
       onPackChangedRef(packId);
-    },
-    // onDirtyChanged
-    (pct) => {
-      state.grid.dirtyProbabilityPct = pct;
     },
     // onFilenameChanged
     (name) => {
@@ -292,9 +303,6 @@ export function renderLevelEditorPage(container: HTMLElement): void {
     const packInput = toolbar.querySelector<HTMLInputElement>(".toolbar-pack");
     if (packInput) packInput.value = String(state.grid.envTexturePackId);
 
-    const dirtyInput =
-      toolbar.querySelector<HTMLInputElement>(".toolbar-dirty");
-    if (dirtyInput) dirtyInput.value = String(state.grid.dirtyProbabilityPct);
   }
 
   rebuildGrid();
@@ -327,7 +335,6 @@ function buildToolbar(
   onTestInGame: () => void,
   onOpenGuidelines: () => void,
   onPackChanged: (packId: number) => void,
-  onDirtyChanged: (pct: number) => void,
   onFilenameChanged: (name: string) => void,
   onLevelNameChanged: (name: string) => void,
 ): { toolbar: HTMLElement; setAutosaveStatus: (msg: string) => void } {
@@ -403,26 +410,6 @@ function buildToolbar(
   });
   toolbar.appendChild(lbPack);
   toolbar.appendChild(packInput);
-
-  toolbar.appendChild(makeSep());
-
-  // Dirty probability
-  const lbDirtyPct = document.createElement("label");
-  lbDirtyPct.textContent = "Sporco %:";
-  const dirtyInput = document.createElement("input");
-  dirtyInput.type = "number";
-  dirtyInput.className = "toolbar-dirty";
-  dirtyInput.min = "0";
-  dirtyInput.max = "100";
-  dirtyInput.value = String(state.grid.dirtyProbabilityPct);
-  dirtyInput.addEventListener("change", () => {
-    const v = parseInt(dirtyInput.value, 10);
-    if (!isNaN(v) && v >= 0 && v <= 100) {
-      onDirtyChanged(v);
-    }
-  });
-  toolbar.appendChild(lbDirtyPct);
-  toolbar.appendChild(dirtyInput);
 
   toolbar.appendChild(makeSep());
 

@@ -265,42 +265,23 @@ export function createSidebar(
         });
     }
 
-    // --- updatePackFilter: nasconde ground/wall non disponibili per il pack ---
+    // --- updatePackFilter: dice quali muri speciali il pacco non ha ancora disegnato ---
+    // Si possono piazzare lo stesso (il gioco ci mette un muro normale): così uno strato si progetta prima che le
+    // sue immagini esistano.
     function updatePackFilter(avail: PackAvailability): void {
-        // Ground: NonCella (0), trappola (4) e Riempimento (8, 17-28) sempre visibili
-        GROUND_ENTRIES.forEach(entry => {
-            if (entry.value === 0 || entry.value === 4 || entry.value === 8 ||
-                entry.value >= 17) return;
+        avail.specialWalls.forEach((kind, value) => {
             const radio = sidebar.querySelector<HTMLInputElement>(
-                `input[name="editor-tool-ground"][value="${entry.value}"]`
+                `input[name="editor-tool-wall"][value="${value}"]`
             );
-            if (!radio) return;
-            const visible = avail.availableGrounds.has(entry.value);
-            radio.disabled = !visible;
-            const label = radio.nextElementSibling as HTMLElement | null;
-            if (label) label.style.display = visible ? '' : 'none';
-        });
-
-        // Wall: decal e muri speciali filtrati per pack
-        const DECAL_VALUES = new Set([7, 8, 9, 10, 11, 16, 17, 18]);
-        const SPECWALL_VALUES = new Set([4, 12, 13, 14, 15]);
-
-        WALL_ENTRIES.forEach(entry => {
-            let visible: boolean;
-            if (DECAL_VALUES.has(entry.value)) {
-                visible = avail.availableDecals.has(entry.value);
-            } else if (SPECWALL_VALUES.has(entry.value)) {
-                visible = avail.availableSpecialWalls.has(entry.value);
-            } else {
-                return; // Occludente, Fragile, Porta, Ingresso, Uscita: sempre visibili
+            const label = radio?.nextElementSibling as HTMLElement | null;
+            if (!label) return;
+            let note = label.querySelector<HTMLElement>('.tool-note');
+            if (!note) {
+                note = document.createElement('span');
+                note.className = 'tool-note';
+                label.appendChild(note);
             }
-            const radio = sidebar.querySelector<HTMLInputElement>(
-                `input[name="editor-tool-wall"][value="${entry.value}"]`
-            );
-            if (!radio) return;
-            radio.disabled = !visible;
-            const label = radio.nextElementSibling as HTMLElement | null;
-            if (label) label.style.display = visible ? '' : 'none';
+            note.textContent = kind === null ? ' (senza immagine)' : kind === 'appoggiato' ? ' (appoggiato)' : '';
         });
     }
 

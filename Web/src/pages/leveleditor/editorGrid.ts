@@ -5,7 +5,6 @@ import {
     WALL_COLOR_MAP,
     WALL_CODE_MAP,
     OBJECT_LABEL_MAP,
-    isRiempimento,
 } from './editorTypes';
 
 // Dimensione cella in px (identica al C#)
@@ -80,15 +79,6 @@ function applyCellData(el: HTMLElement, cellData: CellData | null): void {
     el.innerHTML = '';
     if (!cellData) return;
 
-    // Riempimento: mostra numero come label piccola
-    if (isRiempimento(groundType)) {
-        const rIdx = getRiempimentoIndex(groundType);
-        const span = document.createElement('span');
-        span.className = 'cell-fill-label';
-        span.textContent = String(rIdx);
-        el.appendChild(span);
-    }
-
     // Oggetto
     if (cellData.objectType !== null) {
         const emoji = OBJECT_LABEL_MAP[cellData.objectType];
@@ -157,12 +147,6 @@ function appendWallLabels(el: HTMLElement, cellData: CellData): void {
         span.textContent = code;
         el.appendChild(span);
     }
-}
-
-function getRiempimentoIndex(groundType: number): number {
-    // Riempimento1=8, Riempimento2=17, Riempimento3=18, ..., Riempimento13=28
-    if (groundType === 8) return 1;
-    return groundType - 15; // 17→2, 18→3, ..., 28→13
 }
 
 // ---------------------------------------------------------------------------

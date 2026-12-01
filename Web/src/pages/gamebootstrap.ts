@@ -261,7 +261,7 @@ export async function initGame(
       bundle.envTexturePackId,
       assets.spriteSheets,
     );
-    const levelCustomization = createLevelCustomization(currentLevelId);
+    const levelCustomization = createLevelCustomization(bundle.envTexturePackId);
 
     camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);

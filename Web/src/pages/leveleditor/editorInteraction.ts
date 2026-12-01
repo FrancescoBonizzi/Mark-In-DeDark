@@ -134,6 +134,7 @@ export function attachInteraction(
             return;
         }
         refreshCell(col, row);
+        if (result.moved) refreshCell(result.moved.col, result.moved.row);
     }
 
     function refreshCell(col: number, row: number): void {
@@ -220,11 +221,12 @@ export function attachInteraction(
 
     function onKeyDown(e: KeyboardEvent): void {
         if (isInputFocused()) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return; // le scorciatoie del browser restano sue
 
         switch (e.key.toLowerCase()) {
             case 'f':
                 state.currentAction = EditorAction.Ground;
-                state.selectedGround = 1; // Terra1
+                state.selectedGround = 1; // Pavimento
                 syncGroundRadio(1);
                 switchToTab('ground');
                 return;
@@ -247,9 +249,16 @@ export function attachInteraction(
                 switchToTab('obj');
                 return;
             case 'r':
+                // «R» come rimuovi: dipinge il vuoto
                 state.currentAction = EditorAction.Ground;
-                state.selectedGround = 8; // Riempimento1
-                syncGroundRadio(8);
+                state.selectedGround = 0; // Vuoto
+                syncGroundRadio(0);
+                switchToTab('ground');
+                return;
+            case 's':
+                state.currentAction = EditorAction.Ground;
+                state.selectedGround = 2; // Sentiero
+                syncGroundRadio(2);
                 switchToTab('ground');
                 return;
         }

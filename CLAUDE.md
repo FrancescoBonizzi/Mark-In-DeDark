@@ -32,7 +32,10 @@ Lavoriamo solo sulla versione web.
 ## Struttura dei file
 
 - **Assets pubblici:** `Web/public/assets/` (atlas, suoni, livelli)
-- **Livelli:** `.mark` (testo pipe-delimited, parsati da `grid/GridLoader.ts`)
+- **Livelli:** `.mark` (testo pipe-delimited, formato V5, parsati da `grid/GridLoader.ts`; i valori sono in
+  `grid/enums.ts`). Chi fa il livello dipinge solo le celle percorribili (pavimento, sentiero, trappola): muri verso
+  il vuoto, massa dei muri attorno alle stanze, varianti del pavimento e pezzo del sentiero li sceglie il gioco.
+  Mark parte dalla cella del muro Ingresso, l'uscita è la cella del muro Uscita.
 - **Level Editor Web**: `Web/src/pages/leveleditor/` — editor visuale integrato per creare e modificare i file `.mark` direttamente nel browser
 
 ## Sprite e atlas
@@ -68,9 +71,12 @@ fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSE
 dei suoi ritagli: lo strumento si ferma se non coincidono). È penombra, quindi sfumata per costruzione.
 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
-corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor
-riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegna in tutte le sue copie o
-in nessuna.
+corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo.
+
+Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
+`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `massa`, e i sei muri
+speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6. Dove un
+pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor lo dice.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark che muore sopra il buio), mentre la

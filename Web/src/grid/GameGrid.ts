@@ -9,23 +9,17 @@ import {
 } from "./GameGridCleaner";
 import type { CellData, GridBundle } from "./GridTypes";
 import type { IWall } from "./IWall";
-import type { LevelConfig } from "./LevelConfig";
+import type { GroundVariant, LevelConfig } from "./LevelConfig";
 import type { LevelCustomization } from "./LevelCustomization";
 import type { Pillar } from "./Pillar";
 import { createPillarsForCell } from "./PillarFactory";
 import { WallEsteticDoor } from "./WallEsteticDoor";
 import { WallInteractiveDoor } from "./WallInteractiveDoor";
-import { Z_GROUND, zForRiempimento } from "./ZIndexCalculator";
+import { Z_GROUND, zForMass } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
 
-const RIEMPIMENTO_TYPES: ReadonlySet<number> = new Set([
-  GroundTypes.Riempimento1, GroundTypes.Riempimento2, GroundTypes.Riempimento3, GroundTypes.Riempimento4,
-  GroundTypes.Riempimento5, GroundTypes.Riempimento6, GroundTypes.Riempimento7, GroundTypes.Riempimento8,
-  GroundTypes.Riempimento9, GroundTypes.Riempimento10, GroundTypes.Riempimento11, GroundTypes.Riempimento12,
-  GroundTypes.Riempimento13,
-]);
 
 export interface EnemyPlacement {
   objectType: ObjectTypes;
@@ -71,15 +65,15 @@ export interface PatrolPath {
 }
 
 export class GameGrid {
-  /** Ground tiles and dirty decals — rendered by ShadowSystem for the lit ground pass. */
+  /** Ground tiles — rendered by ShadowSystem for the lit ground pass. */
   readonly groundContainer: Container;
   /** Normal map sprites for ground tiles — used by ShadowSystem normal map pass. */
   readonly groundNormalContainer: Container;
   /** Specular map sprites for ground tiles — used by ShadowSystem specular pass (C# specularmap.fx). */
   readonly groundSpecularContainer: Container;
-  /** Walls, pillars, and Riempimento fill blocks — Y-sorted, rendered offline by ShadowSystem. */
+  /** Walls, pillars, and the wall mass — Y-sorted, rendered offline by ShadowSystem. */
   readonly objectsContainer: Container;
-  /** Normal map sprites for walls, pillars, and Riempimento — used by ShadowSystem normal map pass. */
+  /** Normal map sprites for walls, pillars, and the wall mass — used by ShadowSystem normal map pass. */
   readonly objectsNormalContainer: Container;
 
   /** cells[col][row] */
@@ -155,26 +149,32 @@ export class GameGrid {
     for (let col = 0; col < columns; col++) {
       for (let row = 0; row < rows; row++) {
         const data = grid[col]?.[row];
-        if (!data || data.groundType === GroundTypes.NonCella) continue;
+        if (!data || data.groundType === GroundTypes.Vuoto) continue;
 
         const cell = new GameCell(col, row);
         this._cells[col]![row] = cell;
 
         // Assign ground sprite based on GroundType
-        this._assignGroundSprite(cell, data.groundType, row);
-
-        // Assign dirty overlay sprite
-        this._assignDirtySprite(cell);
+        this._assignGroundSprite(cell, data.groundType);
 
         // Initialize walls (closing the room toward the void where the level leaves the side open)
         cell.initializeWalls(this._withBorderWalls(col, row, data), this._config, this._customization);
 
-        // Assign entrance/exit door references
+        // Assign entrance/exit door references: Mark parte dalla cella del portone d'ingresso, l'uscita è la cella
+        // del portone d'uscita.
         for (const wall of cell.walls.values()) {
           if (wall instanceof WallEsteticDoor) {
             if (cell.isEntrance) this.entranceDoor = wall;
             if (cell.isExit) this.exitDoor = wall;
           }
+        }
+        if (cell.isEntrance) {
+          this.playerStartCol = col;
+          this.playerStartRow = row;
+        }
+        if (cell.isExit) {
+          this.exitCol = col;
+          this.exitRow = row;
         }
 
         // Store object placements
@@ -228,17 +228,21 @@ export class GameGrid {
         }
         cell.isUnLinked = true;
         // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
-        cell.setGroundSprite(tex, zForRiempimento(cell.y), -48);
+        cell.setGroundSprite(tex, zForMass(cell.y), -48);
         if (this._config.massNormalTexture)
-          cell.setGroundNormalSprite(this._config.massNormalTexture, zForRiempimento(cell.y), -48);
+          cell.setGroundNormalSprite(this._config.massNormalTexture, zForMass(cell.y), -48);
       }
     }
   }
 
-  /** Una cella del livello su cui si cammina: né vuota né riempimento. */
+  /** Una cella del livello su cui si cammina: pavimento, sentiero o trappola. */
   private _isRoomGround(col: number, row: number): boolean {
-    const g = this._bundle.grid[col]?.[row]?.groundType ?? GroundTypes.NonCella;
-    return g !== GroundTypes.NonCella && !RIEMPIMENTO_TYPES.has(g);
+    const g = this._bundle.grid[col]?.[row]?.groundType ?? GroundTypes.Vuoto;
+    return g === GroundTypes.Pavimento || g === GroundTypes.Sentiero || g === GroundTypes.Trappola;
+  }
+
+  private _isPath(col: number, row: number): boolean {
+    return this._bundle.grid[col]?.[row]?.groundType === GroundTypes.Sentiero;
   }
 
   /**
@@ -268,79 +272,44 @@ export class GameGrid {
     return out;
   }
 
-  private _assignGroundSprite(
-    cell: GameCell,
-    groundType: GroundTypes,
-    _row: number,
-  ): void {
-    const map = this._config.groundTypeToTexture;
-    const normalMap = this._config.groundTypeToNormalTexture;
-    const specMap = this._config.groundTypeToSpecTexture;
-
+  private _assignGroundSprite(cell: GameCell, groundType: GroundTypes): void {
     switch (groundType) {
-      case GroundTypes.Terra1:
-      case GroundTypes.Terra2:
-      case GroundTypes.Terra3:
-      case GroundTypes.Terra4:
-      case GroundTypes.Terra5:
-      case GroundTypes.Terra6:
-      case GroundTypes.Terra7:
-      case GroundTypes.Terra8:
-      case GroundTypes.Terra9:
-      case GroundTypes.Terra10: {
-        const tex = map.get(groundType) ?? this._config.groundTextures[0];
-        if (!tex) break;
-        cell.setGroundSprite(tex, Z_GROUND);
-        const normalTex = normalMap.get(groundType) ?? null;
-        if (normalTex) cell.setGroundNormalSprite(normalTex, Z_GROUND);
-        const specTex = specMap.get(groundType) ?? null;
-        if (specTex) cell.setGroundSpecularSprite(specTex, Z_GROUND);
+      case GroundTypes.Pavimento:
+        this._setGround(cell, this._floorVariant(cell));
+        break;
+
+      case GroundTypes.Sentiero: {
+        // Il pezzo dipende dalle vicine di sentiero (N E S O); se il pacco non ha quel pezzo, il pavimento.
+        const { col, row } = cell;
+        const mask =
+          (this._isPath(col, row - 1) ? "N" : "") +
+          (this._isPath(col + 1, row) ? "E" : "") +
+          (this._isPath(col, row + 1) ? "S" : "") +
+          (this._isPath(col - 1, row) ? "O" : "");
+        this._setGround(cell, this._config.path.get(mask || "0") ?? this._floorVariant(cell));
         break;
       }
 
-      case GroundTypes.Riempimento1:
-      case GroundTypes.Riempimento2:
-      case GroundTypes.Riempimento3:
-      case GroundTypes.Riempimento4:
-      case GroundTypes.Riempimento5:
-      case GroundTypes.Riempimento6:
-      case GroundTypes.Riempimento7:
-      case GroundTypes.Riempimento8:
-      case GroundTypes.Riempimento9:
-      case GroundTypes.Riempimento10:
-      case GroundTypes.Riempimento11:
-      case GroundTypes.Riempimento12:
-      case GroundTypes.Riempimento13:
-        // Il riempimento scritto nel livello è vuoto: la massa la disegna _fillMass dove tocca una stanza.
-        cell.isUnLinked = true;
-        break;
-
-      case GroundTypes.TrappolaTemporizzata: {
-        const trapTex =
-          this._config.trapGroundTextures[
-            variantIndex(this._config.trapGroundTextures.length, cell.col, cell.row, VariantSalt.TrapGround)
-          ];
-        if (trapTex) cell.setGroundSprite(trapTex, Z_GROUND);
+      case GroundTypes.Trappola:
+        // Sotto la copertura c'è il pavimento dello strato; la trappola si disegna sopra.
+        cell.setGroundSprite(this._floorVariant(cell).texture, Z_GROUND);
         cell.noDecals = true;
         break;
-      }
 
       default:
         break;
     }
   }
 
-  private _dirtyTextureIndex = 0;
+  private _floorVariant(cell: GameCell): GroundVariant {
+    const floor = this._config.floor;
+    return floor[variantIndex(floor.length, cell.col, cell.row, VariantSalt.Ground)]!;
+  }
 
-  private _assignDirtySprite(cell: GameCell): void {
-    const { dirtyTextures } = this._config;
-    if (dirtyTextures.length === 0) return;
-    if (!cell.groundSprite || cell.isUnLinked || cell.noDecals) return;
-    if (Math.random() > this._bundle.dirtyProbabilityPct / 100) return;
-
-    const tex = dirtyTextures[this._dirtyTextureIndex % dirtyTextures.length]!;
-    this._dirtyTextureIndex++;
-    cell.setDirtySprite(tex);
+  private _setGround(cell: GameCell, v: GroundVariant): void {
+    cell.setGroundSprite(v.texture, Z_GROUND);
+    if (v.normal) cell.setGroundNormalSprite(v.normal, Z_GROUND);
+    if (v.spec) cell.setGroundSpecularSprite(v.spec, Z_GROUND);
   }
 
   private _storeObjectPlacement(
@@ -351,16 +320,6 @@ export class GameGrid {
     stringCode: string,
   ): void {
     switch (objectType as ObjectTypes) {
-      case ObjectTypes.Giocatore:
-        this.playerStartCol = col;
-        this.playerStartRow = row;
-        break;
-
-      case ObjectTypes.Uscita:
-        this.exitCol = col;
-        this.exitRow = row;
-        break;
-
       case ObjectTypes.Chiave:
         this.keyCol = col;
         this.keyRow = row;
@@ -411,7 +370,7 @@ export class GameGrid {
     row: number,
     groundType: GroundTypes,
   ): void {
-    if (groundType === GroundTypes.TrappolaTemporizzata) {
+    if (groundType === GroundTypes.Trappola) {
       this.trapPlacements.push({ groundType, col, row });
     }
   }
@@ -575,7 +534,7 @@ export class GameGrid {
       }
     }
 
-    // Walls and pillars go into objectsContainer (Y-sorted with Riempimento)
+    // Walls and pillars go into objectsContainer (Y-sorted with the wall mass)
     for (const wall of this.allWalls) {
       wall.addToContainer(this.objectsContainer);
       wall.addNormalToContainer(this.objectsNormalContainer);

@@ -71,23 +71,23 @@ test("Cattura output console del Level Editor", async ({ page }) => {
   expect(await page.locator(".editor-toolbar").isVisible()).toBe(true);
   logs.push("[test] Sidebar e toolbar visibili");
 
-  // 3. Verifica che Terra1 sia selezionata di default
-  const terra1Radio = await page.locator(
+  // 3. Verifica che Pavimento sia selezionato di default
+  const pavimentoRadio = await page.locator(
     'input[name="editor-tool-ground"][value="1"]',
   );
-  expect(await terra1Radio.isChecked()).toBe(true);
-  logs.push("[test] Terra1 selezionata di default ✓");
+  expect(await pavimentoRadio.isChecked()).toBe(true);
+  logs.push("[test] Pavimento selezionato di default ✓");
 
   // 4. Click su una cella: la cella centrale (col=22, row=12)
   const targetCell = await page.locator('[data-col="22"][data-row="12"]');
   await targetCell.click();
   await page.waitForTimeout(100);
 
-  // Verifica che il colore sia cambiato a Terra1 (#6E2233)
+  // Verifica che il colore sia cambiato a Pavimento (#6E2233)
   const bgColor = await targetCell.evaluate((el) => {
     return window.getComputedStyle(el).backgroundColor;
   });
-  logs.push(`[test] Colore cella dopo click Terra1: ${bgColor}`);
+  logs.push(`[test] Colore cella dopo click Pavimento: ${bgColor}`);
   // rgb(110, 34, 51) = #6E2233
   expect(bgColor).toBe("rgb(110, 34, 51)");
 
@@ -128,7 +128,7 @@ test("Cattura output console del Level Editor", async ({ page }) => {
 });
 
 // ---------------------------------------------------------------------------
-// Test 2: Posizionamento oggetti (Giocatore singleton + cancella)
+// Test 2: Posizionamento oggetti (Chiave singleton + cancella)
 // ---------------------------------------------------------------------------
 
 test("Posizionamento oggetti nel Level Editor", async ({ page }) => {
@@ -146,28 +146,28 @@ test("Posizionamento oggetti nel Level Editor", async ({ page }) => {
   expect(await page.locator('[data-panel="obj"]').isVisible()).toBe(true);
   logs.push("[test] Tab Oggetti visibile ✓");
 
-  // --- Seleziona Giocatore cliccando la label (radio è display:none) ---
-  await clickToolLabel(page, "obj-radio-1");
+  // --- Seleziona Chiave cliccando la label (radio è display:none) ---
+  await clickToolLabel(page, "obj-radio-2");
   await page.waitForTimeout(50);
-  const playerRadio = page.locator("#obj-radio-1");
+  const playerRadio = page.locator("#obj-radio-2");
   expect(await playerRadio.isChecked()).toBe(true);
-  logs.push("[test] Radio Giocatore selezionato ✓");
+  logs.push("[test] Radio della Chiave selezionato ✓");
 
-  // --- Piazza il Giocatore su una cella (auto-set Terra1 se NonCella) ---
+  // --- Piazza la Chiave su una cella (sul vuoto la cella diventa pavimento) ---
   const targetCell = page.locator('[data-col="10"][data-row="10"]');
   await targetCell.click();
   await page.waitForTimeout(100);
 
-  // Verifica che l'emoji del Giocatore sia nella cella
+  // Verifica che l'emoji della Chiave sia nella cella
   const cellContent = await targetCell.locator(".cell-object").textContent();
   logs.push(`[test] Emoji cella: "${cellContent}"`);
-  expect(cellContent).toBe("🧍");
-  logs.push("[test] Giocatore piazzato ✓");
+  expect(cellContent).toBe("🗝");
+  logs.push("[test] Chiave piazzata ✓");
 
-  // --- Verifica che il radio Giocatore sia ora disabilitato (singleton) ---
+  // --- Verifica che il radio della Chiave sia ora disabilitato (singleton) ---
   const isDisabled = await playerRadio.isDisabled();
   expect(isDisabled).toBe(true);
-  logs.push("[test] Radio Giocatore disabilitato (singleton) ✓");
+  logs.push("[test] Radio della Chiave disabilitato (singleton) ✓");
 
   // --- Seleziona Cancella cliccando la label ---
   await clickToolLabel(page, "obj-radio-0");
@@ -182,10 +182,10 @@ test("Posizionamento oggetti nel Level Editor", async ({ page }) => {
   expect(cellContentAfterDelete).toBe(0);
   logs.push("[test] Cancella oggetto funziona ✓");
 
-  // --- Ora il Giocatore deve essere di nuovo abilitabile ---
+  // --- Ora la Chiave deve essere di nuovo abilitabile ---
   const isDisabledAfterDelete = await playerRadio.isDisabled();
   expect(isDisabledAfterDelete).toBe(false);
-  logs.push("[test] Radio Giocatore riabilitato dopo cancellazione ✓");
+  logs.push("[test] Radio della Chiave riabilitato dopo cancellazione ✓");
 
   fs.writeFileSync("debug/leveleditor-objects-output.txt", logs.join("\n"));
 });
@@ -231,11 +231,12 @@ test("Shortcut tastiera cambiano tab attivo nel Level Editor", async ({
   expect(await page.locator('[data-panel="obj"]').isVisible()).toBe(true);
   logs.push("[test] C → tab Oggetti ✓");
 
-  // R → tab Terra (Riempimento1)
+  // R → tab Terra (Vuoto)
   await page.keyboard.press("r");
   await page.waitForTimeout(100);
   expect(await page.locator('[data-panel="ground"]').isVisible()).toBe(true);
-  logs.push("[test] R → tab Terra (Riempimento1) ✓");
+  expect(await page.locator('input[name="editor-tool-ground"][value="0"]').isChecked()).toBe(true);
+  logs.push("[test] R → tab Terra (Vuoto) ✓");
 
   fs.writeFileSync("debug/leveleditor-shortcuts-output.txt", logs.join("\n"));
 });
@@ -270,7 +271,7 @@ test("Inserimento testo in cella nel Level Editor", async ({ page }) => {
   expect(await page.locator("#obj-radio--1").isChecked()).toBe(true);
   logs.push("[test] Radio Testo selezionato ✓");
 
-  // Clicca su una cella (auto-set Terra1 se NonCella grazie a setStringCode)
+  // Clicca su una cella (sul vuoto la cella diventa pavimento grazie a setStringCode)
   const targetCell = page.locator('[data-col="15"][data-row="10"]');
   await targetCell.click();
   await page.waitForTimeout(300);
@@ -319,7 +320,7 @@ test("Waypoint nemici auto-generati nel Level Editor", async ({ page }) => {
   await page.goto(LEVEL_EDITOR_URL);
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
-  // Dipingi Terra1 su 4 celle (per avere terreno su cui piazzare nemici)
+  // Dipingi il pavimento su 4 celle (per avere terreno su cui piazzare nemici)
   for (const col of [5, 6, 7, 8]) {
     await page.locator(`[data-col="${col}"][data-row="15"]`).click();
     await page.waitForTimeout(30);
@@ -413,7 +414,7 @@ test("Muro doppio viene bloccato con toast nel Level Editor", async ({
   await page.goto(LEVEL_EDITOR_URL);
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
-  // Dipingi Terra1 su due celle adiacenti in verticale
+  // Dipingi il pavimento su due celle adiacenti in verticale
   await page.locator('[data-col="10"][data-row="10"]').click();
   await page.locator('[data-col="10"][data-row="11"]').click();
   await page.waitForTimeout(50);
@@ -468,16 +469,16 @@ test("Toast appare se si tenta di ripiazzare un singleton", async ({
   await page.goto(LEVEL_EDITOR_URL);
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
-  // Vai al tab Oggetti e seleziona Giocatore
+  // Vai al tab Oggetti e seleziona Chiave
   await page.locator(".editor-tab-btn:nth-child(3)").click();
   await page.waitForTimeout(100);
-  await clickToolLabel(page, "obj-radio-1");
+  await clickToolLabel(page, "obj-radio-2");
   await page.waitForTimeout(50);
 
-  // Piazza il Giocatore su una cella
+  // Piazza la Chiave su una cella
   await page.locator('[data-col="5"][data-row="5"]').click();
   await page.waitForTimeout(100);
-  logs.push("[test] Giocatore piazzato ✓");
+  logs.push("[test] Chiave piazzata ✓");
 
   // Dopo il piazzamento del singleton, l'editor torna a Ground mode.
   // Rientro nella tab Oggetti (imposta currentAction = Object)
@@ -486,7 +487,7 @@ test("Toast appare se si tenta di ripiazzare un singleton", async ({
 
   // Force-abilita il radio e dispatcha l'evento change per aggiornare selectedObject
   await page.evaluate(() => {
-    const radio = document.querySelector<HTMLInputElement>("#obj-radio-1");
+    const radio = document.querySelector<HTMLInputElement>("#obj-radio-2");
     if (radio) {
       radio.disabled = false;
       radio.checked = true;
@@ -495,7 +496,7 @@ test("Toast appare se si tenta di ripiazzare un singleton", async ({
   });
   await page.waitForTimeout(50);
 
-  // Tenta di piazzare il Giocatore di nuovo su una cella diversa
+  // Tenta di piazzare la Chiave di nuovo su una cella diversa
   await page.locator('[data-col="6"][data-row="5"]').click();
   await page.waitForTimeout(200);
 
@@ -542,19 +543,17 @@ test("Testa in gioco scrive in localStorage (Task 18)", async ({ page }) => {
     localStorage.getItem("editor-preview"),
   );
   expect(storedValue).not.toBeNull();
-  expect(storedValue).toContain("GameGridSerializerV4");
+  expect(storedValue).toContain("GameGridSerializerV5");
   logs.push("[test] localStorage 'editor-preview' scritto correttamente ✓");
 
   fs.writeFileSync("debug/leveleditor-preview-output.txt", logs.join("\n"));
 });
 
 // ---------------------------------------------------------------------------
-// Test 10: Filtro pack disabilita Terra6-10 per pack 1 (Task 17)
+// Test 10: muri speciali — il pacco dice quali non hanno ancora l'immagine, e non si mettono sui lati
 // ---------------------------------------------------------------------------
 
-test("Filtro pack disabilita Terra6-10 per pack 1 (Task 17)", async ({
-  page,
-}) => {
+test("Muri speciali: nota per pacco e solo sopra o sotto", async ({ page }) => {
   const logs: string[] = [];
   page.on("console", (msg) => logs.push(`[${msg.type()}] ${msg.text()}`));
 
@@ -562,36 +561,31 @@ test("Filtro pack disabilita Terra6-10 per pack 1 (Task 17)", async ({
   await page.goto(LEVEL_EDITOR_URL);
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
-  // Pack 1 è il default — Terra6 (value=12) deve essere disabilitata
-  const terra6Radio = page.locator(
-    'input[name="editor-tool-ground"][value="12"]',
-  );
-  expect(await terra6Radio.isDisabled()).toBe(true);
-  logs.push("[test] Terra6 disabilitata per pack 1 ✓");
+  // Pack 1 (il giardino) non ha ancora i muri speciali disegnati: tutti e sei restano piazzabili, con la nota.
+  const note1 = page.locator('label[for="editor-tool-wall-11"] .tool-note');
+  expect(await note1.textContent()).toContain("senza immagine");
+  expect(await page.locator('input[name="editor-tool-wall"][value="11"]').isDisabled()).toBe(false);
+  logs.push("[test] Pack 1: Speciale 1 senza immagine ma piazzabile ✓");
 
-  // Terra1-5 devono essere abilitate
-  const terra1Radio = page.locator(
-    'input[name="editor-tool-ground"][value="1"]',
-  );
-  expect(await terra1Radio.isDisabled()).toBe(false);
-  logs.push("[test] Terra1 abilitata per pack 1 ✓");
-
-  // Cambia a pack 2 → Terra6 deve abilitarsi
+  // Pack 3 ha lo slot 1 intero e il 6 appoggiato.
   const packInput = page.locator(".toolbar-pack");
-  await packInput.fill("2");
+  await packInput.fill("3");
   await packInput.dispatchEvent("change");
   await page.waitForTimeout(100);
+  expect(await note1.textContent()).toBe("");
+  expect(await page.locator('label[for="editor-tool-wall-16"] .tool-note').textContent()).toContain("appoggiato");
+  logs.push("[test] Pack 3: Speciale 1 intero, Speciale 6 appoggiato ✓");
 
-  expect(await terra6Radio.isDisabled()).toBe(false);
-  logs.push("[test] Terra6 abilitata per pack 2 ✓");
+  // Uno speciale su un lato si rifiuta con un toast.
+  await page.locator('[data-col="5"][data-row="5"]').click();
+  await page.locator('[data-col="6"][data-row="5"]').click();
+  await page.locator(".editor-tab-btn:nth-child(2)").click();
+  await page.locator('label[for="editor-tool-wall-11"]').click();
+  await page.locator('[data-col="5"][data-row="5"]').hover();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(200);
+  expect(await page.locator(".editor-toast").textContent()).toContain("solo sopra o sotto");
+  logs.push("[test] Speciale sul lato rifiutato ✓");
 
-  // Torna a pack 1 → Terra6 torna disabilitata
-  await packInput.fill("1");
-  await packInput.dispatchEvent("change");
-  await page.waitForTimeout(100);
-
-  expect(await terra6Radio.isDisabled()).toBe(true);
-  logs.push("[test] Terra6 di nuovo disabilitata tornando a pack 1 ✓");
-
-  fs.writeFileSync("debug/leveleditor-packfilter-output.txt", logs.join("\n"));
+  fs.writeFileSync("debug/leveleditor-specialwalls-output.txt", logs.join("\n"));
 });
