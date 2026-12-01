@@ -254,7 +254,7 @@ ABBASSA_SENTIERO = 20
 ALLARGA_SENTIERO = 0
 
 
-def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
+def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool = False) -> None:
     """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
     .grezze/sentiero-incrocio) a 72×72. Dalle grezze si prendono **solo i sassi**: la neve è quella del pavimento
     approvato, pixel per pixel, con il suo rilievo, così accanto al sentiero è identica a quella intorno
@@ -263,7 +263,9 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
       se c'è il braccio nord, si prende dal fondo del braccio vero dell'incrocio (ripetere una riga dava strisce);
     - su ogni lato, per BANDA_BORDO pixel, la ghiaia è quella dell'incrocio se il braccio c'è e nessuna se non
       c'è: ogni forma si raccorda con le vicine qualunque sia la sua grezza;
-    - rilievo: quello del pavimento sulla neve, piatto e senza lucido sulla ghiaia."""
+    - rilievo: quello del pavimento sulla neve, piatto e senza lucido sulla ghiaia.
+    Con `intera` si tiene anche la neve disegnata dal modello accanto al sentiero (riportata ai colori del
+    pavimento), come per le celle d'erba approvate: l'innesto nella neve resta quello del disegno."""
     grezze = Path(__file__).resolve().parent / ".grezze"
 
     def ultima(cartella: str) -> Path:
@@ -286,7 +288,7 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
                 fonte, sy = nord, sy + CELLA
             for x in range(CELLA):
                 c = fonte.getpixel((x, sy))
-                if not e_neve(c):
+                if intera or not e_neve(c):
                     out.putpixel((x, y), (*c, 255))
         return out
 
@@ -311,6 +313,9 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
                             break
         return g
 
+    tinte = sorted({pav.getpixel((x, y)) for y in range(CELLA) for x in range(CELLA)})
+    palette_neve = Image.new("P", (1, 1))
+    palette_neve.putpalette([v for t in tinte for v in t] + [0, 0, 0] * (256 - len(tinte)))
     incrocio_grezzo = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
     incrocio = allarga(abbassa(incrocio_grezzo, incrocio_grezzo))
     b = BANDA_BORDO
@@ -325,13 +330,20 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
         for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
             ghiaia.paste(vuoto.crop(box), box[:2])
         cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
+        neve_q = ghiaia.convert("RGB").quantize(palette=palette_neve, dither=Image.Dither.NONE).convert("RGB")
         for y in range(CELLA):
             for x in range(CELLA):
                 c = ghiaia.getpixel((x, y))
-                if c[3]:
+                if not c[3]:
+                    continue
+                if e_neve(c):
+                    cella.putpixel((x, y), neve_q.getpixel((x, y)))  # neve disegnata, colori del pavimento
+                else:
                     cella.putpixel((x, y), c[:3])
                     normal.putpixel((x, y), (128, 128, 255))
                     spec.putpixel((x, y), (0, 0, 0))
+        if intera:
+            cella = senza_puntini(cella, set(tinte))
         cella.save(uscita / f"sentiero_{m}.png")
         normal.save(uscita / f"sentiero_{m}_normal.png")
         spec.save(uscita / f"sentiero_{m}_spec.png")
@@ -341,8 +353,8 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
-    elif len(sys.argv) == 5 and sys.argv[1] == "sentiero":
-        sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "sentiero":
+        sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5:] == ["intera"])
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:
