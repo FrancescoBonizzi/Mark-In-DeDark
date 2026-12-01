@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getTexture } from "../assets/AssetsLoader";
+import { getPackTexture } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
@@ -34,6 +34,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
   constructor(
     sheets: Spritesheet[],
+    packId: number,
     cellX: number,
     cellY: number,
     cellSize: number,
@@ -51,6 +52,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
     this._holeTrap = new InstantlyDieTrap(
       sheets,
+      packId,
       cellX,
       cellY,
       cellSize,
@@ -61,8 +63,8 @@ export class TimedBreakableTrap extends TriggerObject {
 
     // Cover animation (idle: 2 frames)
     const coverFrames = [
-      getTexture(sheets, "Grounds/trap/trap_1"),
-      getTexture(sheets, "Grounds/trap/trap_2"),
+      getPackTexture(sheets, packId, "Grounds/trap/trap_1"),
+      getPackTexture(sheets, packId, "Grounds/trap/trap_2"),
     ];
     this._coverAnim = new SpriteAnimation(
       coverFrames,
@@ -79,7 +81,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
     // Breaking animation (7 frames)
     const breakFrames = Array.from({ length: 7 }, (_, i) =>
-      getTexture(sheets, `Grounds/trap/trap_breaking_${i + 1}`),
+      getPackTexture(sheets, packId, `Grounds/trap/trap_breaking_${i + 1}`),
     );
     this._breakingAnim = new SpriteAnimation(
       breakFrames,
@@ -89,7 +91,7 @@ export class TimedBreakableTrap extends TriggerObject {
     );
 
     // Broken state sprite
-    const brokenTex = getTexture(sheets, "Grounds/trap/trap_broken");
+    const brokenTex = getPackTexture(sheets, packId, "Grounds/trap/trap_broken");
     this._brokenSprite = new Sprite(brokenTex);
     this._brokenSprite.anchor.set(0.5);
     this._brokenSprite.x = cx;

@@ -25,3 +25,12 @@ export const getTexture = (sheets: Spritesheet[], name: string): Texture => {
     if (!tex) throw new Error(`Texture "${name}" not found in any spritesheet`);
     return tex;
 };
+
+/**
+ * Un pacco (strato) può sostituire qualunque sprite comune mettendolo allo stesso percorso sotto la sua cartella:
+ * `Objects/Brazier/brazier_lit_1` diventa `Grounds/pacco1/Objects/Brazier/brazier_lit_1`. Senza la sua versione,
+ * vale quella comune.
+ */
+export const getPackTexture = (sheets: Spritesheet[], packId: number, name: string): Texture =>
+    tryGetTexture(sheets, `Grounds/pacco${packId}/${name}`) ?? getTexture(sheets, name);
+

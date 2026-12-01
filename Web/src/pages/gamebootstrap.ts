@@ -7,7 +7,7 @@ import {
   Texture,
   TextureSource,
 } from "pixi.js";
-import { getTexture, loadAssets } from "../assets/AssetsLoader";
+import { getPackTexture, getTexture, loadAssets } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
@@ -352,6 +352,7 @@ export async function initGame(
     braziers = grid.brazierPlacements.map((p) => {
       const b = new BrazierLit(
         assets.spriteSheets,
+        levelConfig.envTexturePackId,
         p.col * CELL_SIZE + CELL_SIZE / 2,
         p.row * CELL_SIZE + CELL_SIZE / 2,
         grid!.objectsContainer,
@@ -371,8 +372,8 @@ export async function initGame(
           case ObjectTypes.OggettoNonPassabile1:
             return [
               new UnpassableObject(
-                getTexture(assets.spriteSheets, "Objects/object_unpassable_1"),
-                getTexture(assets.spriteSheets, "Objects/object_unpassable_1_normal"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_1"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_1_normal"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -381,8 +382,8 @@ export async function initGame(
           case ObjectTypes.OggettoNonPassabile2:
             return [
               new UnpassableObject(
-                getTexture(assets.spriteSheets, "Objects/object_unpassable_2"),
-                getTexture(assets.spriteSheets, "Objects/object_unpassable_2_normal"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_2"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_2_normal"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -391,8 +392,8 @@ export async function initGame(
           case ObjectTypes.OggettoPassabile1:
             return [
               new PassableObject(
-                getTexture(assets.spriteSheets, "Objects/object_passable_1"),
-                getTexture(assets.spriteSheets, "Objects/object_passable_1_normal"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_passable_1"),
+                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_passable_1_normal"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -461,6 +462,7 @@ export async function initGame(
       const cy = t.row * CELL_SIZE;
       return new TimedBreakableTrap(
         assets.spriteSheets,
+        levelConfig.envTexturePackId,
         cx,
         cy,
         CELL_SIZE,
