@@ -244,13 +244,21 @@ def e_neve(c) -> bool:
     return c[2] - c[0] > 25
 
 
+# I piedi dei personaggi stanno 24 pixel sotto il centro della cella (riga 60 di 72): la fascia orizzontale del
+# sentiero va nella metà bassa, come la siepe di prima (righe 38-59). Le grezze la disegnano al centro.
+ABBASSA_SENTIERO = 14
+
+
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
     """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
-    .grezze/sentiero-incrocio) a 72×72:
-    - la neve riportata ai colori del pavimento già approvato, poi via i puntini;
-    - su ogni lato una banda di BANDA_BORDO pixel presa dall'incrocio (se il braccio c'è) o dal pavimento (se
-      non c'è), così ogni forma si raccorda con le vicine e con il pavimento qualunque sia la sua grezza;
-    - rilievo piatto finché il passo B.8 della fase 4 non sceglie come farlo."""
+    .grezze/sentiero-incrocio) a 72×72. Dalle grezze si prendono **solo i sassi**: la neve è quella del pavimento
+    approvato, pixel per pixel, con il suo rilievo, così accanto al sentiero è identica a quella intorno
+    (la neve ridisegnata dal modello era diversa e, col rilievo piatto, piatta).
+    - la ghiaia scende di ABBASSA_SENTIERO pixel, dove camminano i piedi; il tratto che resta scoperto in alto,
+      se c'è il braccio nord, si prende dal fondo del braccio vero dell'incrocio (ripetere una riga dava strisce);
+    - su ogni lato, per BANDA_BORDO pixel, la ghiaia è quella dell'incrocio se il braccio c'è e nessuna se non
+      c'è: ogni forma si raccorda con le vicine qualunque sia la sua grezza;
+    - rilievo: quello del pavimento sulla neve, piatto e senza lucido sulla ghiaia."""
     grezze = Path(__file__).resolve().parent / ".grezze"
 
     def ultima(cartella: str) -> Path:
@@ -260,30 +268,50 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
         return prevalente_a_blocchi(Image.open(f).convert("RGB").crop(
             (BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)), CELLA)
 
+    def abbassa(im: Image.Image, nord: Image.Image | None) -> Image.Image:
+        """La ghiaia (pixel non neve) spostata in giù; sopra, il fondo del braccio di `nord` se c'è."""
+        out = Image.new("RGBA", (CELLA, CELLA))
+        for y in range(CELLA):
+            sy = y - ABBASSA_SENTIERO
+            fonte = im
+            if sy < 0:
+                if nord is None:
+                    continue
+                fonte, sy = nord, sy + CELLA
+            for x in range(CELLA):
+                c = fonte.getpixel((x, sy))
+                if not e_neve(c):
+                    out.putpixel((x, y), (*c, 255))
+        return out
+
     pav = Image.open(pavimento).convert("RGB")
-    tinte = sorted({pav.getpixel((x, y)) for y in range(CELLA) for x in range(CELLA)})
-    palette_img = Image.new("P", (1, 1))
-    palette_img.putpalette([v for t in tinte for v in t] + [0, 0, 0] * (256 - len(tinte)))
-    neve = set(tinte)
-    incrocio = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
+    base = pavimento.with_suffix("")
+    pav_n = Image.open(f"{base}_normal.png").convert("RGB")
+    pav_s = Image.open(f"{base}_spec.png").convert("RGB")
+    incrocio_grezzo = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
+    incrocio = abbassa(incrocio_grezzo, incrocio_grezzo)
     b = BANDA_BORDO
     lati = {"N": (0, 0, CELLA, b), "S": (0, CELLA - b, CELLA, CELLA), "O": (0, 0, b, CELLA), "E": (CELLA - b, 0, CELLA, CELLA)}
+    vuoto = Image.new("RGBA", (CELLA, CELLA))
     uscita.mkdir(parents=True, exist_ok=True)
     for m in MASCHERE_SENTIERO:
-        c = incrocio.copy() if m == "NESO" else riduci(ultima(f"sentiero-{m}"))
-        q = c.quantize(palette=palette_img, dither=Image.Dither.NONE).convert("RGB")
+        ghiaia = incrocio.copy() if m == "NESO" else abbassa(riduci(ultima(f"sentiero-{m}")),
+                                                             incrocio_grezzo if "N" in m else None)
+        for lato, box in lati.items():
+            ghiaia.paste((incrocio if lato in m else vuoto).crop(box), box[:2])
+        for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
+            ghiaia.paste(vuoto.crop(box), box[:2])
+        cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
         for y in range(CELLA):
             for x in range(CELLA):
-                if e_neve(c.getpixel((x, y))):
-                    c.putpixel((x, y), q.getpixel((x, y)))
-        c = senza_puntini(c, neve)
-        for lato, box in lati.items():
-            c.paste((incrocio if lato in m else pav).crop(box), box[:2])
-        # Gli angoli non toccano mai un braccio (i bracci stanno nel terzo centrale): sempre pavimento.
-        for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
-            c.paste(pav.crop(box), box[:2])
-        c.save(uscita / f"sentiero_{m}.png")
-        Image.new("RGB", (CELLA, CELLA), (128, 128, 255)).save(uscita / f"sentiero_{m}_normal.png")
+                c = ghiaia.getpixel((x, y))
+                if c[3]:
+                    cella.putpixel((x, y), c[:3])
+                    normal.putpixel((x, y), (128, 128, 255))
+                    spec.putpixel((x, y), (0, 0, 0))
+        cella.save(uscita / f"sentiero_{m}.png")
+        normal.save(uscita / f"sentiero_{m}_normal.png")
+        spec.save(uscita / f"sentiero_{m}_spec.png")
     print(f"{len(MASCHERE_SENTIERO)} forme in {uscita}")
 
 
