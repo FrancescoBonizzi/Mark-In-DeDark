@@ -150,14 +150,24 @@ def cella_di_oggi(i: int):
 # Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
 # vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
 # di quell'incrocio, così hanno tutte la stessa ghiaia.
-# Il primo sentiero (sassolini fitti, bordi e larghezza costanti) era «molto preciso e regolare rispetto alla neve,
-# non sembra naturale» (Francesco, 01/12/2026): la ghiaia va disegnata nello stesso stile della neve.
+# Terzo giro (01/12/2026). Il primo (sassolini fitti, bordi regolari) era «troppo preciso e regolare», il secondo
+# (macchie grandi, toni piatti) «sotto il livello di quello con l'erba»: meno dettaglio e innesto nella neve meno
+# naturale. Riferimento di dettaglio: la cella d'erba approvata il 30/11.
 SENTIERO = (
-    "a trampled path through the snow where grey-brown gravel and frozen earth show through, partly covered by "
-    "drifts and patches of snow, with ragged irregular edges and an uneven width, drawn in exactly the same "
-    "pixel-art style and scale of detail as the snow: large soft shapes and flat tones, no fine noise, no tiny "
-    "regular pebbles"
+    "a path through the snow made of grey-brown gravel stones of different sizes with small highlights, dark "
+    "frozen earth between them and a few tufts of dry winter grass, with soft snow drifting over its edges so "
+    "the path blends naturally into the snow, with an irregular outline and slightly uneven width"
 )
+ERBA_APPROVATA = RIFERIMENTI / "sentiero-erba-approvato.png"
+
+
+def erba_approvata() -> Image.Image:
+    """La cella d'erba approvata (72 pixel, a T) ingrandita ×14: livello di dettaglio e innesto nella neve."""
+    tela = Image.new("RGBA", (1024, 1024))
+    tela.paste(Image.open(ERBA_APPROVATA).convert("RGBA").resize((72 * 14, 72 * 14), Image.NEAREST), (8, 8))
+    return tela
+
+
 BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
 
 
@@ -505,11 +515,12 @@ ASSET = {
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
-                          "image is only a layout guide: the flat grey cross marks where the gravel path goes and "
-                          "how wide it is (one third of the tile); draw real gravel there, with soft irregular snowy "
-                          "edges, no straight lines. No grass, no moss, no hedge, nothing green. The snow must be "
-                          "exactly the snow of the second image: same colors, same texture, same blue shadow marks.",
-                          "1024x1024", [sagoma_incrocio, neve_scelta]),
+                          "image is only a layout guide: the flat grey cross marks where the path goes and how wide "
+                          "it is (one third of the tile). The snow must be exactly the snow of the second image: "
+                          "same colors, same texture, same blue shadow marks. The third image shows the level of "
+                          "detail and how the path edge blends into the snow: match that richness and that soft "
+                          "natural edge, but the path is gravel and earth, not a green hedge or moss.",
+                          "1024x1024", [sagoma_incrocio, neve_scelta, erba_approvata]),
 }
 
 
