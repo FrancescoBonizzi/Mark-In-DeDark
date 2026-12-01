@@ -207,11 +207,6 @@ export class GameGrid {
     const specMap = this._config.groundTypeToSpecTexture;
 
     switch (groundType) {
-      case GroundTypes.Buio:
-        cell.setGroundSprite(this._config.darkCellTexture, Z_GROUND);
-        cell.isUnLinked = true;
-        break;
-
       case GroundTypes.Terra1:
       case GroundTypes.Terra2:
       case GroundTypes.Terra3:
@@ -256,9 +251,7 @@ export class GameGrid {
         break;
       }
 
-      case GroundTypes.TrappolaMorteIstantanea:
-      case GroundTypes.TrappolaTemporizzata:
-      case GroundTypes.TriggerGoblin: {
+      case GroundTypes.TrappolaTemporizzata: {
         const trapTex =
           this._config.trapGroundTextures[
             variantIndex(this._config.trapGroundTextures.length, cell.col, cell.row, VariantSalt.TrapGround)
@@ -354,11 +347,7 @@ export class GameGrid {
     row: number,
     groundType: GroundTypes,
   ): void {
-    if (
-      groundType === GroundTypes.TrappolaMorteIstantanea ||
-      groundType === GroundTypes.TrappolaTemporizzata ||
-      groundType === GroundTypes.TriggerGoblin
-    ) {
+    if (groundType === GroundTypes.TrappolaTemporizzata) {
       this.trapPlacements.push({ groundType, col, row });
     }
   }

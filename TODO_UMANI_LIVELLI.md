@@ -67,7 +67,7 @@ _Testi (ogni riga = trigger separato):_
 **Bounding box:** 1417 righe × 3038 colonne
 **Candele:** 3
 
-56 stanze. Il percorso è bloccato da un muro fragile strategico: il player deve posizionarsi in modo che il Taurus carichi in quella direzione. Una `TrappolaMorteIstantanea` può comparire come pericolo ambientale passivo, senza pretesa didattica.
+56 stanze. Il percorso è bloccato da un muro fragile strategico: il player deve posizionarsi in modo che il Taurus carichi in quella direzione. Una trappola che cede può comparire come pericolo ambientale passivo, senza pretesa didattica (la trappola a morte istantanea piazzabile è stata tolta il 01/12/2026).
 
 _Testi (ogni riga = trigger separato):_
 

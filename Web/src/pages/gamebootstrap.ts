@@ -11,13 +11,12 @@ import { getTexture, loadAssets } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
-import { Goblin } from "../characters/enemies/Goblin";
 import { CELL_SIZE } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
-import { GroundTypes, ObjectTypes } from "../grid/enums";
+import { ObjectTypes } from "../grid/enums";
 import Controller from "../interaction/Controller";
 import { MarkLight } from "../lighting/MarkLight";
 import { ShadowSystem } from "../lighting/ShadowSystem";
@@ -25,8 +24,6 @@ import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
 import { CandlesManager } from "../objects/CandlesManager";
 import { Exit } from "../objects/Exit";
-import { GoblinTriggerTrap } from "../objects/GoblinTriggerTrap";
-import { InstantlyDieTrap } from "../objects/InstantlyDieTrap";
 import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
@@ -61,7 +58,7 @@ let candlesManager: CandlesManager | null = null;
 let candlePacks: CandlePack[] = [];
 let key: Key | null = null;
 let exit: Exit | null = null;
-let traps: (InstantlyDieTrap | TimedBreakableTrap | GoblinTriggerTrap)[] = [];
+let traps: TimedBreakableTrap[] = [];
 let environmentObjects: (PassableObject | UnpassableObject)[] = [];
 let braziers: BrazierLit[] = [];
 let enemies: Enemy[] = [];
@@ -95,12 +92,7 @@ let snowingManager: SnowingManager | null = null;
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
   for (const trap of traps) {
-    if (
-      trap instanceof InstantlyDieTrap ||
-      trap instanceof TimedBreakableTrap
-    ) {
-      trap.addAffectedCharacter(enemy);
-    }
+    trap.addAffectedCharacter(enemy);
   }
 }
 
@@ -467,57 +459,15 @@ export async function initGame(
     traps = grid.trapPlacements.map((t) => {
       const cx = t.col * CELL_SIZE;
       const cy = t.row * CELL_SIZE;
-      if (t.groundType === GroundTypes.TrappolaMorteIstantanea) {
-        return new InstantlyDieTrap(
-          assets.spriteSheets,
-          cx,
-          cy,
-          CELL_SIZE,
-          grid!.groundContainer,
-          player ? [player] : [],
-        );
-      } else if (t.groundType === GroundTypes.TrappolaTemporizzata) {
-        return new TimedBreakableTrap(
-          assets.spriteSheets,
-          cx,
-          cy,
-          CELL_SIZE,
-          grid!.groundContainer,
-          () => camera?.startShake(1),
-          player ? [player] : [],
-        );
-      } else {
-        // TriggerGoblin — spawns a Goblin on trigger
-        const triggerCol = t.col;
-        const triggerRow = t.row;
-        return new GoblinTriggerTrap(
-          assets.spriteSheets,
-          cx,
-          cy,
-          CELL_SIZE,
-          grid!.groundContainer,
-          () => {
-            if (!grid || !shadowSystem || !player || !candlesManager) return;
-            const cell = grid.getCell(triggerCol, triggerRow);
-            if (!cell) return;
-            const goblin = new Goblin(
-              grid,
-              assets.spriteSheets,
-              grid.objectsContainer,
-              grid.objectsNormalContainer,
-              cell.centerX,
-              cell.centerY,
-              player,
-              candlesManager,
-            );
-            if (goblin.surroundingLight)
-              shadowSystem.addLight(goblin.surroundingLight);
-            registerEnemyOnFloorTraps(goblin);
-            enemies.push(goblin);
-          },
-          player ? [player] : [],
-        );
-      }
+      return new TimedBreakableTrap(
+        assets.spriteSheets,
+        cx,
+        cy,
+        CELL_SIZE,
+        grid!.groundContainer,
+        () => camera?.startShake(1),
+        player ? [player] : [],
+      );
     });
 
     // Blood decal texture

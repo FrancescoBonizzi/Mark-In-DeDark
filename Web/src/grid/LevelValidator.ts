@@ -10,16 +10,16 @@
 // ---------------------------------------------------------------------------
 
 const VALID_GROUND_TYPES = new Set([
-    0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    0, 1, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
 ]);
 
-const WALKABLE_GROUND_TYPES = new Set([1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]);
+const WALKABLE_GROUND_TYPES = new Set([1, 4, 6, 9, 10, 11, 12, 13, 14, 15, 16]);
 const RIEMPIMENTO_GROUND_TYPES = new Set([8, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
 
 const GROUND_TYPE_NAMES: Record<number, string> = {
-    0: 'NonCella', 1: 'Terra1', 3: 'TrappolaMorteIstantanea', 4: 'TrappolaTemporizzata',
-    5: 'TriggerGoblin', 6: 'Terra2', 7: 'Buio', 8: 'Riempimento1', 9: 'Terra3',
+    0: 'NonCella', 1: 'Terra1', 4: 'TrappolaTemporizzata',
+    6: 'Terra2', 8: 'Riempimento1', 9: 'Terra3',
     10: 'Terra4', 11: 'Terra5', 12: 'Terra6', 13: 'Terra7', 14: 'Terra8',
     15: 'Terra9', 16: 'Terra10', 17: 'Riempimento2', 18: 'Riempimento3',
     19: 'Riempimento4', 20: 'Riempimento5', 21: 'Riempimento6', 22: 'Riempimento7',

@@ -7,7 +7,10 @@ import { TriggerObject } from "./TriggerObject";
 
 const FRAME_DURATION_MS = 60;
 
-/** A hole trap that instantly kills characters that walk over it (port of C# InstantlyDieTrap.cs). */
+/**
+ * Il buco che resta quando la copertura di una trappola temporizzata crolla: uccide subito chi ci cammina sopra.
+ * Non si piazza da solo nei livelli (port of C# InstantlyDieTrap.cs).
+ */
 export class InstantlyDieTrap extends TriggerObject {
   private readonly _sprite: Sprite;
   private readonly _animation: SpriteAnimation;

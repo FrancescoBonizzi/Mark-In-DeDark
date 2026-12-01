@@ -56,7 +56,7 @@ export class GameCell {
   isSouthDoor = false;
   isEntrance = false;
   isExit = false;
-  /** Not part of pathfinding graph (Buio, Riempimento) */
+  /** Not part of pathfinding graph (Riempimento) */
   isUnLinked = false;
 
   constructor(col: number, row: number) {

@@ -11,7 +11,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 5. Piazzo una candela/attiro mostri facendomi seguire dietro alle porte che si aprono e si chiudono manualmente così li rinchiudo (quali sono i mostri che possono aprire le porte in autonomia?)
 6. Quando incontro lo skeleton, cerco di passare quando è di spalle e non sono in linea di vista, altrimenti mi insegue. Se mi insegue, devo uscire dalla sua linea di vista così non vedendomi più se ne va
 7. Attiro il Taurus in alcune direzioni per fargli rompere un muro
-8. Attiro il Taurus sulla trappola a morte istantaea per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
+8. Attiro il Taurus nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
 9. Attiro il Taurus contro altri nemici così se li carica, li ammazza
 10. Sto fermo immobile quando il fantasma mi sta per attraversa, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco perché devo fare dei momenti in cui cammino e devi momenti in cui aspetto che mi attraversi e riprendo. (meccanica contro intruitiva ma per farla capire basta un testo)
 

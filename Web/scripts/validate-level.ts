@@ -18,11 +18,8 @@ import { resolve } from 'path';
 const VALID_GROUND_TYPES = new Set([
     0,  // NonCella
     1,  // Terra1
-    3,  // TrappolaMorteIstantanea
     4,  // TrappolaTemporizzata
-    5,  // TriggerGoblin
     6,  // Terra2
-    7,  // Buio
     8,  // Riempimento1
     9,  // Terra3
     10, // Terra4
@@ -46,15 +43,15 @@ const VALID_GROUND_TYPES = new Set([
     28, // Riempimento13
 ]);
 
-// Terreni su cui il giocatore può stare (Terra + Buio + Trappole + TriggerGoblin)
-const WALKABLE_GROUND_TYPES = new Set([1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]);
+// Terreni su cui il giocatore può stare (Terra + trappola)
+const WALKABLE_GROUND_TYPES = new Set([1, 4, 6, 9, 10, 11, 12, 13, 14, 15, 16]);
 
 // Terreni di riempimento (non calpestabili)
 const RIEMPIMENTO_GROUND_TYPES = new Set([8, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
 
 const GROUND_TYPE_NAMES: Record<number, string> = {
-    0: 'NonCella', 1: 'Terra1', 3: 'TrappolaMorteIstantanea', 4: 'TrappolaTemporizzata',
-    5: 'TriggerGoblin', 6: 'Terra2', 7: 'Buio', 8: 'Riempimento1', 9: 'Terra3',
+    0: 'NonCella', 1: 'Terra1', 4: 'TrappolaTemporizzata',
+    6: 'Terra2', 8: 'Riempimento1', 9: 'Terra3',
     10: 'Terra4', 11: 'Terra5', 12: 'Terra6', 13: 'Terra7', 14: 'Terra8',
     15: 'Terra9', 16: 'Terra10', 17: 'Riempimento2', 18: 'Riempimento3',
     19: 'Riempimento4', 20: 'Riempimento5', 21: 'Riempimento6', 22: 'Riempimento7',
@@ -409,8 +406,7 @@ function validateLevel(text: string): ValidationResult {
             const groundName = GROUND_TYPE_NAMES[player.groundType] ?? String(player.groundType);
             addError(
                 `Riga ${player.lineNumber}: il Giocatore è su terreno "${groundName}" (GROUND=${player.groundType}) ` +
-                `che non è percorribile. Lo spawn del giocatore deve essere su un tipo Terra (1, 6, 9–16), ` +
-                `Buio (7) o simile.`
+                `che non è percorribile. Lo spawn del giocatore deve essere su un tipo Terra (1, 6, 9–16).`
             );
         }
     }

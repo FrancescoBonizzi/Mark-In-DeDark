@@ -206,14 +206,9 @@ export function createSidebar(
     groupHelp.className = 'waypoint-group-help';
     groupHelp.textContent = 'Il waypoint viene auto-generato al click. Modifica nel prompt se necessario.';
 
-    const goblinTriggerHint = document.createElement('div');
-    goblinTriggerHint.className = 'waypoint-group-help';
-    goblinTriggerHint.style.marginTop = '6px';
-    goblinTriggerHint.textContent = '⚡ Per far spawnare un Goblin usa "Trappola Goblin" nel tab Terra.';
 
     enemyPanel.appendChild(groupControl);
     enemyPanel.appendChild(groupHelp);
-    enemyPanel.appendChild(goblinTriggerHint);
 
     ENEMY_ENTRIES.forEach(entry => {
         const isSelected = entry.value === state.selectedObject &&
@@ -272,10 +267,9 @@ export function createSidebar(
 
     // --- updatePackFilter: nasconde ground/wall non disponibili per il pack ---
     function updatePackFilter(avail: PackAvailability): void {
-        // Ground: NonCella (0), terreni speciali (3,4,5,7) e Riempimento (8, 17-28) sempre visibili
+        // Ground: NonCella (0), trappola (4) e Riempimento (8, 17-28) sempre visibili
         GROUND_ENTRIES.forEach(entry => {
-            if (entry.value === 0 || entry.value === 3 || entry.value === 4 ||
-                entry.value === 5 || entry.value === 7 || entry.value === 8 ||
+            if (entry.value === 0 || entry.value === 4 || entry.value === 8 ||
                 entry.value >= 17) return;
             const radio = sidebar.querySelector<HTMLInputElement>(
                 `input[name="editor-tool-ground"][value="${entry.value}"]`

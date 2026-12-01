@@ -1,11 +1,10 @@
 export const enum GroundTypes {
     NonCella = 0,
     Terra1 = 1,
-    TrappolaMorteIstantanea = 3,
+    // 3, 5 e 7 erano la trappola a morte istantanea, la Trappola Goblin e il Buio, tolti il 01/12/2026 perché
+    // nessun livello li usava: restano riservati, così un numero vecchio non cambia significato.
     TrappolaTemporizzata = 4,
-    TriggerGoblin = 5,
     Terra2 = 6,
-    Buio = 7,
     Riempimento1 = 8,
     Terra3 = 9,
     Terra4 = 10,
