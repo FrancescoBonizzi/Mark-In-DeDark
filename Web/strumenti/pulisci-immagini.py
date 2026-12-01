@@ -4,6 +4,8 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
   python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
+  python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella del pacco, es. grafica/fine/Grounds/pacco1>
+  python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
@@ -149,6 +151,85 @@ def scheda(grezza: Path, uscita: Path, lato: int = LATO) -> None:
             pt[dove] = pt[da]
         tela.save(uscita / f"{nome}.png")
         print(f"{nome}: {nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
+
+
+def oggetto(grezza: Path, uscita: Path, alto: int, tela: tuple[int, int], base: int) -> None:
+    """Un oggetto solo (una figura nella grezza) alto `alto` pixel di gioco, centrato su una tela `tela` con
+    l'ultima riga sulla riga `base`: per gli oggetti in piedi la base sta 24 righe sotto il centro, come i piedi
+    dei personaggi."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != 1:
+        raise SystemExit(f"{grezza.name}: attesa una figura, trovate {len(viste)}")
+    nativa = campiona(viste[0], bordi(profilo(viste[0], False)), bordi(profilo(viste[0], True)))
+    nativa = nativa.crop(nativa.getbbox())
+    # Righe e colonne tolte a passo regolare, non le più simili alla vicina come per i personaggi: in un oggetto
+    # snello le più simili sono quelle del palo, che sparirebbe.
+    figura = nativa.resize((max(1, round(nativa.width * alto / nativa.height)), alto), Image.NEAREST)
+    t = Image.new("RGBA", tela)
+    t.paste(figura, ((tela[0] - figura.width) // 2, base - figura.height))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    t.save(uscita)
+    print(f"{nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
+
+
+TREMOLIO = [1.0, 0.9, 1.06, 0.84, 1.0, 1.1, 0.94]  # luminosità della fiamma nei 7 frame della lucina
+
+
+def e_fiamma(c) -> bool:
+    """Vetro acceso, fiamma e candela: i caldi chiari (il ferro e la neve sono freddi o scuri)."""
+    return c[3] > 0 and c[0] > 120 and c[0] > c[2] + 40
+
+
+def lucina(sorgente: Path, cartella: Path) -> None:
+    """Dalla lucina pulita (oggetto) i 7 frame del braciere, la sua normal e l'ombra.
+
+    Frame: la fiamma e il vetro che illumina cambiano luminosità; il resto è fermo.
+    Normal: dalla sagoma, riga per riga, come un cilindro (il palo e la gabbia sono tondi o squadrati, e una
+    normal che si gira verso i lati basta perché la candela di Mark li illumini da un lato solo).
+    Ombra: la lanterna illumina sé stessa dall'interno, quindi non getta l'ombra lunga di un oggetto colpito da
+    fuori; sotto la fiamma la base della gabbia nasconde la luce, e a terra resta un disco piccolo attorno al
+    piede del palo, sfumato ai bordi (penombra). È la stessa in tutti i frame: la fiamma si muove poco."""
+    im = Image.open(sorgente).convert("RGBA")
+    px = im.load()
+    oggetti = cartella / "Objects" / "Brazier"
+    oggetti.mkdir(parents=True, exist_ok=True)
+    for n, k in enumerate(TREMOLIO, 1):
+        f = im.copy()
+        pf = f.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                c = px[x, y]
+                if e_fiamma(c):
+                    pf[x, y] = tuple(min(255, round(c[q] * k)) for q in range(3)) + (c[3],)
+        f.save(oggetti / f"brazier_lit_{n}.png")
+    normal = Image.new("RGBA", im.size)
+    pn = normal.load()
+    for y in range(im.height):
+        xs = [x for x in range(im.width) if px[x, y][3] > 0]
+        if not xs:
+            continue
+        a, b = min(xs), max(xs)
+        meta = max(1.0, (b - a + 1) / 2)
+        for x in xs:
+            nx = max(-0.9, min(0.9, (x + 0.5 - (a + b + 1) / 2) / meta))
+            nz = (1 - nx * nx) ** 0.5
+            pn[x, y] = (round((nx + 1) * 127.5), 128, round((nz + 1) * 127.5), 255)
+    normal.save(oggetti / "brazier_normal.png")
+    ombre = cartella / "Shadows" / "Brazier"
+    ombre.mkdir(parents=True, exist_ok=True)
+    piede = [x for x in range(im.width) if px[x, max(y for y in range(im.height) if any(px[i, y][3] for i in range(im.width)))][3] > 0]
+    raggio = (max(piede) - min(piede) + 1) / 2 + 3
+    ombra = Image.new("RGBA", (CELLA, CELLA))
+    po = ombra.load()
+    cx, cy = CELLA / 2, CELLA / 2 + 24  # il piede del palo sta 24 righe sotto il centro, come i piedi di Mark
+    for y in range(CELLA):
+        for x in range(CELLA):
+            # Disco schiacciato in prospettiva (vista di tre quarti), pieno al centro e sfumato negli ultimi 2 pixel.
+            d = ((x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) * 2) ** 2) ** 0.5
+            if d < raggio:
+                po[x, y] = (0, 0, 0, round(255 * min(1.0, (raggio - d) / 2)))
+    for n in range(1, len(TREMOLIO) + 1):
+        ombra.save(ombre / f"brazier_shadow_{n}.png")
 
 
 CELLA = 72  # una cella del pavimento in pixel di gioco a 960×540
@@ -415,6 +496,10 @@ if __name__ == "__main__":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "sentiero":
         sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5:] == ["intera"])
+    elif len(sys.argv) == 4 and sys.argv[1] == "lucina":
+        lucina(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 8 and sys.argv[1] == "oggetto":
+        oggetto(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]), (int(sys.argv[5]), int(sys.argv[6])), int(sys.argv[7]))
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":

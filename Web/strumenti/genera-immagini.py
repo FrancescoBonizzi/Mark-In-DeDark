@@ -299,6 +299,30 @@ def prompt_facciata(nome: str) -> str:
             "the original is transparent.")
 
 
+# Lucina del giardino: una lanterna su palo, alta quanto Mark. Riferimenti per stile e palette: un pezzo di facciata
+# e uno di siepe già rifatti, così la lanterna appartiene allo stesso giardino.
+def rifatto(nome: str):
+    def f() -> Image.Image:
+        pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 80))
+        return tela
+    return f
+
+
+LANTERNA = ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view: a single garden "
+            "lantern on a slender black wrought-iron post, standing alone in the middle of the image, in a snowy castle "
+            "garden at night. The lantern head is a small square cage of black iron with four glass panes and a "
+            "pointed little roof with a cap of snow; inside it burns one candle with a warm orange-yellow flame that "
+            "makes the glass glow. The post has a small square foot plate at the bottom. The lantern head is big compared "
+            "to the post: it takes the top third of the height. The whole lantern is small in the image, only about "
+            "HALF of the image height, centered, with empty space all around. Chunky pixel art: every pixel a "
+            "perfect square of one flat color, about 10 image pixels wide. Same style, palette, light and level of detail as the "
+            "reference images (stone and hedge of the same garden). No outline, no gradients, no dithering, no "
+            "anti-aliasing, no blur, no text, no ground, no shadow, no light halo outside the glass, fully "
+            "transparent background.")
+
+
 # Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
 ZOMBIE_ORIGINALE = RIFERIMENTI / "zombie-originale"
 
@@ -575,6 +599,8 @@ ASSET = {
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
     **{f"siepe-{n}": (prompt_siepe(n), "1024x1024", [siepe_di_oggi(n)]) for n in SIEPE_PEZZI},
+    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
+                                                  rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
                           "image is only a layout guide: the flat grey cross marks where the path goes and how wide "
