@@ -204,30 +204,35 @@ def incrocio_in_basso(incrocio: str) -> Path:
     return file
 
 
+def sagoma_forma(maschera: str) -> Image.Image:
+    """La neve scelta con la forma voluta in grigio piatto: nodo centrale tondo e bracci larghi un terzo verso i lati
+    della maschera. Senza, negli edit il modello teneva bracci dell'incrocio e confondeva i lati."""
+    from PIL import ImageDraw
+    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    d = ImageDraw.Draw(tela)
+    t, c, g = 1024 // 3, 512, (122, 112, 100, 255)
+    d.ellipse((c - t // 2 - 20, c - t // 2 - 20, c + t // 2 + 20, c + t // 2 + 20), fill=g)
+    if "N" in maschera: d.rectangle((t, 0, 2 * t, c), fill=g)
+    if "S" in maschera: d.rectangle((t, c, 2 * t, 1023), fill=g)
+    if "O" in maschera: d.rectangle((0, t, c, 2 * t), fill=g)
+    if "E" in maschera: d.rectangle((c, t, 1023, 2 * t), fill=g)
+    return tela
+
+
 def forma_sentiero(maschera: str, incrocio: str) -> Path:
-    """Una forma del sentiero come edit dell'incrocio scelto (grezza in .grezze/sentiero-incrocio/)."""
+    """Una forma del sentiero: la sagoma della forma come guida, l'incrocio scelto (grezza in
+    .grezze/sentiero-incrocio/) come riferimento di materiale e stile."""
     sorgente = GREZZE / "sentiero-incrocio" / incrocio
-    tieni = [BRACCI[l] for l in "NESO" if l in maschera]
-    togli = [BRACCI[l] for l in "NESO" if l not in maschera]
-    if not tieni:
-        # Al primo giro il modello ha restituito l'incrocio intero: va detto che i quattro bracci spariscono.
-        forma = ("Remove all four arms of the cross completely: what remains is only a small round patch of "
-                 "gravel, about one third of the tile wide, in the middle of the tile, surrounded by snow on every "
-                 "side and touching no edge.")
-    elif len(tieni) == 1:
-        forma = (f"The path now comes only from {tieni[0]} and ends in the middle of the tile with a natural "
-                 "rounded end.")
-    else:
-        forma = ("The path now connects only " + " and ".join(tieni)
-                 + (", turning with a smooth curve in the middle." if maschera in ("NE", "ES", "SO", "NO")
-                    else "."))
-    prompt = (PAVIMENTO + "The first image is the tile to edit: " + SENTIERO + ". " + forma + " Remove the path "
-              "toward " + (" and ".join(togli) if togli else "no edge") + ": there it is replaced by the same snow. "
-              "Keep everything else exactly as it is: same gravel, same snow, same colors, same width of the path, "
-              "and where the path touches an edge it stays at exactly the same position and width.")
+    lati = [BRACCI[l] for l in "NESO" if l in maschera]
+    forma = ("a small round patch in the middle, touching no edge" if not lati else
+             "a path touching only " + " and ".join(lati) + ", nothing toward the other edges")
+    prompt = (PAVIMENTO + "The first image is only a layout guide: draw the path exactly where its flat grey shape is "
+              "(" + forma + "), with the same soft irregular snowy edges, never outside it and nowhere else. The "
+              "second image shows the material and style to copy exactly: " + SENTIERO + "; same colors, same "
+              "stones, same detail, same width. The snow must be exactly the snow of the second image.")
     campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
              "background": "opaque", "output_format": "png"}
-    dati, tipo = multipart(campi, [("image[]", sorgente.read_bytes()), ("image[]", png(neve_scelta()))])
+    dati, tipo = multipart(campi, [("image[]", png(sagoma_forma(maschera))), ("image[]", sorgente.read_bytes())])
     risposta = invia("images/edits", dati, tipo)
     cartella = GREZZE / f"sentiero-{maschera}"
     cartella.mkdir(parents=True, exist_ok=True)

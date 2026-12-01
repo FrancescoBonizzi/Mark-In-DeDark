@@ -254,6 +254,25 @@ ABBASSA_SENTIERO = 20
 ALLARGA_SENTIERO = 0
 
 
+FORZA_RILIEVO_GHIAIA = 2.5  # quanto sporgono i sassi: altezza = luminosità, pendenza moltiplicata per questo
+
+
+def rilievo_ghiaia(cella: Image.Image, normal: Image.Image, e_ghiaia) -> None:
+    """Normal della ghiaia ricavate dalla luminosità: i sassi chiari sporgono, la terra scura sta sotto. Il rilievo
+    dal colore era stato scartato per la neve («troppo plastica»), che qui tiene quello disegnato a mano: vale
+    solo sui pixel di ghiaia."""
+    h = [[luminanza(cella.getpixel((x, y))) / 255 for x in range(CELLA)] for y in range(CELLA)]
+    for y in range(CELLA):
+        for x in range(CELLA):
+            if not e_ghiaia(x, y):
+                continue
+            dx = h[y][min(CELLA - 1, x + 1)] - h[y][max(0, x - 1)]
+            dy = h[min(CELLA - 1, y + 1)][x] - h[max(0, y - 1)][x]
+            nx, ny, nz = -dx * FORZA_RILIEVO_GHIAIA, -dy * FORZA_RILIEVO_GHIAIA, 1.0
+            n = (nx * nx + ny * ny + nz * nz) ** .5
+            normal.putpixel((x, y), tuple(int(round((v / n * .5 + .5) * 255)) for v in (nx, ny, nz)))
+
+
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool = False) -> None:
     """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
     .grezze/sentiero-incrocio) a 72×72. Dalle grezze si prendono **solo i sassi**: la neve è quella del pavimento
@@ -344,6 +363,7 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
                     spec.putpixel((x, y), (0, 0, 0))
         if intera:
             cella = senza_puntini(cella, set(tinte))
+        rilievo_ghiaia(cella, normal, lambda x, y: ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y))))
         cella.save(uscita / f"sentiero_{m}.png")
         normal.save(uscita / f"sentiero_{m}_normal.png")
         spec.save(uscita / f"sentiero_{m}_spec.png")
