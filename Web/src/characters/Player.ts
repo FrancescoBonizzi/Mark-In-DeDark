@@ -1,14 +1,13 @@
 import { Container, Spritesheet } from "pixi.js";
 import { AnimationsManager } from "../animation/AnimationsManager";
-import { buildFrameAnimation, FRAME_DURATION_MS } from "../animation/frameAnimation";
-import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getTexture } from "../assets/AssetsLoader";
+import { buildFrameAnimation } from "../animation/frameAnimation";
 import { GameGrid } from "../grid/GameGrid";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
+import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
 
@@ -19,64 +18,39 @@ const TORCH_OFFSETS: TorchOffsets = {
   right: { x: 33, y: -48 },
   down: { x: 39, y: -47 },
 };
-// PONTE TEMPORANEO: le ombre sono quelle disegnate per il Mark da 32 pixel (128 unità), ingrandite a una scala non
-// intera perché Mark rifatto è alto 56 pixel da 8/3 di unità, circa 149 unità. Approvate così in partita; scala e
-// offset da 32 spariscono quando le ombre si ridisegnano nell'atlas `fine` (ROADMAP, fase 3).
-const TORCH_SHADOW_SCALE = (56 * 8) / 3 / 128;
-
-// Task 1 parity: in C# the player torch is the shadow-casting light used by Penumbra.
-
-// C# CharacterShadowConfiguration — TorchCharacter type (player, goblin, skeleton)
-const TORCH_SHADOW_OFFSETS_32: ShadowOffsets = {
-  up:       { x:  32, y: 32 },
-  left:     { x:  32, y:  0 },  // sprite will be flipped
-  right:    { x: -32, y:  0 },
-  down:     { x:  -8, y:  0 },
-  downIdle: { x: -32, y:  0 },
+// L'ombra di ogni frame è calcolata da strumenti/ombre-personaggio.py e ritagliata, vista per vista, intorno a dove
+// cade: qui il centro di ogni ritaglio rispetto al centro di Mark, in pixel di gioco (gli stessi numeri di RITAGLI
+// nello strumento). Di lato il frame guarda a destra; a sinistra si specchia, e lo spostamento con lui.
+const px = (x: number, y: number) => ({ x: x * GAME_PIXEL_UNITS, y: y * GAME_PIXEL_UNITS });
+const SHADOW_OFFSETS: ShadowOffsets = {
+  up: px(23, 35),
+  left: px(23, 34),
+  right: px(-23, 34),
+  down: px(-23, 12),
+  downIdle: px(-23, 12),
 };
-
-// I piedi stanno a +64 unità dal centro sia nel Mark da 32 sia in quello rifatto. L'ombra si ingrandisce
-// intorno al centro della sua texture, quindi gli offset del Mark da 32 si scalano intorno ai piedi: scalati
-// intorno al centro, l'ombra scivolerebbe sotto i piedi.
-const FEET_Y = 64;
 /** Oltre questo tempo senza passi Mark è fermo; sotto, è solo il frame fra un passo e il successivo. */
 const WALK_GAP_MS = 100;
-const TORCH_SHADOW_OFFSETS = Object.fromEntries(
-  Object.entries(TORCH_SHADOW_OFFSETS_32).map(([dir, o]) => [
-    dir,
-    { x: o.x * TORCH_SHADOW_SCALE, y: FEET_Y + (o.y - FEET_Y) * TORCH_SHADOW_SCALE },
-  ]),
-) as unknown as ShadowOffsets;
 
-function buildShadowAnim(sheets: Spritesheet[], baseName: string, frameCount: number): SpriteAnimation {
-  const frames = Array.from({ length: frameCount }, (_, i) =>
-    getTexture(sheets, `${baseName}_${i + 1}`),
-  );
-  return new SpriteAnimation(frames, [], FRAME_DURATION_MS, true);
-}
-
-function buildTorchCharacterShadowAnimations(sheets: Spritesheet[]): AnimationsManager {
+/**
+ * Fermo e camminate di Mark, o della sua ombra (`Player/player_shadow`): stessi frame e stesse durate, così l'ombra
+ * resta sincronizzata col corpo.
+ */
+function buildStandAndWalkAnimations(sheets: Spritesheet[], prefix: string): AnimationsManager {
   const mgr = new AnimationsManager();
-  const base = 'Shadows/TorchCharacter/shadow';
-  mgr.add('IdleDown',  buildShadowAnim(sheets, `${base}_front_iddle`, 4));
-  mgr.add('IdleUp',    buildShadowAnim(sheets, `${base}_back_iddle`,  4));
-  mgr.add('IdleSide',  buildShadowAnim(sheets, `${base}_side_iddle`,  4));
-  mgr.add('WalkDown',  buildShadowAnim(sheets, `${base}_front_walking`, 4));
-  mgr.add('WalkUp',    buildShadowAnim(sheets, `${base}_back_walking`,  4));
-  mgr.add('WalkSide',  buildShadowAnim(sheets, `${base}_side_walking`,  4));
+  // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
+  const cellMs = PLAYER_SPEED * 1000;
+  mgr.add("WalkDown", buildFrameAnimation(sheets, `${prefix}_front_walking`, 8, true, cellMs / 8));
+  mgr.add("WalkUp", buildFrameAnimation(sheets, `${prefix}_back_walking`, 10, true, cellMs / 10));
+  mgr.add("WalkSide", buildFrameAnimation(sheets, `${prefix}_side_walking`, 12, true, cellMs / 12));
+  mgr.add("IdleDown", buildFrameAnimation(sheets, `${prefix}_front_iddle`, 8));
+  mgr.add("IdleUp", buildFrameAnimation(sheets, `${prefix}_back_iddle`, 8));
+  mgr.add("IdleSide", buildFrameAnimation(sheets, `${prefix}_side_iddle`, 8));
   return mgr;
 }
 
 function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
-  const mgr = new AnimationsManager();
-  // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
-  const cellMs = PLAYER_SPEED * 1000;
-  mgr.add("WalkDown", buildFrameAnimation(sheets, "Player/player_front_walking", 8, true, cellMs / 8));
-  mgr.add("WalkUp", buildFrameAnimation(sheets, "Player/player_back_walking", 10, true, cellMs / 10));
-  mgr.add("WalkSide", buildFrameAnimation(sheets, "Player/player_side_walking", 12, true, cellMs / 12));
-  mgr.add("IdleDown", buildFrameAnimation(sheets, "Player/player_front_iddle", 8));
-  mgr.add("IdleUp", buildFrameAnimation(sheets, "Player/player_back_iddle", 8));
-  mgr.add("IdleSide", buildFrameAnimation(sheets, "Player/player_side_iddle", 8));
+  const mgr = buildStandAndWalkAnimations(sheets, "Player/player");
   // Una sola morte, vista di fronte, qualunque sia la direzione in cui guardava: si spappola, una volta.
   mgr.add("Dying", buildFrameAnimation(sheets, "Player/player_front_dying", 16, false));
   return mgr;
@@ -137,9 +111,8 @@ export class Player extends Character {
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
-      animations: buildTorchCharacterShadowAnimations(sheets),
-      offsets: TORCH_SHADOW_OFFSETS,
-      scale: TORCH_SHADOW_SCALE,
+      animations: buildStandAndWalkAnimations(sheets, "Player/player_shadow"),
+      offsets: SHADOW_OFFSETS,
     } : null;
 
     super(grid, objectsContainer, objectsNormalContainer, {
