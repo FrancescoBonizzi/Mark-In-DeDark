@@ -63,8 +63,8 @@ rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non c
 Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
 per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
 l'uso in testa. L'ombra di Mark non è disegnata: `ombre-personaggio.py` la calcola dalla fiamma per ogni frame di
-fermo e camminata, e va rilanciato quando quei frame cambiano (i ritagli che usa sono gli `SHADOW_OFFSETS` di
-`Player.ts`).
+fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSETS` di `Player.ts` sono i centri
+dei suoi ritagli: lo strumento si ferma se non coincidono). È penombra, quindi sfumata per costruzione.
 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor

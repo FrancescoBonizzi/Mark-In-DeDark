@@ -19,15 +19,14 @@ const TORCH_OFFSETS: TorchOffsets = {
   down: { x: 39, y: -47 },
 };
 // L'ombra di ogni frame è calcolata da strumenti/ombre-personaggio.py e ritagliata, vista per vista, intorno a dove
-// cade: qui il centro di ogni ritaglio rispetto al centro di Mark, in pixel di gioco (gli stessi numeri di RITAGLI
-// nello strumento). Di lato il frame guarda a destra; a sinistra si specchia, e lo spostamento con lui.
+// cade: qui il centro di ogni ritaglio rispetto al centro di Mark, in pixel di gioco. Lo strumento li ricava dai
+// suoi RITAGLI e si ferma se non coincidono con questi. Di lato il frame guarda a destra; a sinistra si specchia, e lo spostamento con lui.
 const px = (x: number, y: number) => ({ x: x * GAME_PIXEL_UNITS, y: y * GAME_PIXEL_UNITS });
 const SHADOW_OFFSETS: ShadowOffsets = {
   up: px(23, 35),
   left: px(23, 34),
   right: px(-23, 34),
   down: px(-23, 12),
-  downIdle: px(-23, 12),
 };
 /** Oltre questo tempo senza passi Mark è fermo; sotto, è solo il frame fra un passo e il successivo. */
 const WALK_GAP_MS = 100;
@@ -36,23 +35,23 @@ const WALK_GAP_MS = 100;
  * Fermo e camminate di Mark, o della sua ombra (`Player/player_shadow`): stessi frame e stesse durate, così l'ombra
  * resta sincronizzata col corpo.
  */
-function buildStandAndWalkAnimations(sheets: Spritesheet[], prefix: string): AnimationsManager {
+function buildStandAndWalkAnimations(sheets: Spritesheet[], prefix: string, withNormals: boolean): AnimationsManager {
   const mgr = new AnimationsManager();
   // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
   const cellMs = PLAYER_SPEED * 1000;
-  mgr.add("WalkDown", buildFrameAnimation(sheets, `${prefix}_front_walking`, 8, true, cellMs / 8));
-  mgr.add("WalkUp", buildFrameAnimation(sheets, `${prefix}_back_walking`, 10, true, cellMs / 10));
-  mgr.add("WalkSide", buildFrameAnimation(sheets, `${prefix}_side_walking`, 12, true, cellMs / 12));
-  mgr.add("IdleDown", buildFrameAnimation(sheets, `${prefix}_front_iddle`, 8));
-  mgr.add("IdleUp", buildFrameAnimation(sheets, `${prefix}_back_iddle`, 8));
-  mgr.add("IdleSide", buildFrameAnimation(sheets, `${prefix}_side_iddle`, 8));
+  mgr.add("WalkDown", buildFrameAnimation(sheets, `${prefix}_front_walking`, 8, true, cellMs / 8, withNormals));
+  mgr.add("WalkUp", buildFrameAnimation(sheets, `${prefix}_back_walking`, 10, true, cellMs / 10, withNormals));
+  mgr.add("WalkSide", buildFrameAnimation(sheets, `${prefix}_side_walking`, 12, true, cellMs / 12, withNormals));
+  mgr.add("IdleDown", buildFrameAnimation(sheets, `${prefix}_front_iddle`, 8, true, undefined, withNormals));
+  mgr.add("IdleUp", buildFrameAnimation(sheets, `${prefix}_back_iddle`, 8, true, undefined, withNormals));
+  mgr.add("IdleSide", buildFrameAnimation(sheets, `${prefix}_side_iddle`, 8, true, undefined, withNormals));
   return mgr;
 }
 
 function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
-  const mgr = buildStandAndWalkAnimations(sheets, "Player/player");
+  const mgr = buildStandAndWalkAnimations(sheets, "Player/player", true);
   // Una sola morte, vista di fronte, qualunque sia la direzione in cui guardava: si spappola, una volta.
-  mgr.add("Dying", buildFrameAnimation(sheets, "Player/player_front_dying", 16, false));
+  mgr.add("Dying", buildFrameAnimation(sheets, "Player/player_front_dying", 16, false, undefined, false));
   return mgr;
 }
 
@@ -111,7 +110,7 @@ export class Player extends Character {
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
-      animations: buildStandAndWalkAnimations(sheets, "Player/player_shadow"),
+      animations: buildStandAndWalkAnimations(sheets, "Player/player_shadow", false),
       offsets: SHADOW_OFFSETS,
     } : null;
 
@@ -129,7 +128,7 @@ export class Player extends Character {
   playDeath(): void {
     if (!this.isDying || this._deathPlaying) return;
     this._deathPlaying = true;
-    this._shadowHidden = true;
+    this._hideShadow();
     this._setFlip(false);
     this._animations.forcePlay("Dying");
   }
@@ -167,6 +166,8 @@ export class Player extends Character {
     this._y = exitCenterY;
     this._animations.play('WalkUp');
     this._stopCurrentMovement();
+    // Mark è sulla soglia e sale svanendo: l'ombra resterebbe ferma dove stava prima dello scatto alla porta.
+    this._hideShadow();
   }
 
   override update(deltaMS: number): void {

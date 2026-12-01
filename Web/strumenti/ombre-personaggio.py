@@ -24,13 +24,17 @@ toglierla non cambia niente. In teoria l'ombra continuerebbe fino a dove arriva 
 quella legge l'ha già ridotta a un decimo.
 
 Ogni vista ha un ritaglio fisso (RITAGLI): il gioco disegna l'ombra spostata del centro del ritaglio rispetto al centro
-di Mark (SHADOW_OFFSETS in src/characters/Player.ts, da tenere uguali).
+di Mark (SHADOW_OFFSETS in src/characters/Player.ts). Lo strumento si ferma, prima di scrivere, se l'ombra esce da un
+ritaglio o se i centri non coincidono con quelli scritti in Player.ts.
 """
+import re
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-CARTELLA = Path("grafica/fine/Player")
+WEB = Path(__file__).resolve().parent.parent
+CARTELLA = WEB / "grafica/fine/Player"
+PLAYER_TS = WEB / "src/characters/Player.ts"
 PIEDI = 64                  # riga dei piedi nella tela di Mark (64×80, centro 32, 40)
 COLORE = (7, 7, 31)         # quello delle ombre originali; il gioco la tinge di nero
 
@@ -82,11 +86,11 @@ def tratti(a: Image.Image, y: int) -> list[tuple[int, int]]:
 
 
 def fiamma(frame: Image.Image) -> tuple[float, float]:
-    """Il centro della fiamma nel frame: i pixel gialli e opachi."""
+    """Il centro della fiamma nel frame: i pixel gialli e opachi. Senza fiamma solleva ValueError."""
     pts = [(x, y) for y in range(frame.height) for x in range(frame.width)
            if (p := frame.getpixel((x, y)))[3] > 200 and p[0] > 220 and p[1] > 150 and p[2] < 120]
     if len(pts) < 4:
-        raise SystemExit("Fiamma non trovata nel frame: il modello dell'ombra parte da lì.")
+        raise ValueError("fiamma non trovata: il modello dell'ombra parte da lì")
     return sum(p[0] + 0.5 for p in pts) / len(pts), sum(p[1] + 0.5 for p in pts) / len(pts)
 
 
@@ -184,6 +188,12 @@ def ombra(frame: Image.Image, vista: str, fermo: bool) -> Image.Image:
     return out
 
 
+def centri_nel_gioco() -> dict[str, tuple[int, int]]:
+    """Gli spostamenti scritti in Player.ts, `direzione: px(x, y)`, in pixel di gioco."""
+    testo = PLAYER_TS.read_text(encoding="utf-8")
+    return {m[1]: (int(m[2]), int(m[3])) for m in re.finditer(r"^\s*(up|left|right|down): px\((-?\d+), (-?\d+)\),", testo, re.M)}
+
+
 def main() -> None:
     per_vista: dict[str, list[tuple[Path, Image.Image]]] = {}
     for f in sorted(CARTELLA.glob("player_*_*_*.png")):
@@ -191,8 +201,16 @@ def main() -> None:
         if len(parti) != 4 or parti[2] not in ("iddle", "walking"):
             continue
         _, vista, azione, i = parti
-        per_vista.setdefault(vista, []).append(
-            (CARTELLA / f"player_shadow_{vista}_{azione}_{i}.png", ombra(Image.open(f).convert("RGBA"), vista, azione == "iddle")))
+        try:
+            im = ombra(Image.open(f).convert("RGBA"), vista, azione == "iddle")
+        except ValueError as e:
+            raise SystemExit(f"{f.name}: {e}")
+        per_vista.setdefault(vista, []).append((CARTELLA / f"player_shadow_{vista}_{azione}_{i}.png", im))
+    if set(per_vista) != set(RITAGLI):
+        raise SystemExit(f"Viste trovate in {CARTELLA}: {sorted(per_vista)}; attese {sorted(RITAGLI)}.")
+
+    # Tutti i controlli prima di scrivere: un errore a metà lascerebbe ombre di due modelli diversi.
+    centri: dict[str, tuple[int, int]] = {}
     for vista, frames in per_vista.items():
         box = None
         for _, im in frames:
@@ -201,15 +219,26 @@ def main() -> None:
                 box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
         assert box is not None
         usato = (box[0] - OX, box[1] - OY, box[2] - OX, box[3] - OY)
-        ritaglio = RITAGLI.get(vista)
-        if ritaglio is None or usato[0] < ritaglio[0] or usato[1] < ritaglio[1] or usato[2] > ritaglio[2] or usato[3] > ritaglio[3]:
-            raise SystemExit(f"{vista}: l'ombra occupa {usato} (coordinate di Mark), fuori dal ritaglio {ritaglio}. "
-                             "Aggiorna RITAGLI qui e SHADOW_OFFSETS in src/characters/Player.ts.")
+        r = RITAGLI[vista]
+        if (r[2] - r[0]) % 2 or (r[3] - r[1]) % 2:
+            raise SystemExit(f"{vista}: il ritaglio {r} ha un lato dispari, il centro cadrebbe a mezzo pixel.")
+        if usato[0] < r[0] or usato[1] < r[1] or usato[2] > r[2] or usato[3] > r[3]:
+            raise SystemExit(f"{vista}: l'ombra occupa {usato} (coordinate di Mark), fuori dal ritaglio {r}. "
+                             "Allarga RITAGLI e riporta i centri in SHADOW_OFFSETS di src/characters/Player.ts.")
+        centri[vista] = ((r[0] + r[2]) // 2 - 32, (r[1] + r[3]) // 2 - 40)
+        print(f"{vista}: {len(frames)} ombre, occupato {usato}, ritaglio {r}, centro a {centri[vista]} dal centro di Mark")
+    attesi = {"up": centri["back"], "down": centri["front"], "right": centri["side"],
+              "left": (-centri["side"][0], centri["side"][1])}
+    if centri_nel_gioco() != attesi:
+        raise SystemExit(f"SHADOW_OFFSETS in {PLAYER_TS.name} vale {centri_nel_gioco()}, i ritagli danno {attesi}.")
+
+    # Via le ombre di prima, anche quelle di frame che non esistono più.
+    for vecchia in CARTELLA.glob("player_shadow_*.png"):
+        vecchia.unlink()
+    for vista, frames in per_vista.items():
+        r = RITAGLI[vista]
         for dest, im in frames:
-            im.crop((ritaglio[0] + OX, ritaglio[1] + OY, ritaglio[2] + OX, ritaglio[3] + OY)).save(dest)
-        cx, cy = (ritaglio[0] + ritaglio[2]) / 2 - 32, (ritaglio[1] + ritaglio[3]) / 2 - 40
-        print(f"{vista}: {len(frames)} ombre, occupato {usato}, ritaglio {ritaglio}, "
-              f"centro a ({cx:+.0f}, {cy:+.0f}) pixel dal centro di Mark")
+            im.crop((r[0] + OX, r[1] + OY, r[2] + OX, r[3] + OY)).save(dest)
 
 
 if __name__ == "__main__":
