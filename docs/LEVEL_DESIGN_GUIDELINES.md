@@ -66,7 +66,7 @@ Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano e
 ### Taurus
 
 - **Personalità:** guardiano lento che carica in linea retta quando ti vede. Abbatte i muri rompibili nella sua traiettoria.
-- **Spegne candele:** no
+- **Spegne candele:** sì, caricandole quando le vede in linea retta
 - **Vede il giocatore:** sì, solo su linea orizzontale o verticale
 - **Luce propria:** sì
 

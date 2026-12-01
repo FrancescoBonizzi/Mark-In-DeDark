@@ -21,8 +21,8 @@ Ogni nemico ha una sua personalità e un suo punto debole.
 - **Zombie**: pattuglia lento e meccanico, senza mai deviare. Basta studiarne il ritmo.
 - **Scheletro**: ti insegue se ti vede in linea retta. Esci dalla sua linea di vista e se ne andrà.
 - **Taurus**: carica in linea retta e sfonda i muri rompibili. Puoi indirizzarlo contro un muro, una trappola o gli altri nemici.
-- **Ghost**: attraversa i muri e attacca solo se ti muovi. Resta immobile e ti passerà attraverso.
-- **Goblin**: sa sempre dove sei, e diventa più veloce ogni volta che usi una candela.
+- **Ghost**: attraversa i muri e attacca solo se ti muovi: se cammini vicino a lui ti segue, più veloce di te. Resta immobile e tornerà per la sua strada.
+- **Goblin**: sa sempre dove sei, e ti insegue senza sosta.
 
 ![Diversi nemici di Mark in DeDark, ognuno con la propria luce colorata](docs/screenshots/mark-in-dedark-monsters.jpg)
 
