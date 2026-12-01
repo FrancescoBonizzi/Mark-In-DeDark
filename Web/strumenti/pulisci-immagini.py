@@ -245,11 +245,13 @@ def e_neve(c) -> bool:
 
 
 # I piedi dei personaggi stanno 24 pixel sotto il centro della cella (riga 60 di 72): la fascia orizzontale del
-# sentiero va nella metà bassa, come la siepe di prima (righe 38-59). Le grezze la disegnano al centro.
-ABBASSA_SENTIERO = 14
-# Le grezze disegnano la ghiaia larga 17 pixel, «striminzita» per Francesco (01/12/2026): si allarga di tanti
-# pixel per lato, copiando la ghiaia che sta poco dentro il bordo (la tessitura dei sassi resta la stessa).
-ALLARGA_SENTIERO = 3
+# sentiero va lì. Le grezze la disegnano al centro e la si abbassa qui: chiedere al modello forme già in basso
+# (`incrocio-in-basso`) non regge, metà delle forme torna al centro e i pezzi non combaciano (01/12/2026).
+ABBASSA_SENTIERO = 20
+# Allargamento a codice, per lato, copiando la ghiaia poco dentro il bordo. Andava sui sassolini fitti del primo
+# giro; sul sentiero calpestato riempie le chiazze di neve di un marrone piatto: zero, la larghezza la decide il
+# prompt.
+ALLARGA_SENTIERO = 0
 
 
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
@@ -265,7 +267,8 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str) -> None:
     grezze = Path(__file__).resolve().parent / ".grezze"
 
     def ultima(cartella: str) -> Path:
-        return sorted((grezze / cartella).glob("*.png"))[-1]
+        """La grezza più recente di quella forma fra quelle fatte dall'incrocio scelto."""
+        return sorted((grezze / cartella).glob(f"*-da-{Path(incrocio_scelto).stem}.png"))[-1]
 
     def riduci(f: Path) -> Image.Image:
         return prevalente_a_blocchi(Image.open(f).convert("RGB").crop(

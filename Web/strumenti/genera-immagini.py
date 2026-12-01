@@ -4,6 +4,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
   python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>
+  python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
 
 Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/ (esclusa da git) e i token
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
@@ -170,6 +171,27 @@ def sagoma_incrocio() -> Image.Image:
     d.rectangle((terzo, 0, 2 * terzo, 1023), fill=(122, 112, 100, 255))
     d.rectangle((0, terzo, 1023, 2 * terzo), fill=(122, 112, 100, 255))
     return tela
+
+
+def incrocio_in_basso(incrocio: str) -> Path:
+    """L'incrocio scelto con il braccio orizzontale portato in basso, dove camminano i piedi (riga 56 di 72): spostarlo
+    a codice dopo tagliava la parte bassa delle forme generate al centro, e le curve non arrivavano più al bordo."""
+    sorgente = GREZZE / "sentiero-incrocio" / incrocio
+    prompt = (PAVIMENTO + "The first image is the tile to edit: " + SENTIERO + ", a crossroads in four directions. "
+              "Move the horizontal arm of the cross down: its center line must be at 78% of the tile height, "
+              "about one fifth of the tile above the bottom edge, still touching the left and right edges. The "
+              "vertical arm stays where it is, from the top edge to the bottom edge. Keep exactly the same style, "
+              "the same gravel, the same snow, the same colors and the same width of the path.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "background": "opaque", "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", sorgente.read_bytes()), ("image[]", png(neve_scelta()))])
+    risposta = invia("images/edits", dati, tipo)
+    file = GREZZE / "sentiero-incrocio" / f"{time.strftime('%Y%m%d-%H%M%S')}-basso-da-{Path(incrocio).stem}-{time.time_ns() % 1000}.png"
+    file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": "sentiero-incrocio-basso", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
 
 
 def forma_sentiero(maschera: str, incrocio: str) -> Path:
@@ -588,6 +610,9 @@ def ripetibile_cella(i: int, nome: str) -> Path:
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] == "elenco":
         print("\n".join(ASSET))
+        return
+    if sys.argv[1] == "incrocio-in-basso":
+        print(incrocio_in_basso(sys.argv[2]).relative_to(QUI.parent))
         return
     if sys.argv[1] == "forma-sentiero":
         print(forma_sentiero(sys.argv[2], sys.argv[3]).relative_to(QUI.parent))
