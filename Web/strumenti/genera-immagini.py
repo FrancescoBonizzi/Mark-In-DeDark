@@ -149,9 +149,13 @@ def cella_di_oggi(i: int):
 # Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
 # vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
 # di quell'incrocio, così hanno tutte la stessa ghiaia.
+# Il primo sentiero (sassolini fitti, bordi e larghezza costanti) era «molto preciso e regolare rispetto alla neve,
+# non sembra naturale» (Francesco, 01/12/2026): la ghiaia va disegnata nello stesso stile della neve.
 SENTIERO = (
-    "a path of small packed gravel pebbles in cold grey and brown tones, with a few pebbles scattered into the "
-    "snow along its soft edges, crossing the snow"
+    "a trampled path through the snow where grey-brown gravel and frozen earth show through, partly covered by "
+    "drifts and patches of snow, with ragged irregular edges and an uneven width, drawn in exactly the same "
+    "pixel-art style and scale of detail as the snow: large soft shapes and flat tones, no fine noise, no tiny "
+    "regular pebbles"
 )
 BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
 
