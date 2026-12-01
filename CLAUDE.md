@@ -1,0 +1,79 @@
+# CLAUDE.md
+
+Questo repository contiene due versioni dello stesso videgioco:
+
+- La versione legacy C# è in `/Csharp`
+- La nuova versione (web) è in `/Web`
+
+Lavoriamo solo sulla versione web.
+
+## Facts
+
+- La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
+  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio.
+- Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
+- Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
+- Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
+
+## Tech Stack
+
+- Vite
+- Typescript
+- PixiJs
+- Howler
+- Navigo
+
+## Setup commands
+
+- `npm run dev` per eseguire il gioco
+- `npm run build` per creare un bundle
+
+## Struttura dei file
+
+- **Assets pubblici:** `Web/public/assets/` (atlas, suoni, livelli)
+- **Livelli:** `.mark` (testo pipe-delimited, parsati da `grid/GridLoader.ts`)
+- **Level Editor Web**: `Web/src/pages/leveleditor/` — editor visuale integrato per creare e modificare i file `.mark` direttamente nel browser
+
+## Sprite e atlas
+
+Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
+`.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Goblin/goblin_front_walking_1.png` →
+`Goblin/goblin_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
+- `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
+  (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80, il Goblin 48 sulla stessa tela, Zombie e Scheletro 64 su una tela 64×96, il Taurus 80 su una tela 96×128, il Ghost 56 su una tela 64×80: i piedi stanno sempre 24 righe sotto
+  il centro della tela. Una cella è 72×72.
+- `Web/grafica/pixel/`: gli asset non ancora rifatti, alla grana di 640×360, un pixel = 4 unità (scala 0.25).
+  Un personaggio è 32×32, una cella 48×48.
+Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Un asset rifatto si sposta da
+`pixel` a `fine`, non si copia: la build si ferma se un nome compare in entrambi. Niente immagini sfumate: la pixel art non si scala né
+si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
+`Effects/blood_decal_1..3`).
+
+Gli atlas in `Web/public/assets/images/spriteSheets/` sono generati, non si toccano a mano. Dopo ogni
+modifica a `Web/grafica/` (dalla cartella `Web/`):
+
+```bash
+python3 -m venv strumenti/.venv && strumenti/.venv/bin/pip install pillow   # una volta sola
+strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
+```
+
+Col server di sviluppo già acceso, dopo l'impacchettamento serve `npm run generate-manifest`: il manifest si
+rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non carica il livello.
+
+Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
+per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
+l'uso in testa.
+
+Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
+corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor
+riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegna in tutte le sue copie o
+in nessuna.
+
+Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark che muore sopra il buio), mentre la
+logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
+libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
+
+A schermo si vedono sempre 960×540 pixel di gioco (`Web/src/world/pixelGrid.ts`), che riempiono la finestra:
+ingranditi di un intero quando ci sta, altrimenti disegnati all'intero superiore e ridotti sfumando
+(`resize()` in `Web/src/pages/gamebootstrap.ts`, dettagli in `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`).

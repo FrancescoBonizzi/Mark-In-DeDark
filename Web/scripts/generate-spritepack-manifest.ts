@@ -95,9 +95,18 @@ function getOrCreate(packId: number): RawPackData {
 
 const ssFiles = fs
   .readdirSync(ssDir)
-  .filter((f) => /^[a-z]+-[0-9a-f]+\.json$/.test(f))
+  .filter((f) => f.endsWith(".json"))
   .sort();
+// Un atlas con un nome che il caricamento non riconosce resterebbe fuori in silenzio, e con lui le sue texture.
+for (const f of ssFiles) {
+  if (!/^[a-z]+-[0-9a-f]+\.json$/.test(f)) {
+    throw new Error(`Atlas con un nome non valido: ${f} (atteso <tipo di sole lettere>-<hash>.json).`);
+  }
+}
 const sheets: SheetInfo[] = [];
+// Lo stesso nome in due atlas si risolverebbe in modi opposti: il gioco prende il primo (AssetsLoader), questo
+// manifest l'ultimo. Un asset rifatto si sposta di atlas, non si copia.
+const giaVisti = new Map<string, string>();
 
 for (const file of ssFiles) {
   const ssIdx = sheets.length;
@@ -117,6 +126,11 @@ for (const file of ssFiles) {
     );
   }
   sheets.push({ json: file, image: data.meta.image, scale: parseFloat(data.meta.scale) });
+  for (const name of Object.keys(data.frames)) {
+    const altro = giaVisti.get(name);
+    if (altro) throw new Error(`Il frame "${name}" è sia in ${altro} sia in ${file}: spostalo, non copiarlo.`);
+    giaVisti.set(name, file);
+  }
 
   for (const [name, val] of Object.entries(data.frames)) {
     const pm = name.match(/pacco(\d+)/);

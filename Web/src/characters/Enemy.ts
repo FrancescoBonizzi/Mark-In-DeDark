@@ -11,14 +11,19 @@ import { IdleAI } from '../ai/IdleAI';
 import { KillCandleAI } from '../ai/KillCandleAI';
 import { ChargeDirectionAI } from '../ai/ChargeDirectionAI';
 
+/** Colpi che un mostro dà a Mark quando lo prende, se il mostro non ne dice altri: uno solo passava inosservato. */
+const KILL_STRIKES = 3;
+
 export interface EnemyConfig extends CharacterConfig {
     initialAI: IEnemyAI;
     killsCandlesOnCollision: boolean;
     nCellsCandleRange: number | null;
     player: Player;
     candlesManager: CandlesManager;
-    /** Duration (ms) to kill a candle on collision (Ghost=250, Bubu=500, default=3000). */
+    /** Duration (ms) to kill a candle on collision (Ghost=250, default=3000). */
     killCandleDurationMS?: number;
+    /** Colpi prima che Mark muoia (KILL_STRIKES se manca): il Ghost, lento, ne dà meno. */
+    killStrikes?: number;
 }
 
 function intersects(a: Rectangle, b: Rectangle): boolean {
@@ -38,7 +43,10 @@ export abstract class Enemy extends Character {
     protected readonly _player: Player;
     protected readonly _candlesManager: CandlesManager;
     private readonly _killsCandlesOnCollision: boolean;
+    /** Colpi ancora da dare a Mark dopo averlo preso. */
+    private _killStrikesLeft = 0;
     private readonly _killCandleDurationMS: number;
+    private readonly _killStrikes: number;
     private _gameFinished = false;
 
     constructor(
@@ -54,10 +62,12 @@ export abstract class Enemy extends Character {
         this._candlesManager = config.candlesManager;
         this._killsCandlesOnCollision = config.killsCandlesOnCollision;
         this._killCandleDurationMS = config.killCandleDurationMS ?? 3000;
+        this._killStrikes = config.killStrikes ?? KILL_STRIKES;
     }
 
     /** Switch AI and return Idle (used by AI classes to chain to the next AI). */
     setNewAI(ai: IEnemyAI): CharacterActions {
+        if (ai !== this.currentAI) ai.resume?.(this);
         this.currentAI = ai;
         return CharacterActions.Idle;
     }
@@ -93,10 +103,15 @@ export abstract class Enemy extends Character {
         }
     }
 
-    /** Plays a named animation if it exists (used by ChargeDirectionAI for Taurus-only anims). */
-    playAnimationIfExists(name: string): void {
+    /**
+     * Plays a named animation if it exists (used by ChargeDirectionAI for Taurus-only anims). Le animazioni di
+     * lato sono disegnate verso destra: `flipped` le specchia per sinistra, perché con dontPlayDefaultAnimations
+     * nessun altro imposta il verso e il Taurus caricava girato com'era nell'ultimo passo.
+     */
+    playAnimationIfExists(name: string, flipped = false): void {
         if (this._animations.has(name)) {
             this._animations.forcePlay(name);
+            this._setFlip(flipped);
         }
     }
 
@@ -104,11 +119,20 @@ export abstract class Enemy extends Character {
         return this._state === CharacterState.Attacking;
     }
 
+    /** Ha ucciso Mark e i colpi non sono finiti: la dissolvenza del game over aspetta l'ultimo. */
+    get isFinishingKill(): boolean {
+        return this._gameFinished && this.isAttacking &&
+            (this._killStrikesLeft > 0 || !this._animations.currentAnimation?.isFinished);
+    }
+
     /** Returns to idle animation after smashing. */
     stopAttacking(): void {
         if (this._state === CharacterState.Attacking) {
             this._state = CharacterState.IdleDown;
             this._animations.play('IdleDown');
+            // Il fermo è frontale: dopo un attacco verso sinistra resterebbe specchiato.
+            this._mainSprite.scale.x = 1;
+            this._normalSprite.scale.x = 1;
         }
     }
 
@@ -140,7 +164,17 @@ export abstract class Enemy extends Character {
     // -------------------------------------------------------------------------
 
     override update(deltaMS: number): void {
-        if (this._gameFinished || this.isDead) return;
+        if (this.isDead) return;
+        // Ucciso Mark, l'attacco va avanti fino all'ultimo frame: prima il nemico restava fermo sul primo.
+        // Niente IA né movimento: l'input è già Idle. I colpi sono _killStrikes, uno dopo l'altro.
+        if (this._gameFinished) {
+            if (this._killStrikesLeft > 0 && this.isAttacking && this._animations.currentAnimation?.isFinished) {
+                this._killStrikesLeft--;
+                this._animations.forcePlay(this._animations.currentName);
+            }
+            super.update(deltaMS);
+            return;
+        }
 
         // 1. Candle collision (if configured and not in a charge or kill-candle state)
         if (this._killsCandlesOnCollision &&
@@ -158,15 +192,20 @@ export abstract class Enemy extends Character {
         // 2. Player collision — kill player
         if (!this._player.isDead &&
             !this._player.isDying &&
+            !this._player.isExiting &&
             !this.isDying &&
             this.customConditionToAttackPlayer() &&
             intersects(this.collisionRectangle, this._player.collisionRectangle)) {
             this.customActionOnPlayerDead();
             this.attack(this._player);
+            // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
+            this._drawInFrontOf = this._player;
+            this._killStrikesLeft = this._killStrikes - 1;
             this._player.die();
             this.currentAI = new IdleAI();
             this._gameFinished = true;
             this._stopCurrentMovement();
+            this.handleInput(CharacterActions.Idle);
         }
 
         // 3. Wait for attack animation to finish, then return to idle.
@@ -187,6 +226,8 @@ export abstract class Enemy extends Character {
         if (!this.isMoving && !this.isDying) {
             const action = this.currentAI.update(this, deltaMS);
             this.handleInput(action);
+        } else if (!this.isDying) {
+            this.currentAI.whileMoving?.(this, deltaMS);
         }
 
         // 5. Base Character update (lerp, sprites, torch)

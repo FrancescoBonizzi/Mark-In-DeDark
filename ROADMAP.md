@@ -1,22 +1,28 @@
 # Roadmap del revamp grafico
 
-Gli asset di Mark in DeDark furono disegnati a mano e in fretta. Si rifanno con immagini generate dall'API di
-OpenAI e ripulite a codice, con lo stesso giro di CiufCiufGame (`Web/strumenti/genera-immagini.py`,
-`pulisci-immagini.py`, `docs/prompt-pixel-art.md` in quel repository). Gli originali dei primi sprite sono nel
+Gli asset di Mark in DeDark furono disegnati a mano e in fretta. Si rifanno con immagini generate e riportate
+alla griglia del gioco (`Web/strumenti/`): gli ambienti con OpenAI, partendo dall'asset di oggi come
+riferimento; i personaggi con OpenAI per il primo frame (l'originale rifatto con lo stesso design) e Retro
+Diffusion per tutte le animazioni, che Francesco rivede segnalando i frame da rigenerare. Gli originali dei primi sprite sono nel
 backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Decisioni prese
 
-- **Area visibile 640×360 pixel di gioco**, uguale per tutti, ingrandita di un intero n di pixel del
-  dispositivo, con bordi neri attorno (lo «sharp bilinear», che riempiva la finestra, sfocava troppo dove n è
-  basso: scartato dopo il confronto a occhio). Prima gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni
-  pixel di gioco largo 2,13 pixel: pixel diseguali.
-- **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1280×720, cioè a mezzo pixel
+- **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
+  porzione di mondo. Riempie la finestra: a ingrandimento intero quando ci sta, altrimenti disegnata
+  all'intero superiore e ridotta sfumando (in una finestra 1080p, a ×1 sarebbe stata minuscola; scelto in
+  partita). In origine gli sprite erano ingranditi ×4 dentro gli atlas e lo zoom 8/15 rendeva ogni pixel di
+  gioco largo 2,13 pixel: pixel diseguali.
+- **La luce resta come prima**: luci, ombre e normal map si calcolano su RT da 1920×1080, cioè a mezzo pixel
   di gioco, e restano più morbide degli sprite. L'alone ha la texture a pixel ma scala libera.
 - **Ogni sprite su pixel interi di gioco**, personaggi in movimento compresi: si disegnano agganciati, la
   logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
   di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.
-- **Una grana sola**: personaggi a 32×32 pixel di gioco, celle a 48×48, nessun asset con pixel più piccoli.
+- **Una grana alla fine, due durante il lavoro**: gli asset rifatti hanno pixel da 8/3 di unità (Mark alto 56
+  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. I personaggi rifatti sono entrati su master il
+  01/12/2026 con gli ambienti ancora alla grana vecchia: le due grane convivono finché la fase 4 non è finita.
+- **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
+  sospesa.
 - **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
   giardino innevato (pacco 1) e il primo piano del castello (pacco 2) sono il riferimento di stile.
 - **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di pacchi diversi, nati per
@@ -25,42 +31,14 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Fasi
 
-### 1. Tecnico: pixel art vera
+Fatte e unite su master, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
+motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md` e la morte di Mark.
+Le conversioni automatiche della fase 1bis (pilastri dei pacchi 3-4, pacchi di candele, oggetti non
+attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno vero è nella fase 4.
 
-- [x] Estrarre ogni frame dagli atlas, ridurlo a misura nativa (÷4) e versionarlo come sorgente
-  (`Web/grafica/`, come si gestisce in `AGENTS.md`).
-- [x] Impacchettare le sorgenti in un atlas solo (fino al punto 1bis ce n'era un secondo per le immagini lisce).
-- [x] Camera a 640×360 pixel di gioco con scala intera, posizione agganciata alla griglia dei pixel.
-- [x] Verificare che il gioco resti identico a parte la scala (screenshot prima/dopo).
-- [x] Check visuale umano fra sharp bilinear e scala intera: scelta la scala intera.
+### 3. Personaggi, ciò che resta
 
-### 1bis. Le immagini non pixel art
-
-- [x] Le immagini che non erano pixel art ×4: pilastri dei pacchi 3-4, pacchi di candele, oggetti non
-  attraversabili e sangue convertiti in automatico (colore prevalente per blocco 4×4: soluzione ponte, il
-  ridisegno vero è nella fase 4); alone ridotto a pixel; tolti fumo e normal map delle trappole, che nessuno
-  leggeva. Resta un atlas solo.
-- [x] Effetti a passi di pixel di gioco: chiave e pacchi galleggiano di un pixel, particelle e fiocchi sono
-  quadrati da 1-2 pixel, sangue ruotato di 90° o specchiato, caduta nella trappola che sprofonda e svanisce,
-  scuotimento della camera a pixel interi. La neve nasceva sotto la vista e non si vedeva: corretta.
-- [x] Personaggi e oggetti agganciati al pixel di gioco nel disegno, con la logica continua.
-- [x] Lucchetto dell'uscita a pixel, chiuso (acciaio) e aperto (oro), disegnato sopra il buio perché si legga
-  sempre. Da ridisegnare col giro OpenAI insieme agli altri oggetti (fase 4).
-
-### 2. Pilota
-
-- [ ] Mark, il personaggio principale (24 frame di fermo e camminata in 3 direzioni, più 29 pezzi della
-  morte), e un pacco di pavimento, generati partendo dai frame di oggi: si giudica subito dal livello 1.
-- [ ] Giudicare in partita, al buio, la coerenza fra i fotogrammi delle animazioni.
-
-### 3. Personaggi
-
-- [ ] Una scheda per personaggio (colore dominante, sagoma, tratti riconoscibili) approvata prima di generare.
-- [ ] Goblin, Skeleton, Taurus, Zombie: ridisegnati senza perdere identità e colore dominante.
-- [ ] Ghost: un concept nuovo scelto fra varianti, prima delle animazioni (oggi è una palla).
-- [ ] **Bubu: decidere prima se resta.** Il timore è che i mostri siano troppi e il gioco diventi
-  disomogeneo; se ne parla prima di rifarlo, e dopo aver finito di progettare i livelli.
-- [ ] Normal map piatte dei personaggi rigenerate dall'alfa; pezzi della morte e ombre rifatti.
+- [ ] Normal map piatte dei personaggi rigenerate dall'alfa; ombre rifatte.
 
 ### 4. Ambienti
 
@@ -82,5 +60,5 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Vincolo aperto
 
-I livelli non sono ancora tutti progettati (`TODO_UMANI_LIVELLI.md`): la sequenza degli strati e il destino del
-Bubu dipendono da quanti livelli ci saranno e da quali mostri usano.
+I livelli non sono ancora tutti progettati (`TODO_UMANI_LIVELLI.md`): la sequenza degli strati dipende da quanti
+livelli ci saranno e da quali mostri usano.

@@ -62,18 +62,18 @@ const GROUND_TYPE_NAMES: Record<number, string> = {
     27: 'Riempimento12', 28: 'Riempimento13',
 };
 
-const VALID_OBJECT_TYPES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15]);
+const VALID_OBJECT_TYPES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]);
 
 const OBJECT_TYPE_NAMES: Record<number, string> = {
     0: 'Cancella', 1: 'Giocatore', 2: 'Chiave', 3: 'Uscita', 4: 'Candele',
     5: 'Zombie', 6: 'Scheletro', 7: 'Goblin', 8: 'Taurus', 10: 'Ghost',
-    11: 'Bubu', 12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
+    12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
     15: 'OggettoPassabile1',
 };
 
 // Nemici che supportano waypoint
-const ENEMY_TYPES_WITH_WAYPOINT = new Set([5, 6, 7, 8, 10, 11]);
-const ENEMY_TYPES = new Set([5, 6, 7, 8, 10, 11]);
+const ENEMY_TYPES_WITH_WAYPOINT = new Set([5, 6, 7, 8, 10]);
+const ENEMY_TYPES = new Set([5, 6, 7, 8, 10]);
 
 const VALID_WALL_TYPES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
 

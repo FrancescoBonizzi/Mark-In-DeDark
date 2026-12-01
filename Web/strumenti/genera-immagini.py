@@ -1,0 +1,537 @@
+"""Genera le immagini grezze della pixel art con l'API di OpenAI (stesso giro di CiufCiufGame).
+
+Uso (dalla cartella Web/, serve Pillow):
+  python3 strumenti/genera-immagini.py elenco
+  python3 strumenti/genera-immagini.py <id> [quante]
+
+Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/ (esclusa da git) e i token
+consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
+La chiave si legge da ~/.config/ciufciuf/openai.key, la stessa di CiufCiufGame, e non si stampa mai.
+
+I prompt stanno qui, un solo posto da cui partono le immagini; il processo e le trappole nella skill
+`asset-pixel-art-generati`.
+"""
+import base64
+import io
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import Image
+
+MODELLO = "gpt-image-2.6-sunburst"
+CHIAVE = Path.home() / ".config" / "ciufciuf" / "openai.key"
+QUI = Path(__file__).resolve().parent
+GREZZE = QUI / ".grezze"
+PIXEL = QUI.parent / "grafica" / "pixel"
+RIFERIMENTI = QUI / "riferimenti"
+# Il Mark da 32 pixel, rifatto e quindi uscito da grafica/pixel: resta qui come riferimento delle pose.
+MARK_ORIGINALE = RIFERIMENTI / "mark-originale"
+
+# Il gioco è buio: i personaggi devono staccare dal nero. Niente contorno nero (si mangia i pixel interni a 32
+# pixel): i bordi sono la tinta più scura di ciascun colore, come nel Mark disegnato a mano.
+STILE = (
+    "Pixel art game sprite, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Three-quarter top-down view. Big chunky pixels on a perfectly regular coarse grid. "
+    "NO black outline: every edge is drawn with a darker shade of that area's own color (selective outline). "
+    "Bright, saturated, high-contrast colors with clear highlights, so the character stands out on a black "
+    "background; flat shading with 3 tones per material, light from the top-left, no gradients, no dithering, "
+    "no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
+)
+# Mark come nelle grezze piaciute (cappuccio, tasche, capelli spettinati) con i colori di oggi. In mano una
+# lanterna schermata: i mostri inseguono le candele posate, non la sua luce, che deve vedersi poco.
+MARK = (
+    "The character is Mark, a 10-year-old boy with chibi proportions: a big head (about a third of his height), "
+    "messy chestnut-brown hair, a light peach face with clear eyes, a hooded jacket in the same bright green as "
+    "in the first image with chest pockets, navy-blue trousers, red-brown boots: use exactly the colors of the "
+    "first image. In one hand, raised up next to his head as if lighting the way, he holds a shielded lantern "
+    "made of shiny golden brass, with closed shutters and two bright glowing orange-yellow slits on its front: "
+    "the lantern must be clearly visible and brighter than anything else on him. "
+    "No candle, no torch, no open flame. "
+)
+# Il modello disegna con pixel di 11-12 pixel d'immagine qualunque misura gli si chieda, e la figura alta quanto
+# quella del riferimento: le pose di oggi ingrandite ×INGRANDIMENTO fanno uscire Mark alto circa 32 suoi pixel.
+INGRANDIMENTO = 12
+GRIGLIA_32 = (
+    "Each figure is a 32 by 32 pixel sprite scaled up 12 times: every pixel is a perfect square of one flat "
+    "color, the boy exactly as tall as in the first image. Few pixels, so every detail is simplified and bold. "
+)
+
+
+def png(im: Image.Image) -> bytes:
+    b = io.BytesIO()
+    im.save(b, "PNG")
+    return b.getvalue()
+
+
+def ingrandito(nome: str, fattore: int, cartella: Path = PIXEL) -> Image.Image:
+    im = Image.open(cartella / f"{nome}.png").convert("RGBA")
+    return im.resize((im.width * fattore, im.height * fattore), Image.NEAREST)
+
+
+def pose_di_oggi() -> Image.Image:
+    """Mark fermo di oggi di fronte, di lato e di schiena, in fila su una tela 1536×1024: dà pose e
+    inquadratura, non lo stile."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"player_{d}_iddle_1", INGRANDIMENTO, MARK_ORIGINALE)
+        tela.paste(fig, (64 + i * 480, (1024 - fig.height) // 2))
+    return tela
+
+
+def stile() -> Image.Image:
+    return Image.open(RIFERIMENTI / "stile-mark.png").convert("RGBA")
+
+
+def pose_di_oggi_48() -> Image.Image:
+    """Come pose_di_oggi, ingrandite ×17: il modello disegna con pixel di 11-12 pixel d'immagine e la figura alta
+    quanto quella del riferimento, quindi Mark esce alto circa 48 suoi pixel."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"player_{d}_iddle_1", 17, MARK_ORIGINALE)
+        tela.paste(fig, (-16 + i * 512, (1024 - fig.height) // 2))
+    return tela
+
+
+# Il Mark originale ridisegnato a 48 pixel: stesso personaggio, stessa candela, solo più dettaglio.
+ORIGINALE_48 = (
+    "Pixel art game sprite sheet, 16-bit era style. Redraw these exact three sprites of the same boy (facing the "
+    "viewer, facing right, seen from behind) as higher-resolution pixel art: each sprite becomes a 48 by 48 pixel "
+    "sprite, so there are more pixels for detail. Keep EXACTLY the same character design, the same pose, the same "
+    "proportions, the same colors and palette, the same hair, the same green jacket, the same lit candle held up "
+    "in the same hand, the same position and size of each figure in the image. Do not redesign anything and do "
+    "not add new elements: only refine the drawing with the extra pixels (cleaner face, folds, highlights). "
+    "No black outline where the original has none, no gradients, no dithering, no anti-aliasing, no blur, no "
+    "text, fully transparent background. "
+)
+
+# Pavimento a 72 pixel per cella (grana 960×540): la cella di oggi (48) ingrandita ×21 come riferimento, e la
+# grana chiesta come in CiufCiuf («come se l'immagine fosse larga N pixel»), perché di suo il modello disegna più
+# grosso. Bordi: il sentiero deve toccare i lati alla stessa posizione e larghezza della cella di oggi.
+CELLE = {1: "plain snow ground with a few soft blue shadow marks",
+         2: "a crossroads: a dark green mossy path crossing the snow in four directions",
+         3: "a dark green mossy path crossing the snow horizontally, from the left edge to the right edge",
+         4: "a dark green mossy path crossing the snow vertically, from the top edge to the bottom edge"}
+PAVIMENTO = (
+    "Pixel art floor tile for a dark top-down adventure game, seen from straight above. Redraw this exact tile as "
+    "higher-resolution pixel art: VERY FINE pixel art, drawn exactly as if the whole image were only 72 pixels "
+    "wide and 72 pixels tall, then scaled up: every single pixel is a perfect square of one flat color about 14 "
+    "image pixels wide. Keep EXACTLY the same layout, the same colors and palette, the same position and width of "
+    "the path where it touches each edge of the tile, so the tile still joins seamlessly with its neighbours and "
+    "with itself when repeated. Only refine it with more detail (snow texture, moss clumps, soft snowy edges). "
+    "No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, the tile fills the whole image. "
+)
+
+
+# La neve ripetibile approvata (grezza pavimento-cell1/20261129-224332-2-rip.png), copiata fuori da .grezze.
+NEVE_SCELTA = RIFERIMENTI / "neve-scelta.png"
+
+
+def neve_scelta() -> Image.Image:
+    return Image.open(NEVE_SCELTA).convert("RGBA")
+
+
+def cella_di_oggi(i: int):
+    def f() -> Image.Image:
+        tela = Image.new("RGBA", (1024, 1024))
+        # Le celle di oggi (48 pixel) stanno fra i riferimenti: in grafica/ ci sono già quelle rifatte.
+        cella = Image.open(RIFERIMENTI / "pavimento-oggi" / f"cell{i}.png").convert("RGBA")
+        tela.paste(cella.resize((48 * 21, 48 * 21), Image.NEAREST), (8, 8))
+        return tela
+    return f
+
+
+# Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
+ZOMBIE_ORIGINALE = RIFERIMENTI / "zombie-originale"
+
+
+def pose_zombie() -> Image.Image:
+    """Lo Zombie di oggi di fronte, di lato e di schiena, ingrandito ×21 su una tela 1536×1024: il modello
+    disegna la figura alta quanto il riferimento con pixel di 10-11 pixel d'immagine, quindi esce alto circa 64
+    suoi pixel, la misura scelta (più alto di Mark, che ne ha 56)."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"zombie_{d}_walking_1", 21, ZOMBIE_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+ZOMBIE_SCHEDA = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same zombie (facing the viewer, facing right, seen from behind) as "
+    "higher-resolution pixel art, drawn exactly as if each figure were 64 pixels tall, then scaled up: every pixel "
+    "is a perfect square of one flat color, and each figure stays exactly as tall and as wide as in the image. "
+    "Keep EXACTLY the same character design, the same pose, the same proportions, the same colors and palette: "
+    "teal-green skin, red stitched scars across the bald head and face, glowing yellow eyes, open mouth, torn dark "
+    "brown rags, arms reaching forward. Do not redesign anything and do not add new elements: only refine the "
+    "drawing with the extra pixels (face, scars, folds of the rags, fingers, highlights). Standing still with both "
+    "feet on the ground. NO black outline: edges are a darker shade of each area's own color. Flat shading with 3 "
+    "tones per material, no gradients, no dithering, no anti-aliasing, no blur, no text, no ground shadow, fully "
+    "transparent background. "
+)
+
+def zombie_scelto(n: int):
+    """Una variante pulita del primo frame dello Zombie, ingrandita ×11 (alta circa 700 pixel d'immagine)."""
+    def f() -> Image.Image:
+        tela = Image.new("RGBA", (1536, 1024))
+        for i, d in enumerate(("front", "side", "back")):
+            fig = Image.open(GREZZE / "zombie-scheda" / f"pulita-{n}" / f"{d}.png").convert("RGBA")
+            fig = fig.resize((fig.width * 11, fig.height * 11), Image.NEAREST)
+            fig = fig.crop(fig.getchannel("A").getbbox())
+            tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+        return tela
+    return f
+
+
+def mark_scheda() -> Image.Image:
+    """Le tre viste di Mark rifatto, ingrandite ×11, per i vestiti."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = Image.open(RIFERIMENTI / "mark-scheda" / f"{d}.png").convert("RGBA")
+        fig = fig.resize((fig.width * 11, fig.height * 11), Image.NEAREST)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Lo Zombie è uno dei bambini mandati giù prima di Mark: porta i resti dei suoi stessi vestiti.
+ZOMBIE_VESTITO = (
+    "Pixel art game sprite sheet, 16-bit era style. Redraw the same three sprites of the zombie in the first image "
+    "(facing the viewer, facing right, seen from behind), keeping EXACTLY his body, pose, proportions, size, "
+    "teal-green skin, red stitched scars, glowing yellow eyes and open mouth, and the same pixel size. Change only "
+    "his clothes: he wears what is left of the very same outfit as the boy in the second image, as if he had been "
+    "sent down here long ago like that boy and never came back: the same bright green hooded jacket with chest "
+    "pockets, now torn, ripped at the sleeves and hem, faded and stained with dirt, hanging in shreds; the same "
+    "navy-blue trousers, torn at the knees; the same red-brown boots, worn out and split. The jacket must be "
+    "clearly recognizable as the boy's jacket. No candle. NO black outline: edges are a darker shade of each "
+    "area's own color. Flat shading with 3 tones per material, no gradients, no dithering, no anti-aliasing, no "
+    "blur, no text, no ground shadow, fully transparent background. "
+)
+
+# Lo Scheletro da 32 pixel, primo frame della camminata nelle tre viste.
+SCHELETRO_ORIGINALE = RIFERIMENTI / "scheletro-originale"
+
+
+def pose_scheletro() -> Image.Image:
+    """Come pose_zombie: ingrandito ×21, esce alto circa 64 pixel del modello."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"skeleton_{d}_walking_1", 21, SCHELETRO_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Lo Scheletro è uno dei bambini scesi molto prima di Mark: ne restano le ossa, pochi brandelli della stessa
+# giacca e la sua candela, con la fiamma viola dell'originale.
+SCHELETRO_SCHEDA = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same skeleton in the first image (facing the viewer, facing right, "
+    "seen from behind) as higher-resolution pixel art, drawn exactly as if each figure were 64 pixels tall, then "
+    "scaled up: every pixel is a perfect square of one flat color, and each figure stays exactly as tall and as "
+    "wide as in the first image. Keep EXACTLY the same skeleton: the same bones, skull, glowing purple eye "
+    "sockets, pose, proportions and bone colors, only refined with the extra pixels. Two changes only, because he "
+    "is one of the boys sent down here long, long ago like the boy in the second image: a few faded, rotten "
+    "shreds of that boy's same green hooded jacket still hang from his shoulders and ribs (just rags, most of the "
+    "bones stay visible), and the purple flame he holds is now the flame of a short melted candle stub, like the "
+    "boy's candle, held in the same hand, still burning with the same purple flame. NO black outline: edges are a "
+    "darker shade of each area's own color. Flat shading with 3 tones per material, no gradients, no dithering, "
+    "no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
+)
+
+# Il Taurus da 32 pixel. È più grosso degli altri (circa 80 pixel di fronte) e di lato è lungo: le prove del concetto
+# si fanno sulla sola vista di fronte, ingrandita ×27 (alta circa 840 pixel d'immagine, circa 80 del modello).
+TAURUS_ORIGINALE = RIFERIMENTI / "taurus-originale"
+
+
+def taurus_fronte() -> Image.Image:
+    tela = Image.new("RGBA", (1024, 1024))
+    fig = ingrandito("taurus_front_walking_1", 27, TAURUS_ORIGINALE)
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+def mark_fronte() -> Image.Image:
+    tela = Image.new("RGBA", (1024, 1024))
+    fig = Image.open(RIFERIMENTI / "mark-scheda" / "front.png").convert("RGBA")
+    fig = fig.resize((fig.width * 14, fig.height * 14), Image.NEAREST)
+    fig = fig.crop(fig.getchannel("A").getbbox())
+    tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# I Taurus sono ragazzi scesi come Mark che la rabbia ha trasformato in bestie, per superare la prova; non
+# torneranno più come prima. Due modi di farlo vedere, da provare.
+TAURUS_BASE = (
+    "Pixel art game sprite, 16-bit era style, for a dark top-down adventure set in an old castle at night. Redraw "
+    "this exact sprite of the same bull monster in the first image (facing the viewer, three-quarter top-down view) "
+    "as higher-resolution pixel art, drawn exactly as if the figure were 80 pixels tall, then scaled up: every "
+    "pixel is a perfect square of one flat color, and the figure stays exactly as tall and as wide as in the first "
+    "image. Keep EXACTLY the same bull: dark purple-grey hide, white horns, glowing red eyes, same pose and "
+    "proportions. He was once a boy like the one in the second image, sent down here, who turned into this beast "
+    "out of rage and will never be the same again. "
+)
+TAURUS_FINE = (
+    " NO black outline: edges are a darker shade of each area's own color. Flat shading with 3 tones per material, "
+    "no gradients, no dithering, no anti-aliasing, no blur, no text, no ground shadow, fully transparent background. "
+)
+TAURUS_CONCETTI = {
+    "a": "Show it with the boy's clothes: he still wears the boy's same green hooded jacket, burst open at the seams "
+         "across his swollen shoulders and back, the sleeves ripped into shreds around his front legs, as if the "
+         "boy's body had grown into the beast inside his clothes.",
+    "b": "Show it with traces of the boy left on the beast: a tuft of the boy's same messy chestnut-brown hair "
+         "between the horns, the boy's red-brown boots split open on the hind hooves, and a few scraps of the "
+         "green jacket caught on the hide.",
+}
+
+def taurus_vista(d: str):
+    """La vista `d` del Taurus di oggi, ingrandita ×27, da sola su una tela 1024×1024 (di lato è troppo lungo per
+    stare in fila con le altre due)."""
+    def f() -> Image.Image:
+        tela = Image.new("RGBA", (1024, 1024))
+        fig = ingrandito(f"taurus_{d}_walking_1", 27, TAURUS_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, ((1024 - fig.width) // 2, (1024 - fig.height) // 2))
+        return tela
+    return f
+
+
+def taurus_scelto() -> Image.Image:
+    """La prova A1 scelta da Francesco: il design di riferimento per le tre viste."""
+    return Image.open(RIFERIMENTI / "taurus-a1.png").convert("RGBA")
+
+
+# Le tre viste del Taurus col design A1. Il bordo del cappuccio sulla fronte («sulla testa viene un verde
+# strano») non deve esserci: il cappuccio strappato pende dietro il collo.
+TAURUS_VISTA = (
+    "Pixel art game sprite, 16-bit era style. Draw the same bull monster as in the first image, with EXACTLY the "
+    "same design, colors, hide, horns, red eyes, size of pixels and the same torn green jacket burst open on his "
+    "shoulders and back, {vista}. Keep the pose and the proportions of the second image. The torn hood of the "
+    "jacket hangs behind his neck: no green and no jacket collar on his head or across his forehead. Drawn exactly "
+    "as if the figure were {alto} pixels tall, then scaled up: every pixel is a perfect square of one flat color, "
+    "the figure as big as in the second image."
+) + TAURUS_FINE
+TAURUS_VISTE = {"front": "facing the viewer, three-quarter top-down view", "side": "seen from the side, facing right",
+                "back": "seen from behind, three-quarter top-down view"}
+
+# Il Goblin da 32 pixel, primo frame della camminata nelle tre viste. Più piccolo di Mark: 48 pixel.
+GOBLIN_ORIGINALE = RIFERIMENTI / "goblin-originale"
+
+
+def pose_goblin() -> Image.Image:
+    """Come pose_zombie, ma ingrandito ×16: esce alto circa 48 pixel del modello."""
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"goblin_{d}_walking_1", 16, GOBLIN_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Il Goblin è l'avidità di luce: un bambino sceso come Mark che ha bruciato tutte le sue candele e da allora dà la
+# caccia a quelle degli altri. Due modi di farlo vedere, da provare.
+GOBLIN_BASE = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Redraw these exact three sprites of the same goblin in the first image (facing the viewer, facing right, seen "
+    "from behind) as higher-resolution pixel art, drawn exactly as if each figure were 48 pixels tall, then scaled "
+    "up: every pixel is a perfect square of one flat color, and each figure stays exactly as tall and as wide as in "
+    "the first image. Keep EXACTLY the same goblin: green skin, big pointed ears with purple insides, purple eyes, "
+    "the same pose, proportions and the club in the other hand, only refined with the extra pixels. He was once a "
+    "boy like the one in the second image, sent down here, who burned all his candles and since then hunts the "
+    "candles of others, greedy for light. "
+)
+GOBLIN_CONCETTI = {
+    "a": "Show it with the boy's clothes: he wears what is left of the boy's same green hooded jacket, torn and too "
+         "big for him, its pockets stuffed with stolen melted candle stubs, white wax dripped and caked all over "
+         "it; the glowing thing he holds is now a stolen lit candle stub with the same yellow-green flame.",
+    "b": "Show it with stolen candles: a belt and a strap across his chest full of stolen melted candle stubs, a "
+         "torn scrap of the boy's same green hood on his head between the ears, wax drips on his skin; the glowing "
+         "thing he holds is now a stolen lit candle stub with the same yellow-green flame.",
+}
+
+# Il Ghost da 32 pixel (una palla verde menta con gli occhi magenta), primo frame del volo nelle tre viste: dà
+# solo i colori. La misura e le pose le dà Mark rifatto (56), perché il Ghost nuovo è un bambino come lui.
+GHOST_ORIGINALE = RIFERIMENTI / "ghost-originale"
+
+
+def colori_ghost() -> Image.Image:
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, d in enumerate(("front", "side", "back")):
+        fig = ingrandito(f"ghost_{d}_walking_1", 12, GHOST_ORIGINALE)
+        fig = fig.crop(fig.getchannel("A").getbbox())
+        tela.alpha_composite(fig, (i * 512 + (512 - fig.width) // 2, (1024 - fig.height) // 2))
+    return tela
+
+
+# Il Ghost è la paura: un bambino sceso come Mark che si è nascosto immobile al buio così a lungo da diventare
+# aria; ora attacca chi si muove, come lui non osava fare. Due modi di farlo vedere, da provare.
+GHOST_BASE = (
+    "Pixel art game sprite sheet, 16-bit era style, for a dark top-down adventure set in an old castle at night. "
+    "Draw three sprites of the same ghost, in the same layout, size and pixel size as the boy in the first image: "
+    "facing the viewer, facing right, seen from behind. Drawn exactly as if each figure were 56 pixels tall, then "
+    "scaled up: every pixel is a perfect square of one flat color, and each figure is as tall as the boy in the "
+    "first image. The ghost was once a boy like him, sent down here, who hid motionless in the dark for so long "
+    "that he turned into air. He floats a little above the ground: no feet, the lower body fades into a few "
+    "ragged wisps. Use the colors of the second image: pale glowing mint green with darker green shades, and "
+    "bright magenta eyes. Drawn with opaque pixels, no transparency effects. "
+)
+GHOST_CONCETTI = {
+    "a": "Show it with the boy's clothes: the boy's same hooded jacket has become a long faded mint-green sheet "
+         "draped over the ghost, the hood pulled low over the face so that only two glowing magenta eyes show in "
+         "the dark under the hood; the sleeves hang empty and ragged, no hands visible.",
+    "b": "Show the boy himself made of pale mint-green mist: the same messy hair, the outline of the same hooded "
+         "jacket with its pockets, his arms wrapped tight around himself as if still hiding and afraid, glowing "
+         "magenta eyes wide open; below the waist the body thins into wisps.",
+}
+
+# id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
+ASSET = {
+    **{f"ghost-concetto-{k}": (GHOST_BASE + v + TAURUS_FINE, "1536x1024", [mark_scheda, colori_ghost])
+       for k, v in GHOST_CONCETTI.items()},
+    **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
+       for k, v in GOBLIN_CONCETTI.items()},
+    **{f"taurus-{d}": (TAURUS_VISTA.format(vista=v, alto=80 if d != "side" else 55), "1024x1024",
+                       [taurus_scelto, taurus_vista(d)]) for d, v in TAURUS_VISTE.items()},
+    **{f"taurus-concetto-{k}": (TAURUS_BASE + v + TAURUS_FINE, "1024x1024", [taurus_fronte, mark_fronte])
+       for k, v in TAURUS_CONCETTI.items()},
+    "scheletro-scheda": (SCHELETRO_SCHEDA, "1536x1024", [pose_scheletro, mark_scheda]),
+    **{f"zombie-vestito-{n}": (ZOMBIE_VESTITO, "1536x1024", [zombie_scelto(n), mark_scheda]) for n in (2, 3)},
+    "zombie-scheda": (ZOMBIE_SCHEDA, "1536x1024", [pose_zombie]),
+    "mark-originale-48": (ORIGINALE_48, "1536x1024", [pose_di_oggi_48]),
+    "mark-scheda": (
+        STILE + MARK + GRIGLIA_32
+        + "Character design sheet: the same boy three times in one row, standing still: facing the viewer, "
+        "facing right, and seen from behind. Keep the poses, the layout, the size and the colors of the first "
+        "image; take only the amount of detail (hood, pockets, hair) from the second image. The lantern is in "
+        "the same hand where the first image holds the light.",
+        "1536x1024",
+        [pose_di_oggi, stile],
+    ),
+    "pavimento-cell1": (PAVIMENTO + "The tile shows " + CELLE[1] + ".", "1024x1024", [cella_di_oggi(1)]),
+    # Le celle col sentiero prendono la neve dalla cella di sola neve già scelta: altrimenti ognuna ha un bianco
+    # suo e la griglia si vede.
+    **{f"pavimento-cell{i}": (PAVIMENTO + "The tile shows " + d + ". The snow must be exactly the snow of the "
+                              "second image: same colors, same texture, same blue shadow marks.", "1024x1024",
+                              [cella_di_oggi(i), neve_scelta])
+       for i, d in CELLE.items() if i != 1},
+}
+
+
+def multipart(campi: dict[str, str], file: list[tuple[str, bytes]]) -> tuple[bytes, str]:
+    confine = f"----mark{time.time_ns()}"
+    parti = [f'--{confine}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+             for k, v in campi.items()]
+    for i, (nome, dati) in enumerate(file):
+        parti.append(f'--{confine}\r\nContent-Disposition: form-data; name="{nome}"; filename="{i}.png"\r\n'
+                     f"Content-Type: image/png\r\n\r\n".encode() + dati + b"\r\n")
+    parti.append(f"--{confine}--\r\n".encode())
+    return b"".join(parti), f"multipart/form-data; boundary={confine}"
+
+
+def invia(percorso: str, dati: bytes, tipo: str) -> dict:
+    richiesta = urllib.request.Request(
+        f"https://api.openai.com/v1/{percorso}", data=dati,
+        headers={"Authorization": f"Bearer {CHIAVE.read_text().strip()}", "Content-Type": tipo},
+    )
+    try:
+        with urllib.request.urlopen(richiesta, timeout=600) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        errore = json.loads(e.read() or b"{}").get("error") or {}
+        # Credito finito: va riconosciuto, non ritentato.
+        if errore.get("code") in ("insufficient_quota", "billing_hard_limit_reached"):
+            raise SystemExit(f"CREDITO ESAURITO ({errore.get('code')}): {errore.get('message')}")
+        raise SystemExit(f"Errore HTTP {e.code}: {errore.get('code')} {errore.get('message')}")
+
+
+def chiama(id_asset: str, n: int) -> Path:
+    prompt, formato, riferimenti = ASSET[id_asset]
+    campi = {"model": MODELLO, "prompt": prompt, "size": formato, "quality": "high", "n": "1",
+             "background": "opaque" if id_asset.startswith("pavimento") else "transparent",
+             "output_format": "png"}
+    if riferimenti:
+        dati, tipo = multipart(campi, [("image[]", png(f())) for f in riferimenti])
+        risposta = invia("images/edits", dati, tipo)
+    else:
+        risposta = invia("images/generations", json.dumps(campi).encode(), "application/json")
+    cartella = GREZZE / id_asset
+    cartella.mkdir(parents=True, exist_ok=True)
+    file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-{n}.png"
+    file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": id_asset, "file": file.name, "modello": MODELLO, "formato": formato,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
+
+
+# Su quale asse ogni cella deve ripetersi con sé stessa: la neve su entrambi, i sentieri lungo il loro verso.
+# L'incrocio no: spostarlo porterebbe i bracci sui bordi.
+ASSI_CELLE = {1: "xy", 3: "x", 4: "y"}
+
+
+def ripetibile_cella(i: int, nome: str) -> Path:
+    """Rende ripetibile una cella del pavimento: la sposta di mezza misura lungo i suoi assi (le giunture finiscono
+    in mezzo, i bordi diventano l'interno continuo di prima) e chiede al modello di ridisegnarla togliendo la
+    giuntura, con i bordi uguali.
+
+    WARNING: con `gpt-image-2.6-sunburst` l'edit con maschera (il giro di CiufCiuf) non funziona: la fascia
+    mascherata torna nera con background "opaque" e trasparente senza, e il resto viene ridisegnato comunque.
+    """
+    import io
+
+    sorgente = Image.open(GREZZE / f"pavimento-cell{i}" / nome).convert("RGB").crop((8, 8, 1016, 1016))
+    l = sorgente.width
+    girata = Image.new("RGB", (l, l))
+    dx = l // 2 if "x" in ASSI_CELLE[i] else 0
+    dy = l // 2 if "y" in ASSI_CELLE[i] else 0
+    for ox in (0, -l):
+        for oy in (0, -l):
+            girata.paste(sorgente, (dx + ox, dy + oy))
+    b = io.BytesIO()
+    girata.resize((1024, 1024), Image.NEAREST).save(b, "PNG")
+    linee = {"xy": "a vertical and a horizontal line through the middle", "x": "a vertical line through the middle",
+             "y": "a horizontal line through the middle"}[ASSI_CELLE[i]]
+    prompt = (ASSET[f"pavimento-cell{i}"][0] + f" This image has a visible seam: {linee} where the pattern does not "
+              "continue. Redraw the same tile with the seam gone, so the pattern flows continuously across the "
+              "middle. Keep everything near the four outer edges exactly as it is, pixel for pixel; the path keeps "
+              "its width and position.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", b.getvalue())])
+    risposta = invia("images/edits", dati, tipo)
+    uscita = Image.open(io.BytesIO(base64.b64decode(risposta["data"][0]["b64_json"]))).convert("RGB")
+    # Stessa tela delle grezze (bordo di 8 pixel che pulisci-immagini.py taglia).
+    tela = Image.new("RGB", (1024, 1024))
+    tela.paste(uscita.resize((1008, 1008), Image.NEAREST), (8, 8))
+    file = GREZZE / f"pavimento-cell{i}" / f"{Path(nome).stem}-rip.png"
+    tela.save(file)
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": f"pavimento-cell{i}", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
+
+
+def main() -> None:
+    if len(sys.argv) < 2 or sys.argv[1] == "elenco":
+        print("\n".join(ASSET))
+        return
+    if sys.argv[1] == "ripetibile-cella":
+        print(ripetibile_cella(int(sys.argv[2]), sys.argv[3]).relative_to(QUI.parent))
+        return
+    id_asset = sys.argv[1]
+    if id_asset not in ASSET:
+        raise SystemExit(f"id sconosciuto: {id_asset} (vedi 'elenco')")
+    quante = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    with ThreadPoolExecutor(quante) as ex:
+        for file in ex.map(lambda n: chiama(id_asset, n), range(1, quante + 1)):
+            print(file.relative_to(QUI.parent))
+
+
+if __name__ == "__main__":
+    main()

@@ -9,3 +9,6 @@ node_modules/
 
 # Ambiente Python degli strumenti
 /strumenti/.venv/
+
+# Immagini grezze dei generatori (strumenti/genera-immagini.py)
+strumenti/.grezze/

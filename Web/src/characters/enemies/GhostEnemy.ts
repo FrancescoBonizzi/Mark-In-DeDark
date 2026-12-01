@@ -10,6 +10,12 @@ import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
 const SPEED_S = 1.0;
+/** Il verde menta della sua luce, da cui parte la pulsazione mentre segue Mark. */
+const LIGHT_COLOR = 0x9ceec0;
+/** Un respiro della pulsazione mentre segue Mark. */
+const FOLLOW_PULSE_MS = 750;
+/** Quanto si accende la sua luce al colmo del respiro. */
+const FOLLOW_PULSE_LIGHT = 1.5;
 const TORCH_OFFSETS = {
   up: { x: 0, y: 0 },
   left: { x: 0, y: 0 },
@@ -18,8 +24,7 @@ const TORCH_OFFSETS = {
 };
 
 export class GhostEnemy extends Enemy {
-  private _hoverPulseTime: number = 0;
-  private readonly _normalOpacity: number = 1.0;
+  private _pulseMs = 0;
 
   constructor(
     grid: GameGrid,
@@ -35,8 +40,11 @@ export class GhostEnemy extends Enemy {
     const animations = buildEnemyAnimations(
       sheets,
       "Ghost/ghost",
-      { front: 5, back: 5, side: 5 },
+      { front: 9, back: 8, side: 9 },
       { front: 8, back: 8, side: 8 },
+      // Un ciclo di volo per cella; l'attacco dura quanto quello del Ghost originale (8 frame da 150 ms). Fluttua
+      // anche da fermo: sul primo frame del volo sembrerebbe appeso.
+      { walkCycleMs: SPEED_S * 1000, attackMs: 1200, idleMoves: true },
     );
     animations.play("IdleDown");
 
@@ -47,9 +55,11 @@ export class GhostEnemy extends Enemy {
       opacity: 1.0,
       radius: 300,
       castsShadows: false,
-      color1: 0x9ceec0,
+      color1: LIGHT_COLOR,
       color2: 0xefc0e3,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²
+      // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
+      distanceSquaredForWall: 5_000,
     });
     torch.deltaForWall = { x: 0, y: -30 };
 
@@ -68,35 +78,26 @@ export class GhostEnemy extends Enemy {
       player,
       candlesManager,
       killCandleDurationMS: 250,
+      // Un colpo dura 1,2 s: con tre, la morte partiva dopo 3,6 s.
+      killStrikes: 2,
     };
     super(grid, objectsContainer, objectsNormalContainer, config);
   }
 
   override update(deltaMS: number): void {
     super.update(deltaMS);
-
-    const hovering =
-      this.currentAI instanceof PatrolGhostAI && this.currentAI.isHovering;
-
-    if (hovering) {
-      this._hoverPulseTime += deltaMS;
-      // Pulse rapido ~6Hz: 0→1
-      const pulse = (Math.sin(this._hoverPulseTime * 0.018) + 1) / 2;
-      // Tint: da 0x66AAFF (blu acceso) a 0xFFFFFF (bianco) — effetto "brillante"
-      const r = Math.round(0x66 + pulse * 0x99);
-      const g = Math.round(0xaa + pulse * 0x55);
-      this._mainSprite.tint = (r << 16) | (g << 8) | 0xff;
-      if (this.surroundingLight) {
-        this.surroundingLight.opacity = this._normalOpacity + pulse * 1.5;
-      }
-    } else {
-      if (this._hoverPulseTime > 0) {
-        this._hoverPulseTime = 0;
-        this._mainSprite.tint = 0xffffff;
-        if (this.surroundingLight) {
-          this.surroundingLight.opacity = this._normalOpacity;
-        }
-      }
+    // Mentre segue Mark pulsa lento, dal verde menta al bianco, e la sua luce respira con lui: è il segnale che
+    // l'ha sentito. Per la sua strada non pulsa.
+    const following = this.currentAI instanceof PatrolGhostAI && this.currentAI.isFollowing;
+    if (following) {
+      this._pulseMs += deltaMS;
+      const pulse = (1 - Math.cos((this._pulseMs / FOLLOW_PULSE_MS) * Math.PI * 2)) / 2;
+      this._mainSprite.tint = mix(LIGHT_COLOR, 0xffffff, pulse);
+      if (this.surroundingLight) this.surroundingLight.opacity = 1 + pulse * FOLLOW_PULSE_LIGHT;
+    } else if (this._pulseMs > 0) {
+      this._pulseMs = 0;
+      this._mainSprite.tint = 0xffffff;
+      if (this.surroundingLight) this.surroundingLight.opacity = 1;
     }
   }
 
@@ -111,11 +112,18 @@ export class GhostEnemy extends Enemy {
 
   /** Ghost only attacks moving players. */
   protected override customConditionToAttackPlayer(): boolean {
-    return this._player.isMoving;
+    return this._player.isWalking;
   }
 
   /** Ghost instantly kills candle (250ms) without walking. C#: Ghost.KillCandleLogic calls possibleCandle.Die directly. */
   protected override killCandleLogic(candle: Candle): void {
     candle.die(250);
   }
+}
+
+
+/** Fra due colori RGB, con t da 0 (a) a 1 (b). */
+function mix(a: number, b: number, t: number): number {
+  const ch = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - t) + ((b >> shift) & 0xff) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }

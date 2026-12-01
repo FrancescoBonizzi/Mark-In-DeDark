@@ -7,7 +7,6 @@ import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
-import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
 
@@ -23,6 +22,8 @@ export interface ShadowConfig {
   container: Container;
   animations: AnimationsManager;
   offsets: ShadowOffsets;
+  /** Ingrandimento dell'ombra rispetto al disegno originale: per un personaggio ridisegnato più alto. */
+  scale?: number;
 }
 
 /** Directional offsets for the torch light position relative to worldCenter. */
@@ -43,6 +44,11 @@ export interface CharacterConfig {
   torch?: {
     light: MarkLight;
     offsets: TorchOffsets;
+    /**
+     * deltaForWall della luce per direzione, quando la parte da illuminare cambia di posto con la vista (la testa
+     * del Taurus sta davanti di lato e in alto di schiena). Senza, resta quello impostato sulla luce.
+     */
+    spriteDeltas?: TorchOffsets;
   };
   shadow?: ShadowConfig;
 }
@@ -79,9 +85,15 @@ export abstract class Character {
   private _lerpAmount = 1; // 1 = idle (arrived)
   private _elapsedMS = 0;
   protected _movementSpeedMS: number; // ms per cell
+  /** La velocità per cui è tarato il ciclo di camminata: le IA che accelerano (inseguimento) la cambiano. */
+  private readonly _baseMovementSpeedMS: number;
 
   // Buffered input
   private _nextAction: CharacterActions = CharacterActions.Idle;
+  /** Arrivato in una cella, l'animazione da fermo parte all'update dopo se non riparte una mossa. */
+  private _idleAfterArrival = false;
+  /** Durata del passo in corso se è stato accorciato (hurryCurrentStep); null = la velocità del personaggio. */
+  private _stepDurationMS: number | null = null;
 
   // Movement config
   protected readonly _canGoOverWalls: boolean;
@@ -89,10 +101,12 @@ export abstract class Character {
   // Torch
   readonly surroundingLight: MarkLight | null;
   private readonly _torchOffsets: TorchOffsets | null;
+  private readonly _torchSpriteDeltas: TorchOffsets | null;
 
   // Shadow
   private readonly _shadowSprite: Sprite | null;
   private readonly _shadowAnimations: AnimationsManager | null;
+  private _shadowScale = 1;
   private readonly _shadowOffsets: ShadowOffsets | null;
   private readonly _shadowContainer: Container | null;
   /** Current offset applied to the shadow sprite — updated whenever direction changes, read every frame. */
@@ -117,12 +131,13 @@ export abstract class Character {
   /** Dissolvenza dello sprite dopo la discesa; la morte resta alla scadenza di TRAP_OPACITY_RATE. */
   private static readonly TRAP_FADE_MS = 500;
 
-  // Placeholder dying timer: transitions Dying → Dead after a fixed delay.
-  // Task 6 will replace this with a proper death animation check (animation.isFinished).
+  // Dal morente al morto dopo un tempo fisso, per chi non chiude la morte da sé.
   private _dyingTimerMs = 0;
   private static readonly DYING_DURATION_MS = 1000;
 
   // HitBox tolerance (matches C# Rectangle(24, 24, 48, 48))
+  /** Metà del frame di riferimento in unità di mondo: 32 pixel da 4 unità. */
+  private static readonly FRAME_HALF = 64;
   private static readonly HIT_X = 24;
   private static readonly HIT_Y = 24;
   private static readonly HIT_W = 48;
@@ -138,6 +153,7 @@ export abstract class Character {
     this._objectsContainer = objectsContainer;
     this._objectsNormalContainer = objectsNormalContainer;
     this._movementSpeedMS = config.movementSpeed * 1000;
+    this._baseMovementSpeedMS = this._movementSpeedMS;
     this._canGoOverWalls = config.canGoOverWalls ?? false;
 
     // Initial position
@@ -171,11 +187,13 @@ export abstract class Character {
     if (config.torch) {
       this.surroundingLight = config.torch.light;
       this._torchOffsets = config.torch.offsets;
+      this._torchSpriteDeltas = config.torch.spriteDeltas ?? null;
       this.surroundingLight.position.x = this._x + this._torchOffsets.down.x;
       this.surroundingLight.position.y = this._y + this._torchOffsets.down.y;
     } else {
       this.surroundingLight = null;
       this._torchOffsets = null;
+      this._torchSpriteDeltas = null;
     }
 
     // Shadow (C#: CharacterShadowConfiguration — black sprite, alpha 0.9, drawn on ground RT)
@@ -188,6 +206,8 @@ export abstract class Character {
         this._shadowAnimations.currentFrameTexture,
       );
       this._shadowSprite.anchor.set(0.5);
+      this._shadowScale = config.shadow.scale ?? 1;
+      this._shadowSprite.scale.set(this._shadowScale);
       this._shadowSprite.tint = 0x000000;
       this._shadowSprite.alpha = 0.9;
       // Position at idle-down offset
@@ -226,28 +246,29 @@ export abstract class Character {
 
     if (!this.isDying) {
       this._handleBufferedInput();
+      if (this._idleAfterArrival) {
+        // L'arrivo nella cella è del frame prima: se nel frattempo non è
+        // partita un'altra mossa, ora sì che il personaggio è fermo.
+        this._idleAfterArrival = false;
+        if (!this.isMoving) this._playIdleAnimation(this._state);
+      }
       this._advanceLerp(deltaMS);
     }
 
-    if (this.isDying && !this._isFallingInTrap) {
-      if (this._animations.has("Dying")) {
-        // Animation-driven: wait for death animation to finish.
-        if (this._animations.currentAnimation?.isFinished) {
-          this._state = CharacterState.Dead;
-          if (this.surroundingLight) this.surroundingLight.enabled = false;
-        }
-      } else {
-        // Timer fallback for entities without a death animation.
-        this._dyingTimerMs -= deltaMS;
-        if (this._dyingTimerMs <= 0) {
-          this._state = CharacterState.Dead;
-          if (this.surroundingLight) this.surroundingLight.enabled = false;
-        }
-      }
+    // Senza un'animazione di morte, il morente diventa morto dopo un tempo fisso; Mark invece a fine animazione
+    // (finishDying, da Player).
+    if (this.isDying && !this._isFallingInTrap && !this.endsDyingItself) {
+      this._dyingTimerMs -= deltaMS;
+      if (this._dyingTimerMs <= 0) this.finishDying();
     }
 
-    this._animations.update(deltaMS);
-    if (this._shadowAnimations) this._shadowAnimations.update(deltaMS);
+    // Camminando più veloce del solito (inseguimento), il ciclo accelera di pari passo: altrimenti i piedi
+    // scivolano. Le animazioni prese in mano dall'IA (la carica del Taurus) restano alla loro velocità.
+    const walkRate = this._isMovingState(this._state) && !this.dontPlayDefaultAnimations
+      ? this._baseMovementSpeedMS / this._movementSpeedMS
+      : 1;
+    this._animations.update(deltaMS * walkRate);
+    if (this._shadowAnimations) this._shadowAnimations.update(deltaMS * walkRate);
     this._syncSprites();
     this._recalculateZIndex();
 
@@ -262,14 +283,12 @@ export abstract class Character {
   }
 
   get collisionRectangle(): Rectangle {
-    // Durante la caduta la texture è ritagliata dal basso: la misura viene dal fotogramma di partenza,
-    // altrimenti la hitbox scenderebbe con l'effetto visivo.
-    const frame = this._fallTextures?.main ?? this._mainSprite.texture;
-    const hw = frame.width / 2;
-    const hh = frame.height / 2;
+    // La hitbox non dipende dal disegno: un personaggio ridisegnato più grande (Mark a 960×540) non deve
+    // spostare le collisioni. FRAME_HALF è la metà dei frame da 32 pixel dei personaggi originali, su cui sono
+    // tarati HIT_*; vale anche durante la caduta, che ritaglia la texture dal basso.
     return new Rectangle(
-      this._x - hw + Character.HIT_X,
-      this._y - hh + Character.HIT_Y,
+      this._x - Character.FRAME_HALF + Character.HIT_X,
+      this._y - Character.FRAME_HALF + Character.HIT_Y,
       Character.HIT_W,
       Character.HIT_H,
     );
@@ -281,6 +300,26 @@ export abstract class Character {
 
   get isMoving(): boolean {
     return this._lerpAmount < 1 && !this.isDead && !this.isDying;
+  }
+
+  /** La cella verso cui sta andando (quella in cui si trova, se è fermo). */
+  get nextCell(): GameCell | null {
+    return this._grid.getCellAtPixel(this._nextX, this._nextY);
+  }
+
+  /**
+   * Chiude il passo in corso in `durationMS`, da dove si trova: per chi deve reagire subito invece di aspettare la
+   * fine di un passo lento (il Taurus ne fa uno ogni 1,5 s, e l'IA decide solo al centro di una cella).
+   */
+  hurryCurrentStep(durationMS: number): void {
+    if (!this.isMoving || this._stepDurationMS !== null) return;
+    // Se al passo manca già meno di `durationMS`, ripartire da qui lo allungherebbe.
+    if ((1 - this._lerpAmount) * this._movementSpeedMS <= durationMS) return;
+    this._startX = this._x;
+    this._startY = this._y;
+    this._elapsedMS = 0;
+    this._lerpAmount = 0;
+    this._stepDurationMS = durationMS;
   }
 
   get state(): CharacterState {
@@ -306,6 +345,11 @@ export abstract class Character {
     return true;
   }
 
+  /** Sta cadendo in una trappola: la morte la disegna l'overlay sopra il buio, non un'esplosione. */
+  get isFallingInTrap(): boolean {
+    return this._isFallingInTrap;
+  }
+
   /** Exposes the main display sprite (texture + scale.x flip) for external death overlay rendering. */
   get mainSprite(): Sprite {
     return this._mainSprite;
@@ -314,14 +358,11 @@ export abstract class Character {
   die(): void {
     if (this.isDead || this.isDying) return;
     this.onDeath?.(this._x, this._y);
+    // Chi chiude la morte da sé (Mark, che si spappola dopo i colpi) resta fermo sul posto, girato com'era: senza,
+    // l'animazione in corso (la camminata) continuava sul posto.
+    if (this.endsDyingItself) this._playIdleAnimation(this._isMovingState(this._state) ? this._idleStateFor(this._state) : this._state);
     this._state = CharacterState.Dying;
-    if (this._animations.has("Dying")) {
-      // Animation-driven death: transition to Dead when animation completes.
-      this._animations.forcePlay("Dying");
-    } else {
-      // Fallback timer for entities without a death animation (enemies).
-      this._dyingTimerMs = Character.DYING_DURATION_MS;
-    }
+    this._dyingTimerMs = Character.DYING_DURATION_MS;
   }
 
   /**
@@ -329,7 +370,8 @@ export abstract class Character {
    * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce.
    */
   fallInTrap(trapCenterX: number, trapCenterY: number): void {
-    if (this.isDead || this._isFallingInTrap) return;
+    // Già morente (Mark colpito, poi in pezzi) non cade: come nel C#, i pezzi resterebbero fermi a mezz'aria.
+    if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
     this._state = CharacterState.Dying;
     // Snap to trap center
@@ -350,8 +392,14 @@ export abstract class Character {
   /** Il fotogramma di partenza senza le ultime `rows` righe di pixel di gioco: la parte già nel buco. */
   private static _withoutBottomRows(texture: Texture, rows: number): Texture {
     const f = texture.frame;
-    const h = Math.max(GAME_PIXEL_UNITS, f.height - rows * GAME_PIXEL_UNITS);
+    const unit = Character._pixelUnits(texture);
+    const h = Math.max(unit, f.height - rows * unit);
     return new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y, f.width, h) });
+  }
+
+  /** Unità di mondo di un pixel del fotogramma: 8/3 nell'atlas `fine`, 4 in `pixel` finché il revamp non è finito. */
+  private static _pixelUnits(texture: Texture): number {
+    return 1 / texture.source.resolution;
   }
 
   private _updateFallingAnimation(deltaMS: number): void {
@@ -359,7 +407,8 @@ export abstract class Character {
     this._fallAlpha = Math.max(0, this._fallAlpha - Character.TRAP_OPACITY_RATE * deltaMS);
 
     const start = this._fallTextures!;
-    const sinkRows = Math.round(start.main.height / GAME_PIXEL_UNITS / 2);
+    const unit = Character._pixelUnits(start.main);
+    const sinkRows = Math.round(start.main.height / unit / 2);
     const rows = Math.min(sinkRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * sinkRows));
     if (rows !== this._fallSunkRows) {
       this._fallSunkRows = rows;
@@ -370,7 +419,7 @@ export abstract class Character {
     }
     // L'alto scende di quanto si accorcia lo sprite: il fondo resta fermo sull'orlo del buco.
     const visibleHeight = this._mainSprite.texture.height;
-    const y = this._fallTop + rows * GAME_PIXEL_UNITS + visibleHeight / 2;
+    const y = this._fallTop + rows * unit + visibleHeight / 2;
     const fadeMs = Math.max(0, this._fallElapsedMs - Character.TRAP_SINK_MS);
     const alpha = Math.min(this._fallAlpha, this._fallStartAlpha * Math.max(0, 1 - fadeMs / Character.TRAP_FADE_MS));
 
@@ -397,6 +446,7 @@ export abstract class Character {
     this._nextX = this._x;
     this._nextY = this._y;
     this._elapsedMS = 0;
+    this._stepDurationMS = null;
   }
 
   /** Plays the idle animation for a given direction action (used by Enemy.attack and ChargeDirectionAI). */
@@ -519,6 +569,7 @@ export abstract class Character {
     this._nextY = nextCell.centerY;
     this._lerpAmount = 0;
     this._elapsedMS = 0;
+    this._stepDurationMS = null;
     this._state = movingState;
 
     this._playWalkAnimation(movingState);
@@ -535,7 +586,7 @@ export abstract class Character {
     this._startY = this._nextY;
     this._nextX = tmpX;
     this._nextY = tmpY;
-    this._elapsedMS = this._movementSpeedMS - this._elapsedMS;
+    this._elapsedMS = (this._stepDurationMS ?? this._movementSpeedMS) - this._elapsedMS;
     this._lerpAmount = 1 - this._lerpAmount;
 
     const newState = this._stateForAction(action);
@@ -548,16 +599,21 @@ export abstract class Character {
   private _advanceLerp(deltaMS: number): void {
     if (this._lerpAmount >= 1) return;
     this._elapsedMS += deltaMS;
-    this._lerpAmount = Math.min(this._elapsedMS / this._movementSpeedMS, 1);
+    this._lerpAmount = Math.min(this._elapsedMS / (this._stepDurationMS ?? this._movementSpeedMS), 1);
     this._x = lerp(this._startX, this._nextX, this._lerpAmount);
     this._y = lerp(this._startY, this._nextY, this._lerpAmount);
 
     if (this._lerpAmount >= 1) {
       this._x = this._nextX;
       this._y = this._nextY;
-      // Transition to idle when arrived
+      this._stepDurationMS = null;
+      // Arrivato: lo stato è subito fermo, ma l'animazione da fermo aspetta il
+      // frame dopo. Chi continua a camminare riparte di lì, e far passare la
+      // camminata per il fermo la riporterebbe al primo frame a ogni cella.
       this._state = this._idleStateFor(this._state);
-      this._playIdleAnimation(this._state);
+      // Chi ha preso le animazioni in mano (la carica del Taurus) non riceve il fermo: prima scattava all'arrivo
+      // e non faceva niente, rimandato lo vedrebbe dopo che l'IA le ha restituite.
+      this._idleAfterArrival = !this.dontPlayDefaultAnimations;
     }
   }
 
@@ -648,7 +704,7 @@ export abstract class Character {
   ): void {
     if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
     this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = flipped ? -1 : 1;
+    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
     this._currentShadowOffset = offset;
     this._shadowSprite.x = this._x + offset.x;
     this._shadowSprite.y = this._y + offset.y;
@@ -661,13 +717,13 @@ export abstract class Character {
   ): void {
     if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
     this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = flipped ? -1 : 1;
+    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
     this._currentShadowOffset = offset;
     this._shadowSprite.x = this._x + offset.x;
     this._shadowSprite.y = this._y + offset.y;
   }
 
-  private _setFlip(flipped: boolean): void {
+  protected _setFlip(flipped: boolean): void {
     this._mainSprite.scale.x = flipped ? -1 : 1;
     this._normalSprite.scale.x = flipped ? -1 : 1;
   }
@@ -683,6 +739,7 @@ export abstract class Character {
   // -------------------------------------------------------------------------
 
   private _syncSprites(): void {
+    if (this._shadowHidden && this._shadowSprite) this._shadowSprite.visible = false;
     const tex = this._animations.currentFrameTexture;
     this._mainSprite.texture = tex;
     this._mainSprite.x = this._x;
@@ -708,8 +765,26 @@ export abstract class Character {
     }
   }
 
+  /** Disegnato sempre davanti a questo personaggio (il mostro che colpisce Mark), qualunque sia la riga. */
+  protected _drawInFrontOf: Character | null = null;
+
+  /** La luce resta accesa a morte finita: Mark muore mentre il mondo sfuma al nero, che la porta via con sé. */
+  protected keepsLightWhenDead = false;
+
+  /** La morte la chiude la sottoclasse con finishDying(), non il timer di 1 s (Mark: a fine animazione). */
+  protected endsDyingItself = false;
+
+  /** L'ombra non si disegna più (Mark che si spappola: l'ombra da in piedi resterebbe sotto i pezzi). */
+  protected _shadowHidden = false;
+
+  protected finishDying(): void {
+    this._state = CharacterState.Dead;
+    if (this.surroundingLight && !this.keepsLightWhenDead) this.surroundingLight.enabled = false;
+  }
+
   private _recalculateZIndex(): void {
-    const z = zForCharacter(this._y);
+    let z = zForCharacter(this._y);
+    if (this._drawInFrontOf) z = Math.max(z, zForCharacter(this._drawInFrontOf._y) + 0.00001);
     this._mainSprite.zIndex = z;
     this._normalSprite.zIndex = z;
   }
@@ -720,7 +795,10 @@ export abstract class Character {
 
   private _updateLightPosition(): void {
     if (!this.surroundingLight || !this._torchOffsets) return;
-    const offset = this._torchOffsetForState();
+    const offset = this._forDirection(this._torchOffsets);
+    if (this._torchSpriteDeltas) {
+      this.surroundingLight.deltaForWall = this._forDirection(this._torchSpriteDeltas);
+    }
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
     this.surroundingLight.position.x = lerp(
@@ -735,20 +813,20 @@ export abstract class Character {
     );
   }
 
-  private _torchOffsetForState(): { x: number; y: number } {
-    if (!this._torchOffsets) return { x: 0, y: 0 };
+  /** Il valore della direzione in cui il personaggio guarda. */
+  private _forDirection(values: TorchOffsets): { x: number; y: number } {
     switch (this._state) {
       case CharacterState.GoingUp:
       case CharacterState.IdleUp:
-        return this._torchOffsets.up;
+        return values.up;
       case CharacterState.GoingLeft:
       case CharacterState.IdleLeft:
-        return this._torchOffsets.left;
+        return values.left;
       case CharacterState.GoingRight:
       case CharacterState.IdleRight:
-        return this._torchOffsets.right;
+        return values.right;
       default:
-        return this._torchOffsets.down;
+        return values.down;
     }
   }
 

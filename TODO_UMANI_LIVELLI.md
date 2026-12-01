@@ -107,6 +107,8 @@ _Testi (ogni riga = trigger separato):_
 
 `pacco6` (interno) | **1 Bubu + 2 Zombie** | Meccanica: il Bubu spegne le candele ma ha paura dei bracieri grossi
 
+> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 5
 
@@ -122,6 +124,8 @@ _Testi (ogni riga = trigger separato):_
 ### Livello 14 — "La privazione" ⬜
 
 `pacco6` (interno) | **2 Bubu + 2 Scheletri** | Meccanica: scarsità critica di risorse
+
+> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
 
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 2
@@ -167,6 +171,8 @@ _Testi (ogni riga = trigger separato):_
 
 `pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus** | Meccanica: orchestrazione completa
 
+> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+
 **Bounding box:** 1821 righe × 3843 colonne
 **Candele:** 4
 
@@ -180,6 +186,8 @@ _Testi (ogni riga = trigger separato):_
 ### Livello 18 — "La prova definitiva" ⬜
 
 `pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
+
+> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
 
 **Bounding box:** 1822 righe × 3944 colonne
 **Candele:** 3

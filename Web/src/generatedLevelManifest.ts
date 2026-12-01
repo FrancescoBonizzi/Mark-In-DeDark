@@ -28,6 +28,8 @@ export const LEVEL_FOLDERS: readonly FolderManifest[] = [
       { id: 5, name: "Il Tempio" },
       { id: 6, name: "Sale Oscure" },
       { id: 7, name: "Catacomba" },
-      { id: 8, name: "Corridoi Erosi" }
+      { id: 8, name: "Corridoi Erosi" },
+      { id: 9, name: "Test goblin" },
+      { id: 10, name: "Test ghost" }
     ] as const },
 ];

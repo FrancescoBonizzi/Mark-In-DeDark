@@ -14,11 +14,12 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 8. Attiro il Taurus sulla trappola a morte istantaea per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
 9. Attiro il Taurus contro altri nemici così se li carica, li ammazza
 10. Sto fermo immobile quando il fantasma mi sta per attraversa, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco perché devo fare dei momenti in cui cammino e devi momenti in cui aspetto che mi attraversi e riprendo. (meccanica contro intruitiva ma per farla capire basta un testo)
-11. Attiro il Bubu in stanze con tanti braceri così si blocca e non mi segue più. Infatti il Bubu ha paura dei braceri grossi. La meccanica è "Come faccio a far sì che il Bubu rimanga dall'altra parte del braciere mentre io passo?". Lo attiri con una candela, lo fai avvicinare al braciere, lui si ferma, tu passi dall'altro lato. Oppure lo intrappi in una stanza con bracieri agli angoli.
 
 ## Trigger di testo / Come veicolare la storia
 
 I trigger di testo popolano il diario (che si apre con il tasto T), e servono per veicolare una storia. È fondamentale mettere i trigger legati alla storia in punti in cui il personaggio deve passare per forza, quindi corridoi da 1 cella, così non se li perde.
+
+Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
 
 ## Principi
 
@@ -65,25 +66,19 @@ Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano e
 ### Taurus
 
 - **Personalità:** guardiano lento che carica in linea retta quando ti vede. Abbatte i muri rompibili nella sua traiettoria.
-- **Spegne candele:** no
+- **Spegne candele:** sì, caricandole quando le vede in linea retta
 - **Vede il giocatore:** sì, solo su linea orizzontale o verticale
 - **Luce propria:** sì
 
 ### Ghost
 
-- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente)
+- **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente). Se il giocatore si muove entro 4 celle, il Ghost lo segue attraverso i muri, pulsando e più veloce di lui (0,45 s per cella contro 0,6; per il suo giro 1 s); appena si ferma, torna al suo giro
 - **Spegne candele:** sì, molto velocemente
 - **Attraversa i muri:** sì
 - **Luce propria:** sì
 
-### Bubu
-
-- **Personalità:** patrugliante che ha come obiettivo primario spegnere le candele del giocatore
-- **Spegne candele:** sì, è il suo comportamento principale
-- **Luce propria:** sì
-
 ### Goblin
 
-- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. Diventa più veloce ogni volta che il giocatore usa una candela.
+- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. Nell'originale accelerava a ogni candela usata; nel web no, perché diventava troppo punitivo.
 - **Spegne candele:** sì, le cerca attivamente
 - **Luce propria:** sì

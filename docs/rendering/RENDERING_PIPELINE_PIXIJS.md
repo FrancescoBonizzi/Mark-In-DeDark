@@ -14,7 +14,7 @@ La pipeline produce tre layer sovrapposti:
 2. **Lightmap Layer** — Lightmap ombre morbide (blend multiply), scurisce il pavimento
 3. **Objects Layer** — Muri, pilastri, personaggi illuminati con normal mapping diffuso
 
-Il tutto è gestito da **10 RenderTexture** (`1280×720` ciascuna) e **1 filter custom** (`NormalMapFilter`) con dual shader WGSL/GLSL.
+Il tutto è gestito da **12 RenderTexture** (`1920×1080` ciascuna) e **1 filter custom** (`NormalMapFilter`) con dual shader WGSL/GLSL.
 La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`) usata per triage del Task 1.
 
 ---
@@ -46,23 +46,25 @@ normalMapAmbienceColor = { r: 0, g: 0, b: 0 };
 
 ## Dalla RT allo schermo
 
-Le RT restano 1280×720 a risoluzione 1, quindi luce e ombre hanno la grana di mezzo pixel di gioco.
-`resize()` in `gamebootstrap.ts` sceglie n, il più grande intero di pixel del dispositivo per pixel di
-gioco che sta nel contenitore, e ridimensiona il renderer a risoluzione n/2: il backing store è
-640n×360n e ogni pixel di gioco occupa n×n pixel del dispositivo. La canvas resta 640n×360n, `pixelated`,
-con bordi neri attorno; solo sotto 640×360 pixel del dispositivo si riduce al riquadro, con
-`image-rendering: auto`. Lo «sharp bilinear» (riempire la finestra colmando il resto con un ingrandimento
-lineare) è stato provato e scartato: con n = 2, un 1080p in finestra, sfumava oltre un terzo dei bordi.
+Le RT restano 1920×1080 a risoluzione 1, quindi luce e ombre hanno la grana di mezzo pixel di gioco.
+`resize()` in `gamebootstrap.ts` calcola quanti pixel del dispositivo per pixel di gioco ci stanno nel
+contenitore (fit). Se fit è intero, il renderer va a risoluzione fit/2, il backing store è 960·fit×540·fit e la
+canvas è `pixelated`. Se non lo è, il gioco si disegna all'intero superiore n (backing store 960n×540n) e la
+canvas riempie il contenitore ridotta dal browser con `image-rendering: auto`: in una finestra 1080p (fit
+circa 1,85) i bordi dei pixel si ammorbidiscono appena, mentre a ×1 il gioco sarebbe 960×540. A 640×360 lo
+stesso riempimento era stato scartato perché sfumava oltre un terzo dei bordi.
 
 La canvas è posizionata su pixel interi del dispositivo, e lo stage è spostato di 1/(4n) px di RT perché
 con n dispari nessun pixel del dispositivo campioni esattamente sul bordo fra due texel della RT. Gli
-sprite degli atlas sono pixel art a misura nativa con `meta.scale` 0.25: Pixi dà loro la misura logica di
-sempre (un frame da 32 px vale 128 unità di mondo).
+sprite degli atlas sono pixel art a misura nativa: l'atlas `fine` ha `meta.scale` 0.375 (un pixel = 8/3 di
+unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non ancora rifatti 0.25 (un frame da
+32 px vale 128 unità).
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e
-Mark morente stanno sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
+Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
+sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
 
 Limite: su schermi con densità non intera (es. dpr 3 con n = 2) la misura CSS non è esprimibile
@@ -72,10 +74,10 @@ esattamente e può comparire una riga o colonna doppia.
 
 | Parametro              | Valore           | Note                              |
 | ---------------------- | ---------------- | --------------------------------- |
-| Canvas logica          | 1280×720 px      | (C#: 1920×1080); backing store 640n×360n, vedi «Dalla RT allo schermo» |
-| Tutte le RenderTexture | 1280×720 px      | Risoluzione 1, a prescindere dallo schermo |
-| Camera zoom            | 1/2 fisso        | `ZOOM` in `Camera.ts`: 1 pixel di gioco = 4 unità di mondo = 2 px di RT |
-| Area visibile          | 640×360 px di gioco | 2560×1440 unità di mondo       |
+| Canvas logica          | 1920×1080 px     | `RENDER_W/H` in `pixelGrid.ts`; backing store 960n×540n, vedi «Dalla RT allo schermo» |
+| Tutte le RenderTexture | 1920×1080 px     | Risoluzione 1, a prescindere dallo schermo |
+| Camera zoom            | 3/4 fisso        | `ZOOM` in `Camera.ts`: 1 pixel di gioco = 8/3 di unità di mondo = 2 px di RT |
+| Area visibile          | 960×540 px di gioco | 2560×1440 unità di mondo       |
 | Camera pivot           | (0, 0)           |                                   |
 | Light texture size     | 256×256 px       | Gradient radiale pre-renderizzato |
 
@@ -84,18 +86,18 @@ esattamente e può comparire una riga o colonna doppia.
 ## RenderTexture inventory
 
 ```
-_groundRT              1280×720  Ground sprites base (opaque black BG)
-_groundNormalRT        1280×720  Normal map sprites del pavimento (BG nero)
-_groundSpecularRT      1280×720  Specular map sprites del pavimento (BG nero) [C#: specularMapRenderTarget]
-_specularLightmaskRT   1280×720  Glow sprites da tutte le luci (BG nero)     [C#: specularMapLightmaskRenderTarget]
-_specularMaskedRT      1280×720  specular × lightmask (pixel multiply)       [C#: specularmap.fx output]
-_normalMappedGroundRT  1280×720  Ground NM accumulato + specular masked (additive)
-_objectsRT             1280×720  Muri/pilastri/personaggi base
-_objectsNormalRT       1280×720  Normal map muri/pilastri/personaggi (BG neutro 0x8080FF)
-_normalMappedObjectsRT 1280×720  Objects base + illuminazione diffusa accumulata
-_lightmap              1280×720  Lightmap ombre (ambient fill + luce radiale - ombre + glow mask additivi)
-_perLightRT            1280×720  Buffer temporaneo riusato per-luce (NM + lightmap)
-_blurredRT             1280×720  Buffer per il blur pass della lightmap
+_groundRT              1920×1080 Ground sprites base (opaque black BG)
+_groundNormalRT        1920×1080 Normal map sprites del pavimento (BG nero)
+_groundSpecularRT      1920×1080 Specular map sprites del pavimento (BG nero) [C#: specularMapRenderTarget]
+_specularLightmaskRT   1920×1080 Glow sprites da tutte le luci (BG nero)     [C#: specularMapLightmaskRenderTarget]
+_specularMaskedRT      1920×1080 specular × lightmask (pixel multiply)       [C#: specularmap.fx output]
+_normalMappedGroundRT  1920×1080 Ground NM accumulato + specular masked (additive)
+_objectsRT             1920×1080 Muri/pilastri/personaggi base
+_objectsNormalRT       1920×1080 Normal map muri/pilastri/personaggi (BG neutro 0x8080FF)
+_normalMappedObjectsRT 1920×1080 Objects base + illuminazione diffusa accumulata
+_lightmap              1920×1080 Lightmap ombre (ambient fill + luce radiale - ombre + glow mask additivi)
+_perLightRT            1920×1080 Buffer temporaneo riusato per-luce (NM + lightmap)
+_blurredRT             1920×1080 Buffer per il blur pass della lightmap
 _lightTexture          256×256   Gradient radiale bianco pre-renderizzato (statico)
 ```
 
@@ -335,7 +337,7 @@ Simula che la luce stia davanti e sopra per i muri/pilastri verticali.
 
 ```
 a) Fill ambient:
-   Graphics.rect(0, 0, 1280, 720).fill({ color: ambientColor, alpha: ambientAlpha })
+   Graphics.rect(0, 0, 1920, 1080).fill({ color: ambientColor, alpha: ambientAlpha })
    Render → _lightmap (clear=true)
 
 b) Per ogni light (enabled=true):
@@ -690,7 +692,7 @@ Viene scalata per ogni luce: `lightSprite.scale = light.radius / 256`.
 zoom:        1/2 fisso
 pivot:       (0, 0)
 posizione:   _world.x/_world.y arrotondati a multipli di 2 px di RT (un pixel di gioco)
-posizione iniziale: _world.x = 0, _world.y = app.screen.height (= 720)
+posizione iniziale: _world.x = 0, _world.y = app.screen.height (= 1080)
 posizione runtime:  aggiornata ogni frame dal GameBootstrap tramite camera.x / camera.y setter
 shake:       offset additivo su _world.x/_world.y
              attenuazione: _shakeIntensity -= 0.25 per frame

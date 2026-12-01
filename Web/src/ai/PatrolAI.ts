@@ -7,6 +7,7 @@ import type { CandlesManager } from '../objects/CandlesManager';
 import type { Player } from '../characters/Player';
 import { KillCandleAI } from './KillCandleAI';
 import { RandomMovementAI } from './RandomMovementAI';
+import { resumeWaypointIndex } from './patrolRoute';
 
 /**
  * Cyclic waypoint patrol AI (port of C# PatrolAI).
@@ -20,7 +21,7 @@ export class PatrolAI implements IEnemyAI {
     protected readonly _waypoints: GameCell[];
     protected _waypointIndex: number;
     protected _actions: CharacterActions[] = [];
-    /** Kill duration for candles (override in subclasses: Ghost=250, Bubu=500). */
+    /** Kill duration for candles (override in subclasses: Ghost=250). */
     protected _killDurationMS = 3000;
 
     constructor(
@@ -39,8 +40,13 @@ export class PatrolAI implements IEnemyAI {
         this._waypointIndex = waypoints.length > 1 ? 1 : 0;
     }
 
-    clearActions(): void {
+    /** Tornando al giro: la strada in sospeso era calcolata da un'altra cella, si riparte dalla tappa giusta. */
+    resume(enemy: Enemy): void {
         this._actions = [];
+        const cell = enemy.currentCell;
+        if (!cell || this._waypoints.length === 0) return;
+        const index = resumeWaypointIndex(this._waypoints, cell, (a, b) => this._grid.findActionsToPath(a, b).length);
+        if (index !== null) this._waypointIndex = index;
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {

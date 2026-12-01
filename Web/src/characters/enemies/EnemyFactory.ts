@@ -5,7 +5,6 @@ import { Skeleton } from './Skeleton';
 import { GhostEnemy } from './GhostEnemy';
 import { Goblin } from './Goblin';
 import { Taurus } from './Taurus';
-import { Bubu } from './Bubu';
 import { GameGrid } from '../../grid/GameGrid';
 import { GameCell, CELL_SIZE } from '../../grid/GameCell';
 import { ObjectTypes } from '../../grid/enums';
@@ -16,14 +15,13 @@ import { ShadowSystem } from '../../lighting/ShadowSystem';
 /**
  * Letter prefix used in the level file's patrol waypoint codes.
  * Format: "{letter}-{patrolNum}-{waypointIndex}"
- * Z=Zombie, S=Skeleton, T=Taurus, G=Ghost, B=Bubu
+ * Z=Zombie, S=Skeleton, T=Taurus, H=Ghost
  */
 const LETTER_TO_TYPE: Record<string, ObjectTypes> = {
     Z: ObjectTypes.Zombie,
     S: ObjectTypes.Scheletro,
     T: ObjectTypes.Taurus,
     H: ObjectTypes.Ghost,
-    B: ObjectTypes.Bubu,
 };
 
 export function createEnemiesFromGrid(
@@ -38,7 +36,7 @@ export function createEnemiesFromGrid(
 ): Enemy[] {
     const enemies: Enemy[] = [];
 
-    // --- Patrol-based enemies (Zombie, Skeleton, Taurus, Ghost, Bubu) ---
+    // --- Patrol-based enemies (Zombie, Skeleton, Taurus, Ghost) ---
     // Each PatrolPath entry corresponds to one enemy's full patrol route.
     // Waypoint 0 is the spawn position.
     for (const path of grid.patrolPaths) {
@@ -78,12 +76,6 @@ export function createEnemiesFromGrid(
                 break;
             case ObjectTypes.Ghost:
                 enemy = new GhostEnemy(
-                    grid, sheets, objectsContainer, objectsNormalContainer,
-                    startX, startY, waypoints, player, candlesManager,
-                );
-                break;
-            case ObjectTypes.Bubu:
-                enemy = new Bubu(
                     grid, sheets, objectsContainer, objectsNormalContainer,
                     startX, startY, waypoints, player, candlesManager,
                 );

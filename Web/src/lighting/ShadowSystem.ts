@@ -10,7 +10,7 @@ import {
 import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
-import { restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
+import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { Hull } from "./Hull";
 import { LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
 import { NormalMapFilter } from "./NormalMapFilter";
@@ -19,8 +19,8 @@ import { NormalMapFilter } from "./NormalMapFilter";
 // C# had full ground normal maps; web spritesheets have partial ground normal coverage,
 // so the ground-normal RT must clear to neutral normal (0x8080FF) instead of black.
 
-const GAME_W = 1280;
-const GAME_H = 720;
+const GAME_W = RENDER_W;
+const GAME_H = RENDER_H;
 /** Size (px) of the pre-rendered radial gradient texture. */
 const LIGHT_TEX_SIZE = 256;
 /** Limit per-light shadow work to nearby hulls (reduces black crush and frame spikes). */
@@ -604,7 +604,7 @@ export class ShadowSystem {
         light.position.y + light.deltaForWall.y,
         cw,
       );
-      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity);
+      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
       renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
     }
 
@@ -729,7 +729,7 @@ export class ShadowSystem {
       type ExtractAPI = { extract?: { pixels?: (opts: {target: RenderTexture; frame?: {x:number;y:number;width:number;height:number}}) => Promise<{pixels:Uint8ClampedArray}> | {pixels:Uint8ClampedArray} } };
       const ext = (renderer as unknown as ExtractAPI).extract;
       if (ext?.pixels) {
-        for (const [name, px, py] of [["below_640_460",640,460],["player_640_360",640,360],["left_530_360",530,360]] as [string,number,number][]) {
+        for (const [name, px, py] of [["below_960_690",960,690],["player_960_540",960,540],["left_795_540",795,540]] as [string,number,number][]) {
           Promise.resolve(ext.pixels({ target: this._lightmap, frame: {x:px,y:py,width:1,height:1} })).then(r => {
             console.log(`[lightmap-gpu] ${name} (${px},${py}): rgba=(${r.pixels[0]},${r.pixels[1]},${r.pixels[2]},${r.pixels[3]})`);
           }).catch(() => {});

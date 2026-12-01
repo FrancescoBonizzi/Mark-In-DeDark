@@ -4,24 +4,20 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameGrid } from '../grid/GameGrid';
 import type { GameCell } from '../grid/GameCell';
 import type { Player } from '../characters/Player';
+import { resumeWaypointIndex } from './patrolRoute';
 
-const enum GhostPhase {
-    Patrol,
-    Hovering,
-}
-
-const HOVER_TRIGGER_DISTANCE = 6;
-const HOVER_PROBABILITY = 0.25;
-const HOVER_DURATION_MS = 500;
-/** Minimum cells traversed between hover checks (cooldown). */
-const HOVER_CELL_COOLDOWN = 5;
+/** Se Mark si muove entro queste celle (orizzontale più verticale, attraverso i muri), il Ghost lo segue. */
+const FOLLOW_DISTANCE = 4;
+/** Mentre segue Mark va più veloce di lui (Mark: 600 ms per cella), o non lo prenderebbe mai; per il giro resta lento. */
+const FOLLOW_SPEED_MS = 450;
 
 /**
  * Ghost patrol AI — same as PatrolAI but uses wall-ignoring pathfinding
  * (port of C# PatrolGhostAI).
  *
- * Aggiunta fase Hovering: se il Ghost è entro 4 celle dal player,
- * ha il 15% di probabilità ogni 60 frame di fermarsi 500ms ("annusare").
+ * Aggiunto l'inseguimento (non c'è nel C#): il Ghost è la paura e attacca chi si muove. A ogni cella, se Mark si
+ * muove entro FOLLOW_DISTANCE celle, il Ghost fa un passo verso di lui attraverso i muri, a FOLLOW_SPEED_MS per
+ * cella; se Mark sta fermo o è lontano, torna lento e riprende il giro dalla tappa più vicina.
  */
 export class PatrolGhostAI implements IEnemyAI {
     private readonly _grid: GameGrid;
@@ -29,9 +25,9 @@ export class PatrolGhostAI implements IEnemyAI {
     private readonly _player: Player;
     private _waypointIndex: number;
     private _actions: CharacterActions[] = [];
-    private _phase: GhostPhase = GhostPhase.Patrol;
-    private _hoverTimer: number = 0;
-    private _cellCooldown: number = 0;
+    private _following = false;
+    /** La velocità del giro, da rimettere quando smette di seguire. */
+    private _patrolSpeedMS: number | null = null;
 
     constructor(
         waypoints: GameCell[],
@@ -44,37 +40,40 @@ export class PatrolGhostAI implements IEnemyAI {
         this._waypointIndex = waypoints.length > 1 ? 1 : 0;
     }
 
-    get isHovering(): boolean {
-        return this._phase === GhostPhase.Hovering;
+    /** Sta seguendo Mark (GhostEnemy lo fa pulsare). */
+    get isFollowing(): boolean {
+        return this._following;
     }
 
-    update(enemy: Enemy, deltaMS: number): CharacterActions {
-        if (this._phase === GhostPhase.Hovering) {
-            this._hoverTimer -= deltaMS;
-            if (this._hoverTimer <= 0) {
-                this._phase = GhostPhase.Patrol;
-                this._cellCooldown = HOVER_CELL_COOLDOWN;
-            }
-            return CharacterActions.Idle;
+    resume(enemy: Enemy): void {
+        if (this._patrolSpeedMS !== null) {
+            enemy.movementSpeedMS = this._patrolSpeedMS;
+            this._patrolSpeedMS = null;
         }
+        this._actions = [];
+        const cell = enemy.currentCell;
+        if (!cell || this._waypoints.length === 0) return;
+        const index = resumeWaypointIndex(
+            this._waypoints, cell, (a, b) => this._grid.findActionsToPathIgnoringWalls(a, b).length);
+        if (index !== null) this._waypointIndex = index;
+    }
 
-        // Controlla se passare a Hovering (una volta per cella attraversata)
-        if (this._cellCooldown > 0) {
-            this._cellCooldown--;
-        } else {
-            const enemyCell = enemy.currentCell;
-            const playerCell = this._player.currentCell;
-            if (enemyCell && playerCell) {
-                const dist =
-                    Math.abs(enemyCell.col - playerCell.col) +
-                    Math.abs(enemyCell.row - playerCell.row);
-                if (dist <= HOVER_TRIGGER_DISTANCE && Math.random() < HOVER_PROBABILITY) {
-                    this._phase = GhostPhase.Hovering;
-                    this._hoverTimer = HOVER_DURATION_MS;
-                    this._actions = [];
-                    return CharacterActions.Idle;
-                }
+    update(enemy: Enemy, _deltaMS: number): CharacterActions {
+        const enemyCell = enemy.currentCell;
+        const playerCell = this._player.currentCell;
+        if (enemyCell && playerCell && this._player.isWalking && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
+            if (!this._following) {
+                this._following = true;
+                this._patrolSpeedMS = enemy.movementSpeedMS;
+                enemy.movementSpeedMS = FOLLOW_SPEED_MS;
             }
+            // Un passo alla volta: Mark intanto si sposta, e alla cella dopo si ricalcola.
+            return this._grid.findActionsToPathIgnoringWalls(enemyCell, playerCell)[0] ?? CharacterActions.Idle;
+        }
+        // Mark fermo o lontano: riprende il giro dalla tappa più vicina.
+        if (this._following) {
+            this._following = false;
+            this.resume(enemy);
         }
 
         if (this._actions.length > 0) {
@@ -93,4 +92,8 @@ export class PatrolGhostAI implements IEnemyAI {
         if (this._actions.length === 0) return CharacterActions.Idle;
         return this._actions.shift()!;
     }
+}
+
+function distance(a: GameCell, b: GameCell): number {
+    return Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
 }

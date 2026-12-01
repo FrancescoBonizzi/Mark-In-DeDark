@@ -1,13 +1,13 @@
 ## Migliorare il gioco
 
-- [ ] Convertire AGENTS.md in formato Claude
+- [x] Convertire AGENTS.md in formato Claude
 - [ ] Prendi il file LEVEL_DESIGN_GUIDELINES.md e fai generare all'AI un asset grafico per ogni meccanica, così posso fare un pulsante "tutorial" e mostrarle lì a mo' di gallery
 - [ ] Farli tutti con la mia storia
 - [ ] Rivedi tutti i testi in levels.ts alla fine
 
 ### Qualità grafica
 
-- [x] Sprite a misura nativa (32×32 i personaggi) in `Web/grafica/`, un atlas solo al posto di sei, gioco ingrandito di un intero: vedi «Sprite e atlas» in `AGENTS.md` e `ROADMAP.md`.
+- [x] Sprite a misura nativa (32×32 i personaggi) in `Web/grafica/`, un atlas solo al posto di sei, gioco ingrandito di un intero: vedi «Sprite e atlas» in `CLAUDE.md` e `ROADMAP.md`.
 
 ### Colonna sonora
 

@@ -137,7 +137,6 @@ export const ENEMY_ENTRIES: ObjectEntry[] = [
     { value: 7,  label: 'Goblin',   emoji: '👺' },
     { value: 8,  label: 'Taurus',   emoji: '🐂' },
     { value: 10, label: 'Ghost',    emoji: '👻' },
-    { value: 11, label: 'Bubu',     emoji: '👾' },
 ];
 
 // Emoji usata nella cella per ogni ObjectType
@@ -151,7 +150,6 @@ export const OBJECT_LABEL_MAP: Record<number, string> = {
     7:  '👺',
     8:  '🐂',
     10: '👻',
-    11: '👾',
     12: '🔥',
     13: '🪨',
     14: '🏛',
@@ -162,10 +160,10 @@ export const OBJECT_LABEL_MAP: Record<number, string> = {
 export const SINGLETON_OBJECTS: Set<number> = new Set([1, 2, 3, 7]);
 
 // Nemici: richiedono prompt per il path identifier
-export const ENEMY_OBJECT_VALUES: Set<number> = new Set([5, 6, 7, 8, 10, 11]);
+export const ENEMY_OBJECT_VALUES: Set<number> = new Set([5, 6, 7, 8, 10]);
 
 // Tipi che richiedono prompt (candele=4 per quantità; nemici per path)
-export const NEEDS_PROMPT_OBJECTS: Set<number> = new Set([4, 5, 6, 7, 8, 10, 11]);
+export const NEEDS_PROMPT_OBJECTS: Set<number> = new Set([4, 5, 6, 7, 8, 10]);
 
 // Prefisso waypoint per tipo nemico (usato per auto-generazione ID)
 export const ENEMY_PREFIX_MAP: Record<number, string> = {
@@ -174,7 +172,6 @@ export const ENEMY_PREFIX_MAP: Record<number, string> = {
     7:  'G',  // Goblin
     8:  'T',  // Taurus
     10: 'H',  // Ghost
-    11: 'B',  // Bubu
 };
 
 export function isRiempimento(groundType: number): boolean {

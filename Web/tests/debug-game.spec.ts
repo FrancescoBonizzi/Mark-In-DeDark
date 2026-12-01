@@ -1,13 +1,15 @@
 import { test } from "@playwright/test";
 import * as fs from "fs";
 
+// Punti in pixel di gioco (960×540, Mark al centro in 480, 270). La canvas li disegna ingranditi dell'intero che
+// riempie la finestra (1920×1080 nel viewport 1280×720), quindi si riportano alla sua misura prima di leggerli.
 const SAMPLE_POINTS: [string, number, number][] = [
-  ["cx640y460_below", 640, 460], // pavimento sotto player
-  ["cx640y260_above", 640, 260], // pavimento sopra player
-  ["cx530y360_left", 530, 360], // pavimento a sinistra player
-  ["cx750y360_right", 750, 360], // pavimento a destra player
-  ["cx200y150_dark", 200, 150], // angolo buio
-  ["cx1100y580_dark", 1100, 580], // altro angolo buio
+  ["cx480y345_below", 480, 345], // pavimento sotto player
+  ["cx480y195_above", 480, 195], // pavimento sopra player
+  ["cx398y270_left", 398, 270], // pavimento a sinistra player
+  ["cx563y270_right", 563, 270], // pavimento a destra player
+  ["cx150y113_dark", 150, 113], // angolo buio
+  ["cx825y435_dark", 825, 435], // altro angolo buio
 ];
 
 async function samplePixels(
@@ -25,8 +27,9 @@ async function samplePixels(
     const ctx = tmp.getContext("2d")!;
     ctx.drawImage(canvas, 0, 0);
     const result: Record<string, string> = {};
+    const k = canvas.width / 960;
     for (const [name, x, y] of pts) {
-      const d = ctx.getImageData(x, y, 1, 1).data;
+      const d = ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       result[name] = `(${d[0]},${d[1]},${d[2]})`;
     }
     return result;
@@ -97,12 +100,13 @@ test("Cattura output console del gioco", async ({ page }) => {
     const ctx = tmp.getContext("2d")!;
     ctx.drawImage(canvas, 0, 0);
     const pts: Record<string, string> = {};
+    const k = canvas.width / 960;
     for (const [name, x, y] of [
-      ["player_640_360", 640, 360] as [string, number, number],
-      ["below_640_460", 640, 460] as [string, number, number],
-      ["brazier_530_360", 530, 360] as [string, number, number],
+      ["player_480_270", 480, 270] as [string, number, number],
+      ["below_480_345", 480, 345] as [string, number, number],
+      ["brazier_398_270", 398, 270] as [string, number, number],
     ]) {
-      const d = ctx.getImageData(x, y, 1, 1).data;
+      const d = ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       pts[name] = `(${d[0]},${d[1]},${d[2]})`;
     }
     return pts;

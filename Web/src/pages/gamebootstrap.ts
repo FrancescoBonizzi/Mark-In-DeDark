@@ -39,16 +39,13 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
-import { floatOffset, snappedSpritePosition } from "../world/pixelGrid";
+import { floatOffset, GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
 
 // Task 1 triage: warn early when runtime lighting prerequisites are missing.
 
-const GAME_W = 1280;
-const GAME_H = 720;
+const GAME_W = RENDER_W;
+const GAME_H = RENDER_H;
 const GAMEOVER_KEY = "mark-in-dedark-gameover";
-/** Area visibile in pixel di gioco: un pixel di gioco vale 4 unità di mondo e 2 pixel delle RT da 1280×720. */
-const GAME_PIXELS_W = 640;
-const GAME_PIXELS_H = 360;
 
 let app: Application | null = null;
 let gameContainer: HTMLDivElement | null = null;
@@ -73,6 +70,16 @@ let elapsedMs = 0;
 let gameEnded = false;
 let playerDyingDetected = false;
 let deathOverlaySprite: Sprite | null = null;
+/** Mark sta morendo, ma il mostro che l'ha colpito non ha finito il colpo: il buio parte dopo. */
+let deathFadePending = false;
+/** Quando Mark è stato preso (elapsedMs), per il limite ai colpi. */
+let deathStartedMs = 0;
+/** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
+const MAX_STRIKES_MS = 5000;
+/** Il passaggio alla schermata finale, da annullare se si esce dalla partita prima. */
+let navigationTimer: ReturnType<typeof setTimeout> | null = null;
+/** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
+const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
 /** Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre. */
@@ -104,24 +111,26 @@ function navigateToGameOver(): void {
 
 /**
  * Misure della canvas per un contenitore di containerW×containerH px CSS. Tutto si decide in pixel del
- * dispositivo: n è il più grande intero di pixel del dispositivo per pixel di gioco che sta nel contenitore,
- * e la canvas misura esattamente 640n×360n, con bordi neri attorno. Scartato lo «sharp bilinear» (riempire
- * la finestra colmando il resto con un ingrandimento lineare): dove n è basso, come un 1080p in finestra,
- * sfumava oltre un terzo dei bordi dei pixel.
+ * dispositivo. Il gioco riempie il contenitore (con bordi neri solo sul lato in più): fit è quanti pixel del
+ * dispositivo ci stanno per pixel di gioco. Se fit è intero il backing store è 960·fit×540·fit e il browser non
+ * ricampiona niente. Se non lo è, il gioco si disegna all'intero superiore n e il browser lo riduce sfumando
+ * (`image-rendering: auto`): in una finestra su un 1080p (fit circa 1,85) i bordi dei pixel si ammorbidiscono
+ * appena, mentre l'intero inferiore mostrerebbe il gioco a 960×540, minuscolo. Scelto da Francesco guardandolo
+ * in partita; a 640×360 lo stesso riempimento era stato scartato perché sfumava oltre un terzo dei bordi.
  */
 function resolveCanvasScale(containerW: number, containerH: number, dpr: number) {
   const deviceW = containerW * dpr;
   const deviceH = containerH * dpr;
   const fit = Math.min(deviceW / GAME_PIXELS_W, deviceH / GAME_PIXELS_H);
-  const n = Math.max(1, Math.floor(fit));
-  // Sotto un pixel del dispositivo per pixel di gioco nessuna scala intera ci sta: si riduce al riquadro.
-  const shrunk = fit < 1;
-  const shownW = shrunk ? Math.floor(GAME_PIXELS_W * fit) : GAME_PIXELS_W * n;
+  const exact = Number.isInteger(fit);
+  // Sotto un pixel del dispositivo per pixel di gioco si disegna a ×1 e si riduce al riquadro.
+  const n = Math.max(1, Math.ceil(fit));
+  const shownW = exact ? GAME_PIXELS_W * fit : Math.floor(GAME_PIXELS_W * fit);
   const shownH = Math.round((shownW * GAME_PIXELS_H) / GAME_PIXELS_W);
   return {
     n,
-    shrunk,
-    // Pixel del dispositivo occupati dalla canvas e suo angolo, interi: il browser non la ricampiona.
+    smooth: !exact,
+    // Pixel del dispositivo occupati dalla canvas e suo angolo, interi.
     shownW,
     shownH,
     left: Math.floor((deviceW - shownW) / 2),
@@ -152,6 +161,8 @@ export async function initGame(
   gameEnded = false;
   playerDyingDetected = false;
   deathOverlaySprite = null;
+  deathFadePending = false;
+  deathStartedMs = 0;
   triggeredCells = new Set();
   lockedExitNotified = false;
   exitLock = null;
@@ -238,7 +249,7 @@ export async function initGame(
   // La prima partita scarica circa 4 MB di sprite: senza una scritta il canvas resterebbe nero.
   const caricamento = new Text({
     text: GameTexts.loadingLevel,
-    style: { fontFamily: '"VT323", monospace', fontSize: 40, fill: { color: "#ff9900" } },
+    style: { fontFamily: '"VT323", monospace', fontSize: 60, fill: { color: "#ff9900" } },
   });
   caricamento.anchor.set(0.5);
   caricamento.position.set(GAME_W / 2, GAME_H / 2);
@@ -615,7 +626,8 @@ export async function initGame(
       }
 
       // Exit collision — locked feedback or win
-      if (exit && !player.isDead) {
+      // Anche morente no: preso nello stesso frame in cui tocca la porta, vincerebbe e morirebbe insieme.
+      if (exit && !player.isDead && !player.isDying) {
         if (intersects(player.collisionRectangle, exit.collisionRectangle)) {
           // B1: porta si apre solo quando il player arriva con la chiave
           if (!exit.isOpen && key?.isCollected) {
@@ -642,7 +654,7 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            setTimeout(navigateToGameOver, 1200);
+            navigationTimer = setTimeout(navigateToGameOver, 1200);
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -673,31 +685,38 @@ export async function initGame(
           }),
         );
 
-        // Show "Game Over" message
-        hud?.showMessage(GameTexts.gameOver, "#ff4444", true);
+        // Il mondo va al nero in 1,5 s, ma solo dopo i colpi del mostro che l'ha preso: partendo subito, il buio
+        // copriva l'attacco.
+        deathFadePending = true;
+        deathStartedMs = elapsedMs;
+      }
 
-        // Create a sprite of the player in world coords, added to playerDeathContainer
-        // (which mirrors camera transform — so world coords map to correct screen position)
+      // I colpi hanno un limite: un attacco che non arrivasse mai in fondo lascerebbe Mark in piedi per sempre.
+      const strikesOver = !enemies.some((e) => e.isFinishingKill) || elapsedMs - deathStartedMs > MAX_STRIKES_MS;
+      if (deathFadePending && shadowSystem && strikesOver) {
+        deathFadePending = false;
+        // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
+        shadowSystem.startDeathFade(1500);
+        hud?.showGameOver(GameTexts.gameOver);
+        // Preso da un mostro si spappola; la morte, come la caduta in trappola, la disegna una copia di Mark sopra
+        // il buio (playerDeathContainer segue la camera), che resta sull'ultimo frame
+        if (!player.isFallingInTrap) player.playDeath();
         const ds = new Sprite(player.mainSprite.texture);
         ds.anchor.set(0.5);
         syncDeathOverlay(ds, player.mainSprite);
         shadowSystem.playerDeathContainer.addChild(ds);
         deathOverlaySprite = ds;
-
-        // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
-        shadowSystem.startDeathFade(1500);
-
-        // Hide the player from the objects pipeline to avoid double-drawing
         player.mainSprite.visible = false;
       }
 
       // Sync death overlay sprite with the ongoing death animation each frame
       if (deathOverlaySprite && player.isDying) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
 
-      // Navigate to gameover when death animation completes
+      // A morte finita Mark resta sul nero, con la scritta, prima della schermata di game over: dopo 0,8 s
+      // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        setTimeout(navigateToGameOver, 800);
+        navigationTimer = setTimeout(navigateToGameOver, DEAD_HOLD_MS);
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -747,7 +766,8 @@ export async function initGame(
 
       // Torch fire particles (C# CandleFireParticleSystem)
       if (torchFireParticles) {
-        if (!player.isDead && !player.isDying && player.surroundingLight) {
+        // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
+        if (!player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.surroundingLight) {
           const p = player.surroundingLight.position;
           torchFireParticles.addParticles(new Point(p.x, p.y));
         }
@@ -782,7 +802,7 @@ export async function initGame(
 /** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
 function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
   lock.x = exit.centerX;
-  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003);
+  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);
   const p = snappedSpritePosition(lock);
   lock.x = p.x;
   lock.y = p.y;
@@ -830,17 +850,17 @@ function resize() {
   }
 
   const dpr = window.devicePixelRatio || 1;
-  const { n, shrunk, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
+  const { n, smooth, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
 
-  // Logica e RT restano 1280×720; il backing store è 640n×360n: un pixel di gioco = 2 pixel di RT = n pixel.
+  // Logica e RT restano 1920×1080; il backing store è 960n×540n: un pixel di gioco = 2 pixel di RT = n pixel.
   app.renderer.resize(GAME_W, GAME_H, n / 2);
   app.canvas.style.position = "absolute";
   app.canvas.style.left = left / dpr + "px";
   app.canvas.style.top = top / dpr + "px";
   app.canvas.style.width = shownW / dpr + "px";
   app.canvas.style.height = shownH / dpr + "px";
-  // Ridotta, una scala a scatti salterebbe righe e colonne: meglio sfumare.
-  app.canvas.style.imageRendering = shrunk ? "auto" : "pixelated";
+  // Ridotta di un fattore non intero, una scala a scatti salterebbe righe e colonne: meglio sfumare.
+  app.canvas.style.imageRendering = smooth ? "auto" : "pixelated";
   app.canvas.dataset.pixelSize = String(n);
   app.canvas.dataset.renderWidth = String(GAME_W);
   app.canvas.dataset.renderHeight = String(GAME_H);
@@ -864,6 +884,9 @@ function onDevicePixelRatioChange() {
 }
 
 export function destroyGame() {
+  // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
+  if (navigationTimer !== null) clearTimeout(navigationTimer);
+  navigationTimer = null;
   if (!app) return;
 
   if (visibilityHandler) {
@@ -874,6 +897,7 @@ export function destroyGame() {
   hud?.destroy();
   hud = null;
   deathOverlaySprite = null;
+  deathFadePending = false;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

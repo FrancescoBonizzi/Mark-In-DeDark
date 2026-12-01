@@ -1,9 +1,12 @@
 import { Spritesheet, Texture } from 'pixi.js';
 import { getTexture, tryGetTexture } from '../assets/AssetsLoader';
+import { SPRITEPACK_MANIFEST } from '../generatedSpritepacks';
 
 export interface LevelConfig {
     envTexturePackId: number;
     groundTextures: Texture[];
+    /** Le celle disegnate davvero dal pacco, senza il segnaposto: le trappole ne pescano una a caso. */
+    trapGroundTextures: Texture[];
     groundNormalTextures: (Texture | null)[];
     groundSpecTextures: (Texture | null)[];
     riempimentoTextures: Texture[];
@@ -147,9 +150,15 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         groundTypeToNormalTexture.set(riempimentoEnumValues[i]!, riempimentoNormalTextures[i] ?? null);
     }
 
+    // Il manifest sa quali celle sono il segnaposto comune ai pacchi (real: false): un pacco con 4 celle vere ha
+    // cell5 segnaposto, e una trappola che lo pescasse si vedrebbe come un riquadro vuoto.
+    const realCells = SPRITEPACK_MANIFEST[envPackId]?.cells ?? [];
+    const trapGroundTextures = groundTextures.filter((_, i) => realCells[i]?.real ?? true);
+
     return {
         envTexturePackId: envPackId,
         groundTextures,
+        trapGroundTextures,
         groundNormalTextures,
         groundSpecTextures,
         riempimentoTextures,

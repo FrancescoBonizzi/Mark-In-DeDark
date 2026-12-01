@@ -9,11 +9,13 @@ import { GameCell } from '../../grid/GameCell';
 import { buildEnemyAnimations } from './enemyAnimations';
 
 const SPEED_S = 0.6;
+// Sulla fiamma della candela, misurata sul primo frame di ogni vista. Su sprite e muri illumina dalla fiamma stessa
+// (deltaForWall nullo): col valore di base (60 sopra) illuminava la cima del teschio.
 const TORCH_OFFSETS = {
-    up:    { x: -45, y: -15 },
-    left:  { x: -30, y: -5 },
-    right: { x:  30, y: -5 },
-    down:  { x:  35, y:  0 },
+    up:    { x: -45, y: -40 },
+    left:  { x: -37, y: -32 },
+    right: { x:  37, y: -32 },
+    down:  { x:  45, y: -32 },
 };
 
 export class Skeleton extends Enemy {
@@ -30,8 +32,10 @@ export class Skeleton extends Enemy {
     ) {
         const animations = buildEnemyAnimations(
             sheets, 'Skeleton/skeleton',
-            { front: 4, back: 4, side: 4 },
-            { front: 4, back: 4, side: 4 },
+            { front: 9, back: 8, side: 9 },
+            { front: 8, back: 8, side: 8 },
+            // Un ciclo di camminata per cella; l'attacco dura quanto quello di oggi.
+            { walkCycleMs: SPEED_S * 1000, attackMs: 600 },
         );
         animations.play('IdleDown');
 
@@ -41,7 +45,10 @@ export class Skeleton extends Enemy {
             z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
             opacity: 0.5, radius: 300, castsShadows: false,
             color1: 0xC476F0, color2: 0x9159B2, distanceSquared: 2_200, // C# 4_950 × (2/3)²
+            // Raggio sugli sprite allargato per la figura alta 64, come lo Zombie; il pavimento resta a 2 200.
+            distanceSquaredForWall: 5_000,
         });
+        torch.deltaForWall = { x: 0, y: 0 };
 
         const ai = new PatrolHunterLineOfSightAI(waypoints, grid, candlesManager, player);
 

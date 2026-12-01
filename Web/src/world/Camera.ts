@@ -1,11 +1,11 @@
 import { Application, Container, Renderer } from "pixi.js";
-import { GAME_PIXEL_UNITS } from "./pixelGrid";
+import { GAME_PIXEL_UNITS, GAME_PIXELS_W, RENDER_W } from "./pixelGrid";
 
 /**
- * Zoom fisso: un pixel di gioco (4 unità di mondo) vale 2 pixel della canvas logica 1280×720, così si vedono
- * 640×360 pixel di gioco. gamebootstrap.ts porta poi ogni pixel di gioco a n×n pixel del dispositivo.
+ * Zoom fisso: un pixel di gioco (8/3 di unità di mondo) vale 2 pixel della canvas logica 1920×1080, così si
+ * vedono 960×540 pixel di gioco. gamebootstrap.ts porta poi ogni pixel di gioco a n×n pixel del dispositivo.
  */
-const ZOOM = 1 / 2;
+const ZOOM = RENDER_W / (GAME_PIXELS_W * GAME_PIXEL_UNITS);
 /** Passo di posizionamento del mondo in pixel della canvas logica: un pixel di gioco. */
 const GAME_PIXEL = GAME_PIXEL_UNITS * ZOOM;
 

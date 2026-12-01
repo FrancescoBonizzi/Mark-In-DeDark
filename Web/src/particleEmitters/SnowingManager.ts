@@ -1,7 +1,7 @@
 import { Sprite, Texture } from "pixi.js";
 import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
-import { toGamePixel } from "../world/pixelGrid";
+import { GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
 
 interface SnowflakeParticle {
   sprite: Sprite;
@@ -81,8 +81,9 @@ class SnowingLayer {
 
   private _createParticle(): SnowflakeParticle {
     const sprite = new Sprite(this._texture);
-    // Fiocchi da 1 o 2 pixel di gioco pieni: la texture è un pixel nativo, la scala resta intera.
-    sprite.scale.set(Math.random() < 0.5 ? 1 : 2);
+    // Fiocchi da 1 o 2 pixel di gioco pieni. La texture è un pixel dell'atlas `pixel` (4 unità): la scala la
+    // riporta alla grana di GAME_PIXEL_UNITS.
+    sprite.scale.set(((Math.random() < 0.5 ? 1 : 2) * GAME_PIXEL_UNITS) / this._texture.width);
     sprite.alpha = Numbers.randomBetween(0, 1);
     const x = Numbers.randomBetween(this._camera.x, this._camera.x + this._camera.width);
     const y = this._viewTop;

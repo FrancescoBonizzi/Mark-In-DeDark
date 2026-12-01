@@ -448,6 +448,28 @@ canvas {
   font-size: 38px;
 }
 
+/* Scritta del game over: grande, sopra Mark, compare piano mentre il mondo va al nero */
+.hud-game-over {
+  position: fixed;
+  left: 50%;
+  top: 26%;
+  transform: translate(-50%, -50%);
+  font:
+    400 72px/1 "VT323",
+    monospace;
+  color: #ff4444;
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 101;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 1s ease-in;
+}
+
+.hud-game-over.visible {
+  opacity: 1;
+}
+
 /* HUD — barra retrò fissa in basso */
 #game-hud {
   position: fixed;
