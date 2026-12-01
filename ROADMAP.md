@@ -45,6 +45,9 @@ attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno
   storia: giardino → ingresso delle maschere → corridoio dei passi → galleria degli antenati → forgia → celle
   del silenzio → deposito della cera → Ventre del Padre, e il giardino in cenere per il finale.
 - [ ] Togliere il riuso delle texture fra pacchi e la mescolanza usata per le transizioni.
+- [ ] Semplificare quanto serve disegnare per ogni strato e quanto offre l'editor: all'epoca fu
+  sovraingegnerizzato (per esempio le mattonelle grosse), e si può rivedere tutto. Ostacoli e bracieri diventano
+  dello strato, e tutto resta piazzabile dall'editor.
 - [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
