@@ -50,6 +50,9 @@ def disponi(misure: list[tuple[int, int]], larghezza: int) -> tuple[list[tuple[i
     x = y = alto = 0
     for i in ordine:
         w, h = misure[i][0] + 3, misure[i][1] + 3
+        if w > larghezza:
+            # Più larga dell'atlas: non ci sta a questa larghezza (prima veniva tagliata senza avviso).
+            return posizioni, larghezza + 1
         if x + w > larghezza:
             x, y, alto = 0, y + alto, 0
         posizioni[i] = (x + 1, y + 1)

@@ -39,6 +39,8 @@ const TORCH_SHADOW_OFFSETS_32: ShadowOffsets = {
 // intorno al centro della sua texture, quindi gli offset del Mark da 32 si scalano intorno ai piedi: scalati
 // intorno al centro, l'ombra scivolerebbe sotto i piedi.
 const FEET_Y = 64;
+/** Oltre questo tempo senza passi Mark è fermo; sotto, è solo il frame fra un passo e il successivo. */
+const WALK_GAP_MS = 100;
 const TORCH_SHADOW_OFFSETS = Object.fromEntries(
   Object.entries(TORCH_SHADOW_OFFSETS_32).map(([dir, o]) => [
     dir,
@@ -92,6 +94,8 @@ export class Player extends Character {
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
 
   private _isExiting = false;
+  /** Da quanti ms Mark non è a metà di un passo: 0 mentre cammina. */
+  private _msSinceStep = Infinity;
   // C# PlayerWinAnimation: 2px / 10ms = 0.2 px/ms upward; adapt to PixiJS scale
   private static readonly WIN_MOVE_RATE = 0.2; // px/ms
   // Fade from alpha 1 to 0 over ~1200ms (matches setTimeout(navigate, 1200))
@@ -166,6 +170,19 @@ export class Player extends Character {
     this._candlesManager = mgr;
   }
 
+  /**
+   * Mark sta camminando, contando anche il frame fra un passo e l'altro: all'arrivo in una cella `isMoving` è falso
+   * finché il passo dopo non parte, e chi lo legge in quel frame (il Ghost) lo crederebbe fermo.
+   */
+  get isWalking(): boolean {
+    return this._msSinceStep <= WALK_GAP_MS;
+  }
+
+  /** Sta uscendo dalla porta: la partita è vinta, i mostri non lo colpiscono più. */
+  get isExiting(): boolean {
+    return this._isExiting;
+  }
+
   /** Avvia l'animazione di vittoria (port of C# Player.Win).
    *  exitCenterX: coordinata X del centro della porta — il player viene snappato
    *  prima di iniziare l'animazione (come fa il C# con exit.Position). */
@@ -185,6 +202,7 @@ export class Player extends Character {
       return;
     }
     super.update(deltaMS);
+    this._msSinceStep = this.isMoving ? 0 : this._msSinceStep + deltaMS;
     if (this._deathPlaying && !this.isDead && this._animations.currentAnimation?.isFinished) this.finishDying();
   }
 

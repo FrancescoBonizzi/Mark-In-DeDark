@@ -100,12 +100,13 @@ test("Cattura output console del gioco", async ({ page }) => {
     const ctx = tmp.getContext("2d")!;
     ctx.drawImage(canvas, 0, 0);
     const pts: Record<string, string> = {};
+    const k = canvas.width / 960;
     for (const [name, x, y] of [
       ["player_480_270", 480, 270] as [string, number, number],
       ["below_480_345", 480, 345] as [string, number, number],
       ["brazier_398_270", 398, 270] as [string, number, number],
     ]) {
-      const d = ctx.getImageData(x, y, 1, 1).data;
+      const d = ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       pts[name] = `(${d[0]},${d[1]},${d[2]})`;
     }
     return pts;

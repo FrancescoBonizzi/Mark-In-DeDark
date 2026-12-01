@@ -112,7 +112,7 @@ export class GhostEnemy extends Enemy {
 
   /** Ghost only attacks moving players. */
   protected override customConditionToAttackPlayer(): boolean {
-    return this._player.isMoving;
+    return this._player.isWalking;
   }
 
   /** Ghost instantly kills candle (250ms) without walking. C#: Ghost.KillCandleLogic calls possibleCandle.Die directly. */

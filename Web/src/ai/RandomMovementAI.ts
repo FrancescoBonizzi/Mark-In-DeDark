@@ -37,12 +37,12 @@ export class RandomMovementAI implements IEnemyAI {
             return CharacterActions.Idle;
         }
 
-        // Move phase — first try restoring previous AI
+        // Move phase — first try restoring previous AI. Prima la si rimette (setNewAI la fa ripartire dalla cella di
+        // adesso), poi le si chiede il passo: al contrario, la ripresa buttava la strada appena calcolata.
+        enemy.setNewAI(this._previousAI);
         const prevAction = this._previousAI.update(enemy, deltaMS);
-        if (prevAction !== CharacterActions.Idle) {
-            enemy.setNewAI(this._previousAI);
-            return prevAction;
-        }
+        if (prevAction !== CharacterActions.Idle) return prevAction;
+        if (enemy.currentAI === this._previousAI) enemy.setNewAI(this);
 
         const dir = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)]!;
         this._elapsed = 0;

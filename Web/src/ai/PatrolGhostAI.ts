@@ -4,7 +4,7 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameGrid } from '../grid/GameGrid';
 import type { GameCell } from '../grid/GameCell';
 import type { Player } from '../characters/Player';
-import { nearestWaypointIndex } from './patrolRoute';
+import { resumeWaypointIndex } from './patrolRoute';
 
 /** Se Mark si muove entro queste celle (orizzontale più verticale, attraverso i muri), il Ghost lo segue. */
 const FOLLOW_DISTANCE = 4;
@@ -52,13 +52,16 @@ export class PatrolGhostAI implements IEnemyAI {
         }
         this._actions = [];
         const cell = enemy.currentCell;
-        if (cell && this._waypoints.length > 0) this._waypointIndex = nearestWaypointIndex(this._waypoints, cell);
+        if (!cell || this._waypoints.length === 0) return;
+        const index = resumeWaypointIndex(
+            this._waypoints, cell, (a, b) => this._grid.findActionsToPathIgnoringWalls(a, b).length);
+        if (index !== null) this._waypointIndex = index;
     }
 
     update(enemy: Enemy, _deltaMS: number): CharacterActions {
         const enemyCell = enemy.currentCell;
         const playerCell = this._player.currentCell;
-        if (enemyCell && playerCell && this._player.isMoving && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
+        if (enemyCell && playerCell && this._player.isWalking && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
             if (!this._following) {
                 this._following = true;
                 this._patrolSpeedMS = enemy.movementSpeedMS;

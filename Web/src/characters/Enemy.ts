@@ -192,6 +192,7 @@ export abstract class Enemy extends Character {
         // 2. Player collision — kill player
         if (!this._player.isDead &&
             !this._player.isDying &&
+            !this._player.isExiting &&
             !this.isDying &&
             this.customConditionToAttackPlayer() &&
             intersects(this.collisionRectangle, this._player.collisionRectangle)) {

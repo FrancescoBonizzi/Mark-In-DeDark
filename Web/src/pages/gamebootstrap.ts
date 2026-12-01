@@ -74,7 +74,7 @@ let deathOverlaySprite: Sprite | null = null;
 let deathFadePending = false;
 /** Quando Mark è stato preso (elapsedMs), per il limite ai colpi. */
 let deathStartedMs = 0;
-/** Il colpo più lungo è del Ghost (3 × 1,2 s): oltre questo l'esplosione parte comunque. */
+/** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
 /** Il passaggio alla schermata finale, da annullare se si esce dalla partita prima. */
 let navigationTimer: ReturnType<typeof setTimeout> | null = null;

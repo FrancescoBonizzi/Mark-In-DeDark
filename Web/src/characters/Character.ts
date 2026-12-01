@@ -313,6 +313,8 @@ export abstract class Character {
    */
   hurryCurrentStep(durationMS: number): void {
     if (!this.isMoving || this._stepDurationMS !== null) return;
+    // Se al passo manca già meno di `durationMS`, ripartire da qui lo allungherebbe.
+    if ((1 - this._lerpAmount) * this._movementSpeedMS <= durationMS) return;
     this._startX = this._x;
     this._startY = this._y;
     this._elapsedMS = 0;
