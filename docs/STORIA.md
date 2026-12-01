@@ -26,6 +26,10 @@ manda giù, gli stringe la mano troppo forte, racconta la prova come necessaria,
 («Mio padre è davvero uscito di qua, o l'ha solo raccontato?»). Scendendo, Mark scopre il costo del premio: i
 bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
 
+In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra si richiude alle sue spalle: non si
+torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello;
+quando la prende, le lanterne del portone si accendono, e le catene cadono quando ci arriva.
+
 La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi erano i bambini prima) è lore
 facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
 senza.

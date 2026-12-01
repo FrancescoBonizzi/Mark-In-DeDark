@@ -75,13 +75,15 @@ corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il ret
 
 Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
 `Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `massa`, e i sei muri
-speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6. Dove un
-pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor lo dice. Un pacco può anche sostituire uno sprite
+speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
+Ingresso e uscita: `wall_ingresso_{open,closed,up}`, `wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene`
+(senza, sopra l'uscita resta il lucchetto) e le lanterne `uscita_lanterna_{sinistra,destra}_{spenta,accesa,normal}`.
+Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un pacco può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
 `Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTexture` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark che muore sopra il buio), mentre la
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
 logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 

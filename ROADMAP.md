@@ -36,7 +36,7 @@ Fatte e unite su `main`, col dettaglio nella storia di git: pixel art vera a mis
 motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md`, la morte di Mark e la
 sua ombra, calcolata dalla candela frame per frame (fase 3).
 Le conversioni automatiche della fase 1bis (pilastri dei pacchi 3-4, pacchi di candele, oggetti non
-attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno vero è nella fase 4.
+attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è nella fase 4.
 
 ### 4. Ambienti
 
@@ -57,7 +57,9 @@ attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dei pacchi 3-4 con il loro strato; pacchi di candele, oggetti non
-  attraversabili, sangue, alone dei bracieri e lucchetto dell'uscita, comuni a tutti gli strati, insieme al primo strato rifatto.
+  attraversabili, sangue e alone dei bracieri, comuni a tutti gli strati, insieme al primo strato rifatto. Il lucchetto
+  dell'uscita non si ridisegna: lo sostituiscono catene e lanterne del portone di ogni strato, e sparisce con l'ultimo
+  strato rifatto.
 - [ ] Riassegnare i livelli agli strati (oggi tre livelli su cinque della campagna usano il pacco 3) e
   legare `LevelCustomization` (neve, luce ambiente) allo strato invece che al numero del livello.
 

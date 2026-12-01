@@ -37,6 +37,10 @@ export interface LevelConfig {
     uscitaOpen: Texture | null;
     uscitaOpenNormal: Texture | null;
     uscitaUp: Texture | null;
+    /** Catene e lucchetto disegnati sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
+    uscitaCatene: Texture | null;
+    /** Le lanterne ai lati del portone d'uscita (sinistra, destra): spente finché non si prende la chiave. */
+    uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
     wallDoorNormal: Texture | null;
     wallDoorUp: Texture | null;
@@ -66,6 +70,24 @@ function groundVariant(sheets: Spritesheet[], name: string): GroundVariant | nul
 /** Le 16 maschere del sentiero: le lettere delle vicine di sentiero in ordine N E S O, `0` se nessuna. */
 export const PATH_MASKS: readonly string[] = Array.from({ length: 16 }, (_, m) =>
     ['N', 'E', 'S', 'O'].filter((_, i) => m & (1 << i)).join('') || '0');
+
+/** Una lanterna del portone d'uscita. */
+export interface UscitaLanterna {
+    spenta: Texture;
+    accesa: Texture;
+    normal: Texture | null;
+}
+
+function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, UscitaLanterna] | null {
+    const lato = (nome: string): UscitaLanterna | null => {
+        const spenta = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_spenta`);
+        const accesa = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_accesa`);
+        return spenta && accesa ? { spenta, accesa, normal: tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_normal`) } : null;
+    };
+    const sinistra = lato('sinistra');
+    const destra = lato('destra');
+    return sinistra && destra ? [sinistra, destra] : null;
+}
 
 export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/pacco${envPackId}`;
@@ -159,6 +181,8 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         uscitaOpen: tryGetTexture(sheets, `${p}/wall_uscita_open`),
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
+        uscitaCatene: tryGetTexture(sheets, `${p}/wall_uscita_catene`),
+        uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),
         wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),

@@ -308,7 +308,7 @@ export class ShadowSystem {
 
   addHullsFromWalls(walls: IWall[]): void {
     for (const wall of walls) {
-      for (const rect of wall.hullRects) {
+      for (const rect of wall.shadowRects ?? wall.hullRects) {
         const hull = Hull.fromRectangle(rect);
         this.hulls.push(hull);
         this._wallHullPairs.push({ wall, hull });

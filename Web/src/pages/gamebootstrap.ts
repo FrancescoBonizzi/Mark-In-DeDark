@@ -18,7 +18,6 @@ import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
 import { ObjectTypes } from "../grid/enums";
 import Controller from "../interaction/Controller";
-import { MarkLight } from "../lighting/MarkLight";
 import { ShadowSystem } from "../lighting/ShadowSystem";
 import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
@@ -79,10 +78,25 @@ let navigationTimer: ReturnType<typeof setTimeout> | null = null;
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
-/** Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre. */
+/**
+ * Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre.
+ * WARNING: deprecato, resta solo per i pacchi il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
+ * il rifacimento dei loro strati (docs/STRATI.md).
+ */
 let exitLock: Sprite | null = null;
 let exitLockOpenTexture: Texture | null = null;
 let exitLockTimer = 0;
+/** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
+let ingressoChiuso = false;
+/**
+ * Presa la chiave, la telecamera va all'uscita, mostra le lanterne che si accendono e torna su Mark. Intanto il
+ * mondo è fermo (anche il tempo della partita): girano solo telecamera e luci. `t` sono i ms dall'inizio, `da`
+ * la posizione della telecamera da cui è partita.
+ */
+let mostraUscita: { t: number; daX: number; daY: number } | null = null;
+const MOSTRA_ANDATA_MS = 600;
+const MOSTRA_SOSTA_MS = 800;
+const MOSTRA_RITORNO_MS = 600;
 let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
@@ -160,6 +174,8 @@ export async function initGame(
   exitLock = null;
   exitLockOpenTexture = null;
   exitLockTimer = 0;
+  ingressoChiuso = false;
+  mostraUscita = null;
   environmentObjects = [];
   snowingManager = null;
 
@@ -405,15 +421,17 @@ export async function initGame(
       },
     );
 
-    // Key
-    key = new Key(
-      assets.spriteSheets,
-      grid.keyCol * CELL_SIZE + CELL_SIZE / 2,
-      grid.keyRow * CELL_SIZE + CELL_SIZE / 2,
-      grid.objectsContainer,
-      grid.objectsNormalContainer,
-    );
-    shadowSystem.addLight(key.surroundingLight);
+    // Chiave: un livello di prova dall'editor può non averla, e allora non nasce (prima nasceva nella cella 0,0).
+    if (grid.hasKey) {
+      key = new Key(
+        assets.spriteSheets,
+        grid.keyCol * CELL_SIZE + CELL_SIZE / 2,
+        grid.keyRow * CELL_SIZE + CELL_SIZE / 2,
+        grid.objectsContainer,
+        grid.objectsNormalContainer,
+      );
+      shadowSystem.addLight(key.surroundingLight);
+    }
 
     // Exit
     exit = new Exit(
@@ -421,11 +439,14 @@ export async function initGame(
       grid.exitRow * CELL_SIZE + CELL_SIZE / 2,
       grid.exitDoor,
       grid,
+      levelConfig.uscitaLanterne,
+      grid.objectsContainer,
+      grid.objectsNormalContainer,
     );
     shadowSystem.addLight(exit.surroundingLight);
 
-    // Lucchetto sopra la porta di uscita (visibile da subito)
-    {
+    // Lucchetto sopra la porta di uscita (visibile da subito), solo dove il portone non ha le catene disegnate
+    if (!grid.exitDoor?.hasChains) {
       exitLock = new Sprite(getTexture(assets.spriteSheets, "Objects/Lock/lock_closed"));
       exitLockOpenTexture = getTexture(assets.spriteSheets, "Objects/Lock/lock_open");
       // Sopra il buio e fuori dalle luci: è un'indicazione, deve leggersi anche lontano dalle candele.
@@ -434,27 +455,8 @@ export async function initGame(
       shadowSystem.worldIndicatorsContainer.addChild(exitLock);
     }
 
-    // Entrance — static ambient light on the spawn door (no game logic, purely visual)
-    {
-      const cx = grid.playerStartCol * CELL_SIZE + CELL_SIZE / 2;
-      const cy = grid.playerStartRow * CELL_SIZE + CELL_SIZE / 2;
-      const entranceLight = new MarkLight({
-        x: cx,
-        y: cy,
-        z: 31,
-        opacity: 0.3,
-        radius: 80,
-        castsShadows: false,
-        color1: 0x55ddcc,
-        color2: 0x33aaaa,
-        distanceSquared: 2_200,
-        distanceSquaredForWall: 7_000,
-      });
-      entranceLight.lightMaskScale = 0.9;
-      entranceLight.deltaForWall = { x: 0, y: -110 };
-      entranceLight.deltaForGround = { x: 0, y: -20 };
-      shadowSystem.addLight(entranceLight);
-    }
+    // Il cancello d'ingresso è aperto finché Mark non ne esce: poi si richiude alle spalle (vedi il game loop).
+    grid.entranceDoor?.setOpen();
 
     // Traps
     traps = grid.trapPlacements.map((t) => {
@@ -522,9 +524,19 @@ export async function initGame(
         hud?.updatePopups(dt);
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
+        // Le catene del portone cadono mentre Mark esce.
+        grid.exitDoor?.update(dt);
+        exit?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
+        return;
+      }
+
+      if (mostraUscita && exit) {
+        aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
+        camera.updateShake();
+        if (shadowSystem) shadowSystem.update(app!, dt);
         return;
       }
 
@@ -540,6 +552,14 @@ export async function initGame(
       player.handleInput(controller.currentAction);
       player.update(dt);
 
+      // Uscito Mark dalla cella d'ingresso, il cancello si richiude alle sue spalle: non si torna indietro.
+      if (!ingressoChiuso && player.currentCell && grid.entranceDoor &&
+          (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
+        ingressoChiuso = true;
+        grid.entranceDoor.setClosed();
+        camera.startShake(1);
+      }
+
       // Enemies
       for (const enemy of enemies) {
         enemy.update(dt);
@@ -552,9 +572,16 @@ export async function initGame(
       if (key && !key.isCollected) {
         key.update(dt);
         const playerRect = player.collisionRectangle;
-        if (intersects(playerRect, key.collisionRectangle)) {
+        // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
+        if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
           if (exitLock && exitLockOpenTexture) exitLock.texture = exitLockOpenTexture;
+          // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
+          if (exit) {
+            mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
+            if (shadowSystem) shadowSystem.update(app!, dt);
+            return;
+          }
         }
       } else {
         key?.update(dt);
@@ -752,6 +779,53 @@ export async function initGame(
 }
 
 /** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
+/** La telecamera che segue Mark: lo stesso bersaglio dell'inseguimento nel game loop. */
+function cameraTarget(camera: Camera, x: number, y: number): { x: number; y: number } {
+  const z = camera.getZoom();
+  return { x: x - GAME_W / 2 / z, y: y + GAME_H / 2 / z };
+}
+
+/** Accelera e rallenta: la telecamera parte e arriva ferma. */
+function smoothstep(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Un passo della sequenza «mostra l'uscita»: andata all'uscita, sosta (all'arrivo le lanterne si accendono),
+ * ritorno su Mark. Le durate sono fisse, non dipendono dalla distanza né dal frame rate; sui livelli lunghi la
+ * telecamera corre di più.
+ */
+function aggiornaMostraUscita(
+  m: { t: number; daX: number; daY: number },
+  exit: Exit,
+  camera: Camera,
+  player: Player,
+  dt: number,
+): void {
+  m.t += dt;
+  const uscita = cameraTarget(camera, exit.centerX, exit.centerY - CELL_SIZE / 2);
+  const mark = cameraTarget(camera, player.worldCenter.x, player.worldCenter.y);
+  if (m.t < MOSTRA_ANDATA_MS) {
+    const k = smoothstep(m.t / MOSTRA_ANDATA_MS);
+    camera.x = m.daX + (uscita.x - m.daX) * k;
+    camera.y = m.daY + (uscita.y - m.daY) * k;
+  } else if (m.t < MOSTRA_ANDATA_MS + MOSTRA_SOSTA_MS) {
+    camera.x = uscita.x;
+    camera.y = uscita.y;
+    exit.turnOn();
+  } else if (m.t < MOSTRA_ANDATA_MS + MOSTRA_SOSTA_MS + MOSTRA_RITORNO_MS) {
+    const k = smoothstep((m.t - MOSTRA_ANDATA_MS - MOSTRA_SOSTA_MS) / MOSTRA_RITORNO_MS);
+    camera.x = uscita.x + (mark.x - uscita.x) * k;
+    camera.y = uscita.y + (mark.y - uscita.y) * k;
+  } else {
+    camera.x = mark.x;
+    camera.y = mark.y;
+    exit.turnOn();
+    mostraUscita = null;
+  }
+}
+
 function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
   lock.x = exit.centerX;
   lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);
@@ -875,6 +949,8 @@ export function destroyGame() {
   exitLock = null;
   exitLockOpenTexture = null;
   exitLockTimer = 0;
+  ingressoChiuso = false;
+  mostraUscita = null;
   for (const trap of traps) {
     trap.destroy();
   }

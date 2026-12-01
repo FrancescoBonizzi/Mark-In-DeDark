@@ -92,6 +92,8 @@ export class GameGrid {
   playerStartRow = 0;
   exitCol = 0;
   exitRow = 0;
+  /** Il livello ha la chiave: un livello di prova dall'editor può non averla, e allora keyCol/keyRow non valgono. */
+  hasKey = false;
   keyCol = 0;
   keyRow = 0;
 
@@ -321,6 +323,7 @@ export class GameGrid {
   ): void {
     switch (objectType as ObjectTypes) {
       case ObjectTypes.Chiave:
+        this.hasKey = true;
         this.keyCol = col;
         this.keyRow = row;
         break;

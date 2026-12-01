@@ -5,6 +5,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
   python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
   python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella del pacco, es. grafica/fine/Grounds/pacco1>
+  python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
 
@@ -172,6 +173,62 @@ def oggetto(grezza: Path, uscita: Path, alto: int, tela: tuple[int, int], base: 
     print(f"{nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
 
 
+def normal_dalla_sagoma(im: Image.Image) -> Image.Image:
+    """Normal ricavata dalla sagoma, riga per riga, come un cilindro: verso i lati la superficie si gira, così una
+    luce di lato illumina un fianco solo."""
+    px = im.load()
+    normal = Image.new("RGBA", im.size)
+    pn = normal.load()
+    for y in range(im.height):
+        xs = [x for x in range(im.width) if px[x, y][3] > 0]
+        if not xs:
+            continue
+        a, b = min(xs), max(xs)
+        meta = max(1.0, (b - a + 1) / 2)
+        for x in xs:
+            nx = max(-0.9, min(0.9, (x + 0.5 - (a + b + 1) / 2) / meta))
+            nz = (1 - nx * nx) ** 0.5
+            pn[x, y] = (round((nx + 1) * 127.5), 128, round((nz + 1) * 127.5), 255)
+    return normal
+
+
+VETRO_SPENTO = (52, 58, 74)  # vetro di notte senza fiamma dietro: scuro e freddo come il ferro
+
+
+def lanterna_portone(sorgente: Path, cartella: Path) -> None:
+    """La lanterna del portone d'uscita accesa (com'è disegnata) e spenta: il vetro acceso e la fiamma diventano
+    vetro scuro, con un riflesso più chiaro dove c'era la fiamma, perché il vetro resta lucido. Normal dalla
+    sagoma, una per tutte e due."""
+    accesa = Image.open(sorgente).convert("RGBA")
+    accesa = accesa.crop(accesa.getbbox())
+    spenta = accesa.copy()
+    pa, ps = accesa.load(), spenta.load()
+    for y in range(accesa.height):
+        for x in range(accesa.width):
+            c = pa[x, y]
+            if e_fiamma(c):
+                k = 1.25 if luminanza(c) > 200 else 1.0
+                ps[x, y] = tuple(min(255, round(v * k)) for v in VETRO_SPENTO) + (c[3],)
+    cartella.mkdir(parents=True, exist_ok=True)
+    # Il braccio è disegnato a destra: questa è la lanterna sinistra del portone. Quella destra è lo specchio, con
+    # la sua normal (specchiare la normal sola girerebbe la luce: va invertita la componente x).
+    normal = normal_dalla_sagoma(accesa)
+    specchio = Image.FLIP_LEFT_RIGHT
+    normal_destra = normal.transpose(specchio)
+    pn = normal_destra.load()
+    for y in range(normal_destra.height):
+        for x in range(normal_destra.width):
+            r, g, b, a = pn[x, y]
+            if a:
+                pn[x, y] = (255 - r, g, b, a)
+    for lato, im_a, im_s, n in (("sinistra", accesa, spenta, normal),
+                                ("destra", accesa.transpose(specchio), spenta.transpose(specchio), normal_destra)):
+        im_a.save(cartella / f"uscita_lanterna_{lato}_accesa.png")
+        im_s.save(cartella / f"uscita_lanterna_{lato}_spenta.png")
+        # Una normal sola per lato: la sagoma è la stessa, accesa o spenta.
+        n.save(cartella / f"uscita_lanterna_{lato}_normal.png")
+
+
 TREMOLIO = [1.0, 0.9, 1.06, 0.84, 1.0, 1.1, 0.94]  # luminosità della fiamma nei 7 frame della lucina
 
 
@@ -202,19 +259,7 @@ def lucina(sorgente: Path, cartella: Path) -> None:
                 if e_fiamma(c):
                     pf[x, y] = tuple(min(255, round(c[q] * k)) for q in range(3)) + (c[3],)
         f.save(oggetti / f"brazier_lit_{n}.png")
-    normal = Image.new("RGBA", im.size)
-    pn = normal.load()
-    for y in range(im.height):
-        xs = [x for x in range(im.width) if px[x, y][3] > 0]
-        if not xs:
-            continue
-        a, b = min(xs), max(xs)
-        meta = max(1.0, (b - a + 1) / 2)
-        for x in xs:
-            nx = max(-0.9, min(0.9, (x + 0.5 - (a + b + 1) / 2) / meta))
-            nz = (1 - nx * nx) ** 0.5
-            pn[x, y] = (round((nx + 1) * 127.5), 128, round((nz + 1) * 127.5), 255)
-    normal.save(oggetti / "brazier_normal.png")
+    normal_dalla_sagoma(im).save(oggetti / "brazier_normal.png")
     ombre = cartella / "Shadows" / "Brazier"
     ombre.mkdir(parents=True, exist_ok=True)
     piede = [x for x in range(im.width) if px[x, max(y for y in range(im.height) if any(px[i, y][3] for i in range(im.width)))][3] > 0]
@@ -496,6 +541,8 @@ if __name__ == "__main__":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "sentiero":
         sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5:] == ["intera"])
+    elif len(sys.argv) == 4 and sys.argv[1] == "lanterna-portone":
+        lanterna_portone(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "lucina":
         lucina(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 8 and sys.argv[1] == "oggetto":

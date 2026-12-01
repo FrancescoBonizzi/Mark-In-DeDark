@@ -299,6 +299,69 @@ def prompt_facciata(nome: str) -> str:
             "the original is transparent.")
 
 
+# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di oggi (pacco 1), il portone d'uscita è
+# quello di pietra del pacco 2, la stessa pietra della facciata. Ridisegnati alla grana 72 come le siepi.
+PORTE = {
+    "wall_ingresso_closed": (PIXEL / "Grounds" / "pacco1", "an arch of trimmed boxwood hedge with snow on top, "
+                             "closed by a black wrought-iron garden gate"),
+    "wall_ingresso_open": (PIXEL / "Grounds" / "pacco1", "an arch of trimmed boxwood hedge with snow on top, its "
+                           "black wrought-iron garden gate wide open, the two leaves swung back against the sides"),
+    "wall_ingresso_up": (PIXEL / "Grounds" / "pacco1", "the top of an arch of trimmed boxwood hedge with snow on "
+                         "top, seen from below: only the arch, nothing under it"),
+    "wall_uscita_closed": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle: two heavy dark wooden "
+                           "leaves with iron studs, closed, between carved stone jambs"),
+    "wall_uscita_open": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle wide open between carved "
+                         "stone jambs, the two heavy wooden leaves swung inside, darkness beyond"),
+    "wall_uscita_up": (PIXEL / "Grounds" / "pacco2", "the carved stone arch above the great door of an old castle, "
+                       "with the dark top of the wall above it: only the arch, nothing under it"),
+}
+
+
+def prompt_porta(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, in a snowy castle garden "
+            "at night: " + PORTE[nome][1] + ". Redraw this exact piece as higher-resolution pixel art: VERY FINE "
+            "pixel art, drawn exactly as if this piece were 1.5 times as many pixels as the original, then scaled "
+            "up. Keep EXACTLY the same silhouette, layout, colors and palette, the same position and size in the "
+            "image; do not redesign anything, only refine it with the extra pixels. No outline, no gradients, no "
+            "dithering, no anti-aliasing, no blur, no text, fully transparent background where the original is "
+            "transparent.")
+
+
+# Il frame a metà della chiusura del cancello: dalle grezze scelte del cancello aperto e chiuso (stessa tela, stessa
+# scala), così resta lo stesso disegno.
+def grezza_scelta(id_asset: str, nome: str):
+    return lambda: Image.open(GREZZE / id_asset / nome).convert("RGBA")
+
+
+CANCELLO_A_META = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: an arch of trimmed "
+                   "boxwood hedge with snow on top and its black wrought-iron garden gate. The first image shows the "
+                   "gate wide open, the second the same gate closed. Draw the SAME piece in between: the two gate "
+                   "leaves half closed, swinging shut. Everything else (hedge arch, snow, colors, size, position in "
+                   "the image, pixel size) exactly as in the two images. No outline, no gradients, no dithering, no "
+                   "anti-aliasing, no blur, no text, fully transparent background.")
+
+
+# Catene del portone d'uscita: uno strato a parte sopra il portone chiuso, che il gioco fa cadere spostandolo.
+CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows a closed castle door. Draw ONLY two "
+          "heavy dark iron chains crossing in a big X over the two door leaves, from corner to corner of the door, "
+          "and one big old iron padlock hanging where they cross, in the middle of the door. Same position, same "
+          "scale and same pixel size as the door in the image, so the chains fit exactly on it. Everything that is "
+          "not chain or padlock must be fully transparent: do not draw the door, the stone or the background. "
+          "Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+# Lanterna del portone d'uscita: appesa sopra il portone a un braccio di ferro, più piccola della lucina su palo
+# perché le due non si confondano. Si disegna accesa; quella spenta la ricava pulisci-immagini.py.
+LANTERNA_PORTONE = ("Pixel art game object for a dark top-down adventure game in three-quarter view: a small old iron "
+                    "wall lantern hanging from a short curled wrought-iron bracket, the kind fixed above a castle "
+                    "door, with a cap of snow on its little roof. Inside the glass burns one candle with a warm "
+                    "orange-yellow flame that makes the glass glow. Same style, palette and level of detail as the "
+                    "reference images. The whole lantern with its bracket is small in the image, only about a "
+                    "QUARTER of the image height, centered, with empty space all around. Chunky pixel art: every "
+                    "pixel a perfect square of one flat color, about 10 image pixels wide. No outline, no gradients, "
+                    "no dithering, no anti-aliasing, no blur, no text, no wall, no shadow, no light halo outside the "
+                    "glass, fully transparent background.")
+
+
 # Lucina del giardino: una lanterna su palo, alta quanto Mark. Riferimenti per stile e palette: un pezzo di facciata
 # e uno di siepe già rifatti, così la lanterna appartiene allo stesso giardino.
 def rifatto(nome: str):
@@ -599,6 +662,13 @@ ASSET = {
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
     **{f"siepe-{n}": (prompt_siepe(n), "1024x1024", [siepe_di_oggi(n)]) for n in SIEPE_PEZZI},
+    **{f"porta-{n}": (prompt_porta(n), "1024x1024", [siepe_di_oggi(n, PORTE[n][0])]) for n in PORTE},
+    "porta-wall_ingresso_chiusura": (CANCELLO_A_META, "1024x1024", [
+        grezza_scelta("porta-wall_ingresso_open", "20261201-223354-2.png"),
+        grezza_scelta("porta-wall_ingresso_closed", "20261201-223354-2.png")]),
+    "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
+    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
+                                                         rifatto("Grounds/pacco1/Objects/Brazier/brazier_lit_1")]),
     "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
                                                   rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
