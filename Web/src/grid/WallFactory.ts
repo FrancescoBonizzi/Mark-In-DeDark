@@ -7,11 +7,21 @@ import { WallFixed } from './WallFixed';
 import { WallBreakable } from './WallBreakable';
 import { WallEsteticDoor } from './WallEsteticDoor';
 import { WallInteractiveDoor } from './WallInteractiveDoor';
+import { VariantSalt, variantIndex } from './variantHash';
 
 const CELL_SIZE = 192;
 
-function pickRandomWithIndex<T>(arr: T[]): { item: T; index: number } {
-    const index = Math.floor(Math.random() * arr.length);
+/**
+ * Sceglie la variante di un muro dal confine su cui sta, non dalla cella: il muro nord di una cella e il muro
+ * sud di quella sopra sono lo stesso confine e prendono la stessa variante.
+ */
+function pickByBoundary<T>(arr: T[], direction: LinkDirection, cellX: number, cellY: number): { item: T; index: number } {
+    const col = Math.round(cellX / CELL_SIZE);
+    const row = Math.round(cellY / CELL_SIZE);
+    const vert = isVertical(direction);
+    const bCol = direction === LinkDirection.EastLink ? col + 1 : col;
+    const bRow = direction === LinkDirection.SouthLink ? row + 1 : row;
+    const index = variantIndex(arr.length, bCol, bRow, vert ? VariantSalt.VerticalWall : VariantSalt.HorizontalWall);
     return { item: arr[index]!, index };
 }
 
@@ -41,22 +51,22 @@ function isVertical(direction: LinkDirection): boolean {
     return direction === LinkDirection.EastLink || direction === LinkDirection.WestLink;
 }
 
-function pickWallTextureWithIndex(direction: LinkDirection, config: LevelConfig): { texture: Texture; normalTexture: Texture | null } {
+function pickWallTextureWithIndex(direction: LinkDirection, cellX: number, cellY: number, config: LevelConfig): { texture: Texture; normalTexture: Texture | null } {
     if (isVertical(direction)) {
         if (config.randomVerticalWalls.length > 0) {
-            const { item, index } = pickRandomWithIndex(config.randomVerticalWalls);
+            const { item, index } = pickByBoundary(config.randomVerticalWalls, direction, cellX, cellY);
             return { texture: item, normalTexture: config.randomVerticalWallsNormal[index] ?? null };
         }
         return { texture: config.randomHorizontalWalls[0] ?? config.darkCellTexture, normalTexture: null };
     }
     if (config.randomHorizontalWalls.length > 0) {
-        const { item, index } = pickRandomWithIndex(config.randomHorizontalWalls);
+        const { item, index } = pickByBoundary(config.randomHorizontalWalls, direction, cellX, cellY);
         return { texture: item, normalTexture: config.randomHorizontalWallsNormal[index] ?? null };
     }
     return { texture: config.darkCellTexture, normalTexture: null };
 }
 
-function pickSpecialWallTexture(wallType: WallTypes, config: LevelConfig): Texture {
+function pickSpecialWallTexture(wallType: WallTypes, direction: LinkDirection, cellX: number, cellY: number, config: LevelConfig): Texture {
     const index = (() => {
         switch (wallType) {
             case WallTypes.Muro1: return 0;
@@ -67,7 +77,7 @@ function pickSpecialWallTexture(wallType: WallTypes, config: LevelConfig): Textu
             default: return 0;
         }
     })();
-    return config.specialWalls[index] ?? pickWallTextureWithIndex(LinkDirection.NorthLink, config).texture;
+    return config.specialWalls[index] ?? pickWallTextureWithIndex(direction, cellX, cellY, config).texture;
 }
 
 function decalIndex(wallType: WallTypes): number {
@@ -99,7 +109,7 @@ export function createWall(
 
     // C# treats all east/west walls (except Fragile) as plain random vertical walls
     if (vert && wallType !== WallTypes.Fragile) {
-        const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, config);
+        const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
         const pos = wallSpritePos(direction, cellX, cellY, tex.width);
         return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
     }
@@ -112,8 +122,8 @@ export function createWall(
         case WallTypes.Muro4:
         case WallTypes.Muro5: {
             const { texture: tex, normalTexture } = wallType === WallTypes.Occludente
-                ? pickWallTextureWithIndex(direction, config)
-                : { texture: pickSpecialWallTexture(wallType, config), normalTexture: null };
+                ? pickWallTextureWithIndex(direction, cellX, cellY, config)
+                : { texture: pickSpecialWallTexture(wallType, direction, cellX, cellY, config), normalTexture: null };
             const pos = wallSpritePos(direction, cellX, cellY, tex.width);
             return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
         }
@@ -176,7 +186,7 @@ export function createWall(
         case WallTypes.Decal6:
         case WallTypes.Decal7:
         case WallTypes.Decal8: {
-            const { texture: baseTex, normalTexture } = pickWallTextureWithIndex(direction, config);
+            const { texture: baseTex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
             const pos = wallSpritePos(direction, cellX, cellY, baseTex.width);
             const idx = decalIndex(wallType);
             const decalTex = config.decalTextures[idx] ?? undefined;

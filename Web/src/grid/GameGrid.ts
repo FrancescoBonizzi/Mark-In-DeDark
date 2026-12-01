@@ -16,6 +16,7 @@ import { createPillarsForCell } from "./PillarFactory";
 import { WallEsteticDoor } from "./WallEsteticDoor";
 import { WallInteractiveDoor } from "./WallInteractiveDoor";
 import { Z_GROUND, zForRiempimento } from "./ZIndexCalculator";
+import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
 
@@ -260,7 +261,7 @@ export class GameGrid {
       case GroundTypes.TriggerGoblin: {
         const trapTex =
           this._config.trapGroundTextures[
-            Math.floor(Math.random() * this._config.trapGroundTextures.length)
+            variantIndex(this._config.trapGroundTextures.length, cell.col, cell.row, VariantSalt.TrapGround)
           ];
         if (trapTex) cell.setGroundSprite(trapTex, Z_GROUND);
         cell.noDecals = true;

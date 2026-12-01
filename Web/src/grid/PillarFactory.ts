@@ -3,6 +3,7 @@ import { Pillar } from './Pillar';
 import type { GameCell } from './GameCell';
 import type { LevelConfig } from './LevelConfig';
 import type { CollisionOffset } from './LevelCustomization';
+import { VariantSalt, variantIndex } from './variantHash';
 
 const CELL_SIZE = 192;
 /** Y offset from cell top to north wall centre (C# NorthWallYOffset) */
@@ -10,11 +11,6 @@ const NORTH_WALL_Y = -96;
 /** Y offset from cell top to south wall centre (C# SouthWallYOffset) */
 const SOUTH_WALL_Y = 96;
 
-function pickRandomWithIndex<T>(arr: T[]): { item: T; index: number } | null {
-    if (arr.length === 0) return null;
-    const index = Math.floor(Math.random() * arr.length);
-    return { item: arr[index]!, index };
-}
 
 /**
  * Generates pillars for a cell — faithful port of C# PillarFactory.GeneratePillars().
@@ -53,10 +49,10 @@ export function createPillarsForCell(
     const addPillar = (pos: PillarPositions, px: number, py: number): void => {
         if (added.has(pos)) return;
         added.add(pos);
-        const result = pickRandomWithIndex(config.pillarTextures);
-        if (!result) return;
-        const normalTex = config.pillarNormalTextures[result.index] ?? undefined;
-        pillars.push(new Pillar(pos, px, py, result.item, pillarOffset, normalTex));
+        // La variante dipende dal punto in cui sta il pilastro: due celle che lo condividono scelgono uguale.
+        const index = variantIndex(config.pillarTextures.length, px, py, VariantSalt.Pillar);
+        const normalTex = config.pillarNormalTextures[index] ?? undefined;
+        pillars.push(new Pillar(pos, px, py, config.pillarTextures[index]!, pillarOffset, normalTex));
     };
 
     const addNE = (): void => addPillar(PillarPositions.NE, eastEdgeX, cellY + NORTH_WALL_Y);
