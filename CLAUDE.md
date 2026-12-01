@@ -37,7 +37,7 @@ Lavoriamo solo sulla versione web.
 ## Sprite e atlas
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
-`.png` è il nome del frame che il codice cerca (es. `Web/grafica/pixel/Goblin/goblin_front_walking_1.png` →
+`.png` è il nome del frame che il codice cerca (es. `Web/grafica/fine/Goblin/goblin_front_walking_1.png` →
 `Goblin/goblin_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
 - `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
   (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80, il Goblin 48 sulla stessa tela, Zombie e Scheletro 64 su una tela 64×96, il Taurus 80 su una tela 96×128, il Ghost 56 su una tela 64×80: i piedi stanno sempre 24 righe sotto
@@ -62,7 +62,9 @@ rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non c
 
 Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
 per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
-l'uso in testa.
+l'uso in testa. L'ombra di Mark non è disegnata: `ombre-personaggio.py` la calcola dalla fiamma per ogni frame di
+fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSETS` di `Player.ts` sono i centri
+dei suoi ritagli: lo strumento si ferma se non coincidono). È penombra, quindi sfumata per costruzione.
 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor

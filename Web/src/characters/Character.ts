@@ -12,7 +12,6 @@ const lerp = Numbers.lerp;
 
 export interface ShadowOffsets {
   down: { x: number; y: number };
-  downIdle: { x: number; y: number };
   up: { x: number; y: number };
   left: { x: number; y: number };
   right: { x: number; y: number };
@@ -22,8 +21,6 @@ export interface ShadowConfig {
   container: Container;
   animations: AnimationsManager;
   offsets: ShadowOffsets;
-  /** Ingrandimento dell'ombra rispetto al disegno originale: per un personaggio ridisegnato più alto. */
-  scale?: number;
 }
 
 /** Directional offsets for the torch light position relative to worldCenter. */
@@ -106,7 +103,6 @@ export abstract class Character {
   // Shadow
   private readonly _shadowSprite: Sprite | null;
   private readonly _shadowAnimations: AnimationsManager | null;
-  private _shadowScale = 1;
   private readonly _shadowOffsets: ShadowOffsets | null;
   private readonly _shadowContainer: Container | null;
   /** Current offset applied to the shadow sprite — updated whenever direction changes, read every frame. */
@@ -206,13 +202,11 @@ export abstract class Character {
         this._shadowAnimations.currentFrameTexture,
       );
       this._shadowSprite.anchor.set(0.5);
-      this._shadowScale = config.shadow.scale ?? 1;
-      this._shadowSprite.scale.set(this._shadowScale);
       this._shadowSprite.tint = 0x000000;
       this._shadowSprite.alpha = 0.9;
       // Position at idle-down offset
-      this._shadowSprite.x = this._x + this._shadowOffsets.downIdle.x;
-      this._shadowSprite.y = this._y + this._shadowOffsets.downIdle.y;
+      this._shadowSprite.x = this._x + this._shadowOffsets.down.x;
+      this._shadowSprite.y = this._y + this._shadowOffsets.down.y;
       this._shadowContainer.addChild(this._shadowSprite);
     } else {
       this._shadowSprite = null;
@@ -373,6 +367,7 @@ export abstract class Character {
     // Già morente (Mark colpito, poi in pezzi) non cade: come nel C#, i pezzi resterebbero fermi a mezz'aria.
     if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
+    this._hideShadow();
     this._state = CharacterState.Dying;
     // Snap to trap center
     this._x = trapCenterX;
@@ -627,12 +622,12 @@ export abstract class Character {
       case CharacterState.GoingUp:
         this._animations.play("WalkUp");
         this._setFlip(false);
-        this._setShadowWalk("WalkUp", false, this._shadowOffsets?.up ?? null);
+        this._setShadow("WalkUp", false, this._shadowOffsets?.up ?? null);
         break;
       case CharacterState.GoingDown:
         this._animations.play("WalkDown");
         this._setFlip(false);
-        this._setShadowWalk(
+        this._setShadow(
           "WalkDown",
           false,
           this._shadowOffsets?.down ?? null,
@@ -641,7 +636,7 @@ export abstract class Character {
       case CharacterState.GoingRight:
         this._animations.play("WalkSide");
         this._setFlip(false);
-        this._setShadowWalk(
+        this._setShadow(
           "WalkSide",
           false,
           this._shadowOffsets?.right ?? null,
@@ -650,7 +645,7 @@ export abstract class Character {
       case CharacterState.GoingLeft:
         this._animations.play("WalkSide");
         this._setFlip(true);
-        this._setShadowWalk(
+        this._setShadow(
           "WalkSide",
           true,
           this._shadowOffsets?.left ?? null,
@@ -665,21 +660,21 @@ export abstract class Character {
       case CharacterState.IdleUp:
         this._animations.play("IdleUp");
         this._setFlip(false);
-        this._setShadowIdle("IdleUp", false, this._shadowOffsets?.up ?? null);
+        this._setShadow("IdleUp", false, this._shadowOffsets?.up ?? null);
         break;
       case CharacterState.IdleDown:
         this._animations.play("IdleDown");
         this._setFlip(false);
-        this._setShadowIdle(
+        this._setShadow(
           "IdleDown",
           false,
-          this._shadowOffsets?.downIdle ?? null,
+          this._shadowOffsets?.down ?? null,
         );
         break;
       case CharacterState.IdleRight:
         this._animations.play("IdleSide");
         this._setFlip(false);
-        this._setShadowIdle(
+        this._setShadow(
           "IdleSide",
           false,
           this._shadowOffsets?.right ?? null,
@@ -688,7 +683,7 @@ export abstract class Character {
       case CharacterState.IdleLeft:
         this._animations.play("IdleSide");
         this._setFlip(true);
-        this._setShadowIdle(
+        this._setShadow(
           "IdleSide",
           true,
           this._shadowOffsets?.left ?? null,
@@ -697,30 +692,21 @@ export abstract class Character {
     }
   }
 
-  private _setShadowWalk(
-    animName: string,
-    flipped: boolean,
-    offset: { x: number; y: number } | null,
-  ): void {
+  private _setShadow(animName: string, flipped: boolean, offset: { x: number; y: number } | null): void {
     if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
     this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
+    this._shadowSprite.scale.x = flipped ? -1 : 1;
     this._currentShadowOffset = offset;
     this._shadowSprite.x = this._x + offset.x;
     this._shadowSprite.y = this._y + offset.y;
   }
 
-  private _setShadowIdle(
-    animName: string,
-    flipped: boolean,
-    offset: { x: number; y: number } | null,
-  ): void {
-    if (!this._shadowSprite || !this._shadowAnimations || !offset) return;
-    this._shadowAnimations.play(animName);
-    this._shadowSprite.scale.x = (flipped ? -1 : 1) * this._shadowScale;
-    this._currentShadowOffset = offset;
-    this._shadowSprite.x = this._x + offset.x;
-    this._shadowSprite.y = this._y + offset.y;
+  /**
+   * L'ombra non si disegna più: per chi smette di stare in piedi dov'era (Mark che si spappola, che cade in una
+   * trappola o che esce dalla porta), altrimenti resterebbe ferma sul pavimento senza di lui.
+   */
+  protected _hideShadow(): void {
+    if (this._shadowSprite) this._shadowSprite.visible = false;
   }
 
   protected _setFlip(flipped: boolean): void {
@@ -739,7 +725,6 @@ export abstract class Character {
   // -------------------------------------------------------------------------
 
   private _syncSprites(): void {
-    if (this._shadowHidden && this._shadowSprite) this._shadowSprite.visible = false;
     const tex = this._animations.currentFrameTexture;
     this._mainSprite.texture = tex;
     this._mainSprite.x = this._x;
@@ -773,9 +758,6 @@ export abstract class Character {
 
   /** La morte la chiude la sottoclasse con finishDying(), non il timer di 1 s (Mark: a fine animazione). */
   protected endsDyingItself = false;
-
-  /** L'ombra non si disegna più (Mark che si spappola: l'ombra da in piedi resterebbe sotto i pezzi). */
-  protected _shadowHidden = false;
 
   protected finishDying(): void {
     this._state = CharacterState.Dead;

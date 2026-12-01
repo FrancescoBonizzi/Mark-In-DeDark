@@ -19,7 +19,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
   di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.
 - **Una grana alla fine, due durante il lavoro**: gli asset rifatti hanno pixel da 8/3 di unità (Mark alto 56
-  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. I personaggi rifatti sono entrati su master il
+  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. I personaggi rifatti sono entrati su `main` il
   01/12/2026 con gli ambienti ancora alla grana vecchia: le due grane convivono finché la fase 4 non è finita.
 - **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
   sospesa.
@@ -31,14 +31,11 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Fasi
 
-Fatte e unite su master, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
-motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md` e la morte di Mark.
+Fatte e unite su `main`, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
+motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md`, la morte di Mark e la
+sua ombra, calcolata dalla candela frame per frame (fase 3).
 Le conversioni automatiche della fase 1bis (pilastri dei pacchi 3-4, pacchi di candele, oggetti non
 attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno vero è nella fase 4.
-
-### 3. Personaggi, ciò che resta
-
-- [ ] Normal map piatte dei personaggi rigenerate dall'alfa; ombre rifatte.
 
 ### 4. Ambienti
 
