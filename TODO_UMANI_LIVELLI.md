@@ -216,14 +216,12 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 20 — "Il giardino vuoto" ⬜
 
-`pacco8` | **Mix finale** | Finale narrativo
+strato «Il giardino in cenere» (`docs/STRATI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
 
 **Bounding box:** 2022 righe × 4044 colonne
 **Candele:** 2
 
-Sezione densa (come livello 19) → passaggio stretto → area aperta finale che evoca il giardino del livello 1, devastato.
-
-> **Nota:** L'area finale usa `pacco8` — il contrasto con il livello 1 è narrativo, non visivo.
+Il giardino del livello 1, devastato: la neve è cenere, le siepi bruciate, il cancello aperto. Non c'è più nessuno, nemmeno i mostri, e il contrasto con il livello 1 è anche visivo.
 
 _Testi (ogni riga = trigger separato):_
 

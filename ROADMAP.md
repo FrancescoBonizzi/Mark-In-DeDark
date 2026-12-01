@@ -23,8 +23,9 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   01/12/2026 con gli ambienti ancora alla grana vecchia: le due grane convivono finché la fase 4 non è finita.
 - **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
   sospesa.
-- **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
-  giardino innevato (pacco 1) e il primo piano del castello (pacco 2) sono il riferimento di stile.
+- **La discesa si vede**: uno strato di ambiente ogni 1-4 livelli, ognuno una tappa del rito col suo mostro di
+  casa, sempre più cupo scendendo (`docs/STRATI.md`). Il giardino innevato (pacco 1) e il primo piano del
+  castello (pacco 2) sono il riferimento di stile.
 - **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di pacchi diversi, nati per
   fare le transizioni e allungare la varietà, si tolgono. Ogni strato si disegna apposta, e la direzione
   artistica la decide la discesa, non ciò che c'è già nell'atlas.
@@ -39,21 +40,28 @@ attraversabili, sangue, alone, lucchetto) sono una soluzione ponte: il ridisegno
 
 ### 4. Ambienti
 
-- [ ] **Parlarne prima di rifare i livelli**: la guida di stile della discesa, con la sequenza degli strati,
-  i materiali e la palette di ciascuno.
-  - Scendere non deve voler dire ambienti piatti, tutti uguali ma più scuri: ogni strato è un luogo
-    riconoscibile del castello. Prima traccia: giardino → ingresso e bel salone → camere → cucine → segrete
-    → fogne → catacombe → abisso.
-  - Ogni strato ha almeno un'idea originale legata alla storia (la prova di coraggio di Mark nel castello),
-    non il luogo comune del genere. Esempio: nell'abisso i cadaveri sono murati dentro le colonne.
+- [x] **Guida di stile della discesa**: `docs/STRATI.md`. Gli strati sono le tappe del rito, non luoghi
+  realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
+  storia: giardino → ingresso delle maschere → corridoio dei passi → galleria degli antenati → forgia → celle
+  del silenzio → deposito della cera → Ventre del Padre, e il giardino in cenere per il finale.
 - [ ] Togliere il riuso delle texture fra pacchi e la mescolanza usata per le transizioni.
-- [ ] Ogni strato: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice.
+- [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dei pacchi 3-4 con il loro strato; pacchi di candele, oggetti non
   attraversabili, sangue, alone dei bracieri e lucchetto dell'uscita, comuni a tutti gli strati, insieme al primo strato rifatto.
 - [ ] Riassegnare i livelli agli strati (oggi tre livelli su cinque della campagna usano il pacco 3) e
   legare `LevelCustomization` (neve, luce ambiente) allo strato invece che al numero del livello.
+
+### 5. Rifinitura finale: far capire la storia
+
+Appunti di Francesco (01/12/2026), da riprendere quando gli strati ci sono:
+
+- Far capire bene tappe, mostri e idee degli strati mentre si passano i livelli è una bella sfida.
+- Il sistema di testi e diario non convince: alcuni giocatori passano sopra alle celle coi testi e non li
+  leggono.
+- I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) conviene renderli un po' visibili,
+  così viene voglia di andare a cercare da quella parte.
 
 ## Vincolo aperto
 

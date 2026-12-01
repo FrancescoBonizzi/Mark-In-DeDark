@@ -10,7 +10,8 @@ Lavoriamo solo sulla versione web.
 ## Facts
 
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
-  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio.
+  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Gli ambienti seguono gli strati della
+  discesa in `docs/STRATI.md`: ogni livello appartiene a uno strato, con i suoi materiali e il suo mostro di casa.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
