@@ -254,6 +254,7 @@ ABBASSA_SENTIERO = 20
 ALLARGA_SENTIERO = 0
 
 
+ALONE_NEVE = 4  # pixel di neve disegnata tenuti attorno alla ghiaia
 FORZA_RILIEVO_GHIAIA = 2.5  # quanto sporgono i sassi: altezza = luminosità, pendenza moltiplicata per questo
 
 
@@ -350,10 +351,18 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
             ghiaia.paste(vuoto.crop(box), box[:2])
         cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
         neve_q = ghiaia.convert("RGB").quantize(palette=palette_neve, dither=Image.Dither.NONE).convert("RGB")
+        # La neve disegnata dal modello resta solo nell'alone attorno alla ghiaia (l'innesto); altrove vale quella
+        # del pavimento, che si ripete senza giunture: tenerla tutta lasciava righe dritte sui bordi delle celle.
+        sassi = {(x, y) for y in range(CELLA) for x in range(CELLA)
+                 if ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y)))}
+        alone = {(x + dx, y + dy) for x, y in sassi for dx in range(-ALONE_NEVE, ALONE_NEVE + 1)
+                 for dy in range(-ALONE_NEVE, ALONE_NEVE + 1) if dx * dx + dy * dy <= ALONE_NEVE * ALONE_NEVE}
         for y in range(CELLA):
             for x in range(CELLA):
                 c = ghiaia.getpixel((x, y))
                 if not c[3]:
+                    continue
+                if e_neve(c) and (x, y) not in alone:
                     continue
                 if e_neve(c):
                     cella.putpixel((x, y), neve_q.getpixel((x, y)))  # neve disegnata, colori del pavimento
