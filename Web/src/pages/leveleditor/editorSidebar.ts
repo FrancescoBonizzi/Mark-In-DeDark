@@ -255,20 +255,48 @@ export function createSidebar(
         });
     });
 
+    // Oggetti che lo strato del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
+    let missingObjects: ReadonlySet<number> = new Set();
+    let lastState: EditorState | null = null;
+
     // --- updateSingletonButtons ---
     function updateSingletonButtons(s: EditorState): void {
+        lastState = s;
         const allEntries = [...OBJECT_ENTRIES, ...ENEMY_ENTRIES];
         allEntries.forEach(entry => {
             const radio = sidebar.querySelector<HTMLInputElement>(`#obj-radio-${entry.value}`);
             if (!radio) return;
-            radio.disabled = s.singletonPlaced.has(entry.value);
+            const manca = missingObjects.has(entry.value);
+            radio.disabled = s.singletonPlaced.has(entry.value) || manca;
+            const label = radio.nextElementSibling as HTMLElement | null;
+            if (label) {
+                label.classList.toggle('tool-missing', manca);
+                label.title = manca ? 'Questo strato non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
+            }
         });
     }
 
-    // --- updatePackFilter: dice quali muri speciali il pacco non ha ancora disegnato ---
-    // Si possono piazzare lo stesso (il gioco ci mette un muro normale): così uno strato si progetta prima che le
-    // sue immagini esistano.
+    // --- updatePackFilter: blocca i pezzi che il pacco non ha e dice com'è disegnato ogni muro speciale ---
     function updatePackFilter(avail: PackAvailability): void {
+        const blocca = (name: string, missing: ReadonlySet<number>) => {
+            sidebar.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach(radio => {
+                const manca = missing.has(Number(radio.value));
+                radio.disabled = manca;
+                const label = radio.nextElementSibling as HTMLElement | null;
+                if (label) {
+                    label.classList.toggle('tool-missing', manca);
+                    label.title = manca ? 'Questo strato non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
+                }
+                if (manca && radio.checked) radio.checked = false;
+            });
+        };
+        blocca('editor-tool-ground', avail.missingGrounds);
+        blocca('editor-tool-wall', avail.missingWalls);
+        missingObjects = avail.missingObjects;
+        if (lastState) updateSingletonButtons(lastState);
+        else sidebar.querySelectorAll<HTMLInputElement>('input[id^="obj-radio-"]').forEach(radio => {
+            radio.disabled = missingObjects.has(Number(radio.id.replace('obj-radio-', '')));
+        });
         avail.specialWalls.forEach((kind, value) => {
             const radio = sidebar.querySelector<HTMLInputElement>(
                 `input[name="editor-tool-wall"][value="${value}"]`
@@ -281,7 +309,7 @@ export function createSidebar(
                 note.className = 'tool-note';
                 label.appendChild(note);
             }
-            note.textContent = kind === null ? ' (senza immagine)' : kind === 'appoggiato' ? ' (appoggiato)' : '';
+            note.textContent = kind === 'appoggiato' ? ' (appoggiato)' : '';
         });
     }
 

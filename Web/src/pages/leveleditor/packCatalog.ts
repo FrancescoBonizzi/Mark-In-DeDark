@@ -20,14 +20,35 @@ import {
 export interface PackAvailability {
     /** Per ogni muro speciale (valore 11..16): com'è disegnato nel pacco, o null se il pacco non ha l'immagine. */
     specialWalls: ReadonlyMap<number, 'intero' | 'appoggiato' | null>;
+    /** Celle (per valore di terreno) che il pacco non sa disegnare: l'editor le blocca. */
+    missingGrounds: ReadonlySet<number>;
+    /** Muri (per valore) che il pacco non sa disegnare, muri speciali senza immagine compresi. */
+    missingWalls: ReadonlySet<number>;
+    /** Oggetti (per valore) che il pacco non sa disegnare. */
+    missingObjects: ReadonlySet<number>;
 }
 
-/** Cosa ha il pacco: l'editor offre tutti e sei i muri speciali e dice quali non hanno ancora l'immagine. */
+/**
+ * Cosa ha il pacco. Si disegna solo ciò che i livelli dello strato usano (decisione del 01/12/2026), quindi
+ * l'editor blocca i pezzi senza immagine: chi disegna un livello non può usare qualcosa che non c'è.
+ */
 export function getPackAvailability(packId: number): PackAvailability {
     const pd = SPRITEPACK_MANIFEST[packId];
     const specialWalls = new Map<number, 'intero' | 'appoggiato' | null>();
     for (let slot = 0; slot < 6; slot++) specialWalls.set(11 + slot, pd?.specials[slot]?.kind ?? null);
-    return { specialWalls };
+    const a = pd?.available;
+    const missingGrounds = new Set<number>();
+    if (!a?.sentiero) missingGrounds.add(2);
+    if (!a?.trappola) missingGrounds.add(3);
+    const missingWalls = new Set<number>([...specialWalls].filter(([, k]) => k === null).map(([v]) => v));
+    if (!a?.fragile) missingWalls.add(2);
+    if (!a?.porta) missingWalls.add(3);
+    const missingObjects = new Set<number>();
+    if (!a?.lucina) missingObjects.add(12);
+    if (!a?.ostacolo1) missingObjects.add(13);
+    if (!a?.ostacolo2) missingObjects.add(14);
+    if (!a?.ostacolo3) missingObjects.add(15);
+    return { specialWalls, missingGrounds, missingWalls, missingObjects };
 }
 
 // ---------------------------------------------------------------------------

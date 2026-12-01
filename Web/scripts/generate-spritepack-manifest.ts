@@ -168,6 +168,41 @@ function coordStr(c: FrameCoord): string {
   return `{ss:${c.ss},x:${c.x},y:${c.y},w:${c.w},h:${c.h}}`;
 }
 
+// ---------------------------------------------------------------------------
+// Pezzi disponibili per pacco: l'editor blocca ciò che il pacco non ha (si disegna solo ciò che i livelli usano).
+// Un pezzo c'è se la sua immagine esiste e non è il segnaposto «SLOT». Ostacoli, braciere e trappola hanno una
+// versione comune: vale per i pacchi ancora alla grana vecchia; uno strato rifatto (pavimento in `fine`) deve
+// avere la sua, sotto la sua cartella (vedi getPackTexture).
+// ---------------------------------------------------------------------------
+
+const SEGNAPOSTO_MD5 = "3612835db8fc0f0bb20cbf04c0fd3b82"; // l'immagine «SLOT» dei pacchi di prima
+
+function immagineVera(relativo: string): boolean {
+  for (const grana of ["fine", "pixel"]) {
+    const f = path.join(graficaDir, grana, `${relativo}.png`);
+    if (fs.existsSync(f)) {
+      return crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex") !== SEGNAPOSTO_MD5;
+    }
+  }
+  return false;
+}
+
+function disponibili(id: number): Record<string, boolean> {
+  const p = `Grounds/pacco${id}`;
+  const rifatto = fs.existsSync(path.join(graficaDir, "fine", p, "Pavimento"));
+  const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
+  return {
+    sentiero: packs.get(id)!.path.size > 0,
+    fragile: immagineVera(`${p}/wall_horizontal_breakable`) && immagineVera(`${p}/wall_vertical_breakable`),
+    porta: immagineVera(`${p}/wall_door`),
+    trappola: comune("Grounds/trap/trap_1"),
+    lucina: comune("Objects/Brazier/brazier_lit_1"),
+    ostacolo1: comune("Objects/object_unpassable_1"),
+    ostacolo2: comune("Objects/object_unpassable_2"),
+    ostacolo3: comune("Objects/object_passable_1"),
+  };
+}
+
 const packsCode = packIds
   .map((id) => {
     const pd = packs.get(id)!;
@@ -177,7 +212,7 @@ const packsCode = packIds
       const sp = pd.specials.get(slot);
       return sp ? `{kind:"${sp.kind}",frame:${coordStr(sp.frame)}}` : "null";
     });
-    return `    ${id}: { floor:[${floor.join(",")}], path:{${path.join(",")}}, mass:${pd.mass ? coordStr(pd.mass) : "null"}, specials:[${specials.join(",")}] },`;
+    return `    ${id}: { floor:[${floor.join(",")}], path:{${path.join(",")}}, mass:${pd.mass ? coordStr(pd.mass) : "null"}, specials:[${specials.join(",")}], available:${JSON.stringify(disponibili(id))} },`;
   })
   .join("\n");
 
@@ -197,6 +232,8 @@ export interface PackData {
     path:     Readonly<Record<string, FrameCoord>>; // sentiero per maschera N E S O ("0" se isolato)
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
     specials: (SpecialWallFrame | null)[];         // slot 1..6, null se il pacco non ha l'immagine
+    /** Pezzi che il pacco ha davvero (immagine vera, non il segnaposto): l'editor blocca gli altri. */
+    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3", boolean>>;
 }
 
 /** Pack disponibili (rilevati dai nomi frame negli spritesheet). */
