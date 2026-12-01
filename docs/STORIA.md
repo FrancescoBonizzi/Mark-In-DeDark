@@ -14,6 +14,22 @@ Prima di lui ne sono scesi altri, e non sono tornati: sono rimasti laggiù e son
 anche suo fratello. Il gioco lo lascia intuire senza dirlo: ogni mostro porta addosso qualcosa dei vestiti del
 rituale, cioè qualcosa di Mark.
 
+## Cosa cerca Mark
+
+Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
+diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la tocca è piombo:
+«La chiave è pesantissima.», «Sa di piombo.», «Sono diventato quello che volevano.». Esce, e il villaggio è in
+cenere: ha passato l'inferno per un mondo che non esiste più.
+
+Il gioco è un'allegoria dei messaggi di forza che i padri passano ai figli, quelli della manosfera: il padre lo
+manda giù, gli stringe la mano troppo forte, racconta la prova come necessaria, e forse non l'ha mai fatta
+(«Mio padre è davvero uscito di qua, o l'ha solo raccontato?»). Scendendo, Mark scopre il costo del premio: i
+bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
+
+La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi erano i bambini prima) è lore
+facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
+senza.
+
 ## I mostri
 
 Ogni mostro è un modo diverso di non avercela fatta.
@@ -38,4 +54,5 @@ Ogni mostro è un modo diverso di non avercela fatta.
 ## Da decidere
 
 - Se il fratello di Mark è uno dei mostri incontrati, e quale.
-- Come finisce la prova.
+- Come finisce la prova nel dettaglio: oggi la traccia è quella dei testi dei livelli 19 e 20 descritti in
+  `TODO_UMANI_LIVELLI.md`.
