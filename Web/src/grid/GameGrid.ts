@@ -1,13 +1,13 @@
 import { Container, Texture } from "pixi.js";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { CellRelativePosition } from "./CellRelativePosition";
-import { GroundTypes, LinkDirection, ObjectTypes } from "./enums";
+import { GroundTypes, LinkDirection, ObjectTypes, WallTypes } from "./enums";
 import { CELL_SIZE, GameCell } from "./GameCell";
 import {
   removeDuplicatePillars,
   removeDuplicateWalls,
 } from "./GameGridCleaner";
-import type { GridBundle } from "./GridTypes";
+import type { CellData, GridBundle } from "./GridTypes";
 import type { IWall } from "./IWall";
 import type { LevelConfig } from "./LevelConfig";
 import type { LevelCustomization } from "./LevelCustomization";
@@ -19,6 +19,13 @@ import { Z_GROUND, zForRiempimento } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
+
+const RIEMPIMENTO_TYPES: ReadonlySet<number> = new Set([
+  GroundTypes.Riempimento1, GroundTypes.Riempimento2, GroundTypes.Riempimento3, GroundTypes.Riempimento4,
+  GroundTypes.Riempimento5, GroundTypes.Riempimento6, GroundTypes.Riempimento7, GroundTypes.Riempimento8,
+  GroundTypes.Riempimento9, GroundTypes.Riempimento10, GroundTypes.Riempimento11, GroundTypes.Riempimento12,
+  GroundTypes.Riempimento13,
+]);
 
 export interface EnemyPlacement {
   objectType: ObjectTypes;
@@ -158,8 +165,8 @@ export class GameGrid {
         // Assign dirty overlay sprite
         this._assignDirtySprite(cell);
 
-        // Initialize walls
-        cell.initializeWalls(data, this._config, this._customization);
+        // Initialize walls (closing the room toward the void where the level leaves the side open)
+        cell.initializeWalls(this._withBorderWalls(col, row, data), this._config, this._customization);
 
         // Assign entrance/exit door references
         for (const wall of cell.walls.values()) {
@@ -195,6 +202,39 @@ export class GameGrid {
         this._storeTrapPlacement(col, row, data.groundType);
       }
     }
+  }
+
+  /** Una cella del livello su cui si cammina: né vuota né riempimento. */
+  private _isRoomGround(col: number, row: number): boolean {
+    const g = this._bundle.grid[col]?.[row]?.groundType ?? GroundTypes.NonCella;
+    return g !== GroundTypes.NonCella && !RIEMPIMENTO_TYPES.has(g);
+  }
+
+  /**
+   * Chiude la stanza verso il vuoto: su ogni lato di una cella percorribile che dà sul vuoto (o fuori dalla
+   * griglia) e non ha un muro, né da questa parte né dalla cella di là, mette un muro normale. Chi fa il livello
+   * disegna solo le pareti interne; un muro scritto (speciale, porta, ingresso…) resta quello che è.
+   */
+  private _withBorderWalls(col: number, row: number, data: CellData): CellData {
+    if (!this._isRoomGround(col, row)) return data;
+    const sides: [keyof CellData & ("top" | "right" | "bottom" | "left"), number, number, "top" | "right" | "bottom" | "left"][] = [
+      ["top", 0, -1, "bottom"],
+      ["right", 1, 0, "left"],
+      ["bottom", 0, 1, "top"],
+      ["left", -1, 0, "right"],
+    ];
+    let out = data;
+    for (const [side, dc, dr, opposite] of sides) {
+      if (data[side] !== WallTypes.Niente) continue;
+      const nc = col + dc;
+      const nr = row + dr;
+      if (this._isRoomGround(nc, nr)) continue;
+      const neighbour = this._bundle.grid[nc]?.[nr];
+      if (neighbour && neighbour[opposite] !== WallTypes.Niente) continue;
+      if (out === data) out = { ...data };
+      out[side] = WallTypes.Occludente;
+    }
+    return out;
   }
 
   private _assignGroundSprite(
