@@ -244,6 +244,38 @@ def forma_sentiero(maschera: str, incrocio: str) -> Path:
     return file
 
 
+# Muri di siepe del giardino (fase 4): i pezzi di oggi (grana 48, in riferimenti/siepe-oggi, con le normal disegnate
+# a mano) ridisegnati con più dettaglio alla grana 72, stesso disegno: come per le celle del pavimento.
+SIEPE_OGGI = RIFERIMENTI / "siepe-oggi"
+SIEPE_PEZZI = {"wall_horizontal_1": 72, "wall_horizontal_2": 72, "wall_horizontal_3": 72, "wall_horizontal_4": 72,
+               "wall_vertical_1": 24, "wall_vertical_2": 24, "pillar_1": 30, "pillar_2": 30}
+
+
+def siepe_di_oggi(nome: str):
+    def f() -> Image.Image:
+        pezzo = Image.open(SIEPE_OGGI / f"{nome}.png").convert("RGBA")
+        k = 1008 // pezzo.height
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(pezzo.resize((pezzo.width * k, pezzo.height * k), Image.NEAREST), ((1024 - pezzo.width * k) // 2, 8))
+        return tela
+    return f
+
+
+def prompt_siepe(nome: str) -> str:
+    largo = SIEPE_PEZZI[nome]
+    cosa = ("a vertical piece of hedge wall seen from the side" if "vertical" in nome else
+            "a short hedge pillar" if "pillar" in nome else "a horizontal piece of hedge wall")
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: " + cosa + ", a trimmed "
+            "boxwood hedge with snow on top, in a snowy castle garden at night. Redraw this exact piece as "
+            "higher-resolution pixel art: VERY FINE pixel art, drawn exactly as if this piece were only "
+            f"{largo} pixels wide and 72 pixels tall, then scaled up. Keep EXACTLY the same silhouette, the same "
+            "layout, the same colors and palette, the same snow on top, the same position and size in the image; "
+            "do not redesign anything, only refine it with the extra pixels (leaves, snow clumps, highlights). "
+            "Where the piece touches its left and right edges it must stay the same, so pieces join side by side. "
+            "No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent "
+            "background where the original is transparent.")
+
+
 # Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
 ZOMBIE_ORIGINALE = RIFERIMENTI / "zombie-originale"
 
@@ -519,6 +551,7 @@ ASSET = {
                               "second image: same colors, same texture, same blue shadow marks.", "1024x1024",
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
+    **{f"siepe-{n}": (prompt_siepe(n), "1024x1024", [siepe_di_oggi(n)]) for n in SIEPE_PEZZI},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
                           "image is only a layout guide: the flat grey cross marks where the path goes and how wide "
                           "it is (one third of the tile). The snow must be exactly the snow of the second image: "

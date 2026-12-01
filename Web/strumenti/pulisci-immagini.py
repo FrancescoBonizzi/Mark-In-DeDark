@@ -3,6 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
+  python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
@@ -379,11 +380,43 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     print(f"{len(MASCHERE_SENTIERO)} forme in {uscita}")
 
 
+def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
+    """Un pezzo di muro (grezza di genera-immagini.py, riferimento = originale ×21 in alto al centro) alla grana 72:
+    blocchi fissi di 14 pixel, colore prevalente e trasparenza a maggioranza; normal = quelle disegnate a mano
+    dell'originale portate alla misura nuova con interpolazione, come per le celle del pavimento."""
+    o = Image.open(originale)
+    k = 1008 // o.height
+    x0 = (1024 - o.width * k) // 2
+    largo, alto = o.width * 3 // 2, o.height * 3 // 2
+    im = Image.open(grezza).convert("RGBA").crop((x0, 8, x0 + o.width * k, 8 + o.height * k))
+    passo = im.width / largo
+    out = Image.new("RGBA", (largo, alto))
+    for j in range(alto):
+        for i in range(largo):
+            box = (int(i * passo) + 2, int(j * passo) + 2, int((i + 1) * passo) - 2, int((j + 1) * passo) - 2)
+            cs = list(im.crop(box).getdata())
+            opachi = [c for c in cs if c[3] >= 128]
+            if len(opachi) * 2 < len(cs):
+                continue
+            kk = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in opachi).most_common(1)[0][0]
+            sel = [c for c in opachi if (c[0] // 8, c[1] // 8, c[2] // 8) == kk]
+            out.putpixel((i, j), tuple(sum(c[q] for c in sel) // len(sel) for q in range(3)) + (255,))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    out.save(uscita)
+    normale = originale.with_name(originale.stem + "_normal.png")
+    if normale.exists():
+        n = Image.open(normale).convert("RGBA").resize((largo, alto), Image.BILINEAR)
+        n.putalpha(out.getchannel("A"))
+        n.save(uscita.with_name(uscita.stem + "_normal.png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "sentiero":
         sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5:] == ["intera"])
+    elif len(sys.argv) == 5 and sys.argv[1] == "muro":
+        pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:
