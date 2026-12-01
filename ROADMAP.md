@@ -19,8 +19,8 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   logica resta continua. Gli effetti non cambiano misura né ruotano: oggetti da raccogliere che galleggiano
   di un pixel, caduta nella trappola che sprofonda, sangue in tre misure disegnate.
 - **Una grana alla fine, due durante il lavoro**: gli asset rifatti hanno pixel da 8/3 di unità (Mark alto 56
-  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. Tutto avviene sul branch
-  `revamp-960`, che arriva su master solo quando non resta niente alla grana vecchia.
+  pixel, celle 72×72), quelli non ancora rifatti i pixel da 4 unità di prima. I personaggi rifatti sono entrati su master il
+  01/12/2026 con gli ambienti ancora alla grana vecchia: le due grane convivono finché la fase 4 non è finita.
 - **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
   sospesa.
 - **La discesa si vede**: uno strato di ambiente ogni 1-2 livelli, sempre più freddo e cupo scendendo. Il
