@@ -141,6 +141,7 @@ export class GameGrid {
 
   private _load(): void {
     this._createCells();
+    this._fillMass();
     this._buildGraph();
     this._initializePillars();
     this._cleanDuplicates();
@@ -200,6 +201,36 @@ export class GameGrid {
 
         // Store trap placements
         this._storeTrapPlacement(col, row, data.groundType);
+      }
+    }
+  }
+
+  /**
+   * Disegna la massa dello strato nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore dei
+   * muri vista dall'alto, nero oltre. Le celle di massa non fanno parte del grafo.
+   */
+  private _fillMass(): void {
+    const tex = this._config.massTexture;
+    if (!tex) return;
+    const { rows, columns } = this._bundle;
+    for (let col = 0; col < columns; col++) {
+      for (let row = 0; row < rows; row++) {
+        if (this._isRoomGround(col, row)) continue;
+        let touchesRoom = false;
+        for (let dc = -1; dc <= 1 && !touchesRoom; dc++)
+          for (let dr = -1; dr <= 1 && !touchesRoom; dr++)
+            if ((dc || dr) && this._isRoomGround(col + dc, row + dr)) touchesRoom = true;
+        if (!touchesRoom) continue;
+        let cell = this._cells[col]![row] ?? null;
+        if (!cell) {
+          cell = new GameCell(col, row);
+          this._cells[col]![row] = cell;
+        }
+        cell.isUnLinked = true;
+        // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
+        cell.setGroundSprite(tex, zForRiempimento(cell.y), -48);
+        if (this._config.massNormalTexture)
+          cell.setGroundNormalSprite(this._config.massNormalTexture, zForRiempimento(cell.y), -48);
       }
     }
   }
@@ -279,17 +310,10 @@ export class GameGrid {
       case GroundTypes.Riempimento10:
       case GroundTypes.Riempimento11:
       case GroundTypes.Riempimento12:
-      case GroundTypes.Riempimento13: {
-        const tex = map.get(groundType);
-        if (!tex) break;
-        // Riempimento shifted up 48px (matches C# Origin.Y += 48), z based on Y position
-        cell.setGroundSprite(tex, zForRiempimento(cell.y), -48);
-        const normalTex = normalMap.get(groundType) ?? null;
-        if (normalTex)
-          cell.setGroundNormalSprite(normalTex, zForRiempimento(cell.y), -48);
+      case GroundTypes.Riempimento13:
+        // Il riempimento scritto nel livello è vuoto: la massa la disegna _fillMass dove tocca una stanza.
         cell.isUnLinked = true;
         break;
-      }
 
       case GroundTypes.TrappolaTemporizzata: {
         const trapTex =

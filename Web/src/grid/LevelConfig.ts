@@ -18,6 +18,12 @@ export interface LevelConfig {
     /** Maps GroundType enum value → specular map texture (null if missing). */
     groundTypeToSpecTexture: Map<number, Texture | null>;
     darkCellTexture: Texture;
+    /**
+     * La massa dei muri vista dall'alto: il gioco la disegna nel vuoto che tocca una stanza (una cella di
+     * spessore, nero oltre). Null se lo strato non ce l'ha ancora: lì il vuoto resta nero.
+     */
+    massTexture: Texture | null;
+    massNormalTexture: Texture | null;
     randomHorizontalWalls: Texture[];
     randomHorizontalWallsNormal: (Texture | null)[];
     randomVerticalWalls: Texture[];
@@ -157,6 +163,8 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
 
     return {
         envTexturePackId: envPackId,
+        massTexture: tryGetTexture(sheets, `${p}/massa`),
+        massNormalTexture: tryGetTexture(sheets, `${p}/massa_normal`),
         groundTextures,
         trapGroundTextures,
         groundNormalTextures,
