@@ -54,6 +54,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
 - [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice.
+  Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, catene col lucchetto chiuso e aperto,
+  lanterne spente e accese): sono la costante del gioco, vedi `docs/STRATI.md`.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dei pacchi 3-4 con il loro strato; pacchi di candele, oggetti non

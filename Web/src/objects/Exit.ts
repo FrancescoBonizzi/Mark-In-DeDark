@@ -1,8 +1,8 @@
-import { Container, Rectangle, Sprite } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { GameGrid } from "../grid/GameGrid";
 import type { UscitaLanterna } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
-import { zForWall } from "../grid/ZIndexCalculator";
+import { Z_OVERALL, zForWall } from "../grid/ZIndexCalculator";
 import { MarkLight } from "../lighting/MarkLight";
 import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
@@ -12,6 +12,10 @@ const LANTERNA_STIPITE_X = 8;
 const LANTERNA_Y = 18;
 /** La luce delle lanterne accese: più forte di quella che l'uscita aveva sempre, perché adesso dice «aperta». */
 const OPACITA_ACCESA = 0.5;
+/** Il bagliore sul lucchetto che scatta aperto: sale e si spegne in questo tempo. */
+const BAGLIORE_MS = 700;
+/** Il colore del bagliore: quello delle fiamme delle lanterne che l'hanno appena illuminato. */
+const BAGLIORE_COLORE = 0xffc070;
 
 /**
  * La zona d'uscita (port di C# Exit.cs). La sua luce è spenta finché Mark non prende la chiave: si accende con
@@ -29,6 +33,9 @@ export class Exit {
   private _isOpen = false;
   private _isLit = false;
   private readonly _lanterne: { sprite: Sprite; accesa: UscitaLanterna["accesa"] }[] = [];
+  private readonly _bagliore: Sprite | null = null;
+  /** Ms dallo scatto del lucchetto; -1 prima. */
+  private _baglioreMs = -1;
   private _pulseTimer = 0;
   private static readonly PULSE_BASE_OPACITY = OPACITA_ACCESA;
   private static readonly PULSE_AMP = 0.15;
@@ -42,6 +49,7 @@ export class Exit {
     lanterne: [UscitaLanterna, UscitaLanterna] | null = null,
     container: Container | null = null,
     normalContainer: Container | null = null,
+    glowTexture: Texture | null = null,
   ) {
     this._exitDoor = exitDoor;
     this._grid = grid;
@@ -93,6 +101,34 @@ export class Exit {
         this._lanterne.push({ sprite, accesa: l.accesa });
       }
     }
+
+    // Il bagliore è luce, non pixel art: si scala liberamente, come l'alone dei bracieri.
+    if (glowTexture && exitDoor?.hasChains && container) {
+      const p = exitDoor.padlockPosition;
+      const b = new Sprite(glowTexture);
+      b.anchor.set(0.5);
+      b.x = p.x;
+      b.y = p.y;
+      b.scale.set(0.35);
+      b.blendMode = "add";
+      b.tint = BAGLIORE_COLORE;
+      b.alpha = 0;
+      b.zIndex = Z_OVERALL;
+      container.addChild(b);
+      this._bagliore = b;
+    }
+  }
+
+  /** Quanto resta Mark sulla soglia prima di entrare: il tempo che le catene cadano. */
+  get unlockMs(): number {
+    return this._exitDoor?.unlockMs ?? 0;
+  }
+
+  /** Il lucchetto delle catene scatta aperto, con un bagliore: la chiave ha fatto effetto. */
+  openPadlock(): void {
+    if (this._baglioreMs >= 0) return;
+    this._exitDoor?.openPadlock();
+    this._baglioreMs = 0;
   }
 
   get isLit(): boolean {
@@ -119,8 +155,14 @@ export class Exit {
     this._grid.openExitPassage();
   }
 
-  /** Aggiorna la pulsazione della luce quando la porta è aperta. */
+  /** Il bagliore del lucchetto e, a porta aperta, la luce che pulsa. */
   update(deltaMS: number): void {
+    if (this._bagliore && this._baglioreMs >= 0 && this._baglioreMs <= BAGLIORE_MS) {
+      this._baglioreMs += deltaMS;
+      // Sale in fretta e si spegne piano.
+      const t = this._baglioreMs / BAGLIORE_MS;
+      this._bagliore.alpha = t < 0.2 ? t / 0.2 : Math.max(0, 1 - (t - 0.2) / 0.8);
+    }
     if (!this._isOpen) return;
     this._pulseTimer += deltaMS;
     this.surroundingLight.opacity =

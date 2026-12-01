@@ -299,14 +299,15 @@ def prompt_facciata(nome: str) -> str:
             "the original is transparent.")
 
 
-# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di oggi (pacco 1), il portone d'uscita è
+# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di prima (pacco 1, tenuto in
+# riferimenti/ingresso-oggi; i fotogrammi in gioco vengono da porta-cancello-striscia), il portone d'uscita è
 # quello di pietra del pacco 2, la stessa pietra della facciata. Ridisegnati alla grana 72 come le siepi.
 PORTE = {
-    "wall_ingresso_closed": (PIXEL / "Grounds" / "pacco1", "an arch of trimmed boxwood hedge with snow on top, "
+    "wall_ingresso_closed": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, "
                              "closed by a black wrought-iron garden gate"),
-    "wall_ingresso_open": (PIXEL / "Grounds" / "pacco1", "an arch of trimmed boxwood hedge with snow on top, its "
+    "wall_ingresso_open": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, its "
                            "black wrought-iron garden gate wide open, the two leaves swung back against the sides"),
-    "wall_ingresso_up": (PIXEL / "Grounds" / "pacco1", "the top of an arch of trimmed boxwood hedge with snow on "
+    "wall_ingresso_up": (RIFERIMENTI / "ingresso-oggi", "the top of an arch of trimmed boxwood hedge with snow on "
                          "top, seen from below: only the arch, nothing under it"),
     "wall_uscita_closed": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle: two heavy dark wooden "
                            "leaves with iron studs, closed, between carved stone jambs"),
@@ -339,6 +340,35 @@ CANCELLO_A_META = ("Pixel art wall piece for a dark top-down adventure game in t
                    "leaves half closed, swinging shut. Everything else (hedge arch, snow, colors, size, position in "
                    "the image, pixel size) exactly as in the two images. No outline, no gradients, no dithering, no "
                    "anti-aliasing, no blur, no text, fully transparent background.")
+
+
+# Il cancello che si chiude, in una striscia sola: disegnati insieme, i fotogrammi restano lo stesso cancello (chiesti
+# uno per volta il modello ne disegnava ogni volta uno diverso).
+def striscia_cancello() -> Image.Image:
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, nome in enumerate(("porta-wall_ingresso_open/20261201-223354-2.png",
+                              "porta-wall_ingresso_closed/20261201-223354-2.png")):
+        g = Image.open(GREZZE / nome).convert("RGBA").resize((512, 512), Image.NEAREST)
+        tela.paste(g, (0 if i == 0 else 1024, 256))
+    return tela
+
+
+CANCELLO_CHE_SI_CHIUDE = ("Pixel art animation strip for a dark top-down adventure game in three-quarter view: the "
+                          "same piece three times in one row, left to right. It is an arch of trimmed boxwood hedge "
+                          "with snow on top and a black wrought-iron garden gate. Left: the gate wide open (as in the "
+                          "image). Middle: the SAME gate with its two leaves half closed, swinging shut, each leaf "
+                          "seen at an angle so it looks narrower. Right: the SAME gate closed (as in the image). The "
+                          "hedge arch, the snow, the colors, the size and the pixel size are identical in all three; "
+                          "only the gate leaves move. Nothing behind the gate: transparent. No outline, no "
+                          "gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background.")
+
+# Le catene col lucchetto aperto: presa la chiave, il lucchetto del portone scatta aperto.
+CATENE_APERTE = ("Pixel art overlay for a dark top-down adventure game: the image shows two heavy dark iron chains "
+                 "crossing in an X with a big old iron padlock in the middle. Draw the SAME chains and the SAME padlock, "
+                 "same position, scale and pixel size, but the padlock is now OPEN: its shackle is unhooked and swung "
+                 "up and to the side, clearly open, with a small bright glint on the metal. Everything else fully "
+                 "transparent. Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, "
+                 "no text.")
 
 
 # Catene del portone d'uscita: uno strato a parte sopra il portone chiuso, che il gioco fa cadere spostandolo.
@@ -669,6 +699,8 @@ ASSET = {
     "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
     "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
                                                          rifatto("Grounds/pacco1/Objects/Brazier/brazier_lit_1")]),
+    "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
+    "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
     "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
                                                   rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},

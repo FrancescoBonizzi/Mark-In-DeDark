@@ -4,6 +4,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
   python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
+  python3 strumenti/pulisci-immagini.py striscia <grezza> <originale 1..N> <uscita 1..N>   (fotogrammi in fila)
   python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella del pacco, es. grafica/fine/Grounds/pacco1>
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
@@ -506,6 +507,43 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     print(f"{len(MASCHERE_SENTIERO)} forme in {uscita}")
 
 
+def striscia_muro(grezza: Path, originali: list[Path], uscita: list[Path]) -> None:
+    """I fotogrammi di un pezzo di muro animato, disegnati in fila nella stessa grezza (una figura per fotogramma),
+    alla grana del pezzo originale ×1,5. Stessa scala per tutti, presa dal primo: altrimenti un fotogramma più
+    stretto (un'anta di taglio) verrebbe ingrandito. Colore prevalente per blocco come pezzo_muro; normal = quelle
+    dell'originale di ogni fotogramma portate alla misura nuova."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != len(originali):
+        raise SystemExit(f"{grezza.name}: attese {len(originali)} figure, trovate {len(viste)}")
+    o = Image.open(originali[0])
+    largo, alto = o.width * 3 // 2, o.height * 3 // 2
+    passo = max(v.width for v in viste) / largo
+    for vista, originale, file in zip(viste, originali, uscita):
+        l, a = round(vista.width / passo), round(vista.height / passo)
+        out = Image.new("RGBA", (l, a))
+        for j in range(a):
+            for i in range(l):
+                box = (int(i * passo) + 2, int(j * passo) + 2, int((i + 1) * passo) - 2, int((j + 1) * passo) - 2)
+                cs = list(vista.crop(box).getdata())
+                opachi = [c for c in cs if c[3] >= 128]
+                if len(opachi) * 2 < len(cs):
+                    continue
+                kk = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in opachi).most_common(1)[0][0]
+                sel = [c for c in opachi if (c[0] // 8, c[1] // 8, c[2] // 8) == kk]
+                out.putpixel((i, j), tuple(sum(c[q] for c in sel) // len(sel) for q in range(3)) + (255,))
+        # Allineato in basso al centro come il pezzo originale, che tocca il fondo della sua tela.
+        ob = Image.open(originale).getbbox()
+        tela = Image.new("RGBA", (largo, alto))
+        tela.paste(out, ((largo - l) // 2, round(ob[3] * 1.5) - a))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        tela.save(file)
+        normale = originale.with_name(originale.stem + "_normal.png")
+        if normale.exists():
+            n = Image.open(normale).convert("RGBA").resize((largo, alto), Image.BILINEAR)
+            n.putalpha(tela.getchannel("A"))
+            n.save(file.with_name(file.stem + "_normal.png"))
+
+
 def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
     """Un pezzo di muro (grezza di genera-immagini.py, riferimento = originale ×21 in alto al centro) alla grana 72:
     blocchi fissi di 14 pixel, colore prevalente e trasparenza a maggioranza; normal = quelle disegnate a mano
@@ -547,6 +585,9 @@ if __name__ == "__main__":
         lucina(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 8 and sys.argv[1] == "oggetto":
         oggetto(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]), (int(sys.argv[5]), int(sys.argv[6])), int(sys.argv[7]))
+    elif len(sys.argv) >= 6 and sys.argv[1] == "striscia" and len(sys.argv) % 2 == 1:
+        n = (len(sys.argv) - 3) // 2
+        striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":

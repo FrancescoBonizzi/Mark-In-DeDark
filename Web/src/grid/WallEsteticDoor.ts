@@ -4,14 +4,23 @@ import type { IWall } from './IWall';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
 import { GAME_PIXEL_UNITS } from '../world/pixelGrid';
 
-/** Quanto cadono le catene prima di sparire, in pixel di gioco, e con che accelerazione (pixel di gioco/ms²). */
-const CADUTA_CATENE_PIXEL = 14;
-const GRAVITA_CATENE = 0.0004;
+/**
+ * Le catene scivolano giù per CADUTA_CATENE_PIXEL pixel di gioco in CADUTA_CATENE_MS, poi svaniscono in
+ * SVANIRE_CATENE_MS e il portone si apre. Lente apposta: Mark aspetta sulla soglia e le illumina con la candela.
+ */
+const CADUTA_CATENE_PIXEL = 20;
+const CADUTA_CATENE_MS = 900;
+const SVANIRE_CATENE_MS = 300;
+/** Il cancello d'ingresso aspetta un attimo che Mark si allontani, poi ogni fotogramma di chiusura resta tanto. */
+const ATTESA_CHIUSURA_MS = 400;
+const FOTOGRAMMA_CHIUSURA_MS = 450;
+/** Dove sta il lucchetto sulle catene, in pixel di gioco dall'angolo del portone. */
+const LUCCHETTO = { x: 36, y: 48 };
 
 /**
  * Portone d'ingresso o d'uscita. Resta sempre un muro (la cella non si attraversa: il passaggio dell'uscita lo apre
  * GameGrid.openExitPassage); qui cambia solo l'aspetto, e l'ombra che fa da chiuso.
- * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`).
+ * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`, coi fotogrammi del pacco).
  * - L'uscita può avere le catene disegnate sopra: `unlock` le fa cadere e poi apre il portone.
  */
 export class WallEsteticDoor implements IWall {
@@ -31,8 +40,14 @@ export class WallEsteticDoor implements IWall {
     private readonly _normalTextureClosed: Texture | undefined;
     private readonly _normalTextureOpen: Texture | undefined;
     private readonly _chainsSprite: Sprite | null;
+    private readonly _chainsOpenTexture: Texture | undefined;
     private _chainsFallMs = -1;
     private _isOpen = false;
+    private readonly _closingFrames: Texture[];
+    private readonly _closingFrameNormals: (Texture | null)[];
+    /** Ms da quando il cancello ha cominciato a chiudersi; -1 se non si sta chiudendo. */
+    private _closingMs = -1;
+    private _onClosed: (() => void) | null = null;
 
     constructor(
         direction: LinkDirection,
@@ -45,7 +60,12 @@ export class WallEsteticDoor implements IWall {
         normalTextureClosed?: Texture,
         normalTextureOpen?: Texture,
         chainsTexture?: Texture,
+        chainsOpenTexture?: Texture,
+        closing?: { frames: Texture[]; normals: (Texture | null)[] },
     ) {
+        this._chainsOpenTexture = chainsOpenTexture;
+        this._closingFrames = closing?.frames ?? [];
+        this._closingFrameNormals = closing?.normals ?? [];
         this.direction = direction;
         this._textureClosed = textureClosed;
         this._textureOpen = openTexture;
@@ -98,6 +118,19 @@ export class WallEsteticDoor implements IWall {
     /** Il portone ha le catene disegnate (solo i pacchi rifatti): senza, l'uscita chiusa la segnala il lucchetto. */
     get hasChains(): boolean { return this._chainsSprite !== null; }
 
+    /** Quanto dura `unlock`: catene che cadono e svaniscono, poi il portone aperto. Zero senza catene. */
+    get unlockMs(): number { return this._chainsSprite ? CADUTA_CATENE_MS + SVANIRE_CATENE_MS : 0; }
+
+    /** Il centro del lucchetto delle catene, in unità di mondo. */
+    get padlockPosition(): { x: number; y: number } {
+        return { x: this.position.x + LUCCHETTO.x * GAME_PIXEL_UNITS, y: this.position.y + LUCCHETTO.y * GAME_PIXEL_UNITS };
+    }
+
+    /** Presa la chiave, il lucchetto delle catene scatta aperto (dove il pacco ha disegnato quello aperto). */
+    openPadlock(): void {
+        if (this._chainsSprite && this._chainsOpenTexture) this._chainsSprite.texture = this._chainsOpenTexture;
+    }
+
     setOpen(): void {
         if (this._isOpen) return;
         this._isOpen = true;
@@ -108,14 +141,28 @@ export class WallEsteticDoor implements IWall {
         this.hullRects = [];
     }
 
-    setClosed(): void {
-        if (!this._isOpen) return;
+    /**
+     * Richiude il portone: passa per i fotogrammi di chiusura (se il pacco li ha) e poi chiama `onClosed`, nel
+     * momento in cui sbatte.
+     */
+    setClosed(onClosed?: () => void): void {
+        if (!this._isOpen || this._closingMs >= 0) return;
+        this._onClosed = onClosed ?? null;
+        this._closingMs = 0;
+    }
+
+    private _finishClosing(): void {
+        this._closingMs = -1;
         this._isOpen = false;
-        this._sprite.texture = this._textureClosed;
-        if (this._normalSprite && this._normalTextureClosed) {
-            this._normalSprite.texture = this._normalTextureClosed;
-        }
+        this._setTexture(this._textureClosed, this._normalTextureClosed);
         this.hullRects = [...this.shadowRects];
+        this._onClosed?.();
+        this._onClosed = null;
+    }
+
+    private _setTexture(texture: Texture, normal: Texture | null | undefined): void {
+        this._sprite.texture = texture;
+        if (this._normalSprite && normal) this._normalSprite.texture = normal;
     }
 
     /** Fa cadere le catene e apre il portone quando sono a terra; senza catene lo apre subito. */
@@ -129,13 +176,31 @@ export class WallEsteticDoor implements IWall {
     }
 
     update(deltaMS: number): void {
-        if (!this._chainsSprite || this._chainsFallMs < 0 || !this._chainsSprite.visible) return;
+        if (this._closingMs >= 0) this._updateClosing(deltaMS);
+        if (this._chainsSprite && this._chainsFallMs >= 0 && this._chainsSprite.visible) this._updateChains(deltaMS);
+    }
+
+    private _updateClosing(deltaMS: number): void {
+        this._closingMs += deltaMS;
+        const i = Math.floor((this._closingMs - ATTESA_CHIUSURA_MS) / FOTOGRAMMA_CHIUSURA_MS);
+        if (i >= this._closingFrames.length) {
+            this._finishClosing();
+        } else if (i >= 0) {
+            this._setTexture(this._closingFrames[i]!, this._closingFrameNormals[i]);
+        }
+    }
+
+    private _updateChains(deltaMS: number): void {
+        const chains = this._chainsSprite!;
         this._chainsFallMs += deltaMS;
-        // Cadono di pixel interi, come ogni sprite del mondo: la pixel art si sposta, non si deforma.
-        const caduta = Math.floor(0.5 * GRAVITA_CATENE * this._chainsFallMs * this._chainsFallMs);
-        this._chainsSprite.y = this.position.y + Math.min(caduta, CADUTA_CATENE_PIXEL) * GAME_PIXEL_UNITS;
-        if (caduta >= CADUTA_CATENE_PIXEL) {
-            this._chainsSprite.visible = false;
+        // Scivolano accelerando, di pixel interi come ogni sprite del mondo: la pixel art si sposta, non si deforma.
+        const k = Math.min(1, this._chainsFallMs / CADUTA_CATENE_MS);
+        const caduta = Math.floor(CADUTA_CATENE_PIXEL * k * k);
+        chains.y = this.position.y + caduta * GAME_PIXEL_UNITS;
+        const svanire = (this._chainsFallMs - CADUTA_CATENE_MS) / SVANIRE_CATENE_MS;
+        chains.alpha = Math.max(0, Math.min(1, 1 - svanire));
+        if (svanire >= 1) {
+            chains.visible = false;
             this.setOpen();
         }
     }

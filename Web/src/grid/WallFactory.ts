@@ -147,6 +147,9 @@ export function createWall(
                 config.ingressoOpen ?? undefined, arcTex, arcX,
                 config.ingressoClosedNormal ?? undefined,
                 config.ingressoOpenNormal ?? undefined,
+                undefined,
+                undefined,
+                { frames: config.ingressoChiusuraFrames, normals: config.ingressoChiusuraFrameNormals },
             );
         }
 
@@ -163,6 +166,7 @@ export function createWall(
                 config.uscitaClosedNormal ?? undefined,
                 config.uscitaOpenNormal ?? undefined,
                 config.uscitaCatene ?? undefined,
+                config.uscitaCateneAperte ?? undefined,
             );
         }
 

@@ -94,9 +94,11 @@ let ingressoChiuso = false;
  * la posizione della telecamera da cui è partita.
  */
 let mostraUscita: { t: number; daX: number; daY: number } | null = null;
-const MOSTRA_ANDATA_MS = 600;
-const MOSTRA_SOSTA_MS = 800;
-const MOSTRA_RITORNO_MS = 600;
+const MOSTRA_ANDATA_MS = 1200;
+const MOSTRA_SOSTA_MS = 1800;
+/** Nella sosta: all'arrivo si accendono le lanterne, dopo questo il lucchetto scatta aperto. */
+const MOSTRA_LUCCHETTO_MS = 700;
+const MOSTRA_RITORNO_MS = 1000;
 let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
@@ -442,6 +444,7 @@ export async function initGame(
       levelConfig.uscitaLanterne,
       grid.objectsContainer,
       grid.objectsNormalContainer,
+      glowTexture,
     );
     shadowSystem.addLight(exit.surroundingLight);
 
@@ -535,6 +538,7 @@ export async function initGame(
 
       if (mostraUscita && exit) {
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
+        exit.update(dt);
         camera.updateShake();
         if (shadowSystem) shadowSystem.update(app!, dt);
         return;
@@ -556,8 +560,7 @@ export async function initGame(
       if (!ingressoChiuso && player.currentCell && grid.entranceDoor &&
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
-        grid.entranceDoor.setClosed();
-        camera.startShake(1);
+        grid.entranceDoor.setClosed(() => camera?.startShake(1));
       }
 
       // Enemies
@@ -620,7 +623,8 @@ export async function initGame(
           }
           if (exit.isOpen) {
             gameEnded = true;
-            player.win(exit.centerX, exit.centerY);
+            // Mark aspetta sulla soglia che le catene cadano, poi entra.
+            player.win(exit.centerX, exit.centerY, exit.unlockMs);
             hud?.showMessage(GameTexts.levelCompleted, "#4ade80", true);
             const used = candlesManager?.playerUsedCandles ?? 0;
             sessionStorage.setItem(
@@ -633,7 +637,7 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            navigationTimer = setTimeout(navigateToGameOver, 1200);
+            navigationTimer = setTimeout(navigateToGameOver, 1200 + exit.unlockMs);
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -814,6 +818,7 @@ function aggiornaMostraUscita(
     camera.x = uscita.x;
     camera.y = uscita.y;
     exit.turnOn();
+    if (m.t >= MOSTRA_ANDATA_MS + MOSTRA_LUCCHETTO_MS) exit.openPadlock();
   } else if (m.t < MOSTRA_ANDATA_MS + MOSTRA_SOSTA_MS + MOSTRA_RITORNO_MS) {
     const k = smoothstep((m.t - MOSTRA_ANDATA_MS - MOSTRA_SOSTA_MS) / MOSTRA_RITORNO_MS);
     camera.x = uscita.x + (mark.x - uscita.x) * k;
@@ -822,6 +827,7 @@ function aggiornaMostraUscita(
     camera.x = mark.x;
     camera.y = mark.y;
     exit.turnOn();
+    exit.openPadlock();
     mostraUscita = null;
   }
 }

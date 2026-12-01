@@ -32,6 +32,9 @@ export interface LevelConfig {
     ingressoOpen: Texture | null;
     ingressoOpenNormal: Texture | null;
     ingressoUp: Texture | null;
+    /** I fotogrammi fra aperto e chiuso del cancello d'ingresso, che si richiude alle spalle di Mark. */
+    ingressoChiusuraFrames: Texture[];
+    ingressoChiusuraFrameNormals: (Texture | null)[];
     uscitaClosed: Texture | null;
     uscitaClosedNormal: Texture | null;
     uscitaOpen: Texture | null;
@@ -39,6 +42,8 @@ export interface LevelConfig {
     uscitaUp: Texture | null;
     /** Catene e lucchetto disegnati sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
     uscitaCatene: Texture | null;
+    /** Le stesse catene col lucchetto aperto: presa la chiave, il lucchetto scatta. */
+    uscitaCateneAperte: Texture | null;
     /** Le lanterne ai lati del portone d'uscita (sinistra, destra): spente finché non si prende la chiave. */
     uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
@@ -142,6 +147,12 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         else specialWalls.push(null);
     }
 
+    const chiusura: { texture: Texture; normal: Texture | null }[] = [];
+    for (let n = 1; ; n++) {
+        const texture = tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}`);
+        if (!texture) break;
+        chiusura.push({ texture, normal: tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}_normal`) });
+    }
     const doorFrames: Texture[] = [];
     const doorFrameNormals: (Texture | null)[] = [];
     for (let n = 1; n <= 9; n++) {
@@ -182,11 +193,14 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
         uscitaCatene: tryGetTexture(sheets, `${p}/wall_uscita_catene`),
+        uscitaCateneAperte: tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte`),
         uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),
         wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),
         doorFrames,
         doorFrameNormals,
+        ingressoChiusuraFrames: chiusura.map((f) => f.texture),
+        ingressoChiusuraFrameNormals: chiusura.map((f) => f.normal),
     };
 }
