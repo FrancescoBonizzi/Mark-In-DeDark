@@ -112,10 +112,6 @@ export class Exit {
     this._exitDoor?.openPadlock();
   }
 
-  get isLit(): boolean {
-    return this._isLit;
-  }
-
   /** Mark ha la chiave: le lanterne si accendono e l'uscita fa luce. */
   turnOn(): void {
     if (this._isLit) return;

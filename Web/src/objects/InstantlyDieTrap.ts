@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getPackTexture } from "../assets/AssetsLoader";
+import { getPackTextures } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { TriggerObject } from "./TriggerObject";
@@ -37,9 +37,7 @@ export class InstantlyDieTrap extends TriggerObject {
     this._centerX = cx;
     this._centerY = cy;
 
-    const frames = Array.from({ length: 10 }, (_, i) =>
-      getPackTexture(sheets, packId, `Grounds/trapHole/${i + 1}`),
-    );
+    const frames = getPackTextures(sheets, packId, Array.from({ length: 10 }, (_, i) => `Grounds/trapHole/${i + 1}`));
     this._animation = new SpriteAnimation(frames, [], FRAME_DURATION_MS, false);
 
     this._sprite = new Sprite(frames[0]!);

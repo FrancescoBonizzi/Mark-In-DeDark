@@ -86,7 +86,14 @@ export function validateLevel(text: string): ValidationResult {
 
     const rawLines = text.replace(/\r/g, '').split('\n');
     const lines = rawLines.map((l, i) => ({ content: l.trim(), lineNumber: i + 1 }));
-    const nonEmpty = lines.filter(l => l.content.length > 0);
+    // Dopo l'intestazione la riga del nome conta anche vuota (l'editor la scrive così): si prende per posizione,
+    // altrimenti al suo posto si leggerebbe la riga delle dimensioni.
+    const primaPiena = lines.findIndex(l => l.content.length > 0);
+    const nonEmpty = primaPiena < 0 ? [] : [
+        lines[primaPiena]!,
+        ...(lines[primaPiena + 1] ? [lines[primaPiena + 1]!] : []),
+        ...lines.slice(primaPiena + 2).filter(l => l.content.length > 0),
+    ];
 
     // Header
     if (nonEmpty.length === 0) {
@@ -108,6 +115,7 @@ export function validateLevel(text: string): ValidationResult {
         addError('Mancano il nome del livello o le dimensioni.');
         return { errors, warnings };
     }
+    if (nonEmpty[1]!.content.length === 0) addWarning('Il livello non ha un nome.');
 
     let nextIdx = 2;
     const dimLine = nonEmpty[nextIdx]!;
@@ -283,6 +291,12 @@ export function validateLevel(text: string): ValidationResult {
         if (!WALKABLE_GROUND_TYPES.has(player.groundType)) {
             const groundName = GROUND_TYPE_NAMES[player.groundType] ?? String(player.groundType);
             addError(`L'ingresso (riga ${player.lineNumber}) è su terreno "${groundName}" non percorribile.`);
+        }
+    }
+    for (const exit of exits) {
+        if (!WALKABLE_GROUND_TYPES.has(exit.groundType)) {
+            const groundName = GROUND_TYPE_NAMES[exit.groundType] ?? String(exit.groundType);
+            addError(`L'uscita (riga ${exit.lineNumber}) è su terreno "${groundName}" non percorribile.`);
         }
     }
 

@@ -7,7 +7,7 @@ import {
   Texture,
   TextureSource,
 } from "pixi.js";
-import { getPackTexture, getTexture, loadAssets } from "../assets/AssetsLoader";
+import { getPackTextures, getTexture, loadAssets } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
@@ -395,13 +395,17 @@ export async function initGame(
       (placement) => {
         const cell = grid!.getCell(placement.col, placement.row);
         if (!cell) return [];
+        // L'oggetto e la sua normal, tutti e due dal pacco o tutti e due comuni.
+        const oggettoDelPacco = (nome: string): [Texture, Texture] => {
+          const [t, n] = getPackTextures(assets.spriteSheets, levelConfig.envTexturePackId, [nome, `${nome}_normal`]);
+          return [t!, n!];
+        };
 
         switch (placement.objectType) {
           case ObjectTypes.OggettoNonPassabile1:
             return [
               new UnpassableObject(
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_1"),
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_1_normal"),
+                ...oggettoDelPacco("Objects/object_unpassable_1"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -410,8 +414,7 @@ export async function initGame(
           case ObjectTypes.OggettoNonPassabile2:
             return [
               new UnpassableObject(
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_2"),
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_unpassable_2_normal"),
+                ...oggettoDelPacco("Objects/object_unpassable_2"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -420,8 +423,7 @@ export async function initGame(
           case ObjectTypes.OggettoPassabile1:
             return [
               new PassableObject(
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_passable_1"),
-                getPackTexture(assets.spriteSheets, levelConfig.envTexturePackId, "Objects/object_passable_1_normal"),
+                ...oggettoDelPacco("Objects/object_passable_1"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -796,7 +798,6 @@ export async function initGame(
   }
 }
 
-/** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
 /** La telecamera che segue Mark: lo stesso bersaglio dell'inseguimento nel game loop. */
 function cameraTarget(camera: Camera, x: number, y: number): { x: number; y: number } {
   const z = camera.getZoom();
@@ -846,6 +847,7 @@ function aggiornaMostraUscita(
   }
 }
 
+/** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
 function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
   lock.x = exit.centerX;
   lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);

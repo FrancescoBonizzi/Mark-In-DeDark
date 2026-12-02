@@ -709,6 +709,14 @@ export abstract class Character {
     if (this._shadowSprite) this._shadowSprite.visible = false;
   }
 
+  /** Mette l'ombra ferma sotto il personaggio, col primo frame di `animName` (per chi resta fermo fuori dagli stati). */
+  protected _placeStillShadow(animName: string, offset: { x: number; y: number }): void {
+    if (!this._shadowSprite || !this._shadowAnimations) return;
+    this._setShadow(animName, false, offset);
+    this._shadowSprite.texture = this._shadowAnimations.currentFrameTexture;
+    this._shadowSprite.visible = true;
+  }
+
   protected _setFlip(flipped: boolean): void {
     this._mainSprite.scale.x = flipped ? -1 : 1;
     this._normalSprite.scale.x = flipped ? -1 : 1;

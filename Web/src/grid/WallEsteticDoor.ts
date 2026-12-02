@@ -128,16 +128,16 @@ export class WallEsteticDoor implements IWall {
 
     private _setChains(texture: Texture, normal: Texture | null | undefined): void {
         this._chainsSprite!.texture = texture;
-        if (this._chainsNormalSprite && normal) this._chainsNormalSprite.texture = normal;
+        if (this._chainsNormalSprite) {
+            this._chainsNormalSprite.visible = !!normal;
+            if (normal) this._chainsNormalSprite.texture = normal;
+        }
     }
 
     setOpen(): void {
         if (this._isOpen) return;
         this._isOpen = true;
-        if (this._textureOpen) this._sprite.texture = this._textureOpen;
-        if (this._normalSprite && this._normalTextureOpen) {
-            this._normalSprite.texture = this._normalTextureOpen;
-        }
+        if (this._textureOpen) this._setTexture(this._textureOpen, this._normalTextureOpen);
         this.hullRects = [];
     }
 
@@ -160,9 +160,13 @@ export class WallEsteticDoor implements IWall {
         this._onClosed = null;
     }
 
+    /** Cambia aspetto e normal insieme: un fotogramma senza normal spegne quella vecchia, che sarebbe fuori posto. */
     private _setTexture(texture: Texture, normal: Texture | null | undefined): void {
         this._sprite.texture = texture;
-        if (this._normalSprite && normal) this._normalSprite.texture = normal;
+        if (this._normalSprite) {
+            this._normalSprite.visible = !!normal;
+            if (normal) this._normalSprite.texture = normal;
+        }
     }
 
     /** Fa cadere le catene e apre il portone quando sono a terra; senza catene lo apre subito. */

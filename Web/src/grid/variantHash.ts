@@ -20,7 +20,6 @@ export const VariantSalt = {
     HorizontalWall: 1,
     VerticalWall: 2,
     Pillar: 3,
-    TrapGround: 4,
     Ground: 5,
     Mass: 6,
 } as const;

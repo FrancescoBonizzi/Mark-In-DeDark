@@ -57,7 +57,7 @@ export class GameCell {
   isSouthDoor = false;
   isEntrance = false;
   isExit = false;
-  /** Not part of pathfinding graph (massa dei muri attorno alle stanze) */
+  /** Fuori dal grafo dei percorsi (massa dei muri attorno alle stanze). */
   isUnLinked = false;
 
   constructor(col: number, row: number) {
@@ -221,10 +221,9 @@ export class GameCell {
   }
 
   /**
-   * Adds ground sprites to the appropriate layer.
-   * Sprites with zIndex >= 1 (la massa dei muri) go into objectsContainer
-   * so they sort correctly with walls and pillars. Pure ground tiles go into
-   * groundContainer which is rendered separately for the lighting pass.
+   * Mette il terreno della cella nel suo strato. Gli sprite con zIndex >= 1 (la massa dei muri, coi suoi veli)
+   * vanno in objectsContainer, così si ordinano con muri e pilastri; il terreno vero va in groundContainer, che si
+   * disegna a parte per la passata della luce.
    */
   addToContainer(
     groundContainer: Container,

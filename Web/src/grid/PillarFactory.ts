@@ -47,7 +47,8 @@ export function createPillarsForCell(
     const pillars: Pillar[] = [];
 
     const addPillar = (pos: PillarPositions, px: number, py: number): void => {
-        if (added.has(pos)) return;
+        // Un pacco senza pilastri non ne mette, come prima delle varianti stabili.
+        if (added.has(pos) || config.pillarTextures.length === 0) return;
         added.add(pos);
         // La variante dipende dal punto in cui sta il pilastro: due celle che lo condividono scelgono uguale.
         const index = variantIndex(config.pillarTextures.length, px, py, VariantSalt.Pillar);

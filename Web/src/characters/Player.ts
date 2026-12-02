@@ -169,8 +169,10 @@ export class Player extends Character {
     this._y = exitCenterY;
     this._animations.play(waitMs > 0 ? 'IdleUp' : 'WalkUp');
     this._stopCurrentMovement();
-    // Mark è sulla soglia e sale svanendo: l'ombra resterebbe ferma dove stava prima dello scatto alla porta.
-    this._hideShadow();
+    // Fermo sulla soglia, l'ombra lo segue sulla soglia; quando sale svanendo nel portone si toglie, perché
+    // resterebbe sul pavimento senza di lui.
+    if (waitMs > 0) this._placeStillShadow('IdleUp', SHADOW_OFFSETS.up);
+    else this._hideShadow();
   }
 
   override update(deltaMS: number): void {
@@ -189,7 +191,10 @@ export class Player extends Character {
     // Fermo sulla soglia, rivolto al portone, finché non si apre: la sua candela illumina le catene che cadono.
     if (this._winWaitMs > 0) {
       this._winWaitMs -= deltaMS;
-      if (this._winWaitMs <= 0) this._animations.play('WalkUp');
+      if (this._winWaitMs <= 0) {
+        this._animations.play('WalkUp');
+        this._hideShadow();
+      }
       deltaMS = 0;
     }
 

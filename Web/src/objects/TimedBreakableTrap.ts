@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getPackTexture } from "../assets/AssetsLoader";
+import { getPackTextures } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
@@ -62,10 +62,13 @@ export class TimedBreakableTrap extends TriggerObject {
     this._holeTrap.setVisible(false);
 
     // Cover animation (idle: 2 frames)
-    const coverFrames = [
-      getPackTexture(sheets, packId, "Grounds/trap/trap_1"),
-      getPackTexture(sheets, packId, "Grounds/trap/trap_2"),
-    ];
+    // Copertura, crollo e buco sono un gruppo solo: tutti dal pacco o tutti comuni.
+    const gruppo = getPackTextures(sheets, packId, [
+      "Grounds/trap/trap_1", "Grounds/trap/trap_2",
+      ...Array.from({ length: 7 }, (_, i) => `Grounds/trap/trap_breaking_${i + 1}`),
+      "Grounds/trap/trap_broken",
+    ]);
+    const coverFrames = gruppo.slice(0, 2);
     this._coverAnim = new SpriteAnimation(
       coverFrames,
       [],
@@ -80,9 +83,7 @@ export class TimedBreakableTrap extends TriggerObject {
     container.addChild(this._coverSprite);
 
     // Breaking animation (7 frames)
-    const breakFrames = Array.from({ length: 7 }, (_, i) =>
-      getPackTexture(sheets, packId, `Grounds/trap/trap_breaking_${i + 1}`),
-    );
+    const breakFrames = gruppo.slice(2, 9);
     this._breakingAnim = new SpriteAnimation(
       breakFrames,
       [],
@@ -91,7 +92,7 @@ export class TimedBreakableTrap extends TriggerObject {
     );
 
     // Broken state sprite
-    const brokenTex = getPackTexture(sheets, packId, "Grounds/trap/trap_broken");
+    const brokenTex = gruppo[9]!;
     this._brokenSprite = new Sprite(brokenTex);
     this._brokenSprite.anchor.set(0.5);
     this._brokenSprite.x = cx;

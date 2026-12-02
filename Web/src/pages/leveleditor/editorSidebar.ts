@@ -278,7 +278,16 @@ export function createSidebar(
 
     // --- updatePackFilter: blocca i pezzi che il pacco non ha e dice com'è disegnato ogni muro speciale ---
     function updatePackFilter(avail: PackAvailability): void {
+        // Se il pezzo scelto non c'è nel pacco nuovo, si passa al primo che c'è: togliere solo la spunta lasciava
+        // l'editor a dipingere il pezzo bloccato.
+        const scegliAltro = (name: string) => {
+            const altro = sidebar.querySelector<HTMLInputElement>(`input[name="${name}"]:not(:disabled)`);
+            if (!altro) return;
+            altro.checked = true;
+            altro.dispatchEvent(new Event('change'));
+        };
         const blocca = (name: string, missing: ReadonlySet<number>) => {
+            let tolto = false;
             sidebar.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach(radio => {
                 const manca = missing.has(Number(radio.value));
                 radio.disabled = manca;
@@ -287,16 +296,24 @@ export function createSidebar(
                     label.classList.toggle('tool-missing', manca);
                     label.title = manca ? 'Questo strato non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
                 }
-                if (manca && radio.checked) radio.checked = false;
+                if (manca && radio.checked) {
+                    radio.checked = false;
+                    tolto = true;
+                }
             });
+            if (tolto) scegliAltro(name);
         };
         blocca('editor-tool-ground', avail.missingGrounds);
         blocca('editor-tool-wall', avail.missingWalls);
         missingObjects = avail.missingObjects;
+        const oggettoScelto = sidebar.querySelector<HTMLInputElement>('input[name="editor-tool-obj"]:checked');
+        const oggettoTolto = !!oggettoScelto && missingObjects.has(Number(oggettoScelto.value));
+        if (oggettoTolto) oggettoScelto!.checked = false;
         if (lastState) updateSingletonButtons(lastState);
         else sidebar.querySelectorAll<HTMLInputElement>('input[id^="obj-radio-"]').forEach(radio => {
             radio.disabled = missingObjects.has(Number(radio.id.replace('obj-radio-', '')));
         });
+        if (oggettoTolto) scegliAltro('editor-tool-obj');
         avail.specialWalls.forEach((kind, value) => {
             const radio = sidebar.querySelector<HTMLInputElement>(
                 `input[name="editor-tool-wall"][value="${value}"]`

@@ -65,15 +65,15 @@ export interface PatrolPath {
 }
 
 export class GameGrid {
-  /** Ground tiles — rendered by ShadowSystem for the lit ground pass. */
+  /** Il terreno: lo disegna ShadowSystem nella passata del pavimento illuminato. */
   readonly groundContainer: Container;
   /** Normal map sprites for ground tiles — used by ShadowSystem normal map pass. */
   readonly groundNormalContainer: Container;
   /** Specular map sprites for ground tiles — used by ShadowSystem specular pass (C# specularmap.fx). */
   readonly groundSpecularContainer: Container;
-  /** Walls, pillars, and the wall mass — Y-sorted, rendered offline by ShadowSystem. */
+  /** Muri, pilastri e massa dei muri, ordinati per Y: li disegna ShadowSystem fuori schermo. */
   readonly objectsContainer: Container;
-  /** Normal map sprites for walls, pillars, and the wall mass — used by ShadowSystem normal map pass. */
+  /** Le normal di muri, pilastri e massa, per la passata delle normal di ShadowSystem. */
   readonly objectsNormalContainer: Container;
 
   /** cells[col][row] */
@@ -159,7 +159,7 @@ export class GameGrid {
         // Assign ground sprite based on GroundType
         this._assignGroundSprite(cell, data.groundType);
 
-        // Initialize walls (closing the room toward the void where the level leaves the side open)
+        // I muri della cella, chiudendo la stanza verso il vuoto dove il livello lascia il lato aperto
         cell.initializeWalls(this._withBorderWalls(col, row, data), this._config, this._customization);
 
         // Assign entrance/exit door references: Mark parte dalla cella del portone d'ingresso, l'uscita è la cella
@@ -285,7 +285,8 @@ export class GameGrid {
 
   /**
    * Chiude la stanza verso il vuoto: su ogni lato di una cella percorribile che dà sul vuoto (o fuori dalla
-   * griglia) e non ha un muro, né da questa parte né dalla cella di là, mette un muro normale. Chi fa il livello
+   * griglia) e non ha un muro, mette il muro che la cella vuota di là ha su quel lato, o un muro normale. Le celle
+   * vuote non costruiscono muri, quindi un muro scritto dalla loro parte passa alla stanza. Chi fa il livello
    * disegna solo le pareti interne; un muro scritto (speciale, porta, ingresso…) resta quello che è.
    */
   private _withBorderWalls(col: number, row: number, data: CellData): CellData {
@@ -303,9 +304,8 @@ export class GameGrid {
       const nr = row + dr;
       if (this._isRoomGround(nc, nr)) continue;
       const neighbour = this._bundle.grid[nc]?.[nr];
-      if (neighbour && neighbour[opposite] !== WallTypes.Niente) continue;
       if (out === data) out = { ...data };
-      out[side] = WallTypes.Occludente;
+      out[side] = neighbour && neighbour[opposite] !== WallTypes.Niente ? neighbour[opposite] : WallTypes.Occludente;
     }
     return out;
   }
@@ -573,7 +573,7 @@ export class GameGrid {
       }
     }
 
-    // Walls and pillars go into objectsContainer (Y-sorted with the wall mass)
+    // Muri e pilastri vanno in objectsContainer, ordinati per Y insieme alla massa
     for (const wall of this.allWalls) {
       wall.addToContainer(this.objectsContainer);
       wall.addNormalToContainer(this.objectsNormalContainer);
