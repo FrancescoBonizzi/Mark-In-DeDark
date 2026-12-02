@@ -9,6 +9,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
   python3 strumenti/pulisci-immagini.py massa <cartella del pacco> <grezza 1> <grezza 2[@x,y]> …
   python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
   python3 strumenti/pulisci-immagini.py cancello <cartella del pacco> <cancello chiuso disegnato> <foglio RD della chiusura>
@@ -767,6 +768,40 @@ def massa(cartella: Path, grezze: list[str]) -> None:
         normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
 
 
+# La massa sfuma nel nero dove dà sul vuoto: velo nero retinato (niente alfa sfumata, la pixel art non ne ha),
+# fitto verso il vuoto e nullo verso la stanza. Comune a tutti gli strati.
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+SFUMA_INIZIO = 6  # pixel dal bordo verso la stanza dove il velo comincia
+SFUMA_FINE = 10  # pixel prima del bordo sul vuoto dove il velo è già nero pieno: il bordo della cella non si vede
+SFUMA_CURVA = 1.4  # più alto, più a lungo si vede la siepe prima del nero
+
+
+def sfuma_massa(uscita: Path) -> None:
+    """I veli della massa: `sfuma_N|E|S|O` per un lato sul vuoto, `sfuma_NE|SE|SO|NO` per l'angolo sul vuoto fra
+    due lati coperti. La cella di massa ne mette uno per ogni lato o angolo che dà sul vuoto."""
+    uscita.mkdir(parents=True, exist_ok=True)
+    lungo = CELLA - SFUMA_INIZIO - SFUMA_FINE
+
+    def velo(nome: str, quanto) -> None:
+        im = Image.new("RGBA", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                t = max(0.0, min(1.0, quanto(x, y)))
+                if t ** SFUMA_CURVA * 16 > BAYER[y % 4][x % 4] + 0.5:
+                    im.putpixel((x, y), (0, 0, 0, 255))
+        im.save(uscita / f"sfuma_{nome}.png")
+
+    # Distanza dal lato opposto al vuoto, a partire da SFUMA_INIZIO.
+    velo("N", lambda x, y: (CELLA - 1 - y - SFUMA_INIZIO) / lungo)
+    velo("S", lambda x, y: (y - SFUMA_INIZIO) / lungo)
+    velo("O", lambda x, y: (CELLA - 1 - x - SFUMA_INIZIO) / lungo)
+    velo("E", lambda x, y: (x - SFUMA_INIZIO) / lungo)
+    # Angolo: il nero entra dallo spigolo, in cerchio.
+    for nome, (cx, cy) in {"NE": (CELLA, 0), "SE": (CELLA, CELLA), "SO": (0, CELLA), "NO": (0, 0)}.items():
+        velo(nome, lambda x, y, cx=cx, cy=cy: 1 - (((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2) ** .5) / lungo)
+
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
@@ -783,6 +818,8 @@ if __name__ == "__main__":
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "sfuma-massa":
+        sfuma_massa(Path(sys.argv[2]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "massa":
         massa(Path(sys.argv[2]), sys.argv[3:])
     elif len(sys.argv) == 5 and sys.argv[1] == "catene":

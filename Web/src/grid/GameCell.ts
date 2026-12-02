@@ -21,6 +21,8 @@ export class GameCell {
 
   groundSprite: Sprite | null = null;
   groundNormalSprite: Sprite | null = null;
+  /** I veli neri della massa sui lati che danno sul vuoto (sopra groundSprite, con lo stesso spostamento). */
+  private readonly _massFadeSprites: Sprite[] = [];
   groundSpecularSprite: Sprite | null = null;
   private _bloodSprite: Sprite | null = null;
   private _groundContainer: Container | undefined;
@@ -128,6 +130,15 @@ export class GameCell {
     this.groundSprite.zIndex = zIndex;
   }
 
+  /** Aggiunge un velo che fa sfumare la massa nel nero verso un lato o un angolo sul vuoto. */
+  addMassFade(texture: Texture, zIndex: number, yOffset = 0): void {
+    const s = new Sprite(texture);
+    s.x = this.x;
+    s.y = this.y + yOffset;
+    s.zIndex = zIndex;
+    this._massFadeSprites.push(s);
+  }
+
   setGroundNormalSprite(texture: Texture, zIndex: number, yOffset = 0): void {
     this.groundNormalSprite = new Sprite(texture);
     this.groundNormalSprite.x = this.x;
@@ -226,6 +237,7 @@ export class GameCell {
     if (this.groundSprite) {
       if (this.groundSprite.zIndex >= 1) {
         objectsContainer.addChild(this.groundSprite);
+        for (const s of this._massFadeSprites) objectsContainer.addChild(s);
         if (this.groundNormalSprite)
           objectsNormalContainer.addChild(this.groundNormalSprite);
       } else {
@@ -240,6 +252,7 @@ export class GameCell {
 
   setVisible(visible: boolean): void {
     if (this.groundSprite) this.groundSprite.visible = visible;
+    for (const s of this._massFadeSprites) s.visible = visible;
     if (this._bloodSprite) this._bloodSprite.visible = visible;
   }
 

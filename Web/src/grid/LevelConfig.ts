@@ -14,6 +14,8 @@ export interface LevelConfig {
      * ce l'ha ancora: lì il vuoto resta nero.
      */
     mass: GroundVariant[];
+    /** I veli che fanno sfumare la massa nel nero, comuni a tutti gli strati: lati `N E S O` e angoli `NE SE SO NO`. */
+    massFade: Map<string, Texture>;
     randomHorizontalWalls: Texture[];
     randomHorizontalWallsNormal: (Texture | null)[];
     randomVerticalWalls: Texture[];
@@ -202,6 +204,10 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
     return {
         envTexturePackId: envPackId,
         mass,
+        massFade: new Map(['N', 'E', 'S', 'O', 'NE', 'SE', 'SO', 'NO'].flatMap((k) => {
+            const t = tryGetTexture(sheets, `Grounds/MassaSfuma/sfuma_${k}`);
+            return t ? [[k, t] as [string, Texture]] : [];
+        })),
         floor,
         path,
         darkCellTexture: getTexture(sheets, 'Grounds/celldark'),

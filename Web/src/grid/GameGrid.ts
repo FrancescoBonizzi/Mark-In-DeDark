@@ -209,20 +209,26 @@ export class GameGrid {
 
   /**
    * Disegna la massa dello strato nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore dei
-   * muri vista dall'alto, nero oltre. Le celle di massa non fanno parte del grafo.
+   * muri vista dall'alto, che sfuma nel nero sui lati e sugli angoli che danno sul vuoto. Le celle di massa non
+   * fanno parte del grafo.
    */
   private _fillMass(): void {
     const mass = this._config.mass;
     if (mass.length === 0) return;
     const { rows, columns } = this._bundle;
+    const isMass = (col: number, row: number): boolean => {
+      if (this._isRoomGround(col, row)) return false;
+      for (let dc = -1; dc <= 1; dc++)
+        for (let dr = -1; dr <= 1; dr++)
+          if ((dc || dr) && this._isRoomGround(col + dc, row + dr)) return true;
+      return false;
+    };
+    const covered = (col: number, row: number): boolean => this._isRoomGround(col, row) || isMass(col, row);
+    const lati: [string, number, number][] = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['O', -1, 0]];
+    const angoli: [string, number, number][] = [['NE', 1, -1], ['SE', 1, 1], ['SO', -1, 1], ['NO', -1, -1]];
     for (let col = 0; col < columns; col++) {
       for (let row = 0; row < rows; row++) {
-        if (this._isRoomGround(col, row)) continue;
-        let touchesRoom = false;
-        for (let dc = -1; dc <= 1 && !touchesRoom; dc++)
-          for (let dr = -1; dr <= 1 && !touchesRoom; dr++)
-            if ((dc || dr) && this._isRoomGround(col + dc, row + dr)) touchesRoom = true;
-        if (!touchesRoom) continue;
+        if (!isMass(col, row)) continue;
         let cell = this._cells[col]![row] ?? null;
         if (!cell) {
           cell = new GameCell(col, row);
@@ -230,9 +236,19 @@ export class GameGrid {
         }
         cell.isUnLinked = true;
         // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
+        const z = zForMass(cell.y);
         const v = mass[variantIndex(mass.length, col, row, VariantSalt.Mass)]!;
-        cell.setGroundSprite(v.texture, zForMass(cell.y), -48);
-        if (v.normal) cell.setGroundNormalSprite(v.normal, zForMass(cell.y), -48);
+        cell.setGroundSprite(v.texture, z, -48);
+        if (v.normal) cell.setGroundNormalSprite(v.normal, z, -48);
+        // Un velo per lato sul vuoto; un angolo solo se i due lati accanto sono coperti (altrimenti lo fanno loro).
+        const veli = [
+          ...lati.filter(([, dc, dr]) => !covered(col + dc, row + dr)),
+          ...angoli.filter(([, dc, dr]) => covered(col + dc, row) && covered(col, row + dr) && !covered(col + dc, row + dr)),
+        ];
+        for (const [k] of veli) {
+          const t = this._config.massFade.get(k);
+          if (t) cell.addMassFade(t, z + 0.00001, -48);
+        }
       }
     }
   }
