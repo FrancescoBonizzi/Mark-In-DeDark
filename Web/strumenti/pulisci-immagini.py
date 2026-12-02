@@ -9,6 +9,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py massa <cartella del pacco> <grezza 1> <grezza 2[@x,y]> …
   python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
   python3 strumenti/pulisci-immagini.py cancello <cartella del pacco> <cancello chiuso disegnato> <foglio RD della chiusura>
 
@@ -717,6 +718,55 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 
 
 
+MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
+MASSA_RACCORDO = 16  # pixel lungo i bordi sinistro e alto dove la cella sfuma in ciò che la grezza ha oltre il bordo
+MASSA_CORNICE = 4  # pixel lungo ogni bordo uguali in tutte le varianti: bastano perché si affianchino
+MASSA_INNESTO = 8  # pixel in cui il resto di una variante sfuma nella cornice comune
+FORZA_RILIEVO_MASSA = 1.5
+
+
+def massa(cartella: Path, grezze: list[str]) -> None:
+    """La massa dello strato (il vuoto attorno alle stanze): varianti di una cella che si ripetono senza giunture e
+    si affiancano in qualunque ordine, in `Massa/massa_N` con le loro normal.
+
+    Dalla prima grezza (a 128 pixel) si prende la cella in alto a sinistra; vicino ai bordi sinistro e alto i pixel
+    vengono, con probabilità che sale verso il bordo, da ciò che la grezza disegna subito oltre il bordo destro e
+    basso: il bordo sinistro continua il destro, l'alto continua il basso. Le altre varianti tengono la stessa
+    cornice sottile e cambiano tutto il resto, preso da un'altra grezza e innestato sfumando: con una cella sola la
+    stessa chiazza di neve si vedeva a griglia. Ogni grezza dopo la prima si scrive `file` (ne prende il centro) o
+    `file@x,y` (l'angolo del ritaglio): ritagli diversi della stessa grezza danno cumuli diversi. Conviene una prima grezza calma (fogliame, neve rada), che fa da
+    cornice, e grezze con cumuli diversi per le altre. Sorteggi a seme fisso: rilanciando escono le stesse celle."""
+    import random
+    caso = random.Random(72)
+    base = prevalente_a_blocchi(Image.open(Path(grezze[0])), MASSA_GREZZA).convert("RGBA")
+    pb = base.load()
+    cornice = Image.new("RGBA", (CELLA, CELLA))
+    pc = cornice.load()
+    for y in range(CELLA):
+        for x in range(CELLA):
+            sx = x + CELLA if x < MASSA_RACCORDO and caso.random() < 1 - x / MASSA_RACCORDO else x
+            sy = y + CELLA if y < MASSA_RACCORDO and caso.random() < 1 - y / MASSA_RACCORDO else y
+            pc[x, y] = pb[sx, sy]
+    uscita = cartella / "Massa"
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    for n, voce in enumerate(grezze, start=1):
+        cella = cornice.copy()
+        if n > 1:
+            file, _, angolo = voce.partition("@")
+            ox, oy = (int(v) for v in angolo.split(",")) if angolo else ((MASSA_GREZZA - CELLA) // 2,) * 2
+            g = prevalente_a_blocchi(Image.open(Path(file)), MASSA_GREZZA).convert("RGBA").load()
+            po = cella.load()
+            for y in range(CELLA):
+                for x in range(CELLA):
+                    d = min(x, y, CELLA - 1 - x, CELLA - 1 - y) - MASSA_CORNICE
+                    if d >= MASSA_INNESTO or (d >= 0 and caso.random() < d / MASSA_INNESTO):
+                        po[x, y] = g[x + ox, y + oy]
+        cella.save(uscita / f"massa_{n}.png")
+        normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
@@ -733,6 +783,8 @@ if __name__ == "__main__":
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "massa":
+        massa(Path(sys.argv[2]), sys.argv[3:])
     elif len(sys.argv) == 5 and sys.argv[1] == "catene":
         catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 5 and sys.argv[1] == "cancello":

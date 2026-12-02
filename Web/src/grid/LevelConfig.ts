@@ -9,11 +9,11 @@ export interface LevelConfig {
     path: Map<string, GroundVariant>;
     darkCellTexture: Texture;
     /**
-     * La massa dei muri vista dall'alto: il gioco la disegna nel vuoto che tocca una stanza (una cella di
-     * spessore, nero oltre). Null se lo strato non ce l'ha ancora: lì il vuoto resta nero.
+     * Le varianti della massa dei muri vista dall'alto (`Massa/massa_N`): il gioco la disegna nel vuoto che tocca
+     * una stanza (una cella di spessore, nero oltre) e sceglie la variante dalla posizione. Vuota se lo strato non
+     * ce l'ha ancora: lì il vuoto resta nero.
      */
-    massTexture: Texture | null;
-    massNormalTexture: Texture | null;
+    mass: GroundVariant[];
     randomHorizontalWalls: Texture[];
     randomHorizontalWallsNormal: (Texture | null)[];
     randomVerticalWalls: Texture[];
@@ -128,6 +128,12 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
     const p = `Grounds/pacco${envPackId}`;
 
     const floor: GroundVariant[] = [];
+    const mass: GroundVariant[] = [];
+    for (let n = 1; ; n++) {
+        const v = groundVariant(sheets, `${p}/Massa/massa_${n}`);
+        if (!v) break;
+        mass.push(v);
+    }
     for (let n = 1; n <= 10; n++) {
         const v = groundVariant(sheets, `${p}/Pavimento/pavimento_${n}`);
         if (!v) break;
@@ -195,8 +201,7 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
 
     return {
         envTexturePackId: envPackId,
-        massTexture: tryGetTexture(sheets, `${p}/massa`),
-        massNormalTexture: tryGetTexture(sheets, `${p}/massa_normal`),
+        mass,
         floor,
         path,
         darkCellTexture: getTexture(sheets, 'Grounds/celldark'),

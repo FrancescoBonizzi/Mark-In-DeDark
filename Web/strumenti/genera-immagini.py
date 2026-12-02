@@ -394,6 +394,20 @@ LANTERNA_PORTONE = ("Pixel art game object for a dark top-down adventure game in
 
 # Lucina del giardino: una lanterna su palo, alta quanto Mark. Riferimenti per stile e palette: un pezzo di facciata
 # e uno di siepe già rifatti, così la lanterna appartiene allo stesso giardino.
+# Massa del giardino: il vuoto attorno alle stanze, cioè la cima delle siepi vista dall'alto. Si disegna più grande
+# di una cella (128 pixel) perché pulisci-immagini.py ne ricavi una cella che si ripete senza giunture. Ciuffi di neve
+# piccoli e sparsi: le chiazze grandi della prima prova si vedevano ripetute a griglia.
+MASSA = ("Pixel art texture for a dark top-down adventure game, seen from straight above: the flat top of a dense "
+         "trimmed boxwood hedge in a snowy castle garden at night, as if looking down on the top of the hedge walls of "
+         "the first image. Thick clumps of small dark green leaves, with many small scattered tufts of snow caught "
+         "between the leaves (each tuft small, none wider than a tenth of the image, spread evenly, no big drifts), "
+         "with the same snow colors as the second image. The texture fills the whole image edge to edge, evenly, with "
+         "no border, no horizon, no center of interest, so it can be repeated as a seamless tile. VERY FINE pixel "
+         "art, drawn exactly as if the whole image were only 128 pixels wide and 128 pixels tall, then scaled up: "
+         "every pixel is a perfect square of one flat color 8 image pixels wide. Same colors and palette as the "
+         "reference images. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+
 def rifatto(nome: str):
     def f() -> Image.Image:
         pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
@@ -701,6 +715,8 @@ ASSET = {
                                                          rifatto("Grounds/pacco1/Objects/Brazier/brazier_lit_1")]),
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
     "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
+    "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1"),
+                                             rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
     "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
                                                   rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},

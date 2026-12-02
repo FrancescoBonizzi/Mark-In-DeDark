@@ -74,7 +74,8 @@ Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si ferma
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo.
 
 Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
-`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `massa`, e i sei muri
+`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
+qualunque ordine: `pulisci-immagini.py massa`), e i sei muri
 speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
 `wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in

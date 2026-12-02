@@ -11,7 +11,7 @@
  * raccoglie le coordinate {ss, x, y, w, h} (ss = indice in SPRITE_SHEETS) di ciò che l'editor mostra:
  *   - varianti del pavimento (Grounds/paccoN/Pavimento/pavimento_M)
  *   - pezzi del sentiero     (Grounds/paccoN/Sentiero/sentiero_<NESO>)
- *   - massa dei muri         (Grounds/paccoN/massa)
+ *   - massa dei muri         (Grounds/paccoN/Massa/massa_1: l'editor ne mostra la prima variante)
  *   - i sei muri speciali    (Grounds/paccoN/SpecialWalls/wall_special_M interi, wall_decal_M appoggiati)
  *
  * Un pacco ha solo le immagini vere: dove manca un'immagine il gioco ripiega (pavimento al posto del pezzo di
@@ -139,7 +139,7 @@ for (const file of ssFiles) {
       pd.floor.set(parseInt(m[1]!, 10), coord);
     else if ((m = name.match(/\/Sentiero\/sentiero_([NESO]+|0)$/)))
       pd.path.set(m[1]!, coord);
-    else if (/\/pacco\d+\/massa$/.test(name))
+    else if (/\/pacco\d+\/Massa\/massa_1$/.test(name))
       pd.mass = coord;
     else if ((m = name.match(/\/SpecialWalls\/wall_(special|decal)_(\d+)$/))) {
       const slot = parseInt(m[2]!, 10);

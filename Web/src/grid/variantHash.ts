@@ -22,4 +22,5 @@ export const VariantSalt = {
     Pillar: 3,
     TrapGround: 4,
     Ground: 5,
+    Mass: 6,
 } as const;

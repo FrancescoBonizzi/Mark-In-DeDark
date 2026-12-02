@@ -212,8 +212,8 @@ export class GameGrid {
    * muri vista dall'alto, nero oltre. Le celle di massa non fanno parte del grafo.
    */
   private _fillMass(): void {
-    const tex = this._config.massTexture;
-    if (!tex) return;
+    const mass = this._config.mass;
+    if (mass.length === 0) return;
     const { rows, columns } = this._bundle;
     for (let col = 0; col < columns; col++) {
       for (let row = 0; row < rows; row++) {
@@ -230,9 +230,9 @@ export class GameGrid {
         }
         cell.isUnLinked = true;
         // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
-        cell.setGroundSprite(tex, zForMass(cell.y), -48);
-        if (this._config.massNormalTexture)
-          cell.setGroundNormalSprite(this._config.massNormalTexture, zForMass(cell.y), -48);
+        const v = mass[variantIndex(mass.length, col, row, VariantSalt.Mass)]!;
+        cell.setGroundSprite(v.texture, zForMass(cell.y), -48);
+        if (v.normal) cell.setGroundNormalSprite(v.normal, zForMass(cell.y), -48);
       }
     }
   }
