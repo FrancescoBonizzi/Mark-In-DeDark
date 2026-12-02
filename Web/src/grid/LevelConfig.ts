@@ -53,8 +53,8 @@ export interface LevelConfig {
     uscitaOpenNormal: Texture | null;
     uscitaUp: Texture | null;
     uscitaUpNormal: Texture | null;
-    /** Catene e lucchetto sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
-    uscitaCatene: UscitaCatene | null;
+    /** Catene e lucchetto sopra il portone d'uscita chiuso, uguali in tutte le ambientazioni. */
+    uscitaCatene: UscitaCatene;
     /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
     uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
@@ -104,28 +104,25 @@ function fotogrammi(sheets: Spritesheet[], base: string): Fotogrammi {
 }
 
 /**
- * Le catene del portone d'uscita, con la loro caduta (`UscitaCatene/`), e il lucchetto che le tiene: comune a tutte
- * le ambientazioni (`Effects/Lucchetto/`), si spezza quando arriva Mark, prima che le catene cadano; presa la chiave
- * resta chiuso.
+ * Le catene del portone d'uscita con la loro caduta (`Effects/Catene/`) e il lucchetto che le tiene
+ * (`Effects/Lucchetto/`): gli stessi in tutte le ambientazioni, perché si riconoscano come elemento di gioco. Quando
+ * arriva Mark il lucchetto svanisce mentre le catene cadono.
  */
 export interface UscitaCatene {
     chiuse: Texture;
     chiuseNormal: Texture | null;
     caduta: Fotogrammi;
-    lucchetto: Texture | null;
+    lucchetto: Texture;
     lucchettoNormal: Texture | null;
-    rotturaLucchetto: Fotogrammi;
 }
 
-function cateneUscita(sheets: Spritesheet[], p: string): UscitaCatene | null {
-    const chiuse = tryGetTexture(sheets, `${p}/wall_uscita_catene`);
-    if (!chiuse) return null;
+function cateneUscita(sheets: Spritesheet[]): UscitaCatene {
     return {
-        chiuse, chiuseNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_normal`),
-        caduta: fotogrammi(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta`),
-        lucchetto: tryGetTexture(sheets, 'Effects/Lucchetto/lucchetto'),
+        chiuse: getTexture(sheets, 'Effects/Catene/catene'),
+        chiuseNormal: tryGetTexture(sheets, 'Effects/Catene/catene_normal'),
+        caduta: fotogrammi(sheets, 'Effects/Catene/catene_caduta'),
+        lucchetto: getTexture(sheets, 'Effects/Lucchetto/lucchetto'),
         lucchettoNormal: tryGetTexture(sheets, 'Effects/Lucchetto/lucchetto_normal'),
-        rotturaLucchetto: fotogrammi(sheets, 'Effects/Lucchetto/lucchetto_rotto'),
     };
 }
 
@@ -268,7 +265,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
         uscitaUpNormal: tryGetTexture(sheets, `${p}/wall_uscita_up_normal`),
-        uscitaCatene: cateneUscita(sheets, p),
+        uscitaCatene: cateneUscita(sheets),
         uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),

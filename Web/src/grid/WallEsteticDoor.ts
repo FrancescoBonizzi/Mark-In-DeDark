@@ -5,11 +5,11 @@ import type { Fotogrammi, UscitaCatene } from './LevelConfig';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
 
 /**
- * All'uscita, quando arriva Mark con la chiave: il lucchetto si spezza (fotogrammi comuni), le catene cadono coi
- * fotogrammi dell'ambientazione, il mucchio svanisce in SVANIRE_CATENE_MS, poi i battenti si aprono un fotogramma alla
- * volta. Mark aspetta sulla soglia e illumina tutto con la candela.
+ * All'uscita, quando arriva Mark con la chiave: le catene cadono e intanto il lucchetto svanisce in SVANIRE_LUCCHETTO_MS
+ * (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), il mucchio svanisce in SVANIRE_CATENE_MS, poi i
+ * battenti si aprono un fotogramma alla volta. Mark aspetta sulla soglia e illumina tutto con la candela.
  */
-const FOTOGRAMMA_LUCCHETTO_MS = 70;
+const SVANIRE_LUCCHETTO_MS = 450;
 const FOTOGRAMMA_CATENE_MS = 90;
 const SVANIRE_CATENE_MS = 300;
 const FOTOGRAMMA_APERTURA_MS = 80;
@@ -21,8 +21,8 @@ const FOTOGRAMMA_CHIUSURA_MS = 80;
  * Portone d'ingresso o d'uscita. Resta sempre un muro (la cella non si attraversa: il passaggio dell'uscita lo apre
  * GameGrid.openExitPassage); qui cambia solo l'aspetto, e l'ombra che fa da chiuso.
  * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`, coi fotogrammi dell'ambientazione).
- * - L'uscita può avere le catene disegnate sopra: `unlock` spezza il lucchetto, le fa cadere e poi apre il portone,
- *   coi fotogrammi d'apertura dell'ambientazione se li ha.
+ * - L'uscita ha sopra catene e lucchetto, comuni a tutte le ambientazioni: `unlock` fa cadere le catene, svanire il
+ *   lucchetto e poi apre il portone, coi fotogrammi d'apertura dell'ambientazione se li ha.
  */
 export class WallEsteticDoor implements IWall {
     readonly direction: LinkDirection;
@@ -106,8 +106,8 @@ export class WallEsteticDoor implements IWall {
 
         this._chainsSprite = chains ? new Sprite(chains.chiuse) : null;
         this._chainsNormalSprite = chains?.chiuseNormal ? new Sprite(chains.chiuseNormal) : null;
-        // Il lucchetto comune sta sull'incrocio delle catene: stessa tela delle catene, appena sopra.
-        this._padlockSprite = chains?.lucchetto ? new Sprite(chains.lucchetto) : null;
+        // Il lucchetto sta sull'incrocio delle catene: stessa tela delle catene, appena sopra.
+        this._padlockSprite = chains ? new Sprite(chains.lucchetto) : null;
         this._padlockNormalSprite = this._padlockSprite && chains?.lucchettoNormal ? new Sprite(chains.lucchettoNormal) : null;
         for (const [s, dz] of [[this._chainsSprite, 0.0001], [this._chainsNormalSprite, 0.0001],
                                [this._padlockSprite, 0.00015], [this._padlockNormalSprite, 0.00015]] as const) {
@@ -130,22 +130,15 @@ export class WallEsteticDoor implements IWall {
 
     get isOpen(): boolean { return this._isOpen; }
 
-    /** Il portone ha le catene disegnate (solo le ambientazioni rifatte): senza, l'uscita chiusa la segnala il lucchetto. */
-    get hasChains(): boolean { return this._chainsSprite !== null; }
-
-    /** Quanto dura `unlock`: lucchetto che si spezza, catene che cadono e svaniscono, battenti che si aprono. */
+    /** Quanto dura `unlock`: catene che cadono e svaniscono, col lucchetto che svanisce, battenti che si aprono. */
     get unlockMs(): number {
         return this._fineCateneMs + this._frames.frames.length * FOTOGRAMMA_APERTURA_MS;
-    }
-
-    private get _lucchettoMs(): number {
-        return this._padlockSprite ? this._chains!.rotturaLucchetto.frames.length * FOTOGRAMMA_LUCCHETTO_MS : 0;
     }
 
     /** Quando le catene sono sparite e cominciano ad aprirsi i battenti: zero senza catene. */
     private get _fineCateneMs(): number {
         return this._chainsSprite
-            ? this._lucchettoMs + this._chains!.caduta.frames.length * FOTOGRAMMA_CATENE_MS + SVANIRE_CATENE_MS
+            ? this._chains!.caduta.frames.length * FOTOGRAMMA_CATENE_MS + SVANIRE_CATENE_MS
             : 0;
     }
 
@@ -195,7 +188,7 @@ export class WallEsteticDoor implements IWall {
         }
     }
 
-    /** Spezza il lucchetto, fa cadere le catene e apre il portone (subito, senza catene né fotogrammi d'apertura). */
+    /** Fa cadere le catene e svanire il lucchetto, poi apre il portone (subito, senza catene né fotogrammi d'apertura). */
     unlock(): void {
         if (this._isOpen || this._unlockMs >= 0) return;
         if (this.unlockMs === 0) {
@@ -224,25 +217,13 @@ export class WallEsteticDoor implements IWall {
         this._unlockMs += deltaMS;
         const t = this._unlockMs;
         if (this._chainsSprite && t < this._fineCateneMs) {
-            const chains = this._chains!;
-            if (t < this._lucchettoMs) {
-                // Il lucchetto si spezza; le catene restano ferme.
-                const { frames, normals } = chains.rotturaLucchetto;
-                const i = Math.floor(t / FOTOGRAMMA_LUCCHETTO_MS);
-                this._padlockSprite!.texture = frames[i]!;
-                if (this._padlockNormalSprite) {
-                    this._padlockNormalSprite.visible = !!normals[i];
-                    if (normals[i]) this._padlockNormalSprite.texture = normals[i]!;
-                }
-                return;
-            }
-            for (const s of [this._padlockSprite, this._padlockNormalSprite]) if (s) s.visible = false;
-            const { frames, normals } = chains.caduta;
-            const tc = t - this._lucchettoMs;
-            const i = Math.min(frames.length - 1, Math.floor(tc / FOTOGRAMMA_CATENE_MS));
-            if (i >= 0 && frames[i]) this._setChains(frames[i]!, normals[i]);
+            const lucchetto = Math.max(0, 1 - t / SVANIRE_LUCCHETTO_MS);
+            for (const s of [this._padlockSprite, this._padlockNormalSprite]) if (s) s.alpha = lucchetto;
+            const { frames, normals } = this._chains!.caduta;
+            const i = Math.min(frames.length - 1, Math.floor(t / FOTOGRAMMA_CATENE_MS));
+            if (frames[i]) this._setChains(frames[i]!, normals[i]);
             // A terra, il mucchio svanisce.
-            const svanire = (tc - frames.length * FOTOGRAMMA_CATENE_MS) / SVANIRE_CATENE_MS;
+            const svanire = (t - frames.length * FOTOGRAMMA_CATENE_MS) / SVANIRE_CATENE_MS;
             const alpha = Math.max(0, Math.min(1, 1 - svanire));
             for (const s of [this._chainsSprite, this._chainsNormalSprite]) if (s) s.alpha = alpha;
             return;

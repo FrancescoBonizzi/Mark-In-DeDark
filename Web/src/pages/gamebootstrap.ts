@@ -36,7 +36,7 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
-import { floatOffset, GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
+import { GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
 
 // Task 1 triage: warn early when runtime lighting prerequisites are missing.
 
@@ -83,14 +83,6 @@ let fineLivelloMs: number | null = null;
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
-/**
- * Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre.
- * WARNING: deprecato, resta solo per le ambientazioni il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
- * il rifacimento delle loro ambientazioni (docs/AMBIENTAZIONI.md).
- */
-let exitLock: Sprite | null = null;
-let exitLockOpenTexture: Texture | null = null;
-let exitLockTimer = 0;
 /** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
 let ingressoChiuso = false;
 /**
@@ -178,9 +170,6 @@ export async function initGame(
   deathStartedMs = 0;
   triggeredCells = new Set();
   lockedExitNotified = false;
-  exitLock = null;
-  exitLockOpenTexture = null;
-  exitLockTimer = 0;
   ingressoChiuso = false;
   mostraUscita = null;
   environmentObjects = [];
@@ -463,16 +452,6 @@ export async function initGame(
     );
     shadowSystem.addLight(exit.surroundingLight);
 
-    // Lucchetto sopra la porta di uscita (visibile da subito), solo dove il portone non ha le catene disegnate
-    if (!grid.exitDoor?.hasChains) {
-      exitLock = new Sprite(getTexture(assets.spriteSheets, "Objects/Lock/lock_closed"));
-      exitLockOpenTexture = getTexture(assets.spriteSheets, "Objects/Lock/lock_open");
-      // Sopra il buio e fuori dalle luci: è un'indicazione, deve leggersi anche lontano dalle candele.
-      exitLock.anchor.set(0.5);
-      placeExitLock(exitLock, exit, 0);
-      shadowSystem.worldIndicatorsContainer.addChild(exitLock);
-    }
-
     // Il cancello d'ingresso è aperto finché Mark non ne esce: poi si richiude alle spalle (vedi il game loop).
     grid.entranceDoor?.setOpen();
 
@@ -607,7 +586,6 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
-          if (exitLock && exitLockOpenTexture) exitLock.texture = exitLockOpenTexture;
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -643,12 +621,6 @@ export async function initGame(
           // B1: porta si apre solo quando il player arriva con la chiave
           if (!exit.isOpen && key?.isCollected) {
             exit.setOpen();
-            // B2: rimuovi il lucchetto sopra la porta
-            if (exitLock) {
-              exitLock.parent?.removeChild(exitLock);
-              exitLock.destroy();
-              exitLock = null;
-            }
           }
           if (exit.isOpen) {
             gameEnded = true;
@@ -755,13 +727,6 @@ export async function initGame(
       // Exit pulsation
       exit?.update(dt);
 
-      // B2: animazione lucchetto sopra la porta di uscita
-      if (exitLock) {
-        exitLockTimer += dt;
-        if (exit) placeExitLock(exitLock, exit, exitLockTimer);
-        exitLock.alpha = 0.85 + Math.sin(exitLockTimer * 0.004) * 0.15;
-      }
-
       // Braziers
       for (const b of braziers) b.update(dt);
 
@@ -856,15 +821,6 @@ function aggiornaMostraUscita(
     exit.turnOn();
     mostraUscita = null;
   }
-}
-
-/** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
-function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
-  lock.x = exit.centerX;
-  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);
-  const p = snappedSpritePosition(lock);
-  lock.x = p.x;
-  lock.y = p.y;
 }
 
 /**
@@ -979,10 +935,6 @@ export function destroyGame() {
   key?.destroy();
   key = null;
   exit = null;
-  exitLock?.destroy();
-  exitLock = null;
-  exitLockOpenTexture = null;
-  exitLockTimer = 0;
   ingressoChiuso = false;
   mostraUscita = null;
   for (const trap of traps) {

@@ -855,7 +855,7 @@ ASSET = {
                                  "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
                                                              "20261202-192727-3.png")]),
     # Primo giro (maglie sottili, col lucchetto): «le catene sono mooolto sgranate» a 72 pixel. Maglie grosse come le
-    # catene del cortile, e niente lucchetto: è comune a tutte le uscite (Effects/Lucchetto).
+    # catene del cortile, e niente lucchetto (Effects/Lucchetto). Sono le catene di tutte le uscite (Effects/Catene).
     "cancello-giardino-catene": ("Pixel art overlay for a dark top-down adventure game: the image shows a closed "
                                  "wrought-iron gate between two stone pillars. Draw ONLY two very thick, heavy dark "
                                  "iron chains with BIG links (each link about as long as a seventh of the gate width, "

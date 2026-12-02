@@ -172,7 +172,7 @@ export function createWall(
                 config.uscitaOpen ?? undefined, arcTex, arcX,
                 config.uscitaClosedNormal ?? undefined,
                 config.uscitaOpenNormal ?? undefined,
-                config.uscitaCatene ?? undefined,
+                config.uscitaCatene,
                 config.uscitaApertura,
                 config.uscitaUpNormal ?? undefined,
             );

@@ -62,7 +62,7 @@ unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non anc
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve, lucchetto dell'uscita (solo nelle ambientazioni il cui portone non ha le catene; `worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+Particelle della torcia, neve (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
 muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
 sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
@@ -119,7 +119,7 @@ app.stage
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
   [2] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting
   [3] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
-  [4] worldIndicatorsContainer    (neve e lucchetto dell'uscita: sopra luci e ombre, vanno al nero con la morte)
+  [4] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
 ```
 
 La neve se la calcola da sé (`SnowingManager`), fiocco per fiocco, con

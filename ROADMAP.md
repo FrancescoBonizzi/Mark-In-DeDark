@@ -56,14 +56,13 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   una volta con uno script.
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
-  Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, catene che cadono
-  dopo il lucchetto comune che si spezza, lanterne al minimo e accese): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
+  Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
+  catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri delle ambientazioni 3-4 a grana pixel con la loro ambientazione; pacchi di candele, oggetti non
-  attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Il lucchetto
-  dell'uscita non si ridisegna: lo sostituiscono catene e lanterne del portone di ogni ambientazione, e sparisce con l'ultima
-  ambientazione rifatta.
+  attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
+  dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
 - [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 

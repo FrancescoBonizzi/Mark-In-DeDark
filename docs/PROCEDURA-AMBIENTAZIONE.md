@@ -70,9 +70,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
    pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`.
-3. Le catene senza lucchetto (il lucchetto è comune, `Effects/Lucchetto/`), a maglie grosse, e la caduta:
-   `porta-catene` o una voce come `cancello-giardino-catene`, `anima-porta.py genera` col pezzo chiuso e le catene come
-   primo fotogramma, poi `pulisci-immagini.py catene`. Le catene devono staccare dal portone per luminosità e tinta.
+3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
+   `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
 4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.
 
 ## 4. Massa e lucina
