@@ -408,6 +408,23 @@ MASSA = ("Pixel art texture for a dark top-down adventure game, seen from straig
          "reference images. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
 
 
+# Massa dietro la facciata del castello: la cima delle mura vista dall'alto, camminamento innevato con i merli sul
+# bordo basso, quello che sta sopra la facciata. Si ripete solo in orizzontale (la massa è spessa una cella). Il
+# pavimento fa da riferimento solo per i colori della neve: senza dirlo, il modello ne copia le chiazze grandi.
+MASSA_MURA = ("Pixel art texture for a dark top-down adventure game in three-quarter view, seen from above: the top "
+              "of a thick castle curtain wall in a snowy garden at night, made of the same grey stone blocks as the "
+              "castle wall in the first image. Most of the image is the stone walkway on top of the wall: big worn "
+              "flagstones with a thin layer of snow in the joints and many small scattered tufts of snow (each tuft "
+              "small, none wider than a tenth of the image, no big drifts), the snow colors of the second image. Along the whole BOTTOM "
+              "edge of the image runs a continuous row of stone merlons (battlements) seen from above and slightly "
+              "from the front, evenly spaced, each merlon with a little snow on top; the row touches the bottom edge. "
+              "The texture runs evenly from the left edge to the right edge, with no border on the sides, so it can "
+              "be repeated horizontally as a seamless band. VERY FINE pixel art, drawn exactly as if the whole image "
+              "were only 128 pixels wide and 128 pixels tall, then scaled up: every pixel is a perfect square of one "
+              "flat color 8 image pixels wide. Same colors and palette as the reference images. No outline, no "
+              "gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+
 def rifatto(nome: str):
     def f() -> Image.Image:
         pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
@@ -717,6 +734,8 @@ ASSET = {
     "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
     "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1"),
                                              rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
+    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_4"),
+                                                       rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
     "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
                                                   rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},

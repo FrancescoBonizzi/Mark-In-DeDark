@@ -208,9 +208,9 @@ export class GameGrid {
   }
 
   /**
-   * Disegna la massa dello strato nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore dei
-   * muri vista dall'alto, che sfuma nel nero sui lati e sugli angoli che danno sul vuoto. Le celle di massa non
-   * fanno parte del grafo.
+   * Disegna la massa dello strato nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore, la cima
+   * del muro che le sta davanti (siepe dietro la siepe, mura dietro la facciata), che sfuma nel nero sui lati e sugli
+   * angoli che danno sul vuoto. Le celle di massa non fanno parte del grafo.
    */
   private _fillMass(): void {
     const mass = this._config.mass;
@@ -223,7 +223,24 @@ export class GameGrid {
           if ((dc || dr) && this._isRoomGround(col + dc, row + dr)) return true;
       return false;
     };
-    const covered = (col: number, row: number): boolean => this._isRoomGround(col, row) || isMass(col, row);
+    // Il materiale di una cella di massa: quello del muro fra lei e una stanza accanto; null il materiale normale.
+    const material = (col: number, row: number): string | null => {
+      const g = this._bundle.grid;
+      const muri: (WallTypes | undefined)[] = [];
+      if (this._isRoomGround(col, row + 1)) muri.push(g[col]?.[row + 1]?.top, g[col]?.[row]?.bottom);
+      if (this._isRoomGround(col, row - 1)) muri.push(g[col]?.[row - 1]?.bottom, g[col]?.[row]?.top);
+      if (this._isRoomGround(col + 1, row)) muri.push(g[col + 1]?.[row]?.left, g[col]?.[row]?.right);
+      if (this._isRoomGround(col - 1, row)) muri.push(g[col - 1]?.[row]?.right, g[col]?.[row]?.left);
+      for (const m of muri) {
+        const mat = m !== undefined ? this._config.wallMaterial.get(m) : undefined;
+        if (mat && this._config.massByMaterial.get(mat)?.length) return mat;
+      }
+      return null;
+    };
+    // Per la sfumatura: la massa del materiale normale continua in ogni massa; quella di un altro materiale finisce
+    // dove cambia, come il muro di cui è la cima.
+    const covered = (col: number, row: number, mat: string | null): boolean =>
+      this._isRoomGround(col, row) || (isMass(col, row) && (mat === null || material(col, row) === mat));
     const lati: [string, number, number][] = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['O', -1, 0]];
     const angoli: [string, number, number][] = [['NE', 1, -1], ['SE', 1, 1], ['SO', -1, 1], ['NO', -1, -1]];
     for (let col = 0; col < columns; col++) {
@@ -235,15 +252,18 @@ export class GameGrid {
           this._cells[col]![row] = cell;
         }
         cell.isUnLinked = true;
+        const mat = material(col, row);
+        const scelta = mat ? this._config.massByMaterial.get(mat)! : mass;
         // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
         const z = zForMass(cell.y);
-        const v = mass[variantIndex(mass.length, col, row, VariantSalt.Mass)]!;
+        const v = scelta[variantIndex(scelta.length, col, row, VariantSalt.Mass)]!;
         cell.setGroundSprite(v.texture, z, -48);
         if (v.normal) cell.setGroundNormalSprite(v.normal, z, -48);
         // Un velo per lato sul vuoto; un angolo solo se i due lati accanto sono coperti (altrimenti lo fanno loro).
+        const c = (dc: number, dr: number): boolean => covered(col + dc, row + dr, mat);
         const veli = [
-          ...lati.filter(([, dc, dr]) => !covered(col + dc, row + dr)),
-          ...angoli.filter(([, dc, dr]) => covered(col + dc, row) && covered(col, row + dr) && !covered(col + dc, row + dr)),
+          ...lati.filter(([, dc, dr]) => !c(dc, dr)),
+          ...angoli.filter(([, dc, dr]) => c(dc, 0) && c(0, dr) && !c(dc, dr)),
         ];
         for (const [k] of veli) {
           const t = this._config.massFade.get(k);

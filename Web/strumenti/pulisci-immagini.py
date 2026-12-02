@@ -9,6 +9,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
   python3 strumenti/pulisci-immagini.py massa <cartella del pacco> <grezza 1> <grezza 2[@x,y]> …
   python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
@@ -802,6 +803,50 @@ def sfuma_massa(uscita: Path) -> None:
 
 
 
+MERLI_ALTO = 22  # righe della fila dei merli in fondo alla grezza delle mura (a 128 pixel)
+MERLO = (0, 18)  # colonne di un merlo con la sua fessura a sinistra: 4 di fila fanno una cella
+
+
+def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
+    """La massa dietro una facciata: la cima delle mura vista dall'alto, camminamento in alto e merli sul bordo
+    basso, che sta sopra la facciata. La massa è spessa una cella, quindi si ripete solo in orizzontale.
+
+    Il camminamento viene dalla grezza (a 128 pixel) come `massa`: cornice comune che si raccorda a sinistra con ciò
+    che la grezza disegna oltre il bordo destro, e varianti che cambiano l'interno, una per colonna di `ritagli`.
+    I merli della grezza hanno un passo irregolare (17-23 pixel) che non divide la cella: se ne prende uno e se ne
+    mettono 4 di fila, uguali in ogni variante."""
+    import random
+    caso = random.Random(72)
+    g = prevalente_a_blocchi(Image.open(grezza), MASSA_GREZZA).convert("RGBA")
+    pg = g.load()
+    cammino = CELLA - MERLI_ALTO
+    y0 = MASSA_GREZZA - MERLI_ALTO - cammino  # prima riga del camminamento nella grezza
+    merlo = g.crop((MERLO[0], MASSA_GREZZA - MERLI_ALTO, MERLO[1], MASSA_GREZZA))
+    cornice = Image.new("RGBA", (CELLA, CELLA))
+    pc = cornice.load()
+    for y in range(cammino):
+        for x in range(CELLA):
+            sx = x + CELLA if x < MASSA_RACCORDO and caso.random() < 1 - x / MASSA_RACCORDO else x
+            pc[x, y] = pg[sx, y0 + y]
+    for x in range(0, CELLA, merlo.width):
+        cornice.paste(merlo, (x, cammino))
+    uscita.mkdir(parents=True, exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    for n, ox in enumerate([None] + ritagli, start=1):
+        cella = cornice.copy()
+        if ox is not None:
+            po = cella.load()
+            for y in range(cammino):
+                for x in range(CELLA):
+                    d = min(x, y, CELLA - 1 - x, cammino - 1 - y) - MASSA_CORNICE
+                    if d >= MASSA_INNESTO or (d >= 0 and caso.random() < d / MASSA_INNESTO):
+                        po[x, y] = pg[x + ox, y0 + y]
+        cella.save(uscita / f"massa_{n}.png")
+        normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
+
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
@@ -818,6 +863,8 @@ if __name__ == "__main__":
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "massa-mura":
+        massa_mura(Path(sys.argv[2]), Path(sys.argv[3]), [int(x) for x in sys.argv[4:]])
     elif len(sys.argv) == 3 and sys.argv[1] == "sfuma-massa":
         sfuma_massa(Path(sys.argv[2]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "massa":

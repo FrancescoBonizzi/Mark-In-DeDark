@@ -1,5 +1,6 @@
 import { Spritesheet, Texture } from 'pixi.js';
 import { getTexture, tryGetTexture } from '../assets/AssetsLoader';
+import { WallTypes } from './enums';
 
 export interface LevelConfig {
     envTexturePackId: number;
@@ -14,6 +15,12 @@ export interface LevelConfig {
      * ce l'ha ancora: lì il vuoto resta nero.
      */
     mass: GroundVariant[];
+    /**
+     * La massa dietro i muri di un altro materiale (`Massa/<materiale>/massa_N`), e di che materiale è ogni tipo di
+     * muro che non è quello normale dello strato: la massa è la cima del muro che le sta davanti.
+     */
+    massByMaterial: Map<string, GroundVariant[]>;
+    wallMaterial: ReadonlyMap<WallTypes, string>;
     /** I veli che fanno sfumare la massa nel nero, comuni a tutti gli strati: lati `N E S O` e angoli `NE SE SO NO`. */
     massFade: Map<string, Texture>;
     randomHorizontalWalls: Texture[];
@@ -126,16 +133,31 @@ function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, Usci
     return sinistra && destra ? [sinistra, destra] : null;
 }
 
+/**
+ * I muri dello strato che non sono del materiale normale, con il materiale di cui sono fatti: dietro, la massa è
+ * la loro cima. Nel giardino la facciata del castello (speciali 2-4) e il portone d'uscita sono mura di pietra.
+ * Un materiale nuovo vuole le sue immagini in `Massa/<materiale>/`, e la riga di `docs/STRATI.md`.
+ */
+const MATERIALE_DEI_MURI: Record<number, [WallTypes, string][]> = {
+    1: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'], [WallTypes.Uscita, 'mura']],
+};
+
+function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
+    const out: GroundVariant[] = [];
+    for (let n = 1; ; n++) {
+        const v = groundVariant(sheets, `${cartella}/massa_${n}`);
+        if (!v) return out;
+        out.push(v);
+    }
+}
+
 export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/pacco${envPackId}`;
 
     const floor: GroundVariant[] = [];
-    const mass: GroundVariant[] = [];
-    for (let n = 1; ; n++) {
-        const v = groundVariant(sheets, `${p}/Massa/massa_${n}`);
-        if (!v) break;
-        mass.push(v);
-    }
+    const mass = varianti(sheets, `${p}/Massa`);
+    const wallMaterial = new Map(MATERIALE_DEI_MURI[envPackId] ?? []);
+    const massByMaterial = new Map([...new Set(wallMaterial.values())].map((m) => [m, varianti(sheets, `${p}/Massa/${m}`)]));
     for (let n = 1; n <= 10; n++) {
         const v = groundVariant(sheets, `${p}/Pavimento/pavimento_${n}`);
         if (!v) break;
@@ -204,6 +226,8 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
     return {
         envTexturePackId: envPackId,
         mass,
+        massByMaterial,
+        wallMaterial,
         massFade: new Map(['N', 'E', 'S', 'O', 'NE', 'SE', 'SO', 'NO'].flatMap((k) => {
             const t = tryGetTexture(sheets, `Grounds/MassaSfuma/sfuma_${k}`);
             return t ? [[k, t] as [string, Texture]] : [];
