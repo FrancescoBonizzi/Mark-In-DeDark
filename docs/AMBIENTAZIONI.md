@@ -92,16 +92,17 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 
 ### 2 · L'ingresso delle maschere (livello 2 · nessun mostro nuovo)
 
-**Elemento firma.** Alle pareti, maschere da uomo adulto con baffi e mascella dura. Sotto ognuna, un gancio vuoto: qui si lascia la faccia da bambino.
+**Elemento firma.** Attorno al portone d'uscita, maschere da uomo adulto con baffi e mascella dura. Sotto ognuna, un gancio vuoto: qui si lascia la faccia da bambino, davanti alla porta da cui si esce. Sui muri normali non ci sono: ripetute su tutte le pareti stancano e perdono forza (02/12/2026).
 
-**La critica.** Sopra il portone: «Qui si entra bambini, si esce uomini». Gli specchi sono coperti: non ci si guarda. Le maschere hanno tutte i baffi.
+**La critica.** Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Gli specchi sono coperti: non ci si guarda. Le maschere hanno tutte i baffi.
 
-- **Pavimento**: grandi lastre di pietra grigia, al centro lo stemma di famiglia inciso
-- **Muri**: pietra grigia con boiserie di legno scuro, file di maschere
+- **Pavimento**: grandi lastre di pietra grigia. Lo stemma di famiglia inciso al centro andrà in un decal: le celle del pavimento si ripetono, e uno stemma per cella si moltiplicherebbe
+- **Sentiero**: una corsia di pietra nera levigata fra le lastre grigie, che porta al portone: si entra in un castello dalla neve, l'ingresso è lastricato
+- **Muri**: pietra grigia con boiserie di legno scuro, sobri
 - **Pilastri**: colonne lisce e altissime, simmetriche
-- **Muri speciali**: finestre alte con la grata, uno specchio rotto da cui si vede la stanza dopo
+- **Muri speciali**: la facciata del portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 specchio coperto da un telo, 4 finestra alta con la grata, da cui si intravede oltre; poi uno specchio rotto da cui si vede la stanza dopo, quando un livello lo usa
 - **Muro fragile**: un pannello della boiserie
-- **Porte**: legno massiccio col battente di ferro
+- **Porte**: legno massiccio col battente di ferro. L'ingresso è il portone del castello visto da dentro, lo stesso da cui Mark esce nel livello 1
 - **Trappole**: copertura: botola di legno; buco: la scala del seminterrato, crollata
 - **Ostacoli**: specchi coperti da teli, attaccapanni con cappotti da uomo, cassapanche
 - **Bracieri**: candelabri di ferro, sobri
