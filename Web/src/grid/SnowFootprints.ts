@@ -2,9 +2,10 @@ import { Renderer, Sprite, Spritesheet, Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
 import type { Character } from "../characters/Character";
 import { CharacterState } from "../characters/CharacterState";
-import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
+import { GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
 import { CELL_SIZE } from "./GameCell";
 import type { GameGrid } from "./GameGrid";
+import { Z_GROUND_FOOTPRINTS } from "./ZIndexCalculator";
 
 /** La neve che cade riempie un'impronta in questo tempo: sbiadisce piano fino a sparire. */
 const FILL_SECONDS = 120;
@@ -14,15 +15,19 @@ const STEP_UNITS = CELL_SIZE / 2;
 const FEET_BELOW_CENTER = 24 * GAME_PIXEL_UNITS;
 /** Mezza distanza fra i due piedi, di traverso al passo, in pixel di gioco. */
 const FOOT_SPREAD = 3;
-/** Quota minima di pixel di neve sotto l'impronta: sul sentiero o sul suo bordo non si lascia niente. */
-const MIN_SNOW_SHARE = 0.75;
 
 type Direction = "up" | "down" | "left" | "right";
 
 interface Footprint {
-  sprite: Sprite;
-  normalSprite: Sprite;
+  /** Colore, normal map e specular, nei tre container del pavimento. */
+  sprites: Sprite[];
   ageSeconds: number;
+}
+
+interface FootprintTextures {
+  color: Texture;
+  normal: Texture;
+  specular: Texture;
 }
 
 /** I pixel di neve di una texture del pavimento, riga per riga. */
@@ -51,13 +56,14 @@ function directionOf(state: CharacterState): Direction | null {
  * Le impronte di chi cammina sulla neve, nei livelli dove nevica.
  *
  * Un'impronta è una buca nel pavimento: sta nei container del pavimento, col colore della neve pressata e una
- * normal map, quindi prende la stessa luce e le stesse ombre del terreno. Si lascia solo dove sotto c'è neve,
- * pixel per pixel del pavimento, e sbiadisce mentre la neve la riempie.
+ * normal map e una specular spenta (la neve pressata non luccica), quindi prende la stessa luce e le stesse ombre
+ * del terreno. Si lascia solo dove ogni suo pixel cade su neve, e mai sulle celle che non prendono decalcomanie
+ * (trappole); sbiadisce mentre la neve la riempie.
  */
 export class SnowFootprints {
   private readonly _grid: GameGrid;
   private readonly _renderer: Renderer;
-  private readonly _textures: Record<Direction, { color: Texture; normal: Texture }>;
+  private readonly _textures: Record<Direction, FootprintTextures>;
   private readonly _footprints: Footprint[] = [];
   private readonly _snowMasks = new Map<Texture, SnowMask>();
   /** Distanza da percorrere prima del prossimo passo: il primo cade a un quarto di cella. */
@@ -72,6 +78,7 @@ export class SnowFootprints {
     const load = (direction: Direction) => ({
       color: getTexture(sheets, `Effects/footprint_${direction}`),
       normal: getTexture(sheets, `Effects/footprint_${direction}_normal`),
+      specular: getTexture(sheets, `Effects/footprint_${direction}_spec`),
     });
     this._textures = { up: load("up"), down: load("down"), left: load("left"), right: load("right") };
   }
@@ -83,13 +90,11 @@ export class SnowFootprints {
       footprint.ageSeconds += dt;
       const alpha = 1 - footprint.ageSeconds / FILL_SECONDS;
       if (alpha <= 0) {
-        footprint.sprite.destroy();
-        footprint.normalSprite.destroy();
+        for (const sprite of footprint.sprites) sprite.destroy();
         this._footprints.splice(i, 1);
         continue;
       }
-      footprint.sprite.alpha = alpha;
-      footprint.normalSprite.alpha = alpha;
+      for (const sprite of footprint.sprites) sprite.alpha = alpha;
     }
 
     const { x, y } = walker.worldCenter;
@@ -121,49 +126,49 @@ export class SnowFootprints {
 
   destroy(): void {
     for (const footprint of this._footprints) {
-      footprint.sprite.destroy();
-      footprint.normalSprite.destroy();
+      for (const sprite of footprint.sprites) sprite.destroy();
     }
     this._footprints.length = 0;
     this._snowMasks.clear();
   }
 
   private _leave(direction: Direction, x: number, y: number): void {
-    const { color, normal } = this._textures[direction];
-    if (!this._isOnSnow(color, x, y)) return;
+    const textures = this._textures[direction];
+    // L'angolo in alto a sinistra cade sul pixel di gioco dove ShadowSystem disegnerà lo sprite (snapChildren):
+    // la neve si controlla lì, non alla posizione continua.
+    const left = toGamePixel(x - textures.color.width / 2);
+    const top = toGamePixel(y - textures.color.height / 2);
+    if (!this._isAllSnow(textures.color, left, top)) return;
 
-    const sprite = new Sprite(color);
-    const normalSprite = new Sprite(normal);
-    for (const s of [sprite, normalSprite]) {
-      s.anchor.set(0.5);
-      s.x = x;
-      s.y = y;
-    }
-    this._grid.groundContainer.addChild(sprite);
-    this._grid.groundNormalContainer.addChild(normalSprite);
-    this._footprints.push({ sprite, normalSprite, ageSeconds: 0 });
+    const containers = [this._grid.groundContainer, this._grid.groundNormalContainer, this._grid.groundSpecularContainer];
+    const sprites = [textures.color, textures.normal, textures.specular].map((texture, i) => {
+      const sprite = new Sprite(texture);
+      sprite.x = left;
+      sprite.y = top;
+      // Senza uno zIndex proprio l'impronta finirebbe sopra sporco e trappole fino al prossimo riordino.
+      sprite.zIndex = Z_GROUND_FOOTPRINTS;
+      containers[i]!.addChild(sprite);
+      return sprite;
+    });
+    this._footprints.push({ sprites, ageSeconds: 0 });
   }
 
-  /** Vero se almeno MIN_SNOW_SHARE dei pixel dell'impronta, centrata in (x, y), cadono su neve. */
-  private _isOnSnow(texture: Texture, x: number, y: number): boolean {
+  /** Vero se ogni pixel dell'impronta, con l'angolo in (left, top), cade su neve. */
+  private _isAllSnow(texture: Texture, left: number, top: number): boolean {
     const width = Math.round(texture.width / GAME_PIXEL_UNITS);
     const height = Math.round(texture.height / GAME_PIXEL_UNITS);
-    let pixels = 0;
-    let snow = 0;
     for (let py = 0; py < height; py++) {
       for (let px = 0; px < width; px++) {
-        pixels++;
-        const wx = x + (px - width / 2 + 0.5) * GAME_PIXEL_UNITS;
-        const wy = y + (py - height / 2 + 0.5) * GAME_PIXEL_UNITS;
-        if (this._isSnowAt(wx, wy)) snow++;
+        if (!this._isSnowAt(left + (px + 0.5) * GAME_PIXEL_UNITS, top + (py + 0.5) * GAME_PIXEL_UNITS)) return false;
       }
     }
-    return snow >= pixels * MIN_SNOW_SHARE;
+    return true;
   }
 
   private _isSnowAt(x: number, y: number): boolean {
-    const ground = this._grid.getCellAtPixel(x, y)?.groundSprite;
-    if (!ground || ground.width <= 0 || ground.height <= 0) return false;
+    const cell = this._grid.getCellAtPixel(x, y);
+    const ground = cell?.groundSprite;
+    if (!cell || cell.noDecals || !ground || ground.width <= 0 || ground.height <= 0) return false;
     const mask = this._snowMask(ground.texture);
     const u = Math.floor(((x - ground.x) / ground.width) * mask.width);
     const v = Math.floor(((y - ground.y) / ground.height) * mask.height);
@@ -172,8 +177,9 @@ export class SnowFootprints {
   }
 
   /**
-   * Neve è un pixel azzurro o bianco: nella neve del giardino (Grounds/pacco1) il blu non scende sotto 200, nel
-   * sentiero verde non supera 40. Si legge dalla GPU una volta per texture.
+   * Neve è un pixel col blu sopra il verde: nelle celle del giardino (Grounds/pacco1) la neve, ombre comprese, ha
+   * il blu fra 145 e 244 e sempre sopra il verde, il sentiero verde ha il blu al massimo 82 e mai sopra il verde.
+   * Si legge dalla GPU una volta per texture.
    */
   private _snowMask(texture: Texture): SnowMask {
     const cached = this._snowMasks.get(texture);
@@ -181,7 +187,7 @@ export class SnowFootprints {
     const { pixels, width, height } = this._renderer.extract.pixels(texture);
     const snow = new Uint8Array(width * height);
     for (let i = 0; i < width * height; i++) {
-      snow[i] = pixels[i * 4 + 2]! >= 150 && pixels[i * 4 + 3]! > 0 ? 1 : 0;
+      snow[i] = pixels[i * 4 + 2]! > pixels[i * 4 + 1]! && pixels[i * 4 + 3]! > 0 ? 1 : 0;
     }
     const mask = { width, height, snow };
     this._snowMasks.set(texture, mask);

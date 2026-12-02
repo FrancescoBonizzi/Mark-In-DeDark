@@ -1,6 +1,8 @@
 const GRID_MAX_HEIGHT = 4800; // 25 rows * 192px
 
 export const Z_GROUND = 0;
+/** Impronte nella neve: sopra il terreno, sotto sporco, sangue e trappole. */
+export const Z_GROUND_FOOTPRINTS = 0.00000005;
 export const Z_GROUND_DIRTY = 0.0000001;
 export const Z_GROUND_BLOOD = 0.0000002;
 export const Z_GROUND_OBJECTS = 0.0000003;
