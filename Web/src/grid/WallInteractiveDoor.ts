@@ -18,6 +18,7 @@ export class WallInteractiveDoor implements IWall {
     readonly position: { x: number; y: number };
     readonly centerPosition: { x: number; y: number };
     hullRects: Rectangle[] = [];
+    readonly shadowRects: readonly Rectangle[];
 
     private readonly _sprite: AnimatedSprite;
     private readonly _baseSprite: Sprite;
@@ -103,6 +104,7 @@ export class WallInteractiveDoor implements IWall {
 
         this.collisionRectangle = new Rectangle(x, y + 164, closedTexture.width, 32);
         this._hullRect = this.collisionRectangle;
+        this.shadowRects = [this._hullRect];
     }
 
     get state(): DoorState { return this._state; }

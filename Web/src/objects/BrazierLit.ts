@@ -4,7 +4,7 @@
 // NOT into objectsContainer — otherwise the blue normal map texture is drawn visibly.
 import { Container, Sprite, Spritesheet } from 'pixi.js';
 import { SpriteAnimation } from '../animation/SpriteAnimation';
-import { getTexture } from '../assets/AssetsLoader';
+import { getTexture, getPackTextures } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter, Z_OVERALL, Z_SHADOWS } from '../grid/ZIndexCalculator';
 import { createNormalTwin } from './normalTwin';
@@ -31,15 +31,21 @@ export class BrazierLit {
 
     constructor(
         sheets: Spritesheet[],
+        packId: number,
         x: number,
         y: number,
         container: Container,
         normalContainer: Container,
         shadowContainer: Container,
     ) {
-        const brazierFrames = Array.from({ length: 7 }, (_, i) =>
-            getTexture(sheets, `Objects/Brazier/brazier_lit_${i + 1}`),
-        );
+        // Fiamma, ombra e normal sono un gruppo solo: tutte dal pacco o tutte comuni.
+        const nomi = [
+            ...Array.from({ length: 7 }, (_, i) => `Objects/Brazier/brazier_lit_${i + 1}`),
+            ...Array.from({ length: 7 }, (_, i) => `Shadows/Brazier/brazier_shadow_${i + 1}`),
+            'Objects/Brazier/brazier_normal',
+        ];
+        const gruppo = getPackTextures(sheets, packId, nomi);
+        const brazierFrames = gruppo.slice(0, 7);
         this._animation = new SpriteAnimation(brazierFrames, [], FRAME_DURATION_MS, true);
 
         this._sprite = new Sprite(this._animation.currentFrame);
@@ -52,9 +58,7 @@ export class BrazierLit {
         // Shadow — drawn on the ground layer (shadowContainer → _normalMappedGroundRT), matching C# Passo 1G.
         // Must NOT go into objectsContainer: black tinted pixels processed by NormalMapFilter give 0*lighting=0
         // (always pure black). On the ground layer, AlphaBlend with alpha=0.8 shows 20% of the illuminated floor.
-        const shadowFrames = Array.from({ length: 7 }, (_, i) =>
-            getTexture(sheets, `Shadows/Brazier/brazier_shadow_${i + 1}`),
-        );
+        const shadowFrames = gruppo.slice(7, 14);
         this._shadowAnimation = new SpriteAnimation(shadowFrames, [], FRAME_DURATION_MS, true);
 
         this._shadowSprite = new Sprite(this._shadowAnimation.currentFrame);
@@ -69,7 +73,7 @@ export class BrazierLit {
 
         // Normal map — goes into objectsNormalContainer, consumed only by the ShadowSystem pipeline
         this._normalContainer = normalContainer;
-        this._normalSprite = createNormalTwin(this._sprite, getTexture(sheets, 'Objects/Brazier/brazier_normal'), normalContainer);
+        this._normalSprite = createNormalTwin(this._sprite, gruppo[14]!, normalContainer);
 
         // Glow — additive blend, warm tint, reduced alpha (C# DrawOverAllGlow / SetGlowOpacity 0.25)
         this._glowSprite = new Sprite(getTexture(sheets, 'Effects/glow'));

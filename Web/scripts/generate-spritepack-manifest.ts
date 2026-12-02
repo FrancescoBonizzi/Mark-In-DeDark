@@ -7,16 +7,15 @@
  * corrisponde più alle sorgenti in Web/grafica/<tipo>/: chi cambia uno sprite
  * deve reimpacchettare.
  *
- * Per ogni "pacco" trovato nei nomi dei frame (es. Grounds/pacco2/cell1)
- * raccoglie le coordinate {ss, x, y, w, h} (ss = indice in SPRITE_SHEETS) di:
- *   - celle Terra  (Grounds/paccoN/cellM)
- *   - decal        (Grounds/paccoN/Decals/decal_M)
- *   - muri speciali(Grounds/paccoN/SpecialWalls/wall_special_M)
- *   - riempimento  (Grounds/paccoN/Riempimento/riempimento_M)
+ * Per ogni "pacco" trovato nei nomi dei frame (es. Grounds/pacco2/Pavimento/pavimento_1)
+ * raccoglie le coordinate {ss, x, y, w, h} (ss = indice in SPRITE_SHEETS) di ciò che l'editor mostra:
+ *   - varianti del pavimento (Grounds/paccoN/Pavimento/pavimento_M)
+ *   - pezzi del sentiero     (Grounds/paccoN/Sentiero/sentiero_<NESO>)
+ *   - massa dei muri         (Grounds/paccoN/Massa/massa_1: l'editor ne mostra la prima variante)
+ *   - i sei muri speciali    (Grounds/paccoN/SpecialWalls/wall_special_M interi, wall_decal_M appoggiati)
  *
- * Rileva automaticamente il frame "placeholder" (coordinata usata come
- * fallback quando un pack non ha quella texture) come la coordinata
- * che appare più volte nei dati cells+decals+specwalls.
+ * Un pacco ha solo le immagini vere: dove manca un'immagine il gioco ripiega (pavimento al posto del pezzo di
+ * sentiero, muro normale al posto dello speciale) e l'editor lo dice.
  *
  * Eseguire con:
  *   npx tsx Web/scripts/generate-spritepack-manifest.ts
@@ -73,22 +72,17 @@ interface SheetInfo {
 }
 
 interface RawPackData {
-  cells: Map<number, FrameCoord>;
-  decals: Map<number, FrameCoord>;
-  specwalls: Map<number, FrameCoord>;
-  riemp: Map<number, FrameCoord>;
+  floor: Map<number, FrameCoord>;
+  path: Map<string, FrameCoord>;
+  mass: FrameCoord | null;
+  specials: Map<number, { kind: "intero" | "appoggiato"; frame: FrameCoord }>;
 }
 
 const packs = new Map<number, RawPackData>();
 
 function getOrCreate(packId: number): RawPackData {
   if (!packs.has(packId)) {
-    packs.set(packId, {
-      cells: new Map(),
-      decals: new Map(),
-      specwalls: new Map(),
-      riemp: new Map(),
-    });
+    packs.set(packId, { floor: new Map(), path: new Map(), mass: null, specials: new Map() });
   }
   return packs.get(packId)!;
 }
@@ -141,53 +135,20 @@ for (const file of ssFiles) {
     const pd = getOrCreate(packId);
 
     let m: RegExpMatchArray | null;
-    if ((m = name.match(/\/cell(\d+)$/)))
-      pd.cells.set(parseInt(m[1]!, 10), coord);
-    else if ((m = name.match(/\/Decals\/decal_(\d+)$/)))
-      pd.decals.set(parseInt(m[1]!, 10), coord);
-    else if ((m = name.match(/\/SpecialWalls\/wall_special_(\d+)$/)))
-      pd.specwalls.set(parseInt(m[1]!, 10), coord);
-    else if ((m = name.match(/\/Riempimento\/riempimento_(\d+)$/)))
-      pd.riemp.set(parseInt(m[1]!, 10), coord);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Rilevamento automatico frame placeholder
-// ---------------------------------------------------------------------------
-
-const coordFreq = new Map<string, number>();
-
-for (const pd of packs.values()) {
-  for (const section of [pd.cells, pd.decals, pd.specwalls] as Map<
-    number,
-    FrameCoord
-  >[]) {
-    for (const c of section.values()) {
-      const key = `${c.ss}:${c.x}:${c.y}`;
-      coordFreq.set(key, (coordFreq.get(key) ?? 0) + 1);
+    if ((m = name.match(/\/Pavimento\/pavimento_(\d+)$/)))
+      pd.floor.set(parseInt(m[1]!, 10), coord);
+    else if ((m = name.match(/\/Sentiero\/sentiero_([NESO]+|0)$/)))
+      pd.path.set(m[1]!, coord);
+    else if (/\/pacco\d+\/Massa\/massa_1$/.test(name))
+      pd.mass = coord;
+    else if ((m = name.match(/\/SpecialWalls\/wall_(special|decal)_(\d+)$/))) {
+      const slot = parseInt(m[2]!, 10);
+      if (slot < 1 || slot > 6) throw new Error(`Muro speciale fuori dagli slot 1-6: ${name}`);
+      if (pd.specials.has(slot)) throw new Error(`Lo slot ${slot} del pacco ${packId} ha due immagini (intera e appoggiata).`);
+      pd.specials.set(slot, { kind: m[1] === "special" ? "intero" : "appoggiato", frame: coord });
     }
   }
 }
-
-// Il placeholder è la coordinata più frequente
-const [placeholderKey] = [...coordFreq.entries()].sort(
-  (a, b) => b[1] - a[1],
-)[0]!;
-const [pss, px, py] = placeholderKey.split(":").map(Number) as [
-  number,
-  number,
-  number,
-];
-// Il segnaposto è un'immagine ripetuta in più pacchi: se compare una volta sola, la regola ha scelto
-// una texture vera e il level editor la nasconderebbe.
-if (coordFreq.get(placeholderKey)! < 2) {
-  throw new Error("Nessun frame segnaposto: la coordinata più frequente compare una volta sola.");
-}
-const placeholderFrame = [...packs.values()]
-  .flatMap((pd) => [...pd.cells.values(), ...pd.decals.values(), ...pd.specwalls.values()])
-  .find((c) => c.ss === pss && c.x === px && c.y === py)!;
-const placeholder: FrameCoord = placeholderFrame;
 
 console.info(`\n${"=".repeat(60)}`);
 console.info(`  GENERATE-SPRITEPACK-MANIFEST`);
@@ -195,7 +156,6 @@ console.info(`  Analizza gli spritesheet JSON e genera il manifesto dei`);
 console.info(`  texture pack in generatedSpritepacks.ts`);
 console.info(`${"=".repeat(60)}\n`);
 
-console.info(`🔍 Placeholder rilevato: SS${pss} (${px},${py}) — appare ${coordFreq.get(placeholderKey)} volte`);
 
 // ---------------------------------------------------------------------------
 // Generazione output TypeScript
@@ -208,37 +168,51 @@ function coordStr(c: FrameCoord): string {
   return `{ss:${c.ss},x:${c.x},y:${c.y},w:${c.w},h:${c.h}}`;
 }
 
-function isPlaceholder(c: FrameCoord): boolean {
-  return (
-    c.ss === placeholder.ss && c.x === placeholder.x && c.y === placeholder.y
-  );
+// ---------------------------------------------------------------------------
+// Pezzi disponibili per pacco: l'editor blocca ciò che il pacco non ha (si disegna solo ciò che i livelli usano).
+// Un pezzo c'è se la sua immagine esiste e non è il segnaposto «SLOT». Ostacoli, braciere e trappola hanno una
+// versione comune: vale per i pacchi ancora alla grana vecchia; uno strato rifatto (pavimento in `fine`) deve
+// avere la sua, sotto la sua cartella (vedi getPackTexture).
+// ---------------------------------------------------------------------------
+
+const SEGNAPOSTO_MD5 = "3612835db8fc0f0bb20cbf04c0fd3b82"; // l'immagine «SLOT» dei pacchi di prima
+
+function immagineVera(relativo: string): boolean {
+  for (const grana of ["fine", "pixel"]) {
+    const f = path.join(graficaDir, grana, `${relativo}.png`);
+    if (fs.existsSync(f)) {
+      return crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex") !== SEGNAPOSTO_MD5;
+    }
+  }
+  return false;
 }
 
-function sectionCode(m: Map<number, FrameCoord>): string {
-  const entries = [...m.entries()].sort((a, b) => a[0] - b[0]);
-  return (
-    "[" +
-    entries
-      .map(([, c]) => `{frame:${coordStr(c)},real:${!isPlaceholder(c)}}`)
-      .join(",") +
-    "]"
-  );
+function disponibili(id: number): Record<string, boolean> {
+  const p = `Grounds/pacco${id}`;
+  const rifatto = fs.existsSync(path.join(graficaDir, "fine", p, "Pavimento"));
+  const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
+  return {
+    sentiero: packs.get(id)!.path.size > 0,
+    fragile: immagineVera(`${p}/wall_horizontal_breakable`) && immagineVera(`${p}/wall_vertical_breakable`),
+    porta: immagineVera(`${p}/wall_door`),
+    trappola: comune("Grounds/trap/trap_1"),
+    lucina: comune("Objects/Brazier/brazier_lit_1"),
+    ostacolo1: comune("Objects/object_unpassable_1"),
+    ostacolo2: comune("Objects/object_unpassable_2"),
+    ostacolo3: comune("Objects/object_passable_1"),
+  };
 }
-
-// Riempimento: prendi dal primo pack che li ha (sono identici per tutti)
-const riempSource = packs.get(packIds[0]!)!.riemp;
-const riempCode =
-  "[" +
-  [...riempSource.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([, c]) => coordStr(c))
-    .join(",") +
-  "]";
 
 const packsCode = packIds
   .map((id) => {
     const pd = packs.get(id)!;
-    return `    ${id}: { cells:${sectionCode(pd.cells)}, decals:${sectionCode(pd.decals)}, specwalls:${sectionCode(pd.specwalls)} },`;
+    const floor = [...pd.floor.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => coordStr(c));
+    const path = [...pd.path.entries()].sort().map(([k, c]) => `${k}:${coordStr(c)}`);
+    const specials = [1, 2, 3, 4, 5, 6].map((slot) => {
+      const sp = pd.specials.get(slot);
+      return sp ? `{kind:"${sp.kind}",frame:${coordStr(sp.frame)}}` : "null";
+    });
+    return `    ${id}: { floor:[${floor.join(",")}], path:{${path.join(",")}}, mass:${pd.mass ? coordStr(pd.mass) : "null"}, specials:[${specials.join(",")}], available:${JSON.stringify(disponibili(id))} },`;
   })
   .join("\n");
 
@@ -251,24 +225,21 @@ export interface SpriteSheetInfo { json: string; image: string; scale: number }
 
 /** Atlas da caricare, nell'ordine a cui rimanda FrameCoord.ss. */
 export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = ${JSON.stringify(sheets)};
-export interface PackFrame   { frame: FrameCoord; real: boolean }
+export interface SpecialWallFrame { kind: "intero" | "appoggiato"; frame: FrameCoord }
 
 export interface PackData {
-    cells:     PackFrame[];  // cell1..N in ordine
-    decals:    PackFrame[];  // decal_1..N in ordine
-    specwalls: PackFrame[];  // wall_special_1..N in ordine
+    floor:    FrameCoord[];                        // pavimento_1..N
+    path:     Readonly<Record<string, FrameCoord>>; // sentiero per maschera N E S O ("0" se isolato)
+    mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
+    specials: (SpecialWallFrame | null)[];         // slot 1..6, null se il pacco non ha l'immagine
+    /** Pezzi che il pacco ha davvero (immagine vera, non il segnaposto): l'editor blocca gli altri. */
+    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3", boolean>>;
 }
-
-/** Frame placeholder — coordinata usata dai pack che non hanno la texture. */
-export const PLACEHOLDER_FRAME: FrameCoord = ${coordStr(placeholder)};
 
 /** Pack disponibili (rilevati dai nomi frame negli spritesheet). */
 export const PACK_IDS: readonly number[] = [${packIds.join(", ")}] as const;
 
-/** Frame dei 13 Riempimento — identici per tutti i pack. */
-export const RIEMPIMENTO_FRAMES: FrameCoord[] = ${riempCode};
-
-/** Dati per pack: celle, decal, muri speciali con flag real/placeholder. */
+/** Dati per pack: pavimento, sentiero, massa e muri speciali, solo le immagini che ci sono. */
 export const SPRITEPACK_MANIFEST: Readonly<Record<number, PackData>> = {
 ${packsCode}
 };

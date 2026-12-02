@@ -3,6 +3,17 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
+  python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
+  python3 strumenti/pulisci-immagini.py striscia <grezza> <originale 1..N> <uscita 1..N>   (fotogrammi in fila)
+  python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella del pacco, es. grafica/fine/Grounds/pacco1>
+  python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
+  python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
+  python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
+  python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
+  python3 strumenti/pulisci-immagini.py massa <cartella del pacco> <grezza 1> <grezza 2[@x,y]> …
+  python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
+  python3 strumenti/pulisci-immagini.py cancello <cartella del pacco> <cancello chiuso disegnato> <foglio RD della chiusura>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -149,6 +160,135 @@ def scheda(grezza: Path, uscita: Path, lato: int = LATO) -> None:
         print(f"{nome}: {nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
 
 
+def oggetto(grezza: Path, uscita: Path, alto: int, tela: tuple[int, int], base: int) -> None:
+    """Un oggetto solo (una figura nella grezza) alto `alto` pixel di gioco, centrato su una tela `tela` con
+    l'ultima riga sulla riga `base`: per gli oggetti in piedi la base sta 24 righe sotto il centro, come i piedi
+    dei personaggi."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != 1:
+        raise SystemExit(f"{grezza.name}: attesa una figura, trovate {len(viste)}")
+    nativa = campiona(viste[0], bordi(profilo(viste[0], False)), bordi(profilo(viste[0], True)))
+    nativa = nativa.crop(nativa.getbbox())
+    # Righe e colonne tolte a passo regolare, non le più simili alla vicina come per i personaggi: in un oggetto
+    # snello le più simili sono quelle del palo, che sparirebbe.
+    figura = nativa.resize((max(1, round(nativa.width * alto / nativa.height)), alto), Image.NEAREST)
+    t = Image.new("RGBA", tela)
+    t.paste(figura, ((tela[0] - figura.width) // 2, base - figura.height))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    t.save(uscita)
+    print(f"{nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
+
+
+def normal_dalla_sagoma(im: Image.Image) -> Image.Image:
+    """Normal ricavata dalla sagoma, riga per riga, come un cilindro: verso i lati la superficie si gira, così una
+    luce di lato illumina un fianco solo."""
+    px = im.load()
+    normal = Image.new("RGBA", im.size)
+    pn = normal.load()
+    for y in range(im.height):
+        xs = [x for x in range(im.width) if px[x, y][3] > 0]
+        if not xs:
+            continue
+        a, b = min(xs), max(xs)
+        meta = max(1.0, (b - a + 1) / 2)
+        for x in xs:
+            nx = max(-0.9, min(0.9, (x + 0.5 - (a + b + 1) / 2) / meta))
+            nz = (1 - nx * nx) ** 0.5
+            pn[x, y] = (round((nx + 1) * 127.5), 128, round((nz + 1) * 127.5), 255)
+    return normal
+
+
+VETRO_SPENTO = (52, 58, 74)  # vetro di notte senza fiamma dietro: scuro e freddo come il ferro
+
+
+FIAMMELLA = 0.55  # la candela al minimo: la colonna della fiamma tiene i suoi colori, a questa luminosità
+
+
+def lanterna_portone(sorgente: Path, cartella: Path) -> None:
+    """La lanterna del portone d'uscita accesa (com'è disegnata) e al minimo: il vetro acceso diventa vetro scuro,
+    e resta solo la colonna della candela, smorzata. È la sorgente della luce flebile che il portone fa prima della
+    chiave. Normal dalla sagoma, una per tutte e due."""
+    accesa = Image.open(sorgente).convert("RGBA")
+    accesa = accesa.crop(accesa.getbbox())
+    spenta = accesa.copy()
+    pa, ps = accesa.load(), spenta.load()
+    fiamma = [(x, y) for y in range(accesa.height) for x in range(accesa.width) if e_fiamma(pa[x, y])]
+    candela = max(fiamma, key=lambda q: luminanza(pa[q]))[0]
+    for x, y in fiamma:
+        c = pa[x, y]
+        if x == candela:
+            ps[x, y] = tuple(round(v * FIAMMELLA) for v in c[:3]) + (c[3],)
+        else:
+            k = 1.25 if luminanza(c) > 200 else 1.0
+            ps[x, y] = tuple(min(255, round(v * k)) for v in VETRO_SPENTO) + (c[3],)
+    cartella.mkdir(parents=True, exist_ok=True)
+    # Il braccio è disegnato a destra: questa è la lanterna sinistra del portone. Quella destra è lo specchio, con
+    # la sua normal (specchiare la normal sola girerebbe la luce: va invertita la componente x).
+    normal = normal_dalla_sagoma(accesa)
+    specchio = Image.FLIP_LEFT_RIGHT
+    normal_destra = normal.transpose(specchio)
+    pn = normal_destra.load()
+    for y in range(normal_destra.height):
+        for x in range(normal_destra.width):
+            r, g, b, a = pn[x, y]
+            if a:
+                pn[x, y] = (255 - r, g, b, a)
+    for lato, im_a, im_s, n in (("sinistra", accesa, spenta, normal),
+                                ("destra", accesa.transpose(specchio), spenta.transpose(specchio), normal_destra)):
+        im_a.save(cartella / f"uscita_lanterna_{lato}_accesa.png")
+        im_s.save(cartella / f"uscita_lanterna_{lato}_minimo.png")
+        # Una normal sola per lato: la sagoma è la stessa, accesa o al minimo.
+        n.save(cartella / f"uscita_lanterna_{lato}_normal.png")
+
+
+TREMOLIO = [1.0, 0.9, 1.06, 0.84, 1.0, 1.1, 0.94]  # luminosità della fiamma nei 7 frame della lucina
+
+
+def e_fiamma(c) -> bool:
+    """Vetro acceso, fiamma e candela: i caldi chiari (il ferro e la neve sono freddi o scuri)."""
+    return c[3] > 0 and c[0] > 120 and c[0] > c[2] + 40
+
+
+def lucina(sorgente: Path, cartella: Path) -> None:
+    """Dalla lucina pulita (oggetto) i 7 frame del braciere, la sua normal e l'ombra.
+
+    Frame: la fiamma e il vetro che illumina cambiano luminosità; il resto è fermo.
+    Normal: dalla sagoma, riga per riga, come un cilindro (il palo e la gabbia sono tondi o squadrati, e una
+    normal che si gira verso i lati basta perché la candela di Mark li illumini da un lato solo).
+    Ombra: la lanterna illumina sé stessa dall'interno, quindi non getta l'ombra lunga di un oggetto colpito da
+    fuori; sotto la fiamma la base della gabbia nasconde la luce, e a terra resta un disco piccolo attorno al
+    piede del palo, sfumato ai bordi (penombra). È la stessa in tutti i frame: la fiamma si muove poco."""
+    im = Image.open(sorgente).convert("RGBA")
+    px = im.load()
+    oggetti = cartella / "Objects" / "Brazier"
+    oggetti.mkdir(parents=True, exist_ok=True)
+    for n, k in enumerate(TREMOLIO, 1):
+        f = im.copy()
+        pf = f.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                c = px[x, y]
+                if e_fiamma(c):
+                    pf[x, y] = tuple(min(255, round(c[q] * k)) for q in range(3)) + (c[3],)
+        f.save(oggetti / f"brazier_lit_{n}.png")
+    normal_dalla_sagoma(im).save(oggetti / "brazier_normal.png")
+    ombre = cartella / "Shadows" / "Brazier"
+    ombre.mkdir(parents=True, exist_ok=True)
+    piede = [x for x in range(im.width) if px[x, max(y for y in range(im.height) if any(px[i, y][3] for i in range(im.width)))][3] > 0]
+    raggio = (max(piede) - min(piede) + 1) / 2 + 3
+    ombra = Image.new("RGBA", (CELLA, CELLA))
+    po = ombra.load()
+    cx, cy = CELLA / 2, CELLA / 2 + 24  # il piede del palo sta 24 righe sotto il centro, come i piedi di Mark
+    for y in range(CELLA):
+        for x in range(CELLA):
+            # Disco schiacciato in prospettiva (vista di tre quarti), pieno al centro e sfumato negli ultimi 2 pixel.
+            d = ((x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) * 2) ** 2) ** 0.5
+            if d < raggio:
+                po[x, y] = (0, 0, 0, round(255 * min(1.0, (raggio - d) / 2)))
+    for n in range(1, len(TREMOLIO) + 1):
+        ombra.save(ombre / f"brazier_shadow_{n}.png")
+
+
 CELLA = 72  # una cella del pavimento in pixel di gioco a 960×540
 BORDO_GREZZA = 8  # genera-immagini.py incolla la cella di riferimento a 8 pixel dal bordo della tela da 1024
 
@@ -234,9 +374,504 @@ def pacco(uscita: Path, grezze: list[Path]) -> None:
         print(f"cell{i}: {CELLA}×{CELLA}, neve su {COLORI_NEVE} colori, erba intatta, rilievo a mano")
 
 
+MASCHERE_SENTIERO = ["0", "N", "E", "S", "O", "NE", "NS", "NO", "ES", "EO", "SO", "NES", "NEO", "NSO", "ESO", "NESO"]
+BANDA_BORDO = 3  # pixel di gioco imposti su ogni lato, perché le forme si raccordino fra loro e col pavimento
+
+
+def e_neve(c) -> bool:
+    """Neve e sue ombre sono azzurre; la ghiaia è grigio-bruna: si distinguono dal blu, non dalla luminanza."""
+    return c[2] - c[0] > 25
+
+
+# I piedi dei personaggi stanno 24 pixel sotto il centro della cella (riga 60 di 72): la fascia orizzontale del
+# sentiero va lì. Le grezze la disegnano al centro e la si abbassa qui: chiedere al modello forme già in basso
+# (`incrocio-in-basso`) non regge, metà delle forme torna al centro e i pezzi non combaciano (01/12/2026).
+ABBASSA_SENTIERO = 20
+# Allargamento a codice, per lato, copiando la ghiaia poco dentro il bordo. Andava sui sassolini fitti del primo
+# giro; sul sentiero calpestato riempie le chiazze di neve di un marrone piatto: zero, la larghezza la decide il
+# prompt.
+ALLARGA_SENTIERO = 0
+
+
+ALONE_NEVE = 4  # pixel di neve disegnata tenuti attorno alla ghiaia
+FORZA_RILIEVO_GHIAIA = 2.5  # quanto sporgono i sassi: altezza = luminosità, pendenza moltiplicata per questo
+
+
+def rilievo_ghiaia(cella: Image.Image, normal: Image.Image, e_ghiaia) -> None:
+    """Normal della ghiaia ricavate dalla luminosità: i sassi chiari sporgono, la terra scura sta sotto. Il rilievo
+    dal colore era stato scartato per la neve («troppo plastica»), che qui tiene quello disegnato a mano: vale
+    solo sui pixel di ghiaia."""
+    h = [[luminanza(cella.getpixel((x, y))) / 255 for x in range(CELLA)] for y in range(CELLA)]
+    for y in range(CELLA):
+        for x in range(CELLA):
+            if not e_ghiaia(x, y):
+                continue
+            dx = h[y][min(CELLA - 1, x + 1)] - h[y][max(0, x - 1)]
+            dy = h[min(CELLA - 1, y + 1)][x] - h[max(0, y - 1)][x]
+            nx, ny, nz = -dx * FORZA_RILIEVO_GHIAIA, -dy * FORZA_RILIEVO_GHIAIA, 1.0
+            n = (nx * nx + ny * ny + nz * nz) ** .5
+            normal.putpixel((x, y), tuple(int(round((v / n * .5 + .5) * 255)) for v in (nx, ny, nz)))
+
+
+def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool = False) -> None:
+    """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
+    .grezze/sentiero-incrocio) a 72×72. Dalle grezze si prendono **solo i sassi**: la neve è quella del pavimento
+    approvato, pixel per pixel, con il suo rilievo, così accanto al sentiero è identica a quella intorno
+    (la neve ridisegnata dal modello era diversa e, col rilievo piatto, piatta).
+    - la ghiaia scende di ABBASSA_SENTIERO pixel, dove camminano i piedi; il tratto che resta scoperto in alto,
+      se c'è il braccio nord, si prende dal fondo del braccio vero dell'incrocio (ripetere una riga dava strisce);
+    - su ogni lato, per BANDA_BORDO pixel, la ghiaia è quella dell'incrocio se il braccio c'è e nessuna se non
+      c'è: ogni forma si raccorda con le vicine qualunque sia la sua grezza;
+    - rilievo: quello del pavimento sulla neve, piatto e senza lucido sulla ghiaia.
+    Con `intera` si tiene anche la neve disegnata dal modello accanto al sentiero (riportata ai colori del
+    pavimento), come per le celle d'erba approvate: l'innesto nella neve resta quello del disegno."""
+    grezze = Path(__file__).resolve().parent / ".grezze"
+
+    def ultima(cartella: str) -> Path:
+        """La grezza più recente di quella forma fra quelle fatte dall'incrocio scelto."""
+        return sorted((grezze / cartella).glob(f"*-da-{Path(incrocio_scelto).stem}.png"))[-1]
+
+    def riduci(f: Path) -> Image.Image:
+        return prevalente_a_blocchi(Image.open(f).convert("RGB").crop(
+            (BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)), CELLA)
+
+    def abbassa(im: Image.Image, nord: Image.Image | None) -> Image.Image:
+        """La ghiaia (pixel non neve) spostata in giù; sopra, il fondo del braccio di `nord` se c'è."""
+        out = Image.new("RGBA", (CELLA, CELLA))
+        for y in range(CELLA):
+            sy = y - ABBASSA_SENTIERO
+            fonte = im
+            if sy < 0:
+                if nord is None:
+                    continue
+                fonte, sy = nord, sy + CELLA
+            for x in range(CELLA):
+                c = fonte.getpixel((x, sy))
+                if intera or not e_neve(c):
+                    out.putpixel((x, y), (*c, 255))
+        return out
+
+    pav = Image.open(pavimento).convert("RGB")
+    base = pavimento.with_suffix("")
+    pav_n = Image.open(f"{base}_normal.png").convert("RGB")
+    pav_s = Image.open(f"{base}_spec.png").convert("RGB")
+    def allarga(g: Image.Image) -> Image.Image:
+        for _ in range(ALLARGA_SENTIERO):
+            prima = g.copy()
+            for y in range(CELLA):
+                for x in range(CELLA):
+                    if prima.getpixel((x, y))[3]:
+                        continue
+                    for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                        x1, y1 = x + dx, y + dy
+                        if 0 <= x1 < CELLA and 0 <= y1 < CELLA and prima.getpixel((x1, y1))[3]:
+                            # il sasso tre passi più dentro, se c'è: ripete la tessitura invece di una tinta sola
+                            x2, y2 = x + 3 * dx, y + 3 * dy
+                            dentro = 0 <= x2 < CELLA and 0 <= y2 < CELLA and prima.getpixel((x2, y2))[3]
+                            g.putpixel((x, y), prima.getpixel((x2, y2) if dentro else (x1, y1)))
+                            break
+        return g
+
+    tinte = sorted({pav.getpixel((x, y)) for y in range(CELLA) for x in range(CELLA)})
+    palette_neve = Image.new("P", (1, 1))
+    palette_neve.putpalette([v for t in tinte for v in t] + [0, 0, 0] * (256 - len(tinte)))
+    incrocio_grezzo = riduci(grezze / "sentiero-incrocio" / incrocio_scelto)
+    incrocio = allarga(abbassa(incrocio_grezzo, incrocio_grezzo))
+    b = BANDA_BORDO
+    lati = {"N": (0, 0, CELLA, b), "S": (0, CELLA - b, CELLA, CELLA), "O": (0, 0, b, CELLA), "E": (CELLA - b, 0, CELLA, CELLA)}
+    vuoto = Image.new("RGBA", (CELLA, CELLA))
+    uscita.mkdir(parents=True, exist_ok=True)
+    for m in MASCHERE_SENTIERO:
+        ghiaia = incrocio.copy() if m == "NESO" else allarga(abbassa(riduci(ultima(f"sentiero-{m}")),
+                                                                     incrocio_grezzo if "N" in m else None))
+        for lato, box in lati.items():
+            ghiaia.paste((incrocio if lato in m else vuoto).crop(box), box[:2])
+        for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
+            ghiaia.paste(vuoto.crop(box), box[:2])
+        cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
+        neve_q = ghiaia.convert("RGB").quantize(palette=palette_neve, dither=Image.Dither.NONE).convert("RGB")
+        # La neve disegnata dal modello resta solo nell'alone attorno alla ghiaia (l'innesto); altrove vale quella
+        # del pavimento, che si ripete senza giunture: tenerla tutta lasciava righe dritte sui bordi delle celle.
+        sassi = {(x, y) for y in range(CELLA) for x in range(CELLA)
+                 if ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y)))}
+        alone = {(x + dx, y + dy) for x, y in sassi for dx in range(-ALONE_NEVE, ALONE_NEVE + 1)
+                 for dy in range(-ALONE_NEVE, ALONE_NEVE + 1) if dx * dx + dy * dy <= ALONE_NEVE * ALONE_NEVE}
+        for y in range(CELLA):
+            for x in range(CELLA):
+                c = ghiaia.getpixel((x, y))
+                if not c[3]:
+                    continue
+                if e_neve(c) and (x, y) not in alone:
+                    continue
+                if e_neve(c):
+                    cella.putpixel((x, y), neve_q.getpixel((x, y)))  # neve disegnata, colori del pavimento
+                else:
+                    cella.putpixel((x, y), c[:3])
+                    normal.putpixel((x, y), (128, 128, 255))
+                    spec.putpixel((x, y), (0, 0, 0))
+        if intera:
+            cella = senza_puntini(cella, set(tinte))
+        rilievo_ghiaia(cella, normal, lambda x, y: ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y))))
+        cella.save(uscita / f"sentiero_{m}.png")
+        normal.save(uscita / f"sentiero_{m}_normal.png")
+        spec.save(uscita / f"sentiero_{m}_spec.png")
+    print(f"{len(MASCHERE_SENTIERO)} forme in {uscita}")
+
+
+def striscia_muro(grezza: Path, originali: list[Path], uscita: list[Path]) -> None:
+    """I fotogrammi di un pezzo di muro animato, disegnati in fila nella stessa grezza (una figura per fotogramma),
+    alla grana del pezzo originale ×1,5. Stessa scala per tutti, presa dal primo: altrimenti un fotogramma più
+    stretto (un'anta di taglio) verrebbe ingrandito. Colore prevalente per blocco come pezzo_muro; normal = quelle
+    dell'originale di ogni fotogramma portate alla misura nuova."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != len(originali):
+        raise SystemExit(f"{grezza.name}: attese {len(originali)} figure, trovate {len(viste)}")
+    o = Image.open(originali[0])
+    largo, alto = o.width * 3 // 2, o.height * 3 // 2
+    passo = max(v.width for v in viste) / largo
+    for vista, originale, file in zip(viste, originali, uscita):
+        l, a = round(vista.width / passo), round(vista.height / passo)
+        out = Image.new("RGBA", (l, a))
+        for j in range(a):
+            for i in range(l):
+                box = (int(i * passo) + 2, int(j * passo) + 2, int((i + 1) * passo) - 2, int((j + 1) * passo) - 2)
+                cs = list(vista.crop(box).getdata())
+                opachi = [c for c in cs if c[3] >= 128]
+                if len(opachi) * 2 < len(cs):
+                    continue
+                kk = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in opachi).most_common(1)[0][0]
+                sel = [c for c in opachi if (c[0] // 8, c[1] // 8, c[2] // 8) == kk]
+                out.putpixel((i, j), tuple(sum(c[q] for c in sel) // len(sel) for q in range(3)) + (255,))
+        # Allineato in basso al centro come il pezzo originale, che tocca il fondo della sua tela.
+        ob = Image.open(originale).getbbox()
+        tela = Image.new("RGBA", (largo, alto))
+        tela.paste(out, ((largo - l) // 2, round(ob[3] * 1.5) - a))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        tela.save(file)
+        normale = originale.with_name(originale.stem + "_normal.png")
+        if normale.exists():
+            n = Image.open(normale).convert("RGBA").resize((largo, alto), Image.BILINEAR)
+            n.putalpha(tela.getchannel("A"))
+            n.save(file.with_name(file.stem + "_normal.png"))
+
+
+def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
+    """Un pezzo di muro (grezza di genera-immagini.py, riferimento = originale ×21 in alto al centro) alla grana 72:
+    blocchi fissi di 14 pixel, colore prevalente e trasparenza a maggioranza; normal = quelle disegnate a mano
+    dell'originale portate alla misura nuova con interpolazione, come per le celle del pavimento."""
+    o = Image.open(originale)
+    k = 1008 // o.height
+    x0 = (1024 - o.width * k) // 2
+    largo, alto = o.width * 3 // 2, o.height * 3 // 2
+    im = Image.open(grezza).convert("RGBA").crop((x0, 8, x0 + o.width * k, 8 + o.height * k))
+    passo = im.width / largo
+    out = Image.new("RGBA", (largo, alto))
+    for j in range(alto):
+        for i in range(largo):
+            box = (int(i * passo) + 2, int(j * passo) + 2, int((i + 1) * passo) - 2, int((j + 1) * passo) - 2)
+            cs = list(im.crop(box).getdata())
+            opachi = [c for c in cs if c[3] >= 128]
+            if len(opachi) * 2 < len(cs):
+                continue
+            kk = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in opachi).most_common(1)[0][0]
+            sel = [c for c in opachi if (c[0] // 8, c[1] // 8, c[2] // 8) == kk]
+            out.putpixel((i, j), tuple(sum(c[q] for c in sel) // len(sel) for q in range(3)) + (255,))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    out.save(uscita)
+    normale = originale.with_name(originale.stem + "_normal.png")
+    if normale.exists():
+        n = Image.open(normale).convert("RGBA").resize((largo, alto), Image.BILINEAR)
+        n.putalpha(out.getchannel("A"))
+        n.save(uscita.with_name(uscita.stem + "_normal.png"))
+
+
+# --- Porte: catene arrugginite, caduta e cancello animati da Retro Diffusion -------------------------------------
+# Le catene grigie si confondevano col portone (stesso grigio-blu, stessa luminosità): ruggine calda per le catene,
+# ottone per il lucchetto. Le rampe vanno dal più scuro al più chiaro; i pixel si assegnano per luminanza.
+RUGGINE = [(26, 12, 8), (74, 34, 18), (134, 66, 28), (196, 122, 58), (240, 192, 128)]
+OTTONE = [(42, 22, 4), (106, 62, 12), (176, 120, 32), (232, 184, 64), (255, 240, 160)]
+LUCCHETTO = (24, 33, 50, 58)  # riquadro del lucchetto sulle catene, in pixel di gioco (come LUCCHETTO in WallEsteticDoor)
+FORZA_RILIEVO_FERRO = 2.0  # le maglie e il lucchetto sporgono dove sono chiari
+
+
+def ricolora_catene(im: Image.Image) -> Image.Image:
+    """Catene in ruggine e lucchetto in ottone: ogni zona prende la sua rampa, coi livelli di luminanza del disegno
+    divisi in parti uguali."""
+    out = im.convert("RGBA")
+    px = out.load()
+    x0, y0, x1, y1 = LUCCHETTO
+    for nel_lucchetto, rampa in ((False, RUGGINE), (True, OTTONE)):
+        punti = [(x, y) for y in range(out.height) for x in range(out.width)
+                 if px[x, y][3] and (x0 <= x < x1 and y0 <= y < y1) == nel_lucchetto]
+        livelli = sorted({luminanza(px[q]) for q in punti})
+        mappa = {l: rampa[min(len(rampa) - 1, i * len(rampa) // len(livelli))] for i, l in enumerate(livelli)}
+        for q in punti:
+            px[q] = mappa[luminanza(px[q])] + (px[q][3],)
+    return out
+
+
+def normal_dal_rilievo(im: Image.Image, forza: float) -> Image.Image:
+    """Normal ricavata dalla luminosità (chiaro = sporge), sui soli pixel pieni: per il metallo, dove il disegno
+    ha già i riflessi sulle parti in rilievo."""
+    px = im.load()
+    w, h = im.size
+    alt = [[luminanza(px[x, y]) / 255 if px[x, y][3] else 0.0 for x in range(w)] for y in range(h)]
+    normal = Image.new("RGBA", im.size)
+    for y in range(h):
+        for x in range(w):
+            if not px[x, y][3]:
+                continue
+            dx = alt[y][min(w - 1, x + 1)] - alt[y][max(0, x - 1)]
+            dy = alt[min(h - 1, y + 1)][x] - alt[max(0, y - 1)][x]
+            nx, ny, nz = -dx * forza, -dy * forza, 1.0
+            n = (nx * nx + ny * ny + nz * nz) ** .5
+            normal.putpixel((x, y), tuple(int(round((v / n * .5 + .5) * 255)) for v in (nx, ny, nz)) + (255,))
+    return normal
+
+
+def fotogrammi_rd(foglio: Path, lato: int = 72) -> list[Image.Image]:
+    """I fotogrammi di un foglio di Retro Diffusion a 4 colonne, in ordine di lettura."""
+    sh = Image.open(foglio).convert("RGBA")
+    return [sh.crop((x, y, x + lato, y + lato)) for y in range(0, sh.height, lato) for x in range(0, sh.width, lato)]
+
+
+def piu_vicino(c, tavolozza):
+    return min(tavolozza, key=lambda t: sum((a - b) ** 2 for a, b in zip(c[:3], t)))
+
+
+def e_ruggine(c) -> bool:
+    """Ruggine e ottone sono caldi; il portone di pietra e legno è grigio-blu."""
+    return c[3] > 0 and c[0] > c[2] + 12
+
+
+def catene(cartella: Path, grigie: Path, caduta: Path) -> None:
+    """Catene del portone d'uscita: chiuse e col lucchetto aperto, ricolorate dalle grigie di `grigie/`, con le loro
+    normal; poi la caduta, dal foglio di Retro Diffusion generato partendo dal portone col lucchetto aperto. Di quel
+    foglio si tiene solo ciò che è caldo (catene e lucchetto): il portone lo ridisegna con 17 colori e tremolerebbe,
+    quindi resta quello del pacco, fermo sotto. I colori tornano alle rampe di ruggine e ottone."""
+    for nome in ("wall_uscita_catene", "wall_uscita_catene_aperte"):
+        im = ricolora_catene(Image.open(grigie / f"{nome}.png"))
+        im.save(cartella / f"{nome}.png")
+        normal_dal_rilievo(im, FORZA_RILIEVO_FERRO).save(cartella / f"{nome}_normal.png")
+    uscita = cartella / "UscitaCatene"
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    tavolozza = RUGGINE + OTTONE
+    # Il primo fotogramma è il portone dato a Retro Diffusion: in gioco è già `wall_uscita_catene_aperte`.
+    for i, fr in enumerate(fotogrammi_rd(caduta)[1:], start=1):
+        out = Image.new("RGBA", fr.size)
+        pf, po = fr.load(), out.load()
+        for y in range(fr.height):
+            for x in range(fr.width):
+                if e_ruggine(pf[x, y]):
+                    po[x, y] = piu_vicino(pf[x, y], tavolozza) + (255,)
+        out.save(uscita / f"wall_uscita_catene_caduta_{i}.png")
+        normal_dal_rilievo(out, FORZA_RILIEVO_FERRO).save(uscita / f"wall_uscita_catene_caduta_{i}_normal.png")
+
+
+def e_siepe(c) -> bool:
+    """Siepe (verde) e neve (azzurra) del cancello: tutto ciò che non è il ferro dei battenti."""
+    return c[3] > 0 and (c[1] > c[0] + 8 or c[2] - c[0] > 25)
+
+
+def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
+    """Il cancello d'ingresso che si chiude, dal foglio di Retro Diffusion generato partendo dal cancello aperto.
+    Siepe e neve restano quelle del cancello chiuso disegnato (`chiuso`, con la sua `_normal` accanto), ferme in ogni
+    fotogramma (Retro Diffusion le ridisegna con pochi colori e tremolano); dal foglio si prendono solo i battenti,
+    riportati ai colori del ferro disegnato. Il primo fotogramma diventa il cancello aperto, l'ultimo il chiuso, così
+    i tre stati hanno la stessa siepe."""
+    normal_chiuso = Image.open(chiuso.with_name(chiuso.stem + "_normal.png")).convert("RGBA")
+    chiuso = Image.open(chiuso).convert("RGBA")
+    pc = chiuso.load()
+    siepe = Image.new("RGBA", chiuso.size)
+    ps = siepe.load()
+    ferro = set()
+    for y in range(chiuso.height):
+        for x in range(chiuso.width):
+            if e_siepe(pc[x, y]):
+                ps[x, y] = pc[x, y]
+            elif pc[x, y][3]:
+                ferro.add(pc[x, y][:3])
+    ferro = sorted(ferro)
+    fr = fotogrammi_rd(chiusura)
+    uscita = cartella / "IngressoChiusura"
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    nomi = (["wall_ingresso_open"] + [f"IngressoChiusura/wall_ingresso_chiusura_{i}" for i in range(1, len(fr) - 1)]
+            + ["wall_ingresso_closed"])
+    for nome, f in zip(nomi, fr):
+        out = siepe.copy()
+        pf, po = f.load(), out.load()
+        battenti = Image.new("RGBA", f.size)
+        pb = battenti.load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if pf[x, y][3] and not e_siepe(pf[x, y]) and not ps[x, y][3]:
+                    pb[x, y] = po[x, y] = piu_vicino(pf[x, y], ferro) + (255,)
+        normal = normal_chiuso.copy()
+        pn, pr = normal.load(), normal_dal_rilievo(battenti, FORZA_RILIEVO_FERRO).load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if not ps[x, y][3]:
+                    pn[x, y] = pr[x, y] if pb[x, y][3] else (0, 0, 0, 0)
+        out.save(cartella / f"{nome}.png")
+        normal.save(cartella / f"{nome}_normal.png")
+
+
+
+MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
+MASSA_RACCORDO = 16  # pixel lungo i bordi sinistro e alto dove la cella sfuma in ciò che la grezza ha oltre il bordo
+MASSA_CORNICE = 4  # pixel lungo ogni bordo uguali in tutte le varianti: bastano perché si affianchino
+MASSA_INNESTO = 8  # pixel in cui il resto di una variante sfuma nella cornice comune
+FORZA_RILIEVO_MASSA = 1.5
+
+
+def massa(cartella: Path, grezze: list[str]) -> None:
+    """La massa dello strato (il vuoto attorno alle stanze): varianti di una cella che si ripetono senza giunture e
+    si affiancano in qualunque ordine, in `Massa/massa_N` con le loro normal.
+
+    Dalla prima grezza (a 128 pixel) si prende la cella in alto a sinistra; vicino ai bordi sinistro e alto i pixel
+    vengono, con probabilità che sale verso il bordo, da ciò che la grezza disegna subito oltre il bordo destro e
+    basso: il bordo sinistro continua il destro, l'alto continua il basso. Le altre varianti tengono la stessa
+    cornice sottile e cambiano tutto il resto, preso da un'altra grezza e innestato sfumando: con una cella sola la
+    stessa chiazza di neve si vedeva a griglia. Ogni grezza dopo la prima si scrive `file` (ne prende il centro) o
+    `file@x,y` (l'angolo del ritaglio): ritagli diversi della stessa grezza danno cumuli diversi. Conviene una prima grezza calma (fogliame, neve rada), che fa da
+    cornice, e grezze con cumuli diversi per le altre. Sorteggi a seme fisso: rilanciando escono le stesse celle."""
+    import random
+    caso = random.Random(72)
+    base = prevalente_a_blocchi(Image.open(Path(grezze[0])), MASSA_GREZZA).convert("RGBA")
+    pb = base.load()
+    cornice = Image.new("RGBA", (CELLA, CELLA))
+    pc = cornice.load()
+    for y in range(CELLA):
+        for x in range(CELLA):
+            sx = x + CELLA if x < MASSA_RACCORDO and caso.random() < 1 - x / MASSA_RACCORDO else x
+            sy = y + CELLA if y < MASSA_RACCORDO and caso.random() < 1 - y / MASSA_RACCORDO else y
+            pc[x, y] = pb[sx, sy]
+    uscita = cartella / "Massa"
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    for n, voce in enumerate(grezze, start=1):
+        cella = cornice.copy()
+        if n > 1:
+            file, _, angolo = voce.partition("@")
+            ox, oy = (int(v) for v in angolo.split(",")) if angolo else ((MASSA_GREZZA - CELLA) // 2,) * 2
+            g = prevalente_a_blocchi(Image.open(Path(file)), MASSA_GREZZA).convert("RGBA").load()
+            po = cella.load()
+            for y in range(CELLA):
+                for x in range(CELLA):
+                    d = min(x, y, CELLA - 1 - x, CELLA - 1 - y) - MASSA_CORNICE
+                    if d >= MASSA_INNESTO or (d >= 0 and caso.random() < d / MASSA_INNESTO):
+                        po[x, y] = g[x + ox, y + oy]
+        cella.save(uscita / f"massa_{n}.png")
+        normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
+
+
+# La massa sfuma nel nero dove dà sul vuoto: un velo nero che si infittisce verso il vuoto, comune a tutti gli
+# strati. È buio, come la penombra delle ombre: un'alfa continua, che non tocca i pixel del disegno. Il primo velo
+# era un retino di pixel neri, e in partita si vedeva come puntini neri sulla neve (02/12/2026).
+SFUMA_INIZIO = 6  # pixel dal bordo verso la stanza dove il velo comincia
+SFUMA_FINE = 10  # pixel prima del bordo sul vuoto dove il velo è già nero pieno: il bordo della cella non si vede
+SFUMA_CURVA = 1.4  # più alto, più a lungo si vede la siepe prima del nero
+
+
+def sfuma_massa(uscita: Path) -> None:
+    """I veli della massa: `sfuma_N|E|S|O` per un lato sul vuoto, `sfuma_NE|SE|SO|NO` per l'angolo sul vuoto fra
+    due lati coperti. La cella di massa ne mette uno per ogni lato o angolo che dà sul vuoto."""
+    uscita.mkdir(parents=True, exist_ok=True)
+    lungo = CELLA - SFUMA_INIZIO - SFUMA_FINE
+
+    def velo(nome: str, quanto) -> None:
+        im = Image.new("RGBA", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                t = max(0.0, min(1.0, quanto(x, y)))
+                im.putpixel((x, y), (0, 0, 0, round(255 * t ** SFUMA_CURVA)))
+        im.save(uscita / f"sfuma_{nome}.png")
+
+    # Distanza dal lato opposto al vuoto, a partire da SFUMA_INIZIO.
+    velo("N", lambda x, y: (CELLA - 1 - y - SFUMA_INIZIO) / lungo)
+    velo("S", lambda x, y: (y - SFUMA_INIZIO) / lungo)
+    velo("O", lambda x, y: (CELLA - 1 - x - SFUMA_INIZIO) / lungo)
+    velo("E", lambda x, y: (x - SFUMA_INIZIO) / lungo)
+    # Angolo: il nero entra dallo spigolo, in cerchio.
+    for nome, (cx, cy) in {"NE": (CELLA, 0), "SE": (CELLA, CELLA), "SO": (0, CELLA), "NO": (0, 0)}.items():
+        velo(nome, lambda x, y, cx=cx, cy=cy: 1 - (((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2) ** .5) / lungo)
+
+
+
+MERLI_ALTO = 22  # righe della fila dei merli in fondo alla grezza delle mura (a 128 pixel)
+MERLO = (0, 18)  # colonne di un merlo con la sua fessura a sinistra: 4 di fila fanno una cella
+
+
+def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
+    """La massa dietro una facciata: la cima delle mura vista dall'alto, camminamento in alto e merli sul bordo
+    basso, che sta sopra la facciata. La massa è spessa una cella, quindi si ripete solo in orizzontale.
+
+    Il camminamento viene dalla grezza (a 128 pixel) come `massa`: cornice comune che si raccorda a sinistra con ciò
+    che la grezza disegna oltre il bordo destro, e varianti che cambiano l'interno, una per colonna di `ritagli`.
+    I merli della grezza hanno un passo irregolare (17-23 pixel) che non divide la cella: se ne prende uno e se ne
+    mettono 4 di fila, uguali in ogni variante."""
+    import random
+    caso = random.Random(72)
+    g = prevalente_a_blocchi(Image.open(grezza), MASSA_GREZZA).convert("RGBA")
+    pg = g.load()
+    cammino = CELLA - MERLI_ALTO
+    y0 = MASSA_GREZZA - MERLI_ALTO - cammino  # prima riga del camminamento nella grezza
+    merlo = g.crop((MERLO[0], MASSA_GREZZA - MERLI_ALTO, MERLO[1], MASSA_GREZZA))
+    cornice = Image.new("RGBA", (CELLA, CELLA))
+    pc = cornice.load()
+    for y in range(cammino):
+        for x in range(CELLA):
+            sx = x + CELLA if x < MASSA_RACCORDO and caso.random() < 1 - x / MASSA_RACCORDO else x
+            pc[x, y] = pg[sx, y0 + y]
+    for x in range(0, CELLA, merlo.width):
+        cornice.paste(merlo, (x, cammino))
+    uscita.mkdir(parents=True, exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    for n, ox in enumerate([None] + ritagli, start=1):
+        cella = cornice.copy()
+        if ox is not None:
+            po = cella.load()
+            for y in range(cammino):
+                for x in range(CELLA):
+                    d = min(x, y, CELLA - 1 - x, cammino - 1 - y) - MASSA_CORNICE
+                    if d >= MASSA_INNESTO or (d >= 0 and caso.random() < d / MASSA_INNESTO):
+                        po[x, y] = pg[x + ox, y0 + y]
+        cella.save(uscita / f"massa_{n}.png")
+        normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
+
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "sentiero":
+        sentiero(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5:] == ["intera"])
+    elif len(sys.argv) == 4 and sys.argv[1] == "lanterna-portone":
+        lanterna_portone(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "lucina":
+        lucina(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 8 and sys.argv[1] == "oggetto":
+        oggetto(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]), (int(sys.argv[5]), int(sys.argv[6])), int(sys.argv[7]))
+    elif len(sys.argv) >= 6 and sys.argv[1] == "striscia" and len(sys.argv) % 2 == 1:
+        n = (len(sys.argv) - 3) // 2
+        striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
+    elif len(sys.argv) == 5 and sys.argv[1] == "muro":
+        pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "massa-mura":
+        massa_mura(Path(sys.argv[2]), Path(sys.argv[3]), [int(x) for x in sys.argv[4:]])
+    elif len(sys.argv) == 3 and sys.argv[1] == "sfuma-massa":
+        sfuma_massa(Path(sys.argv[2]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "massa":
+        massa(Path(sys.argv[2]), sys.argv[3:])
+    elif len(sys.argv) == 5 and sys.argv[1] == "catene":
+        catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "cancello":
+        cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:

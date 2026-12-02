@@ -67,7 +67,7 @@ _Testi (ogni riga = trigger separato):_
 **Bounding box:** 1417 righe × 3038 colonne
 **Candele:** 3
 
-56 stanze. Il percorso è bloccato da un muro fragile strategico: il player deve posizionarsi in modo che il Taurus carichi in quella direzione. Una `TrappolaMorteIstantanea` può comparire come pericolo ambientale passivo, senza pretesa didattica.
+56 stanze. Il percorso è bloccato da un muro fragile strategico: il player deve posizionarsi in modo che il Taurus carichi in quella direzione. Una trappola che cede può comparire come pericolo ambientale passivo, senza pretesa didattica (la trappola a morte istantanea piazzabile è stata tolta il 01/12/2026).
 
 _Testi (ogni riga = trigger separato):_
 
@@ -216,14 +216,12 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 20 — "Il giardino vuoto" ⬜
 
-`pacco8` | **Mix finale** | Finale narrativo
+strato «Il giardino in cenere» (`docs/STRATI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
 
 **Bounding box:** 2022 righe × 4044 colonne
 **Candele:** 2
 
-Sezione densa (come livello 19) → passaggio stretto → area aperta finale che evoca il giardino del livello 1, devastato.
-
-> **Nota:** L'area finale usa `pacco8` — il contrasto con il livello 1 è narrativo, non visivo.
+Il giardino del livello 1, devastato: la neve è cenere, le siepi bruciate, il cancello aperto. Non c'è più nessuno, nemmeno i mostri, e il contrasto con il livello 1 è anche visivo.
 
 _Testi (ogni riga = trigger separato):_
 

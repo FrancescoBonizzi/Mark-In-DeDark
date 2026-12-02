@@ -1,13 +1,16 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getTexture } from "../assets/AssetsLoader";
+import { getPackTextures } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { TriggerObject } from "./TriggerObject";
 
 const FRAME_DURATION_MS = 60;
 
-/** A hole trap that instantly kills characters that walk over it (port of C# InstantlyDieTrap.cs). */
+/**
+ * Il buco che resta quando la copertura di una trappola temporizzata crolla: uccide subito chi ci cammina sopra.
+ * Non si piazza da solo nei livelli (port of C# InstantlyDieTrap.cs).
+ */
 export class InstantlyDieTrap extends TriggerObject {
   private readonly _sprite: Sprite;
   private readonly _animation: SpriteAnimation;
@@ -18,6 +21,7 @@ export class InstantlyDieTrap extends TriggerObject {
 
   constructor(
     sheets: Spritesheet[],
+    packId: number,
     cellX: number,
     cellY: number,
     cellSize: number,
@@ -33,9 +37,7 @@ export class InstantlyDieTrap extends TriggerObject {
     this._centerX = cx;
     this._centerY = cy;
 
-    const frames = Array.from({ length: 10 }, (_, i) =>
-      getTexture(sheets, `Grounds/trapHole/${i + 1}`),
-    );
+    const frames = getPackTextures(sheets, packId, Array.from({ length: 10 }, (_, i) => `Grounds/trapHole/${i + 1}`));
     this._animation = new SpriteAnimation(frames, [], FRAME_DURATION_MS, false);
 
     this._sprite = new Sprite(frames[0]!);

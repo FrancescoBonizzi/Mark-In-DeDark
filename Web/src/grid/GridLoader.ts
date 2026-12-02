@@ -2,33 +2,36 @@ import { WallTypes } from './enums';
 import type { CellData, GridBundle } from './GridTypes';
 import { loadLevelText } from '../assets/LevelLoader';
 
+/** L'intestazione del formato dei livelli; un file con un'altra intestazione non si legge (vedi `enums.ts`). */
+export const LEVEL_FORMAT_HEADER = 'GameGridSerializerV5';
+
 function parseWallType(s: string | undefined): WallTypes {
     if (s === undefined || s === '') return WallTypes.Niente;
     return Number(s) as WallTypes;
 }
 
+/**
+ * Legge un livello nel formato V5: intestazione, nome, `righe|colonne`, pacco, poi una riga per cella
+ * `riga|colonna|terreno|oggetto|dati|sopra|destra|sotto|sinistra|testo`. I numeri del V4 avevano altri
+ * significati: un file V4 si rifiuta invece di leggerlo male.
+ */
 export function parseLevel(text: string): GridBundle {
     const lines = text.replace(/\r/g, '').trim().split('\n');
 
-    if (lines[0]?.trim() !== 'GameGridSerializerV4') {
-        throw new Error('Invalid level format: expected GameGridSerializerV4');
+    const header = lines[0]?.trim();
+    if (header !== LEVEL_FORMAT_HEADER) {
+        throw new Error(
+            header === 'GameGridSerializerV4'
+                ? 'Livello nel formato V4, che non si legge più: va convertito con scripts/converti-livelli-v5.ts.'
+                : `Formato del livello non valido: attesa l'intestazione ${LEVEL_FORMAT_HEADER}.`,
+        );
     }
 
-    // Riga 1: nome del livello (opzionale per retrocompatibilità)
-    // Se la riga 1 contiene '|' è il vecchio formato senza nome → il nome è vuoto
-    const hasNameLine = lines[1] !== undefined && !lines[1]!.includes('|');
-    const levelName = hasNameLine ? lines[1]!.trim() : '';
-    const dimLineIdx = hasNameLine ? 2 : 1;
-    const envLineIdx = hasNameLine ? 3 : 2;
-    const cellsStartIdx = hasNameLine ? 4 : 3;
-
-    const headerParts = lines[dimLineIdx]!.split('|');
+    const levelName = (lines[1] ?? '').trim();
+    const headerParts = lines[2]!.split('|');
     const rows = Number(headerParts[0]);
     const cols = Number(headerParts[1]);
-
-    const envParts = lines[envLineIdx]!.split('|');
-    const envTexturePackId = Number(envParts[0]);
-    const dirtyProbabilityPct = Number(envParts[1]);
+    const envTexturePackId = Number(lines[3]!.split('|')[0]);
 
     // Initialize grid[col][row] with nulls
     const grid: (CellData | null)[][] = Array.from(
@@ -36,7 +39,7 @@ export function parseLevel(text: string): GridBundle {
         () => new Array<CellData | null>(rows).fill(null)
     );
 
-    for (let i = cellsStartIdx; i < lines.length; i++) {
+    for (let i = 4; i < lines.length; i++) {
         const line = lines[i]!.trim();
         if (!line) continue;
 
@@ -46,31 +49,20 @@ export function parseLevel(text: string): GridBundle {
 
         if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
 
-        const groundType = Number(parts[2] ?? 0);
         const objectTypeRaw = parts[3];
-        const objectType = (objectTypeRaw !== undefined && objectTypeRaw !== '')
-            ? Number(objectTypeRaw)
-            : null;
-        const objectAdditionalData = parts[4] ?? '';
-        const top = parseWallType(parts[5]);
-        const right = parseWallType(parts[6]);
-        const bottom = parseWallType(parts[7]);
-        const left = parseWallType(parts[8]);
-        const stringCode = parts[9] ?? '';
-
         grid[col]![row] = {
-            groundType,
-            objectType,
-            objectAdditionalData,
-            top,
-            right,
-            bottom,
-            left,
-            stringCode,
+            groundType: Number(parts[2] ?? 0),
+            objectType: objectTypeRaw !== undefined && objectTypeRaw !== '' ? Number(objectTypeRaw) : null,
+            objectAdditionalData: parts[4] ?? '',
+            top: parseWallType(parts[5]),
+            right: parseWallType(parts[6]),
+            bottom: parseWallType(parts[7]),
+            left: parseWallType(parts[8]),
+            stringCode: parts[9] ?? '',
         };
     }
 
-    return { rows, columns: cols, envTexturePackId, dirtyProbabilityPct, levelName, grid };
+    return { rows, columns: cols, envTexturePackId, levelName, grid };
 }
 
 export async function loadAndParseLevel(folder: string, levelId: number): Promise<GridBundle> {

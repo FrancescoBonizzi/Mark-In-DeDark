@@ -7,7 +7,7 @@ import type { LevelConfig } from "./LevelConfig";
 import type { LevelCustomization } from "./LevelCustomization";
 import type { Pillar } from "./Pillar";
 import { createWall } from "./WallFactory";
-import { Z_GROUND_BLOOD, Z_GROUND_DIRTY } from "./ZIndexCalculator";
+import { Z_GROUND_BLOOD } from "./ZIndexCalculator";
 
 export const CELL_SIZE = 192;
 
@@ -21,8 +21,9 @@ export class GameCell {
 
   groundSprite: Sprite | null = null;
   groundNormalSprite: Sprite | null = null;
+  /** I veli neri della massa sui lati che danno sul vuoto (sopra groundSprite, con lo stesso spostamento). */
+  private readonly _massFadeSprites: Sprite[] = [];
   groundSpecularSprite: Sprite | null = null;
-  dirtySprite: Sprite | null = null;
   private _bloodSprite: Sprite | null = null;
   private _groundContainer: Container | undefined;
 
@@ -56,7 +57,7 @@ export class GameCell {
   isSouthDoor = false;
   isEntrance = false;
   isExit = false;
-  /** Not part of pathfinding graph (Buio, Riempimento) */
+  /** Fuori dal grafo dei percorsi (massa dei muri attorno alle stanze). */
   isUnLinked = false;
 
   constructor(col: number, row: number) {
@@ -66,23 +67,6 @@ export class GameCell {
     this.y = row * CELL_SIZE;
     this.centerX = this.x + CELL_SIZE / 2;
     this.centerY = this.y + CELL_SIZE / 2;
-  }
-
-  setDirtySprite(texture: Texture): void {
-    const ROTATIONS = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 0.5);
-    sprite.x =
-      this.x +
-      CELL_SIZE / 2 +
-      (Math.random() - 0.5) * (CELL_SIZE - texture.width);
-    sprite.y =
-      this.y +
-      CELL_SIZE / 2 +
-      (Math.random() - 0.5) * (CELL_SIZE - texture.height);
-    sprite.rotation = ROTATIONS[Math.floor(Math.random() * ROTATIONS.length)]!;
-    sprite.zIndex = Z_GROUND_DIRTY;
-    this.dirtySprite = sprite;
   }
 
   /** Port of C# GameCell.ApplyBloodDecal — sparge macchia di sangue sulla cella. */
@@ -144,6 +128,15 @@ export class GameCell {
     this.groundSprite.x = this.x;
     this.groundSprite.y = this.y + yOffset;
     this.groundSprite.zIndex = zIndex;
+  }
+
+  /** Aggiunge un velo che fa sfumare la massa nel nero verso un lato o un angolo sul vuoto. */
+  addMassFade(texture: Texture, zIndex: number, yOffset = 0): void {
+    const s = new Sprite(texture);
+    s.x = this.x;
+    s.y = this.y + yOffset;
+    s.zIndex = zIndex;
+    this._massFadeSprites.push(s);
   }
 
   setGroundNormalSprite(texture: Texture, zIndex: number, yOffset = 0): void {
@@ -228,10 +221,9 @@ export class GameCell {
   }
 
   /**
-   * Adds ground/dirty sprites to the appropriate layer.
-   * Sprites with zIndex >= 1 (Riempimento fill blocks) go into objectsContainer
-   * so they sort correctly with walls and pillars. Pure ground tiles go into
-   * groundContainer which is rendered separately for the lighting pass.
+   * Mette il terreno della cella nel suo strato. Gli sprite con zIndex >= 1 (la massa dei muri, coi suoi veli)
+   * vanno in objectsContainer, così si ordinano con muri e pilastri; il terreno vero va in groundContainer, che si
+   * disegna a parte per la passata della luce.
    */
   addToContainer(
     groundContainer: Container,
@@ -244,6 +236,7 @@ export class GameCell {
     if (this.groundSprite) {
       if (this.groundSprite.zIndex >= 1) {
         objectsContainer.addChild(this.groundSprite);
+        for (const s of this._massFadeSprites) objectsContainer.addChild(s);
         if (this.groundNormalSprite)
           objectsNormalContainer.addChild(this.groundNormalSprite);
       } else {
@@ -254,12 +247,11 @@ export class GameCell {
           groundSpecularContainer.addChild(this.groundSpecularSprite);
       }
     }
-    if (this.dirtySprite) groundContainer.addChild(this.dirtySprite);
   }
 
   setVisible(visible: boolean): void {
     if (this.groundSprite) this.groundSprite.visible = visible;
-    if (this.dirtySprite) this.dirtySprite.visible = visible;
+    for (const s of this._massFadeSprites) s.visible = visible;
     if (this._bloodSprite) this._bloodSprite.visible = visible;
   }
 

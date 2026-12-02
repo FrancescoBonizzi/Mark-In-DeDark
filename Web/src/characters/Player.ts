@@ -67,6 +67,8 @@ export class Player extends Character {
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
 
   private _isExiting = false;
+  /** Quanto Mark resta fermo sulla soglia prima di entrare: il tempo che le catene cadano e il portone si apra. */
+  private _winWaitMs = 0;
   /** Da quanti ms Mark non è a metà di un passo: 0 mentre cammina. */
   private _msSinceStep = Infinity;
   // C# PlayerWinAnimation: 2px / 10ms = 0.2 px/ms upward; adapt to PixiJS scale
@@ -158,16 +160,19 @@ export class Player extends Character {
   /** Avvia l'animazione di vittoria (port of C# Player.Win).
    *  exitCenterX: coordinata X del centro della porta — il player viene snappato
    *  prima di iniziare l'animazione (come fa il C# con exit.Position). */
-  win(exitCenterX: number, exitCenterY: number): void {
+  win(exitCenterX: number, exitCenterY: number, waitMs = 0): void {
     if (this._isExiting) return;
     this._isExiting = true;
+    this._winWaitMs = waitMs;
     // C#: MainFigureDrawingInfos.Position = exit.Position — snap al centro porta
     this._x = exitCenterX;
     this._y = exitCenterY;
-    this._animations.play('WalkUp');
+    this._animations.play(waitMs > 0 ? 'IdleUp' : 'WalkUp');
     this._stopCurrentMovement();
-    // Mark è sulla soglia e sale svanendo: l'ombra resterebbe ferma dove stava prima dello scatto alla porta.
-    this._hideShadow();
+    // Fermo sulla soglia, l'ombra lo segue sulla soglia; quando sale svanendo nel portone si toglie, perché
+    // resterebbe sul pavimento senza di lui.
+    if (waitMs > 0) this._placeStillShadow('IdleUp', SHADOW_OFFSETS.up);
+    else this._hideShadow();
   }
 
   override update(deltaMS: number): void {
@@ -182,6 +187,16 @@ export class Player extends Character {
 
   private _updateWinAnimation(deltaMS: number): void {
     this._animations.update(deltaMS);
+
+    // Fermo sulla soglia, rivolto al portone, finché non si apre: la sua candela illumina le catene che cadono.
+    if (this._winWaitMs > 0) {
+      this._winWaitMs -= deltaMS;
+      if (this._winWaitMs <= 0) {
+        this._animations.play('WalkUp');
+        this._hideShadow();
+      }
+      deltaMS = 0;
+    }
 
     this._y -= Player.WIN_MOVE_RATE * deltaMS;
 

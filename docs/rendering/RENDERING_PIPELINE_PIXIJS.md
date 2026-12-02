@@ -62,7 +62,7 @@ unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non anc
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve, lucchetto dell'uscita (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+Particelle della torcia, neve, lucchetto dell'uscita (solo negli strati il cui portone non ha le catene; `worldIndicatorsContainer`, sopra luci e ombre) e Mark che
 muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
 sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.

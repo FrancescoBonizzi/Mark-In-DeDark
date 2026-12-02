@@ -10,7 +10,8 @@ Lavoriamo solo sulla versione web.
 ## Facts
 
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
-  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio.
+  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Gli ambienti seguono gli strati della
+  discesa in `docs/STRATI.md`: ogni livello appartiene a uno strato, con i suoi materiali e il suo mostro di casa.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
@@ -31,7 +32,10 @@ Lavoriamo solo sulla versione web.
 ## Struttura dei file
 
 - **Assets pubblici:** `Web/public/assets/` (atlas, suoni, livelli)
-- **Livelli:** `.mark` (testo pipe-delimited, parsati da `grid/GridLoader.ts`)
+- **Livelli:** `.mark` (testo pipe-delimited, formato V5, parsati da `grid/GridLoader.ts`; i valori sono in
+  `grid/enums.ts`). Chi fa il livello dipinge solo le celle percorribili (pavimento, sentiero, trappola): muri verso
+  il vuoto, massa dei muri attorno alle stanze, varianti del pavimento e pezzo del sentiero li sceglie il gioco.
+  Mark parte dalla cella del muro Ingresso, l'uscita è la cella del muro Uscita.
 - **Level Editor Web**: `Web/src/pages/leveleditor/` — editor visuale integrato per creare e modificare i file `.mark` direttamente nel browser
 
 ## Sprite e atlas
@@ -67,13 +71,27 @@ fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSE
 dei suoi ritagli: lo strumento si ferma se non coincidono). È penombra, quindi sfumata per costruzione.
 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
-corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo: il level editor
-riconosce così il frame segnaposto dei pacchi, quindi un segnaposto si ridisegna in tutte le sue copie o
-in nessuna.
+corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo.
+
+Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
+`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
+qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli comuni
+`Grounds/MassaSfuma/`; dietro i muri di un altro materiale `Massa/<materiale>/massa_K`, vedi `MATERIALE_DEI_MURI` in
+`LevelConfig.ts`), e i sei muri
+speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
+Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
+`wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in
+`UscitaCatene/wall_uscita_catene_caduta_N` (senza catene, sopra l'uscita resta il lucchetto) e le lanterne
+`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude e catene che cadono sono animazioni
+di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo del pacco.
+Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un pacco può anche sostituire uno sprite
+comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
+`Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTexture` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto e Mark che muore sopra il buio), mentre la
-logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
+logica resta sulle posizioni continue. Il buio non è pixel art: i veli che fanno sfumare la massa nel nero hanno un'alfa continua (un retino di pixel neri
+si vedeva come puntini sulla neve). Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 
 A schermo si vedono sempre 960×540 pixel di gioco (`Web/src/world/pixelGrid.ts`), che riempiono la finestra:

@@ -206,14 +206,9 @@ export function createSidebar(
     groupHelp.className = 'waypoint-group-help';
     groupHelp.textContent = 'Il waypoint viene auto-generato al click. Modifica nel prompt se necessario.';
 
-    const goblinTriggerHint = document.createElement('div');
-    goblinTriggerHint.className = 'waypoint-group-help';
-    goblinTriggerHint.style.marginTop = '6px';
-    goblinTriggerHint.textContent = '⚡ Per far spawnare un Goblin usa "Trappola Goblin" nel tab Terra.';
 
     enemyPanel.appendChild(groupControl);
     enemyPanel.appendChild(groupHelp);
-    enemyPanel.appendChild(goblinTriggerHint);
 
     ENEMY_ENTRIES.forEach(entry => {
         const isSelected = entry.value === state.selectedObject &&
@@ -260,53 +255,80 @@ export function createSidebar(
         });
     });
 
+    // Oggetti che lo strato del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
+    let missingObjects: ReadonlySet<number> = new Set();
+    let lastState: EditorState | null = null;
+
     // --- updateSingletonButtons ---
     function updateSingletonButtons(s: EditorState): void {
+        lastState = s;
         const allEntries = [...OBJECT_ENTRIES, ...ENEMY_ENTRIES];
         allEntries.forEach(entry => {
             const radio = sidebar.querySelector<HTMLInputElement>(`#obj-radio-${entry.value}`);
             if (!radio) return;
-            radio.disabled = s.singletonPlaced.has(entry.value);
+            const manca = missingObjects.has(entry.value);
+            radio.disabled = s.singletonPlaced.has(entry.value) || manca;
+            const label = radio.nextElementSibling as HTMLElement | null;
+            if (label) {
+                label.classList.toggle('tool-missing', manca);
+                label.title = manca ? 'Questo strato non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
+            }
         });
     }
 
-    // --- updatePackFilter: nasconde ground/wall non disponibili per il pack ---
+    // --- updatePackFilter: blocca i pezzi che il pacco non ha e dice com'è disegnato ogni muro speciale ---
     function updatePackFilter(avail: PackAvailability): void {
-        // Ground: NonCella (0), terreni speciali (3,4,5,7) e Riempimento (8, 17-28) sempre visibili
-        GROUND_ENTRIES.forEach(entry => {
-            if (entry.value === 0 || entry.value === 3 || entry.value === 4 ||
-                entry.value === 5 || entry.value === 7 || entry.value === 8 ||
-                entry.value >= 17) return;
-            const radio = sidebar.querySelector<HTMLInputElement>(
-                `input[name="editor-tool-ground"][value="${entry.value}"]`
-            );
-            if (!radio) return;
-            const visible = avail.availableGrounds.has(entry.value);
-            radio.disabled = !visible;
-            const label = radio.nextElementSibling as HTMLElement | null;
-            if (label) label.style.display = visible ? '' : 'none';
+        // Se il pezzo scelto non c'è nel pacco nuovo, si passa al pezzo normale del gruppo (pavimento, muro), o al
+        // primo che c'è: togliere solo la spunta lasciava l'editor a dipingere il pezzo bloccato.
+        const scegliAltro = (name: string) => {
+            const altro =
+                sidebar.querySelector<HTMLInputElement>(`input[name="${name}"][value="1"]:not(:disabled)`) ??
+                sidebar.querySelector<HTMLInputElement>(`input[name="${name}"]:not(:disabled)`);
+            if (!altro) return;
+            altro.checked = true;
+            altro.dispatchEvent(new Event('change'));
+        };
+        const blocca = (name: string, missing: ReadonlySet<number>) => {
+            let tolto = false;
+            sidebar.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach(radio => {
+                const manca = missing.has(Number(radio.value));
+                radio.disabled = manca;
+                const label = radio.nextElementSibling as HTMLElement | null;
+                if (label) {
+                    label.classList.toggle('tool-missing', manca);
+                    label.title = manca ? 'Questo strato non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
+                }
+                if (manca && radio.checked) {
+                    radio.checked = false;
+                    tolto = true;
+                }
+            });
+            if (tolto) scegliAltro(name);
+        };
+        blocca('editor-tool-ground', avail.missingGrounds);
+        blocca('editor-tool-wall', avail.missingWalls);
+        missingObjects = avail.missingObjects;
+        const oggettoScelto = sidebar.querySelector<HTMLInputElement>('input[name="editor-tool-obj"]:checked');
+        const oggettoTolto = !!oggettoScelto && missingObjects.has(Number(oggettoScelto.value));
+        if (oggettoTolto) oggettoScelto!.checked = false;
+        if (lastState) updateSingletonButtons(lastState);
+        else sidebar.querySelectorAll<HTMLInputElement>('input[id^="obj-radio-"]').forEach(radio => {
+            radio.disabled = missingObjects.has(Number(radio.id.replace('obj-radio-', '')));
         });
-
-        // Wall: decal e muri speciali filtrati per pack
-        const DECAL_VALUES = new Set([7, 8, 9, 10, 11, 16, 17, 18]);
-        const SPECWALL_VALUES = new Set([4, 12, 13, 14, 15]);
-
-        WALL_ENTRIES.forEach(entry => {
-            let visible: boolean;
-            if (DECAL_VALUES.has(entry.value)) {
-                visible = avail.availableDecals.has(entry.value);
-            } else if (SPECWALL_VALUES.has(entry.value)) {
-                visible = avail.availableSpecialWalls.has(entry.value);
-            } else {
-                return; // Occludente, Fragile, Porta, Ingresso, Uscita: sempre visibili
-            }
+        if (oggettoTolto) scegliAltro('editor-tool-obj');
+        avail.specialWalls.forEach((kind, value) => {
             const radio = sidebar.querySelector<HTMLInputElement>(
-                `input[name="editor-tool-wall"][value="${entry.value}"]`
+                `input[name="editor-tool-wall"][value="${value}"]`
             );
-            if (!radio) return;
-            radio.disabled = !visible;
-            const label = radio.nextElementSibling as HTMLElement | null;
-            if (label) label.style.display = visible ? '' : 'none';
+            const label = radio?.nextElementSibling as HTMLElement | null;
+            if (!label) return;
+            let note = label.querySelector<HTMLElement>('.tool-note');
+            if (!note) {
+                note = document.createElement('span');
+                note.className = 'tool-note';
+                label.appendChild(note);
+            }
+            note.textContent = kind === 'appoggiato' ? ' (appoggiato)' : '';
         });
     }
 

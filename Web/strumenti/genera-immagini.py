@@ -3,6 +3,8 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
+  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>
+  python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
 
 Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/ (esclusa da git) e i token
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
@@ -143,6 +145,306 @@ def cella_di_oggi(i: int):
         tela.paste(cella.resize((48 * 21, 48 * 21), Image.NEAREST), (8, 8))
         return tela
     return f
+
+
+# Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
+# vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
+# di quell'incrocio, così hanno tutte la stessa ghiaia.
+# Terzo giro (01/12/2026). Il primo (sassolini fitti, bordi regolari) era «troppo preciso e regolare», il secondo
+# (macchie grandi, toni piatti) «sotto il livello di quello con l'erba»: meno dettaglio e innesto nella neve meno
+# naturale. Riferimento di dettaglio: la cella d'erba approvata il 30/11.
+SENTIERO = (
+    "a path through the snow made of grey-brown gravel stones of different sizes with small highlights, dark "
+    "frozen earth between them and a few tufts of dry winter grass, with soft snow drifting over its edges so "
+    "the path blends naturally into the snow, with an irregular outline and slightly uneven width"
+)
+ERBA_APPROVATA = RIFERIMENTI / "sentiero-erba-approvato.png"
+
+
+def erba_approvata() -> Image.Image:
+    """La cella d'erba approvata (72 pixel, a T) ingrandita ×14: livello di dettaglio e innesto nella neve."""
+    tela = Image.new("RGBA", (1024, 1024))
+    tela.paste(Image.open(ERBA_APPROVATA).convert("RGBA").resize((72 * 14, 72 * 14), Image.NEAREST), (8, 8))
+    return tela
+
+
+BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
+
+
+def sagoma_incrocio() -> Image.Image:
+    """La neve scelta con un incrocio piatto grigio-bruno largo un terzo della cella: dà solo forma e larghezza.
+    Con la siepe di oggi come riferimento il modello ridisegnava la siepe (verde, larga), non la ghiaia."""
+    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(tela)
+    terzo = 1024 // 3
+    d.rectangle((terzo, 0, 2 * terzo, 1023), fill=(122, 112, 100, 255))
+    d.rectangle((0, terzo, 1023, 2 * terzo), fill=(122, 112, 100, 255))
+    return tela
+
+
+def incrocio_in_basso(incrocio: str) -> Path:
+    """L'incrocio scelto con il braccio orizzontale portato in basso, dove camminano i piedi (riga 56 di 72): spostarlo
+    a codice dopo tagliava la parte bassa delle forme generate al centro, e le curve non arrivavano più al bordo."""
+    sorgente = GREZZE / "sentiero-incrocio" / incrocio
+    prompt = (PAVIMENTO + "The first image is the tile to edit: " + SENTIERO + ", a crossroads in four directions. "
+              "Move the horizontal arm of the cross down: its center line must be at 78% of the tile height, "
+              "about one fifth of the tile above the bottom edge, still touching the left and right edges. The "
+              "vertical arm stays where it is, from the top edge to the bottom edge. Keep exactly the same style, "
+              "the same gravel, the same snow, the same colors and the same width of the path.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "background": "opaque", "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", sorgente.read_bytes()), ("image[]", png(neve_scelta()))])
+    risposta = invia("images/edits", dati, tipo)
+    file = GREZZE / "sentiero-incrocio" / f"{time.strftime('%Y%m%d-%H%M%S')}-basso-da-{Path(incrocio).stem}-{time.time_ns() % 1000}.png"
+    file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": "sentiero-incrocio-basso", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
+
+
+def sagoma_forma(maschera: str) -> Image.Image:
+    """La neve scelta con la forma voluta in grigio piatto: nodo centrale tondo e bracci larghi un terzo verso i lati
+    della maschera. Senza, negli edit il modello teneva bracci dell'incrocio e confondeva i lati."""
+    from PIL import ImageDraw
+    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    d = ImageDraw.Draw(tela)
+    t, c, g = 1024 // 3, 512, (122, 112, 100, 255)
+    d.ellipse((c - t // 2 - 20, c - t // 2 - 20, c + t // 2 + 20, c + t // 2 + 20), fill=g)
+    if "N" in maschera: d.rectangle((t, 0, 2 * t, c), fill=g)
+    if "S" in maschera: d.rectangle((t, c, 2 * t, 1023), fill=g)
+    if "O" in maschera: d.rectangle((0, t, c, 2 * t), fill=g)
+    if "E" in maschera: d.rectangle((c, t, 1023, 2 * t), fill=g)
+    return tela
+
+
+def forma_sentiero(maschera: str, incrocio: str) -> Path:
+    """Una forma del sentiero: la sagoma della forma come guida, l'incrocio scelto (grezza in
+    .grezze/sentiero-incrocio/) come riferimento di materiale e stile."""
+    sorgente = GREZZE / "sentiero-incrocio" / incrocio
+    lati = [BRACCI[l] for l in "NESO" if l in maschera]
+    forma = ("a small round patch in the middle, touching no edge" if not lati else
+             "a path touching only " + " and ".join(lati) + ", nothing toward the other edges")
+    prompt = (PAVIMENTO + "The first image is only a layout guide: draw the path exactly where its flat grey shape is "
+              "(" + forma + "), with the same soft irregular snowy edges, never outside it and nowhere else. The "
+              "second image shows the material and style to copy exactly: " + SENTIERO + "; same colors, same "
+              "stones, same detail, same width. The snow must be exactly the snow of the second image.")
+    campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
+             "background": "opaque", "output_format": "png"}
+    dati, tipo = multipart(campi, [("image[]", png(sagoma_forma(maschera))), ("image[]", sorgente.read_bytes())])
+    risposta = invia("images/edits", dati, tipo)
+    cartella = GREZZE / f"sentiero-{maschera}"
+    cartella.mkdir(parents=True, exist_ok=True)
+    file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-da-{Path(incrocio).stem}.png"
+    file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
+    with (GREZZE / "consumi.jsonl").open("a") as f:
+        f.write(json.dumps({"id": f"sentiero-{maschera}", "file": file.name, "modello": MODELLO,
+                            "usage": risposta.get("usage")}) + "\n")
+    return file
+
+
+# Muri di siepe del giardino (fase 4): i pezzi di oggi (grana 48, in riferimenti/siepe-oggi, con le normal disegnate
+# a mano) ridisegnati con più dettaglio alla grana 72, stesso disegno: come per le celle del pavimento.
+SIEPE_OGGI = RIFERIMENTI / "siepe-oggi"
+SIEPE_PEZZI = {"wall_horizontal_1": 72, "wall_horizontal_2": 72, "wall_horizontal_3": 72, "wall_horizontal_4": 72,
+               "wall_vertical_1": 24, "wall_vertical_2": 24, "pillar_1": 30, "pillar_2": 30}
+
+
+def siepe_di_oggi(nome: str, cartella: Path = SIEPE_OGGI):
+    def f() -> Image.Image:
+        pezzo = Image.open(cartella / f"{nome}.png").convert("RGBA")
+        k = 1008 // pezzo.height
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(pezzo.resize((pezzo.width * k, pezzo.height * k), Image.NEAREST), ((1024 - pezzo.width * k) // 2, 8))
+        return tela
+    return f
+
+
+def prompt_siepe(nome: str) -> str:
+    largo = SIEPE_PEZZI[nome]
+    cosa = ("a vertical piece of hedge wall seen from the side" if "vertical" in nome else
+            "a short hedge pillar" if "pillar" in nome else "a horizontal piece of hedge wall")
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: " + cosa + ", a trimmed "
+            "boxwood hedge with snow on top, in a snowy castle garden at night. Redraw this exact piece as "
+            "higher-resolution pixel art: VERY FINE pixel art, drawn exactly as if this piece were only "
+            f"{largo} pixels wide and 72 pixels tall, then scaled up. Keep EXACTLY the same silhouette, the same "
+            "layout, the same colors and palette, the same snow on top, the same position and size in the image; "
+            "do not redesign anything, only refine it with the extra pixels (leaves, snow clumps, highlights). "
+            "Where the piece touches its left and right edges it must stay the same, so pieces join side by side. "
+            "No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent "
+            "background where the original is transparent.")
+
+
+# Facciata del castello nel giardino: il livello 2 chiude la fila in alto con questi tre speciali attorno al portone
+# d'uscita. Sono i pezzi di pietra del pacco 2 (grana 48), ridisegnati alla grana 72 come le siepi.
+FACCIATA_OGGI = PIXEL / "Grounds" / "pacco2" / "SpecialWalls"
+FACCIATA_PEZZI = {
+    "wall_special_2": "a window with a dark iron grate, framed by carved stone, set in the wall",
+    "wall_special_3": "dark green ivy climbing over the stones",
+    "wall_special_4": "plain stone blocks with a drift of snow piled at the foot",
+}
+
+
+def prompt_facciata(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: a piece of the stone "
+            "facade of an old castle, seen from the snowy garden at night, with " + FACCIATA_PEZZI[nome] + ". "
+            "Redraw this exact piece as higher-resolution pixel art: VERY FINE pixel art, drawn exactly as if this "
+            "piece were only 72 pixels wide and 72 pixels tall, then scaled up. Keep EXACTLY the same layout, the "
+            "same stone courses and their height, the same colors and palette, the same dark band on top, the same "
+            "snow at the foot, the same position and size in the image; do not redesign anything, only refine it "
+            "with the extra pixels (stone texture, chips, mortar, highlights). Where the piece touches its left and "
+            "right edges the stone courses must stay at the same height, so pieces join side by side. No outline, "
+            "no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background where "
+            "the original is transparent.")
+
+
+# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di prima (pacco 1, tenuto in
+# riferimenti/ingresso-oggi; i fotogrammi in gioco vengono da porta-cancello-striscia), il portone d'uscita è
+# quello di pietra del pacco 2, la stessa pietra della facciata. Ridisegnati alla grana 72 come le siepi.
+PORTE = {
+    "wall_ingresso_closed": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, "
+                             "closed by a black wrought-iron garden gate"),
+    "wall_ingresso_open": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, its "
+                           "black wrought-iron garden gate wide open, the two leaves swung back against the sides"),
+    "wall_ingresso_up": (RIFERIMENTI / "ingresso-oggi", "the top of an arch of trimmed boxwood hedge with snow on "
+                         "top, seen from below: only the arch, nothing under it"),
+    "wall_uscita_closed": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle: two heavy dark wooden "
+                           "leaves with iron studs, closed, between carved stone jambs"),
+    "wall_uscita_open": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle wide open between carved "
+                         "stone jambs, the two heavy wooden leaves swung inside, darkness beyond"),
+    "wall_uscita_up": (PIXEL / "Grounds" / "pacco2", "the carved stone arch above the great door of an old castle, "
+                       "with the dark top of the wall above it: only the arch, nothing under it"),
+}
+
+
+def prompt_porta(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, in a snowy castle garden "
+            "at night: " + PORTE[nome][1] + ". Redraw this exact piece as higher-resolution pixel art: VERY FINE "
+            "pixel art, drawn exactly as if this piece were 1.5 times as many pixels as the original, then scaled "
+            "up. Keep EXACTLY the same silhouette, layout, colors and palette, the same position and size in the "
+            "image; do not redesign anything, only refine it with the extra pixels. No outline, no gradients, no "
+            "dithering, no anti-aliasing, no blur, no text, fully transparent background where the original is "
+            "transparent.")
+
+
+# Il frame a metà della chiusura del cancello: dalle grezze scelte del cancello aperto e chiuso (stessa tela, stessa
+# scala), così resta lo stesso disegno.
+def grezza_scelta(id_asset: str, nome: str):
+    return lambda: Image.open(GREZZE / id_asset / nome).convert("RGBA")
+
+
+CANCELLO_A_META = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: an arch of trimmed "
+                   "boxwood hedge with snow on top and its black wrought-iron garden gate. The first image shows the "
+                   "gate wide open, the second the same gate closed. Draw the SAME piece in between: the two gate "
+                   "leaves half closed, swinging shut. Everything else (hedge arch, snow, colors, size, position in "
+                   "the image, pixel size) exactly as in the two images. No outline, no gradients, no dithering, no "
+                   "anti-aliasing, no blur, no text, fully transparent background.")
+
+
+# Il cancello che si chiude, in una striscia sola: disegnati insieme, i fotogrammi restano lo stesso cancello (chiesti
+# uno per volta il modello ne disegnava ogni volta uno diverso).
+def striscia_cancello() -> Image.Image:
+    tela = Image.new("RGBA", (1536, 1024))
+    for i, nome in enumerate(("porta-wall_ingresso_open/20261201-223354-2.png",
+                              "porta-wall_ingresso_closed/20261201-223354-2.png")):
+        g = Image.open(GREZZE / nome).convert("RGBA").resize((512, 512), Image.NEAREST)
+        tela.paste(g, (0 if i == 0 else 1024, 256))
+    return tela
+
+
+CANCELLO_CHE_SI_CHIUDE = ("Pixel art animation strip for a dark top-down adventure game in three-quarter view: the "
+                          "same piece three times in one row, left to right. It is an arch of trimmed boxwood hedge "
+                          "with snow on top and a black wrought-iron garden gate. Left: the gate wide open (as in the "
+                          "image). Middle: the SAME gate with its two leaves half closed, swinging shut, each leaf "
+                          "seen at an angle so it looks narrower. Right: the SAME gate closed (as in the image). The "
+                          "hedge arch, the snow, the colors, the size and the pixel size are identical in all three; "
+                          "only the gate leaves move. Nothing behind the gate: transparent. No outline, no "
+                          "gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background.")
+
+# Le catene col lucchetto aperto: presa la chiave, il lucchetto del portone scatta aperto.
+CATENE_APERTE = ("Pixel art overlay for a dark top-down adventure game: the image shows two heavy dark iron chains "
+                 "crossing in an X with a big old iron padlock in the middle. Draw the SAME chains and the SAME padlock, "
+                 "same position, scale and pixel size, but the padlock is now OPEN: its shackle is unhooked and swung "
+                 "up and to the side, clearly open, with a small bright glint on the metal. Everything else fully "
+                 "transparent. Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, "
+                 "no text.")
+
+
+# Catene del portone d'uscita: uno strato a parte sopra il portone chiuso (grigie: le ricolora pulisci-immagini.py catene).
+CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows a closed castle door. Draw ONLY two "
+          "heavy dark iron chains crossing in a big X over the two door leaves, from corner to corner of the door, "
+          "and one big old iron padlock hanging where they cross, in the middle of the door. Same position, same "
+          "scale and same pixel size as the door in the image, so the chains fit exactly on it. Everything that is "
+          "not chain or padlock must be fully transparent: do not draw the door, the stone or the background. "
+          "Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+# Lanterna del portone d'uscita: appesa sopra il portone a un braccio di ferro, più piccola della lucina su palo
+# perché le due non si confondano. Si disegna accesa; quella al minimo la ricava pulisci-immagini.py.
+LANTERNA_PORTONE = ("Pixel art game object for a dark top-down adventure game in three-quarter view: a small old iron "
+                    "wall lantern hanging from a short curled wrought-iron bracket, the kind fixed above a castle "
+                    "door, with a cap of snow on its little roof. Inside the glass burns one candle with a warm "
+                    "orange-yellow flame that makes the glass glow. Same style, palette and level of detail as the "
+                    "reference images. The whole lantern with its bracket is small in the image, only about a "
+                    "QUARTER of the image height, centered, with empty space all around. Chunky pixel art: every "
+                    "pixel a perfect square of one flat color, about 10 image pixels wide. No outline, no gradients, "
+                    "no dithering, no anti-aliasing, no blur, no text, no wall, no shadow, no light halo outside the "
+                    "glass, fully transparent background.")
+
+
+# Lucina del giardino: una lanterna su palo, alta quanto Mark. Riferimenti per stile e palette: un pezzo di facciata
+# e uno di siepe già rifatti, così la lanterna appartiene allo stesso giardino.
+# Massa del giardino: il vuoto attorno alle stanze, cioè la cima delle siepi vista dall'alto. Si disegna più grande
+# di una cella (128 pixel) perché pulisci-immagini.py ne ricavi una cella che si ripete senza giunture. Ciuffi di neve
+# piccoli e sparsi: le chiazze grandi della prima prova si vedevano ripetute a griglia.
+MASSA = ("Pixel art texture for a dark top-down adventure game, seen from straight above: the flat top of a dense "
+         "trimmed boxwood hedge in a snowy castle garden at night, as if looking down on the top of the hedge walls of "
+         "the first image. Thick clumps of small dark green leaves, with many small scattered tufts of snow caught "
+         "between the leaves (each tuft small, none wider than a tenth of the image, spread evenly, no big drifts), "
+         "with the same snow colors as the second image. The texture fills the whole image edge to edge, evenly, with "
+         "no border, no horizon, no center of interest, so it can be repeated as a seamless tile. VERY FINE pixel "
+         "art, drawn exactly as if the whole image were only 128 pixels wide and 128 pixels tall, then scaled up: "
+         "every pixel is a perfect square of one flat color 8 image pixels wide. Same colors and palette as the "
+         "reference images. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+
+# Massa dietro la facciata del castello: la cima delle mura vista dall'alto, camminamento innevato con i merli sul
+# bordo basso, quello che sta sopra la facciata. Si ripete solo in orizzontale (la massa è spessa una cella). Il
+# pavimento fa da riferimento solo per i colori della neve: senza dirlo, il modello ne copia le chiazze grandi.
+MASSA_MURA = ("Pixel art texture for a dark top-down adventure game in three-quarter view, seen from above: the top "
+              "of a thick castle curtain wall in a snowy garden at night, made of the same grey stone blocks as the "
+              "castle wall in the first image. Most of the image is the stone walkway on top of the wall: big worn "
+              "flagstones with a thin layer of snow in the joints and many small scattered tufts of snow (each tuft "
+              "small, none wider than a tenth of the image, no big drifts), the snow colors of the second image. Along the whole BOTTOM "
+              "edge of the image runs a continuous row of stone merlons (battlements) seen from above and slightly "
+              "from the front, evenly spaced, each merlon with a little snow on top; the row touches the bottom edge. "
+              "The texture runs evenly from the left edge to the right edge, with no border on the sides, so it can "
+              "be repeated horizontally as a seamless band. VERY FINE pixel art, drawn exactly as if the whole image "
+              "were only 128 pixels wide and 128 pixels tall, then scaled up: every pixel is a perfect square of one "
+              "flat color 8 image pixels wide. Same colors and palette as the reference images. No outline, no "
+              "gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+
+def rifatto(nome: str):
+    def f() -> Image.Image:
+        pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 80))
+        return tela
+    return f
+
+
+LANTERNA = ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view: a single garden "
+            "lantern on a slender black wrought-iron post, standing alone in the middle of the image, in a snowy castle "
+            "garden at night. The lantern head is a small square cage of black iron with four glass panes and a "
+            "pointed little roof with a cap of snow; inside it burns one candle with a warm orange-yellow flame that "
+            "makes the glass glow. The post has a small square foot plate at the bottom. The lantern head is big compared "
+            "to the post: it takes the top third of the height. The whole lantern is small in the image, only about "
+            "HALF of the image height, centered, with empty space all around. Chunky pixel art: every pixel a "
+            "perfect square of one flat color, about 10 image pixels wide. Same style, palette, light and level of detail as the "
+            "reference images (stone and hedge of the same garden). No outline, no gradients, no dithering, no "
+            "anti-aliasing, no blur, no text, no ground, no shadow, no light halo outside the glass, fully "
+            "transparent background.")
 
 
 # Lo Zombie da 32 pixel, primo frame della camminata nelle tre viste (da fermo il gioco mostra quello).
@@ -420,6 +722,30 @@ ASSET = {
                               "second image: same colors, same texture, same blue shadow marks.", "1024x1024",
                               [cella_di_oggi(i), neve_scelta])
        for i, d in CELLE.items() if i != 1},
+    **{f"siepe-{n}": (prompt_siepe(n), "1024x1024", [siepe_di_oggi(n)]) for n in SIEPE_PEZZI},
+    **{f"porta-{n}": (prompt_porta(n), "1024x1024", [siepe_di_oggi(n, PORTE[n][0])]) for n in PORTE},
+    "porta-wall_ingresso_chiusura": (CANCELLO_A_META, "1024x1024", [
+        grezza_scelta("porta-wall_ingresso_open", "20261201-223354-2.png"),
+        grezza_scelta("porta-wall_ingresso_closed", "20261201-223354-2.png")]),
+    "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
+    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
+                                                         rifatto("Grounds/pacco1/Objects/Brazier/brazier_lit_1")]),
+    "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
+    "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
+    "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1"),
+                                             rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
+    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_4"),
+                                                       rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
+    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
+                                                  rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
+    **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
+    "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
+                          "image is only a layout guide: the flat grey cross marks where the path goes and how wide "
+                          "it is (one third of the tile). The snow must be exactly the snow of the second image: "
+                          "same colors, same texture, same blue shadow marks. The third image shows the level of "
+                          "detail and how the path edge blends into the snow: match that richness and that soft "
+                          "natural edge, but the path is gravel and earth, not a green hedge or moss.",
+                          "1024x1024", [sagoma_incrocio, neve_scelta, erba_approvata]),
 }
 
 
@@ -453,7 +779,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 def chiama(id_asset: str, n: int) -> Path:
     prompt, formato, riferimenti = ASSET[id_asset]
     campi = {"model": MODELLO, "prompt": prompt, "size": formato, "quality": "high", "n": "1",
-             "background": "opaque" if id_asset.startswith("pavimento") else "transparent",
+             "background": "opaque" if id_asset.startswith(("pavimento", "sentiero")) else "transparent",
              "output_format": "png"}
     if riferimenti:
         dati, tipo = multipart(campi, [("image[]", png(f())) for f in riferimenti])
@@ -520,6 +846,12 @@ def ripetibile_cella(i: int, nome: str) -> Path:
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] == "elenco":
         print("\n".join(ASSET))
+        return
+    if sys.argv[1] == "incrocio-in-basso":
+        print(incrocio_in_basso(sys.argv[2]).relative_to(QUI.parent))
+        return
+    if sys.argv[1] == "forma-sentiero":
+        print(forma_sentiero(sys.argv[2], sys.argv[3]).relative_to(QUI.parent))
         return
     if sys.argv[1] == "ripetibile-cella":
         print(ripetibile_cella(int(sys.argv[2]), sys.argv[3]).relative_to(QUI.parent))

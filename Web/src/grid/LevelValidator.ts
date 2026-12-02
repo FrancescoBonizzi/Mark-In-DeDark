@@ -1,36 +1,23 @@
 /**
- * LevelValidator.ts — Validatore livelli .mark per browser.
- *
- * Stessa logica di scripts/validate-level.ts ma senza dipendenze Node.js.
- * Esporta validateLevel(text) usabile nel browser (Level Editor).
+ * LevelValidator.ts — Validatore dei livelli .mark (formato V5), uno solo per l'editor nel browser e per
+ * `scripts/validate-level.ts` da riga di comando.
  */
 
 // ---------------------------------------------------------------------------
-// Costanti
+// Costanti (valori di enums.ts, ricopiati perché i const enum spariscono a runtime)
 // ---------------------------------------------------------------------------
 
-const VALID_GROUND_TYPES = new Set([
-    0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
-    17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-]);
-
-const WALKABLE_GROUND_TYPES = new Set([1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]);
-const RIEMPIMENTO_GROUND_TYPES = new Set([8, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+const VALID_GROUND_TYPES = new Set([0, 1, 2, 3]);
+const WALKABLE_GROUND_TYPES = new Set([1, 2, 3]);
 
 const GROUND_TYPE_NAMES: Record<number, string> = {
-    0: 'NonCella', 1: 'Terra1', 3: 'TrappolaMorteIstantanea', 4: 'TrappolaTemporizzata',
-    5: 'TriggerGoblin', 6: 'Terra2', 7: 'Buio', 8: 'Riempimento1', 9: 'Terra3',
-    10: 'Terra4', 11: 'Terra5', 12: 'Terra6', 13: 'Terra7', 14: 'Terra8',
-    15: 'Terra9', 16: 'Terra10', 17: 'Riempimento2', 18: 'Riempimento3',
-    19: 'Riempimento4', 20: 'Riempimento5', 21: 'Riempimento6', 22: 'Riempimento7',
-    23: 'Riempimento8', 24: 'Riempimento9', 25: 'Riempimento10', 26: 'Riempimento11',
-    27: 'Riempimento12', 28: 'Riempimento13',
+    0: 'Vuoto', 1: 'Pavimento', 2: 'Sentiero', 3: 'Trappola',
 };
 
-const VALID_OBJECT_TYPES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]);
+const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]);
 
 const OBJECT_TYPE_NAMES: Record<number, string> = {
-    0: 'Cancella', 1: 'Giocatore', 2: 'Chiave', 3: 'Uscita', 4: 'Candele',
+    2: 'Chiave', 4: 'Candele',
     5: 'Zombie', 6: 'Scheletro', 7: 'Goblin', 8: 'Taurus', 10: 'Ghost',
     12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
     15: 'OggettoPassabile1',
@@ -39,13 +26,14 @@ const OBJECT_TYPE_NAMES: Record<number, string> = {
 const ENEMY_TYPES = new Set([5, 6, 7, 8, 10]);
 const ENEMY_TYPES_WITH_WAYPOINT = new Set([5, 6, 7, 8, 10]);
 
-const VALID_WALL_TYPES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+const WALL_INGRESSO = 5;
+const WALL_USCITA = 6;
+const SPECIAL_WALLS = new Set([11, 12, 13, 14, 15, 16]);
+const VALID_WALL_TYPES = new Set([0, 1, 2, 3, 5, 6, ...SPECIAL_WALLS]);
 
 const WALL_TYPE_NAMES: Record<number, string> = {
-    0: 'Niente', 1: 'Occludente', 2: 'Fragile', 3: 'Porta', 4: 'Muro1',
-    5: 'Ingresso', 6: 'Uscita', 7: 'Decal1', 8: 'Decal2', 9: 'Decal3',
-    10: 'Decal4', 11: 'Decal5', 12: 'Muro2', 13: 'Muro3', 14: 'Muro4',
-    15: 'Muro5', 16: 'Decal6', 17: 'Decal7', 18: 'Decal8',
+    0: 'Niente', 1: 'Muro', 2: 'Fragile', 3: 'Porta', 5: 'Ingresso', 6: 'Uscita',
+    11: 'Speciale1', 12: 'Speciale2', 13: 'Speciale3', 14: 'Speciale4', 15: 'Speciale5', 16: 'Speciale6',
 };
 
 const EXPECTED_ROWS = 25;
@@ -98,7 +86,14 @@ export function validateLevel(text: string): ValidationResult {
 
     const rawLines = text.replace(/\r/g, '').split('\n');
     const lines = rawLines.map((l, i) => ({ content: l.trim(), lineNumber: i + 1 }));
-    const nonEmpty = lines.filter(l => l.content.length > 0);
+    // Dopo l'intestazione la riga del nome conta anche vuota (l'editor la scrive così): si prende per posizione,
+    // altrimenti al suo posto si leggerebbe la riga delle dimensioni.
+    const primaPiena = lines.findIndex(l => l.content.length > 0);
+    const nonEmpty = primaPiena < 0 ? [] : [
+        lines[primaPiena]!,
+        ...(lines[primaPiena + 1] ? [lines[primaPiena + 1]!] : []),
+        ...lines.slice(primaPiena + 2).filter(l => l.content.length > 0),
+    ];
 
     // Header
     if (nonEmpty.length === 0) {
@@ -107,30 +102,22 @@ export function validateLevel(text: string): ValidationResult {
     }
 
     const headerLine = nonEmpty[0]!;
-    if (headerLine.content !== 'GameGridSerializerV4') {
+    if (headerLine.content !== 'GameGridSerializerV5') {
         addError(
             `Riga ${headerLine.lineNumber}: header non valido. ` +
-            `Trovato: "${headerLine.content}", atteso: "GameGridSerializerV4".`
+            `Trovato: "${headerLine.content}", atteso: "GameGridSerializerV5".`
         );
         return { errors, warnings };
     }
 
-    // Dimensioni — salta la riga del nome se presente (non contiene '|')
-    if (nonEmpty.length < 2) {
-        addError('Mancano dimensioni e celle.');
+    // Riga 2 il nome, riga 3 le dimensioni
+    if (nonEmpty.length < 3 || nonEmpty[1]!.content.includes('|')) {
+        addError('Mancano il nome del livello o le dimensioni.');
         return { errors, warnings };
     }
+    if (nonEmpty[1]!.content.length === 0) addWarning('Il livello non ha un nome.');
 
-    let nextIdx = 1;
-    if (!nonEmpty[1]!.content.includes('|')) {
-        nextIdx = 2; // nome presente, dimensioni sono alla riga successiva
-    }
-
-    if (nonEmpty.length <= nextIdx) {
-        addError('Il file termina dopo il nome: mancano dimensioni e celle.');
-        return { errors, warnings };
-    }
-
+    let nextIdx = 2;
     const dimLine = nonEmpty[nextIdx]!;
     nextIdx++;
     const dimParts = dimLine.content.split('|');
@@ -157,17 +144,12 @@ export function validateLevel(text: string): ValidationResult {
 
     const envLine = nonEmpty[nextIdx]!;
     nextIdx++;
-    const envParts = envLine.content.split('|');
-    if (envParts.length !== 2 || !isInt(envParts[0]!) || !isInt(envParts[1]!)) {
-        addError(`Riga ${envLine.lineNumber}: formato configurazione ambiente non valido.`);
+    if (!isInt(envLine.content)) {
+        addError(`Riga ${envLine.lineNumber}: il pacco "${envLine.content}" non è un numero.`);
     } else {
-        const texturePack = parseInt(envParts[0]!, 10);
-        const dirtyPct = parseInt(envParts[1]!, 10);
+        const texturePack = parseInt(envLine.content, 10);
         if (texturePack < 1 || texturePack > 8) {
-            addError(`Riga ${envLine.lineNumber}: ENV_TEXTURE_PACK_ID="${texturePack}" deve essere tra 1 e 8.`);
-        }
-        if (dirtyPct < 0 || dirtyPct > 100) {
-            addError(`Riga ${envLine.lineNumber}: DIRTY_PROBABILITY_PCT="${dirtyPct}" deve essere tra 0 e 100.`);
+            addError(`Riga ${envLine.lineNumber}: il pacco ${texturePack} deve essere tra 1 e 8.`);
         }
     }
 
@@ -271,6 +253,16 @@ export function validateLevel(text: string): ValidationResult {
         }
         if (wallError) continue;
 
+        if ([wallValues[1]!, wallValues[3]!].some(w => SPECIAL_WALLS.has(w) || w === WALL_INGRESSO || w === WALL_USCITA)) {
+            addError(
+                `Riga ${lineNumber}: muri speciali, ingresso e uscita stanno solo sopra o sotto, non sui lati ` +
+                `(cella ${row},${col}).`
+            );
+        }
+        if (wallValues[2] === WALL_INGRESSO || wallValues[2] === WALL_USCITA) {
+            addError(`Riga ${lineNumber}: ingresso e uscita stanno solo sul lato superiore (cella ${row},${col}).`);
+        }
+
         parsedCells.push({
             lineNumber, row, col, groundType, objectType, objectAdditionalData,
             wallTop: wallValues[0]!, wallRight: wallValues[1]!,
@@ -280,30 +272,40 @@ export function validateLevel(text: string): ValidationResult {
 
     // --- Validazioni semantiche ---
 
-    const players = parsedCells.filter(c => c.objectType === 1);
-    const exits   = parsedCells.filter(c => c.objectType === 3);
+    // Mark parte dalla cella del portone d'ingresso, l'uscita è la cella del portone d'uscita.
+    const players = parsedCells.filter(c => c.wallTop === WALL_INGRESSO);
+    const exits   = parsedCells.filter(c => c.wallTop === WALL_USCITA);
     const keys    = parsedCells.filter(c => c.objectType === 2);
     const candles = parsedCells.filter(c => c.objectType === 4);
     const enemies = parsedCells.filter(c => c.objectType !== null && ENEMY_TYPES.has(c.objectType));
 
-    // Giocatore
+    // Ingresso
     if (players.length === 0) {
-        addError('Manca lo spawn del giocatore (OBJECT=1). Il gioco non può partire.');
+        addError('Manca il portone d\'ingresso (muro Ingresso): Mark non ha da dove partire.');
     } else if (players.length > 1) {
         const positions = players.map(p => `(${p.row},${p.col})`).join(', ');
-        addError(`${players.length} spawn del giocatore — deve essercene esattamente 1. Trovati: ${positions}.`);
+        addError(`${players.length} portoni d'ingresso — deve essercene esattamente 1. Trovati: ${positions}.`);
     }
 
     for (const player of players) {
         if (!WALKABLE_GROUND_TYPES.has(player.groundType)) {
             const groundName = GROUND_TYPE_NAMES[player.groundType] ?? String(player.groundType);
-            addError(`Il Giocatore (riga ${player.lineNumber}) è su terreno "${groundName}" non percorribile.`);
+            addError(`L'ingresso (riga ${player.lineNumber}) è su terreno "${groundName}" non percorribile.`);
+        }
+    }
+    for (const exit of exits) {
+        if (!WALKABLE_GROUND_TYPES.has(exit.groundType)) {
+            const groundName = GROUND_TYPE_NAMES[exit.groundType] ?? String(exit.groundType);
+            addError(`L'uscita (riga ${exit.lineNumber}) è su terreno "${groundName}" non percorribile.`);
         }
     }
 
     // Uscita
     if (exits.length === 0) {
-        addError('Manca la porta di uscita (OBJECT=3). Il livello non può essere completato.');
+        addError('Manca il portone d\'uscita (muro Uscita). Il livello non può essere completato.');
+    } else if (exits.length > 1) {
+        const positions = exits.map(p => `(${p.row},${p.col})`).join(', ');
+        addError(`${exits.length} portoni d'uscita — deve essercene esattamente 1. Trovati: ${positions}.`);
     }
 
     // Chiave
@@ -388,15 +390,10 @@ export function validateLevel(text: string): ValidationResult {
     // Nemici su terreno percorribile
     for (const enemy of enemies) {
         const enemyName = OBJECT_TYPE_NAMES[enemy.objectType!] ?? String(enemy.objectType);
-        if (!WALKABLE_GROUND_TYPES.has(enemy.groundType) && !RIEMPIMENTO_GROUND_TYPES.has(enemy.groundType)) {
+        if (!WALKABLE_GROUND_TYPES.has(enemy.groundType)) {
             addError(
                 `Riga ${enemy.lineNumber}: ${enemyName} (${enemy.row},${enemy.col}) ` +
-                `è su NonCella. I nemici devono essere su terreno percorribile.`
-            );
-        } else if (RIEMPIMENTO_GROUND_TYPES.has(enemy.groundType)) {
-            addWarning(
-                `Riga ${enemy.lineNumber}: ${enemyName} (${enemy.row},${enemy.col}) ` +
-                `è su Riempimento (GROUND=${enemy.groundType}). Sposta su un pavimento Terra.`
+                `è sul vuoto. I nemici devono essere su terreno percorribile.`
             );
         }
     }
@@ -427,24 +424,6 @@ export function validateLevel(text: string): ValidationResult {
             addWarning(
                 `Muro doppio tra (${cell.row},${cell.col}) lato ${sideLabel} e ` +
                 `(${adjRow},${adjCol}): stesso confine fisico definito due volte.`
-            );
-        }
-    }
-
-    // Bordi mappa
-    const borderCells = parsedCells.filter(c =>
-        c.row === 0 || c.row === EXPECTED_ROWS - 1 ||
-        c.col === 0 || c.col === EXPECTED_COLS - 1
-    );
-
-    for (const cell of borderCells) {
-        const isFill = RIEMPIMENTO_GROUND_TYPES.has(cell.groundType);
-        const hasWall = cell.wallTop !== 0 || cell.wallRight !== 0 ||
-                        cell.wallBottom !== 0 || cell.wallLeft !== 0;
-        if (!isFill && !hasWall) {
-            addWarning(
-                `Cella di bordo (${cell.row},${cell.col}) percorribile senza muri. ` +
-                `I bordi dovrebbero essere Riempimento o avere muri Occludente.`
             );
         }
     }

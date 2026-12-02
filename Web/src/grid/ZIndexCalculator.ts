@@ -1,9 +1,8 @@
 const GRID_MAX_HEIGHT = 4800; // 25 rows * 192px
 
 export const Z_GROUND = 0;
-/** Impronte nella neve: sopra il terreno, sotto sporco, sangue e trappole. */
+/** Impronte nella neve: sopra il terreno, sotto sangue e trappole. */
 export const Z_GROUND_FOOTPRINTS = 0.00000005;
-export const Z_GROUND_DIRTY = 0.0000001;
 export const Z_GROUND_BLOOD = 0.0000002;
 export const Z_GROUND_OBJECTS = 0.0000003;
 export const Z_SHADOWS = 0.0000004;
@@ -21,7 +20,7 @@ export function zForPillar(spriteY: number): number {
     return 1 + Math.min(Math.max((spriteY + 96) / GRID_MAX_HEIGHT, 0), 1) + 0.001;
 }
 
-export function zForRiempimento(cellY: number): number {
+export function zForMass(cellY: number): number {
     return 1 + Math.min(Math.max(cellY / GRID_MAX_HEIGHT, 0), 1) + 0.002;
 }
 

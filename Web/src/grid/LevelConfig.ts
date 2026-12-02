@@ -1,23 +1,28 @@
 import { Spritesheet, Texture } from 'pixi.js';
 import { getTexture, tryGetTexture } from '../assets/AssetsLoader';
-import { SPRITEPACK_MANIFEST } from '../generatedSpritepacks';
+import { WallTypes } from './enums';
 
 export interface LevelConfig {
     envTexturePackId: number;
-    groundTextures: Texture[];
-    /** Le celle disegnate davvero dal pacco, senza il segnaposto: le trappole ne pescano una a caso. */
-    trapGroundTextures: Texture[];
-    groundNormalTextures: (Texture | null)[];
-    groundSpecTextures: (Texture | null)[];
-    riempimentoTextures: Texture[];
-    riempimentoNormalTextures: (Texture | null)[];
-    /** Maps GroundType enum value → specific texture (Terra1→cell1, Riempimento1→riempimento_1, …) */
-    groundTypeToTexture: Map<number, Texture>;
-    /** Maps GroundType enum value → normal map texture (null if missing). */
-    groundTypeToNormalTexture: Map<number, Texture | null>;
-    /** Maps GroundType enum value → specular map texture (null if missing). */
-    groundTypeToSpecTexture: Map<number, Texture | null>;
+    /** Le varianti del pavimento (`Pavimento/pavimento_N`): il gioco ne sceglie una dalla posizione. */
+    floor: GroundVariant[];
+    /** I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato). */
+    path: Map<string, GroundVariant>;
     darkCellTexture: Texture;
+    /**
+     * Le varianti della massa dei muri vista dall'alto (`Massa/massa_N`): il gioco la disegna nel vuoto che tocca
+     * una stanza (una cella di spessore, nero oltre) e sceglie la variante dalla posizione. Vuota se lo strato non
+     * ce l'ha ancora: lì il vuoto resta nero.
+     */
+    mass: GroundVariant[];
+    /**
+     * La massa dietro i muri di un altro materiale (`Massa/<materiale>/massa_N`), e di che materiale è ogni tipo di
+     * muro che non è quello normale dello strato: la massa è la cima del muro che le sta davanti.
+     */
+    massByMaterial: Map<string, GroundVariant[]>;
+    wallMaterial: ReadonlyMap<WallTypes, string>;
+    /** I veli che fanno sfumare la massa nel nero, comuni a tutti gli strati: lati `N E S O` e angoli `NE SE SO NO`. */
+    massFade: Map<string, Texture>;
     randomHorizontalWalls: Texture[];
     randomHorizontalWallsNormal: (Texture | null)[];
     randomVerticalWalls: Texture[];
@@ -29,48 +34,141 @@ export interface LevelConfig {
     wallVerticalBreakable: Texture;
     wallVerticalBrokenA: Texture;
     wallVerticalBrokenB: Texture;
-    specialWalls: (Texture | null)[];
+    /** I sei muri speciali dello strato (slot 1..6), null dove il pacco non ha ancora l'immagine. */
+    specialWalls: (SpecialWall | null)[];
     ingressoClosed: Texture | null;
     ingressoClosedNormal: Texture | null;
     ingressoOpen: Texture | null;
     ingressoOpenNormal: Texture | null;
     ingressoUp: Texture | null;
+    /** I fotogrammi fra aperto e chiuso del cancello d'ingresso, che si richiude alle spalle di Mark. */
+    ingressoChiusuraFrames: Texture[];
+    ingressoChiusuraFrameNormals: (Texture | null)[];
     uscitaClosed: Texture | null;
     uscitaClosedNormal: Texture | null;
     uscitaOpen: Texture | null;
     uscitaOpenNormal: Texture | null;
     uscitaUp: Texture | null;
+    /** Catene e lucchetto sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
+    uscitaCatene: UscitaCatene | null;
+    /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
+    uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
     wallDoorNormal: Texture | null;
     wallDoorUp: Texture | null;
     doorFrames: Texture[];
     doorFrameNormals: (Texture | null)[];
-    decalTextures: (Texture | null)[];
-    decalNormalTextures: (Texture | null)[];
-    dirtyTextures: Texture[];
+}
+
+export interface GroundVariant {
+    texture: Texture;
+    normal: Texture | null;
+    spec: Texture | null;
+}
+
+/** Un muro speciale: disegnato intero, oppure un pezzo appoggiato al centro di un muro normale. */
+export interface SpecialWall {
+    kind: 'intero' | 'appoggiato';
+    texture: Texture;
+    normal: Texture | null;
+}
+
+function groundVariant(sheets: Spritesheet[], name: string): GroundVariant | null {
+    const texture = tryGetTexture(sheets, name);
+    if (!texture) return null;
+    return { texture, normal: tryGetTexture(sheets, `${name}_normal`), spec: tryGetTexture(sheets, `${name}_spec`) };
+}
+
+/** Le 16 maschere del sentiero: le lettere delle vicine di sentiero in ordine N E S O, `0` se nessuna. */
+export const PATH_MASKS: readonly string[] = Array.from({ length: 16 }, (_, m) =>
+    ['N', 'E', 'S', 'O'].filter((_, i) => m & (1 << i)).join('') || '0');
+
+/**
+ * Le catene del portone d'uscita: chiuse, col lucchetto aperto (presa la chiave), e i fotogrammi della caduta
+ * (`UscitaCatene/`), che partono dal lucchetto aperto. Ogni pezzo con la sua normal.
+ */
+export interface UscitaCatene {
+    chiuse: Texture;
+    chiuseNormal: Texture | null;
+    aperte: Texture;
+    aperteNormal: Texture | null;
+    caduta: Texture[];
+    cadutaNormals: (Texture | null)[];
+}
+
+function cateneUscita(sheets: Spritesheet[], p: string): UscitaCatene | null {
+    const chiuse = tryGetTexture(sheets, `${p}/wall_uscita_catene`);
+    const aperte = tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte`);
+    if (!chiuse || !aperte) return null;
+    const caduta: Texture[] = [];
+    const cadutaNormals: (Texture | null)[] = [];
+    for (let n = 1; ; n++) {
+        const texture = tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}`);
+        if (!texture) break;
+        caduta.push(texture);
+        cadutaNormals.push(tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}_normal`));
+    }
+    return {
+        chiuse, chiuseNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_normal`),
+        aperte, aperteNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte_normal`),
+        caduta, cadutaNormals,
+    };
+}
+
+/** Una lanterna del portone d'uscita: al minimo (la candela smorzata) prima della chiave, accesa dopo. */
+export interface UscitaLanterna {
+    minimo: Texture;
+    accesa: Texture;
+    normal: Texture | null;
+}
+
+function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, UscitaLanterna] | null {
+    const lato = (nome: string): UscitaLanterna | null => {
+        const minimo = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_minimo`);
+        const accesa = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_accesa`);
+        return minimo && accesa ? { minimo, accesa, normal: tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_normal`) } : null;
+    };
+    const sinistra = lato('sinistra');
+    const destra = lato('destra');
+    return sinistra && destra ? [sinistra, destra] : null;
+}
+
+/**
+ * I muri dello strato che non sono del materiale normale, con il materiale di cui sono fatti: dietro, la massa è
+ * la loro cima. Nel giardino la facciata del castello (speciali 2-4) e il portone d'uscita sono mura di pietra.
+ * Un materiale nuovo vuole le sue immagini in `Massa/<materiale>/`, e la riga di `docs/STRATI.md`.
+ */
+const MATERIALE_DEI_MURI: Record<number, [WallTypes, string][]> = {
+    1: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'], [WallTypes.Uscita, 'mura']],
+};
+
+function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
+    const out: GroundVariant[] = [];
+    for (let n = 1; ; n++) {
+        const v = groundVariant(sheets, `${cartella}/massa_${n}`);
+        if (!v) return out;
+        out.push(v);
+    }
 }
 
 export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/pacco${envPackId}`;
 
-    const groundTextures: Texture[] = [];
-    const groundNormalTextures: (Texture | null)[] = [];
-    const groundSpecTextures: (Texture | null)[] = [];
+    const floor: GroundVariant[] = [];
+    const mass = varianti(sheets, `${p}/Massa`);
+    const wallMaterial = new Map(MATERIALE_DEI_MURI[envPackId] ?? []);
+    const massByMaterial = new Map([...new Set(wallMaterial.values())].map((m) => [m, varianti(sheets, `${p}/Massa/${m}`)]));
     for (let n = 1; n <= 10; n++) {
-        const tex = tryGetTexture(sheets, `${p}/cell${n}`);
-        if (!tex) break;
-        groundTextures.push(tex);
-        groundNormalTextures.push(tryGetTexture(sheets, `${p}/cell${n}_normal`));
-        groundSpecTextures.push(tryGetTexture(sheets, `${p}/cell${n}_spec`));
+        const v = groundVariant(sheets, `${p}/Pavimento/pavimento_${n}`);
+        if (!v) break;
+        floor.push(v);
     }
+    if (floor.length === 0) throw new Error(`Il pacco ${envPackId} non ha il pavimento (${p}/Pavimento/pavimento_1).`);
 
-    const riempimentoTextures: Texture[] = [];
-    const riempimentoNormalTextures: (Texture | null)[] = [];
-    for (let n = 1; n <= 13; n++) {
-        const tex = tryGetTexture(sheets, `${p}/Riempimento/riempimento_${n}`);
-        if (!tex) break;
-        riempimentoTextures.push(tex);
-        riempimentoNormalTextures.push(tryGetTexture(sheets, `${p}/Riempimento/riempimento_${n}_normal`));
+    const path = new Map<string, GroundVariant>();
+    for (const mask of PATH_MASKS) {
+        const v = groundVariant(sheets, `${p}/Sentiero/sentiero_${mask}`);
+        if (v) path.set(mask, v);
     }
 
     const randomHorizontalWalls: Texture[] = [];
@@ -100,11 +198,21 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         pillarNormalTextures.push(tryGetTexture(sheets, `${p}/RandomPillars/pillar_${n}_normal`));
     }
 
-    const specialWalls: (Texture | null)[] = [];
-    for (let n = 1; n <= 5; n++) {
-        specialWalls.push(tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}`));
+    const specialWalls: (SpecialWall | null)[] = [];
+    for (let n = 1; n <= 6; n++) {
+        const whole = tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}`);
+        const leaning = tryGetTexture(sheets, `${p}/SpecialWalls/wall_decal_${n}`);
+        if (whole) specialWalls.push({ kind: 'intero', texture: whole, normal: tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}_normal`) });
+        else if (leaning) specialWalls.push({ kind: 'appoggiato', texture: leaning, normal: tryGetTexture(sheets, `${p}/SpecialWalls/wall_decal_${n}_normal`) });
+        else specialWalls.push(null);
     }
 
+    const chiusura: { texture: Texture; normal: Texture | null }[] = [];
+    for (let n = 1; ; n++) {
+        const texture = tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}`);
+        if (!texture) break;
+        chiusura.push({ texture, normal: tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}_normal`) });
+    }
     const doorFrames: Texture[] = [];
     const doorFrameNormals: (Texture | null)[] = [];
     for (let n = 1; n <= 9; n++) {
@@ -115,54 +223,17 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         }
     }
 
-    const decalTextures: (Texture | null)[] = [];
-    const decalNormalTextures: (Texture | null)[] = [];
-    for (let n = 1; n <= 8; n++) {
-        decalTextures.push(tryGetTexture(sheets, `${p}/Decals/decal_${n}`));
-        decalNormalTextures.push(tryGetTexture(sheets, `${p}/Decals/decal_${n}_normal`));
-    }
-
-    const dirtyTextures: Texture[] = [];
-    for (let n = 1; n <= 20; n++) {
-        const tex = tryGetTexture(sheets, `${p}/Dirty/dirty_${n}`);
-        if (!tex) break;
-        dirtyTextures.push(tex);
-    }
-
-    // Map each GroundType enum value to its specific texture (Terra1→cell1, Terra2→cell2, …)
-    // Terra enum values in order: 1, 6, 9, 10, 11, 12, 13, 14, 15, 16
-    const terraEnumValues = [1, 6, 9, 10, 11, 12, 13, 14, 15, 16];
-    // Riempimento enum values in order: 8, 17–28
-    const riempimentoEnumValues = [8, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
-    const groundTypeToTexture = new Map<number, Texture>();
-    const groundTypeToNormalTexture = new Map<number, Texture | null>();
-    const groundTypeToSpecTexture = new Map<number, Texture | null>();
-    const fallbackTex = groundTextures[0];
-    for (let i = 0; i < terraEnumValues.length; i++) {
-        const tex = groundTextures[i] ?? fallbackTex;
-        if (tex) groundTypeToTexture.set(terraEnumValues[i]!, tex);
-        groundTypeToNormalTexture.set(terraEnumValues[i]!, groundNormalTextures[i] ?? null);
-        groundTypeToSpecTexture.set(terraEnumValues[i]!, groundSpecTextures[i] ?? null);
-    }
-    for (let i = 0; i < riempimentoEnumValues.length; i++) {
-        const tex = riempimentoTextures[i];
-        if (tex) groundTypeToTexture.set(riempimentoEnumValues[i]!, tex);
-        groundTypeToNormalTexture.set(riempimentoEnumValues[i]!, riempimentoNormalTextures[i] ?? null);
-    }
-
-    // Il manifest sa quali celle sono il segnaposto comune ai pacchi (real: false): un pacco con 4 celle vere ha
-    // cell5 segnaposto, e una trappola che lo pescasse si vedrebbe come un riquadro vuoto.
-    const realCells = SPRITEPACK_MANIFEST[envPackId]?.cells ?? [];
-    const trapGroundTextures = groundTextures.filter((_, i) => realCells[i]?.real ?? true);
-
     return {
         envTexturePackId: envPackId,
-        groundTextures,
-        trapGroundTextures,
-        groundNormalTextures,
-        groundSpecTextures,
-        riempimentoTextures,
-        riempimentoNormalTextures,
+        mass,
+        massByMaterial,
+        wallMaterial,
+        massFade: new Map(['N', 'E', 'S', 'O', 'NE', 'SE', 'SO', 'NO'].flatMap((k) => {
+            const t = tryGetTexture(sheets, `Grounds/MassaSfuma/sfuma_${k}`);
+            return t ? [[k, t] as [string, Texture]] : [];
+        })),
+        floor,
+        path,
         darkCellTexture: getTexture(sheets, 'Grounds/celldark'),
         randomHorizontalWalls,
         randomHorizontalWallsNormal,
@@ -186,16 +257,14 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         uscitaOpen: tryGetTexture(sheets, `${p}/wall_uscita_open`),
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
+        uscitaCatene: cateneUscita(sheets, p),
+        uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),
         wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),
         doorFrames,
         doorFrameNormals,
-        decalTextures,
-        decalNormalTextures,
-        dirtyTextures,
-        groundTypeToTexture,
-        groundTypeToNormalTexture,
-        groundTypeToSpecTexture,
+        ingressoChiusuraFrames: chiusura.map((f) => f.texture),
+        ingressoChiusuraFrameNormals: chiusura.map((f) => f.normal),
     };
 }

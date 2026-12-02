@@ -1,16 +1,18 @@
 import { serializeMark } from "../../grid/GridSerializer";
 import type { CellData, GridBundle } from "../../grid/GridTypes";
-import { EditorAction, SINGLETON_OBJECTS, isRiempimento } from "./editorTypes";
+import {
+  EditorAction,
+  SINGLETON_OBJECTS,
+  SPECIAL_WALL_VALUES,
+  WALL_INGRESSO,
+  WALL_USCITA,
+} from "./editorTypes";
 
 // Posizione muro (speculare a WallPositions enum)
 export const WP_TOP = 0;
 export const WP_RIGHT = 1;
 export const WP_LEFT = 2;
 export const WP_BOTTOM = 3;
-
-// WallTypes usati per la validazione
-const WT_INGRESSO = 5;
-const WT_USCITA = 6;
 
 export interface EditorState {
   grid: GridBundle;
@@ -40,14 +42,13 @@ export function createEmptyState(): EditorState {
     rows: ROWS,
     columns: COLS,
     envTexturePackId: 1,
-    dirtyProbabilityPct: 0,
     levelName: "Nuovo livello",
     grid,
   };
   return {
     grid: bundle,
     currentAction: EditorAction.Ground,
-    selectedGround: 1, // Terra1
+    selectedGround: 1, // Pavimento
     selectedWall: 1, // Occludente
     selectedObject: 0, // Cancella
     hoveredCell: null,
@@ -123,8 +124,8 @@ export function setGroundType(
 ): void {
   const cell = ensureCell(state.grid, col, row);
   cell.groundType = type;
-  // Se riempimento, cancella anche l'oggetto sulla cella (come nel C#)
-  if (isRiempimento(type)) {
+  // Il vuoto non porta oggetti né testi: si cancellano (come il riempimento nel C#)
+  if (type === 0) {
     if (cell.objectType !== null && SINGLETON_OBJECTS.has(cell.objectType)) {
       state.singletonPlaced.delete(cell.objectType);
     }
@@ -134,19 +135,15 @@ export function setGroundType(
   }
 }
 
-/** Validazione muri: Left/Right non ammettono Ingresso/Uscita; Bottom non ammette Ingresso/Uscita. */
-function isWallPositionValid(wallType: number, wallPosition: number): boolean {
-  if (wallType === WT_INGRESSO || wallType === WT_USCITA) {
-    // Solo Top è ammesso per Ingresso/Uscita
-    if (
-      wallPosition === WP_LEFT ||
-      wallPosition === WP_RIGHT ||
-      wallPosition === WP_BOTTOM
-    ) {
-      return false;
-    }
+/** Ingresso e Uscita solo sopra; i muri speciali solo sopra o sotto (sui lati il gioco li disegna normali). */
+function wallPositionError(wallType: number, wallPosition: number): string | undefined {
+  if ((wallType === WALL_INGRESSO || wallType === WALL_USCITA) && wallPosition !== WP_TOP) {
+    return "Ingresso/Uscita è ammesso solo sul lato superiore.";
   }
-  return true;
+  if (SPECIAL_WALL_VALUES.has(wallType) && (wallPosition === WP_LEFT || wallPosition === WP_RIGHT)) {
+    return "I muri speciali si mettono solo sopra o sotto.";
+  }
+  return undefined;
 }
 
 // Delta (dCol, dRow) per raggiungere la cella adiacente sul lato indicato
@@ -168,6 +165,8 @@ const OPPOSITE_WALL: Record<number, number> = {
 export interface SetWallResult {
   ok: boolean;
   reason: string | undefined;
+  /** La cella da cui è stato tolto l'Ingresso o l'Uscita precedente, da ridisegnare. */
+  moved?: { col: number; row: number } | undefined;
 }
 
 export function setWallType(
@@ -177,19 +176,15 @@ export function setWallType(
   wallType: number,
   wallPosition: number,
 ): SetWallResult {
-  if (!isWallPositionValid(wallType, wallPosition)) {
-    return {
-      ok: false,
-      reason: "Ingresso/Uscita è ammesso solo sul lato superiore.",
-    };
-  }
+  const positionError = wallPositionError(wallType, wallPosition);
+  if (positionError) return { ok: false, reason: positionError };
 
   if (wallType !== 0) {
     const [dColExt, dRowExt] = ADJACENT_DELTA[wallPosition]!;
     const adjColExt = col + dColExt;
     const adjRowExt = row + dRowExt;
 
-    // Regola "solo interni": la cella adiacente deve esistere e non essere NonCella
+    // Regola "solo interni": la cella adiacente deve esistere e essere nella griglia
     if (
       adjColExt < 0 ||
       adjColExt >= state.grid.columns ||
@@ -238,7 +233,24 @@ export function setWallType(
     }
   }
 
+  // Ingresso e Uscita sono unici: mettendone uno nuovo, il precedente si toglie.
+  let moved: { col: number; row: number } | undefined;
+  if (wallType === WALL_INGRESSO || wallType === WALL_USCITA) {
+    for (let c = 0; c < state.grid.columns; c++) {
+      for (let r = 0; r < state.grid.rows; r++) {
+        const other = state.grid.grid[c]?.[r];
+        if (other && other.top === wallType && (c !== col || r !== row)) {
+          other.top = 0;
+          moved = { col: c, row: r };
+        }
+      }
+    }
+  }
+
   const cell = ensureCell(state.grid, col, row);
+  if ((wallType === WALL_INGRESSO || wallType === WALL_USCITA) && cell.groundType === 0) {
+    cell.groundType = 1; // Mark parte, o esce, da questa cella: deve essere percorribile
+  }
   switch (wallPosition) {
     case WP_TOP:
       cell.top = wallType;
@@ -253,7 +265,7 @@ export function setWallType(
       cell.bottom = wallType;
       break;
   }
-  return { ok: true, reason: undefined };
+  return { ok: true, reason: undefined, moved };
 }
 
 export function setObjectType(
@@ -276,12 +288,8 @@ export function setObjectType(
     cell.objectAdditionalData = "";
     cell.stringCode = "";
   } else {
-    // Auto-set Terra1 se la cella è NonCella
+    // Un oggetto sta sul pavimento: sul vuoto, la cella diventa pavimento
     if (cell.groundType === 0) {
-      cell.groundType = 1;
-    }
-    // Se riempimento, converti a Terra1
-    if (isRiempimento(cell.groundType)) {
       cell.groundType = 1;
     }
     cell.objectType = objectType;
@@ -302,7 +310,7 @@ export function setStringCode(
 ): void {
   const cell = ensureCell(state.grid, col, row);
   cell.stringCode = code;
-  // Auto-set Terra1 se la cella è NonCella
+  // Un testo sta sul pavimento: sul vuoto, la cella diventa pavimento
   if (cell.groundType === 0) {
     cell.groundType = 1;
   }
