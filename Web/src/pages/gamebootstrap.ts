@@ -14,6 +14,7 @@ import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
 import { Goblin } from "../characters/enemies/Goblin";
 import { CELL_SIZE } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
+import { SnowFootprints } from "../grid/SnowFootprints";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
@@ -91,6 +92,7 @@ let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 let snowingManager: SnowingManager | null = null;
+let snowFootprints: SnowFootprints | null = null;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -170,6 +172,7 @@ export async function initGame(
   exitLockTimer = 0;
   environmentObjects = [];
   snowingManager = null;
+  snowFootprints = null;
 
   if (!hasPhysicalKeyboard()) {
     container.innerHTML = `
@@ -341,6 +344,7 @@ export async function initGame(
         getTexture(assets.spriteSheets, "Effects/snowflake"),
         camera,
       );
+      snowFootprints = new SnowFootprints(assets.spriteSheets, grid, app.renderer);
     }
 
     // CandlePacks from grid placements
@@ -570,6 +574,7 @@ export async function initGame(
         hud?.updatePopups(dt);
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
+        snowFootprints?.update(dt, player);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
@@ -587,6 +592,7 @@ export async function initGame(
       // Input + player update
       player.handleInput(controller.currentAction);
       player.update(dt);
+      snowFootprints?.update(dt, player);
 
       // Enemies
       for (const enemy of enemies) {
@@ -902,6 +908,8 @@ export function destroyGame() {
   torchFireParticles = null;
   snowingManager?.destroy();
   snowingManager = null;
+  snowFootprints?.destroy();
+  snowFootprints = null;
   player?.destroy();
   player = null;
   controller?.dispose();
