@@ -6,11 +6,12 @@
  *   npx tsx scripts/converti-livelli-v5.ts
  *
  * Cosa fa, cella per cella, perché il livello si giochi e si veda come prima:
- * - il pacco 2 diventa il pacco 1 (i livelli del pacco 2 prendono il giardino, decisione di Francesco);
- * - Terra1 → Pavimento; Terra2-10 → Sentiero nei livelli dei pacchi 1-2 (lì erano pezzi di siepe), Pavimento
+ * - la vecchia cartella 2 diventa la 1 (i livelli che usavano la vecchia grafica del castello prendono il
+ *   giardino, decisione di Francesco);
+ * - Terra1 → Pavimento; Terra2-10 → Sentiero nei livelli delle vecchie cartelle 1-2 (lì erano pezzi di siepe), Pavimento
  *   altrove (le mattonelle grosse si perdono); la trappola temporizzata 4 → 3; riempimento e non-cella → vuoto;
- * - i muri: occludente, fragile, porta, ingresso, uscita restano; Muro1-5 e Decal1-8 vanno nello slot del pacco
- *   finale (tabella SLOT, la stessa con cui sono state spostate le immagini); su un lato, uno speciale diventa
+ * - i muri: occludente, fragile, porta, ingresso, uscita restano; Muro1-5 e Decal1-8 vanno nello slot
+ *   dell'ambientazione finale (tabella SLOT, la stessa con cui sono state spostate le immagini); su un lato, uno speciale diventa
  *   muro normale (il gioco lo disegnava già così);
  * - i muri scritti su una cella di riempimento (il gioco la creava e ne disegnava i muri) passano sul lato della
  *   cella percorribile vicina; su un confine con due muri resta quello che il gioco creava per primo (ordine per
@@ -26,7 +27,7 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const levelsDir = path.join(__dirname, "..", "public", "assets", "levels");
 
-/** Muro speciale o decal V4 → slot 1..6 del pacco finale. */
+/** Muro speciale o decal V4 → slot 1..6 dell'ambientazione finale. */
 const SLOT: Record<number, Record<string, number>> = {
   1: { M1: 1, M3: 2, M4: 3, M5: 4 },
   2: { M1: 1, M3: 2, M4: 3, M5: 4 },
@@ -67,9 +68,9 @@ function convert(file: string, text: string): string {
   if (lines[0] !== "GameGridSerializerV4") throw new Error(`${file}: non è un livello V4`);
   const name = lines[1]!;
   const [rows, cols] = lines[2]!.split("|").map(Number) as [number, number];
-  const oldPack = Number(lines[3]!.split("|")[0]);
-  const pack = oldPack === 2 ? 1 : oldPack;
-  const slots = SLOT[pack]!;
+  const vecchiaAmbientazione = Number(lines[3]!.split("|")[0]);
+  const ambientazione = vecchiaAmbientazione === 2 ? 1 : vecchiaAmbientazione;
+  const slots = SLOT[ambientazione]!;
 
   const cells = new Map<string, Cell>();
   const key = (c: number, r: number) => `${c},${r}`;
@@ -92,7 +93,7 @@ function convert(file: string, text: string): string {
     if (!code) throw new Error(`${file} ${where}: muro sconosciuto ${w}`);
     if (side === 1 || side === 3) return 1;
     const slot = slots[code];
-    if (!slot) throw new Error(`${file} ${where}: ${code} non ha uno slot nel pacco ${pack}`);
+    if (!slot) throw new Error(`${file} ${where}: ${code} non ha uno slot nell'ambientazione ${ambientazione}`);
     return 10 + slot;
   };
 
@@ -149,7 +150,7 @@ function convert(file: string, text: string): string {
   for (const o of out.values()) {
     const where = `${o.row}|${o.col}`;
     const g = o.ground;
-    o.ground = g === 1 ? 1 : g === 4 ? 3 : PATHLIKE.has(g) ? (oldPack <= 2 ? 2 : 1) : 0;
+    o.ground = g === 1 ? 1 : g === 4 ? 3 : PATHLIKE.has(g) ? (vecchiaAmbientazione <= 2 ? 2 : 1) : 0;
     if (o.ground === 0) throw new Error(`${file} ${where}: terreno ${g} inatteso`);
     if (o.walls[0] === 5) entrances++;
     if (o.walls[0] === 6) exits++;
@@ -167,7 +168,7 @@ function convert(file: string, text: string): string {
   }
   if (entrances !== 1 || exits !== 1) throw new Error(`${file}: ${entrances} ingressi e ${exits} uscite`);
 
-  const result = ["GameGridSerializerV5", name, `${rows}|${cols}`, String(pack)];
+  const result = ["GameGridSerializerV5", name, `${rows}|${cols}`, String(ambientazione)];
   for (const o of [...out.values()].sort((a, b) => a.row - b.row || a.col - b.col)) {
     result.push([o.row, o.col, o.ground, o.object, o.data, ...o.walls, o.text].join("|"));
   }

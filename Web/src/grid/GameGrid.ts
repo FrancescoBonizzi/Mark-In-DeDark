@@ -208,7 +208,7 @@ export class GameGrid {
   }
 
   /**
-   * Disegna la massa dello strato nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore, la cima
+   * Disegna la massa dell'ambientazione nel vuoto che tocca una stanza, anche di spigolo: una cella di spessore, la cima
    * del muro che le sta davanti (siepe dietro la siepe, mura dietro la facciata), che sfuma nel nero sui lati e sugli
    * angoli che danno sul vuoto. Le celle di massa non fanno parte del grafo.
    */
@@ -317,7 +317,7 @@ export class GameGrid {
         break;
 
       case GroundTypes.Sentiero: {
-        // Il pezzo dipende dalle vicine di sentiero (N E S O); se il pacco non ha quel pezzo, il pavimento.
+        // Il pezzo dipende dalle vicine di sentiero (N E S O); se l'ambientazione non ha quel pezzo, il pavimento.
         const { col, row } = cell;
         const mask =
           (this._isPath(col, row - 1) ? "N" : "") +
@@ -329,7 +329,7 @@ export class GameGrid {
       }
 
       case GroundTypes.Trappola:
-        // Sotto la copertura c'è il pavimento dello strato; la trappola si disegna sopra.
+        // Sotto la copertura c'è il pavimento dell'ambientazione; la trappola si disegna sopra.
         cell.setGroundSprite(this._floorVariant(cell).texture, Z_GROUND);
         cell.noDecals = true;
         break;

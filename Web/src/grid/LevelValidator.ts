@@ -3,6 +3,8 @@
  * `scripts/validate-level.ts` da riga di comando.
  */
 
+import { AMBIENTAZIONE_IDS } from '../generatedAmbientazioni';
+
 // ---------------------------------------------------------------------------
 // Costanti (valori di enums.ts, ricopiati perché i const enum spariscono a runtime)
 // ---------------------------------------------------------------------------
@@ -145,11 +147,11 @@ export function validateLevel(text: string): ValidationResult {
     const envLine = nonEmpty[nextIdx]!;
     nextIdx++;
     if (!isInt(envLine.content)) {
-        addError(`Riga ${envLine.lineNumber}: il pacco "${envLine.content}" non è un numero.`);
+        addError(`Riga ${envLine.lineNumber}: l'ambientazione "${envLine.content}" non è un numero.`);
     } else {
-        const texturePack = parseInt(envLine.content, 10);
-        if (texturePack < 1 || texturePack > 8) {
-            addError(`Riga ${envLine.lineNumber}: il pacco ${texturePack} deve essere tra 1 e 8.`);
+        const ambientazione = parseInt(envLine.content, 10);
+        if (!AMBIENTAZIONE_IDS.includes(ambientazione)) {
+            addError(`Riga ${envLine.lineNumber}: l'ambientazione ${ambientazione} non esiste (ci sono ${AMBIENTAZIONE_IDS.join(', ')}).`);
         }
     }
 

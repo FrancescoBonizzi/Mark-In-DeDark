@@ -148,7 +148,7 @@ def cella_di_oggi(i: int):
     return f
 
 
-# Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
+# Sentiero del giardino (fase 4, `docs/AMBIENTAZIONI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
 # vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
 # di quell'incrocio, così hanno tutte la stessa ghiaia.
 # Terzo giro (01/12/2026). Il primo (sassolini fitti, bordi regolari) era «troppo preciso e regolare», il secondo
@@ -278,8 +278,9 @@ def prompt_siepe(nome: str) -> str:
 
 
 # Facciata del castello nel giardino: il livello 2 chiude la fila in alto con questi tre speciali attorno al portone
-# d'uscita. Sono i pezzi di pietra del pacco 2 (grana 48), ridisegnati alla grana 72 come le siepi.
-FACCIATA_OGGI = PIXEL / "Grounds" / "pacco2" / "SpecialWalls"
+# d'uscita. Sono i pezzi di pietra della vecchia grafica a grana pixel dell'ambientazione 2 (grana 48), ridisegnati
+# alla grana 72 come le siepi.
+FACCIATA_OGGI = PIXEL / "Grounds" / "ambientazione2" / "SpecialWalls"
 FACCIATA_PEZZI = {
     "wall_special_2": "a window with a dark iron grate, framed by carved stone, set in the wall",
     "wall_special_3": "dark green ivy climbing over the stones",
@@ -300,9 +301,10 @@ def prompt_facciata(nome: str) -> str:
             "the original is transparent.")
 
 
-# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di prima (pacco 1, tenuto in
+# Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di prima (ambientazione 1, tenuto in
 # riferimenti/ingresso-oggi; i fotogrammi in gioco vengono da porta-cancello-striscia), il portone d'uscita è
-# quello di pietra del pacco 2, la stessa pietra della facciata. Ridisegnati alla grana 72 come le siepi.
+# quello di pietra della vecchia ambientazione 2 a grana pixel, la stessa pietra della facciata. Ridisegnati alla
+# grana 72 come le siepi.
 PORTE = {
     "wall_ingresso_closed": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, "
                              "closed by a black wrought-iron garden gate"),
@@ -310,11 +312,11 @@ PORTE = {
                            "black wrought-iron garden gate wide open, the two leaves swung back against the sides"),
     "wall_ingresso_up": (RIFERIMENTI / "ingresso-oggi", "the top of an arch of trimmed boxwood hedge with snow on "
                          "top, seen from below: only the arch, nothing under it"),
-    "wall_uscita_closed": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle: two heavy dark wooden "
+    "wall_uscita_closed": (PIXEL / "Grounds" / "ambientazione2", "the great door of an old castle: two heavy dark wooden "
                            "leaves with iron studs, closed, between carved stone jambs"),
-    "wall_uscita_open": (PIXEL / "Grounds" / "pacco2", "the great door of an old castle wide open between carved "
+    "wall_uscita_open": (PIXEL / "Grounds" / "ambientazione2", "the great door of an old castle wide open between carved "
                          "stone jambs, the two heavy wooden leaves swung inside, darkness beyond"),
-    "wall_uscita_up": (PIXEL / "Grounds" / "pacco2", "the carved stone arch above the great door of an old castle, "
+    "wall_uscita_up": (PIXEL / "Grounds" / "ambientazione2", "the carved stone arch above the great door of an old castle, "
                        "with the dark top of the wall above it: only the arch, nothing under it"),
 }
 
@@ -729,16 +731,16 @@ ASSET = {
         grezza_scelta("porta-wall_ingresso_open", "20261201-223354-2.png"),
         grezza_scelta("porta-wall_ingresso_closed", "20261201-223354-2.png")]),
     "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
-    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
-                                                         rifatto("Grounds/pacco1/Objects/Brazier/brazier_lit_1")]),
+    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_2"),
+                                                         rifatto("Grounds/ambientazione1/Objects/Brazier/brazier_lit_1")]),
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
     "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
-    "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1"),
-                                             rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
-    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_4"),
-                                                       rifatto("Grounds/pacco1/Pavimento/pavimento_1")]),
-    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/pacco1/SpecialWalls/wall_special_2"),
-                                                  rifatto("Grounds/pacco1/RandomWalls/wall_horizontal_1")]),
+    "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1"),
+                                             rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
+    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_4"),
+                                                       rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
+    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_2"),
+                                                  rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "
                           "image is only a layout guide: the flat grey cross marks where the path goes and how wide "

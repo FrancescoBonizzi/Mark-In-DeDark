@@ -177,7 +177,7 @@ export class SnowFootprints {
   }
 
   /**
-   * Neve è un pixel col blu sopra il verde: nelle celle del giardino (Grounds/pacco1) la neve, ombre comprese, ha
+   * Neve è un pixel col blu sopra il verde: nelle celle del giardino (Grounds/ambientazione1) la neve, ombre comprese, ha
    * il blu fra 145 e 244 e sempre sopra il verde; la ghiaia del sentiero è grigio-bruna, col blu quasi mai sopra il
    * verde, quindi le impronte restano sulla neve.
    * Si legge dalla GPU una volta per texture.

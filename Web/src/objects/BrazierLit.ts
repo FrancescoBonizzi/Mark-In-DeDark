@@ -4,7 +4,7 @@
 // NOT into objectsContainer — otherwise the blue normal map texture is drawn visibly.
 import { Container, Sprite, Spritesheet } from 'pixi.js';
 import { SpriteAnimation } from '../animation/SpriteAnimation';
-import { getTexture, getPackTextures } from '../assets/AssetsLoader';
+import { getTexture, getAmbientazioneTextures } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter, Z_OVERALL, Z_SHADOWS } from '../grid/ZIndexCalculator';
 import { createNormalTwin } from './normalTwin';
@@ -31,20 +31,20 @@ export class BrazierLit {
 
     constructor(
         sheets: Spritesheet[],
-        packId: number,
+        ambientazioneId: number,
         x: number,
         y: number,
         container: Container,
         normalContainer: Container,
         shadowContainer: Container,
     ) {
-        // Fiamma, ombra e normal sono un gruppo solo: tutte dal pacco o tutte comuni.
+        // Fiamma, ombra e normal sono un gruppo solo: tutte dall'ambientazione o tutte comuni.
         const nomi = [
             ...Array.from({ length: 7 }, (_, i) => `Objects/Brazier/brazier_lit_${i + 1}`),
             ...Array.from({ length: 7 }, (_, i) => `Shadows/Brazier/brazier_shadow_${i + 1}`),
             'Objects/Brazier/brazier_normal',
         ];
-        const gruppo = getPackTextures(sheets, packId, nomi);
+        const gruppo = getAmbientazioneTextures(sheets, ambientazioneId, nomi);
         const brazierFrames = gruppo.slice(0, 7);
         this._animation = new SpriteAnimation(brazierFrames, [], FRAME_DURATION_MS, true);
 

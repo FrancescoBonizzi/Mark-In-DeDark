@@ -2,7 +2,7 @@
 
 ### Livello 6 — "L'esca" ⬜
 
-`pacco2` (interno) | **2 Zombie** | Meccanica: candela piazzata sulla trappola temporizzata = kill
+ambientazione 4 · La galleria degli antenati | **2 Zombie** | Meccanica: candela piazzata sulla trappola temporizzata = kill
 
 **Bounding box:** 1315 righe × 3038 colonne
 **Candele:** 3
@@ -17,7 +17,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 7 — "I soldati di polvere" ⬜
 
-`pacco3` (interno) | **1 Scheletro** | Meccanica: visuale lineare (line-of-sight)
+ambientazione 4 · La galleria degli antenati | **1 Scheletro** | Meccanica: visuale lineare (line-of-sight)
 
 **Bounding box:** 1316 righe × 3038 colonne
 **Candele:** 4
@@ -32,7 +32,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 8 — "La sorveglianza" ⬜
 
-`pacco3` (interno) | **2 Scheletri + 1 Zombie** | Meccanica: perdere la line-of-sight, LOS multipla, angoli ciechi
+ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: perdere la line-of-sight, LOS multipla, angoli ciechi
 
 **Bounding box:** 1417 righe × 3240 colonne
 **Candele:** 4
@@ -47,7 +47,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 9 — "La rabbia cieca" ⬜
 
-`pacco4` (interno) | **1 Taurus** | Meccanica: carica del Taurus, muri rompibili (lui sfonda)
+ambientazione 5 · La forgia | **1 Taurus** | Meccanica: carica del Taurus, muri rompibili (lui sfonda)
 
 **Bounding box:** 1316 righe × 2836 colonne
 **Candele:** 3
@@ -62,7 +62,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 10 — "I guardiani rotti" ⬜
 
-`pacco5` (interno) | **1 Taurus + 2 Zombie** | Meccanica: attirare il Taurus per fargli sfondare un muro voluto dal player
+ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: attirare il Taurus per fargli sfondare un muro voluto dal player
 
 **Bounding box:** 1417 righe × 3038 colonne
 **Candele:** 3
@@ -77,7 +77,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 11 — "Il senso di colpa" ⬜
 
-`pacco5` (interno) | **1 Ghost** | Meccanica: fermarsi per sopravvivere
+ambientazione 6 · Le celle del silenzio | **1 Ghost** | Meccanica: fermarsi per sopravvivere
 
 **Bounding box:** 1315 righe × 2835 colonne
 **Candele:** 3
@@ -92,7 +92,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 12 — "Fermo nel caos" ⬜
 
-`pacco6` (interno) | **1 Ghost + 2 Zombie** | Meccanica: Ghost in combinazione con pericoli che forzano il movimento
+ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: Ghost in combinazione con pericoli che forzano il movimento
 
 **Bounding box:** 1518 righe × 3340 colonne
 **Candele:** 4
@@ -105,27 +105,16 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 13 — "Il fuoco che trattiene" ⬜
 
-`pacco6` (interno) | **1 Bubu + 2 Zombie** | Meccanica: il Bubu spegne le candele ma ha paura dei bracieri grossi
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+ambientazione 6 · Le celle del silenzio | **2 Zombie** | Meccanica: da ripensare (titolo compreso)
 
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 5
 
-67 stanze. Bracieri grossi posizionati strategicamente: il player scopre che il Bubu si ferma in loro prossimità. Si impara a usarli come barriera o come blocco, non solo come luce ambientale.
-
-_Testi (ogni riga = trigger separato):_
-
-> "Quello blu non mi vuole morto." _(vedendo il Bubu)_
-> "Mi vuole al buio." _(stesso punto)_
-> "Come se la mia luce fosse un'offesa." _(dopo che il Bubu spegne una candela)_
-> "Ma di quel fuoco ha paura." _(vicino a un braciere grosso, quando il Bubu si ferma)_
+67 stanze. Testi da scrivere insieme alla nuova meccanica.
 
 ### Livello 14 — "La privazione" ⬜
 
-`pacco6` (interno) | **2 Bubu + 2 Scheletri** | Meccanica: scarsità critica di risorse
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: scarsità critica di risorse
 
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 2
@@ -142,7 +131,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 15 — "L'odio" ⬜
 
-`pacco7` (interno) | **1 Goblin** (da solo) | Meccanica: inseguitore onnisciente
+ambientazione 7 · Il deposito della cera | **1 Goblin** (da solo) | Meccanica: inseguitore onnisciente
 
 **Bounding box:** 1620 righe × 3542 colonne
 **Candele:** 2
@@ -156,7 +145,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 16 — "Il cacciatore instancabile" ⬜
 
-`pacco8` (interno) | **1 Goblin + 2 Zombie** | Meccanica: Goblin in combinazione
+ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica: Goblin in combinazione
 
 **Bounding box:** 1620 righe × 3542 colonne
 **Candele:** 2
@@ -169,9 +158,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 17 — "Tutto insieme" ⬜
 
-`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus** | Meccanica: orchestrazione completa
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus** | Meccanica: orchestrazione completa
 
 **Bounding box:** 1821 righe × 3843 colonne
 **Candele:** 4
@@ -185,9 +172,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 18 — "La prova definitiva" ⬜
 
-`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
 
 **Bounding box:** 1822 righe × 3944 colonne
 **Candele:** 3
@@ -201,7 +186,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 19 — "Il Ventre del Padre" ⬜
 
-`pacco8` (interno) | **Mix completo** | Meccanica: massima pressione, architettura claustrofobica
+ambientazione 8 · Il Ventre del Padre | **Mix completo** | Meccanica: massima pressione, architettura claustrofobica
 
 **Bounding box:** 1922 righe × 4044 colonne
 **Candele:** 2
@@ -216,7 +201,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 20 — "Il giardino vuoto" ⬜
 
-strato «Il giardino in cenere» (`docs/STRATI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
+ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
 
 **Bounding box:** 2022 righe × 4044 colonne
 **Candele:** 2

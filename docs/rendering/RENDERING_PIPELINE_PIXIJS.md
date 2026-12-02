@@ -62,7 +62,7 @@ unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non anc
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve, lucchetto dell'uscita (solo negli strati il cui portone non ha le catene; `worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+Particelle della torcia, neve, lucchetto dell'uscita (solo nelle ambientazioni il cui portone non ha le catene; `worldIndicatorsContainer`, sopra luci e ombre) e Mark che
 muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
 sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
@@ -361,7 +361,7 @@ I pixel di oggetti lontani dalle luci diventano nero opaco (0,0,0,1) — corrett
 **delta offset muri**: `deltaForWall = { x:0, y:-60 }` (default).
 Simula che la luce stia davanti e sopra per i muri/pilastri verticali. Con le facce strutturali una luce spostata a
 nord della faccia non la illumina: la candela di Mark usa (0, +30), l'uscita con le lanterne (0, −20), cioè il piede
-del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate dei pacchi vecchi.
+del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate delle ambientazioni vecchie.
 
 ---
 

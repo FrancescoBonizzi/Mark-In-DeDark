@@ -11,7 +11,7 @@ function parseWallType(s: string | undefined): WallTypes {
 }
 
 /**
- * Legge un livello nel formato V5: intestazione, nome, `righe|colonne`, pacco, poi una riga per cella
+ * Legge un livello nel formato V5: intestazione, nome, `righe|colonne`, ambientazione, poi una riga per cella
  * `riga|colonna|terreno|oggetto|dati|sopra|destra|sotto|sinistra|testo`. I numeri del V4 avevano altri
  * significati: un file V4 si rifiuta invece di leggerlo male.
  */
@@ -31,7 +31,7 @@ export function parseLevel(text: string): GridBundle {
     const headerParts = lines[2]!.split('|');
     const rows = Number(headerParts[0]);
     const cols = Number(headerParts[1]);
-    const envTexturePackId = Number(lines[3]!.split('|')[0]);
+    const ambientazioneId = Number(lines[3]!.split('|')[0]);
 
     // Initialize grid[col][row] with nulls
     const grid: (CellData | null)[][] = Array.from(
@@ -62,7 +62,7 @@ export function parseLevel(text: string): GridBundle {
         };
     }
 
-    return { rows, columns: cols, envTexturePackId, levelName, grid };
+    return { rows, columns: cols, ambientazioneId, levelName, grid };
 }
 
 export async function loadAndParseLevel(folder: string, levelId: number): Promise<GridBundle> {

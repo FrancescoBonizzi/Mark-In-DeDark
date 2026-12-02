@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getPackTextures } from "../assets/AssetsLoader";
+import { getAmbientazioneTextures } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
@@ -34,7 +34,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
   constructor(
     sheets: Spritesheet[],
-    packId: number,
+    ambientazioneId: number,
     cellX: number,
     cellY: number,
     cellSize: number,
@@ -52,7 +52,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
     this._holeTrap = new InstantlyDieTrap(
       sheets,
-      packId,
+      ambientazioneId,
       cellX,
       cellY,
       cellSize,
@@ -62,8 +62,8 @@ export class TimedBreakableTrap extends TriggerObject {
     this._holeTrap.setVisible(false);
 
     // Cover animation (idle: 2 frames)
-    // Copertura, crollo e buco sono un gruppo solo: tutti dal pacco o tutti comuni.
-    const gruppo = getPackTextures(sheets, packId, [
+    // Copertura, crollo e buco sono un gruppo solo: tutti dall'ambientazione o tutti comuni.
+    const gruppo = getAmbientazioneTextures(sheets, ambientazioneId, [
       "Grounds/trap/trap_1", "Grounds/trap/trap_2",
       ...Array.from({ length: 7 }, (_, i) => `Grounds/trap/trap_breaking_${i + 1}`),
       "Grounds/trap/trap_broken",

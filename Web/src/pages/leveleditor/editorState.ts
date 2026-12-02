@@ -41,7 +41,7 @@ export function createEmptyState(): EditorState {
   const bundle: GridBundle = {
     rows: ROWS,
     columns: COLS,
-    envTexturePackId: 1,
+    ambientazioneId: 1,
     levelName: "Nuovo livello",
     grid,
   };

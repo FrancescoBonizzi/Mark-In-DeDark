@@ -5,7 +5,7 @@ import type { UscitaCatene } from './LevelConfig';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
 
 /**
- * Le catene cadono coi fotogrammi del pacco (lucchetto che cade, catene che si spezzano), poi il mucchio svanisce
+ * Le catene cadono coi fotogrammi dell'ambientazione (lucchetto che cade, catene che si spezzano), poi il mucchio svanisce
  * in SVANIRE_CATENE_MS e il portone si apre. Mark aspetta sulla soglia e le illumina con la candela.
  */
 const FOTOGRAMMA_CATENE_MS = 90;
@@ -17,7 +17,7 @@ const FOTOGRAMMA_CHIUSURA_MS = 80;
 /**
  * Portone d'ingresso o d'uscita. Resta sempre un muro (la cella non si attraversa: il passaggio dell'uscita lo apre
  * GameGrid.openExitPassage); qui cambia solo l'aspetto, e l'ombra che fa da chiuso.
- * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`, coi fotogrammi del pacco).
+ * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`, coi fotogrammi dell'ambientazione).
  * - L'uscita può avere le catene disegnate sopra: `unlock` le fa cadere e poi apre il portone.
  */
 export class WallEsteticDoor implements IWall {
@@ -120,7 +120,7 @@ export class WallEsteticDoor implements IWall {
 
     get isOpen(): boolean { return this._isOpen; }
 
-    /** Il portone ha le catene disegnate (solo i pacchi rifatti): senza, l'uscita chiusa la segnala il lucchetto. */
+    /** Il portone ha le catene disegnate (solo le ambientazioni rifatte): senza, l'uscita chiusa la segnala il lucchetto. */
     get hasChains(): boolean { return this._chainsSprite !== null; }
 
     /** Quanto dura `unlock`: catene che cadono e svaniscono, poi il portone aperto. Zero senza catene. */
@@ -150,7 +150,7 @@ export class WallEsteticDoor implements IWall {
     }
 
     /**
-     * Richiude il portone: passa per i fotogrammi di chiusura (se il pacco li ha) e poi chiama `onClosed`, nel
+     * Richiude il portone: passa per i fotogrammi di chiusura (se l'ambientazione li ha) e poi chiama `onClosed`, nel
      * momento in cui sbatte.
      */
     setClosed(onClosed?: () => void): void {

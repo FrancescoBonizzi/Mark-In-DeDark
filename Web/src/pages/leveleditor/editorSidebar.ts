@@ -6,8 +6,8 @@ import {
     ENEMY_ENTRIES,
 } from './editorTypes';
 import type { EditorState } from './editorState';
-import type { PackAvailability } from './packCatalog';
-import { renderPackPreview } from './packCatalog';
+import type { AmbientazioneAvailability } from './ambientazioneCatalog';
+import { renderAmbientazionePreview } from './ambientazioneCatalog';
 
 export interface SidebarCallbacks {
     onGroundSelected: (value: number) => void;
@@ -18,7 +18,7 @@ export interface SidebarCallbacks {
 
 export interface SidebarOptions {
     assetsRoot: string;
-    initialPackId: number;
+    initialAmbientazioneId: number;
 }
 
 /**
@@ -33,28 +33,28 @@ export function createSidebar(
     element: HTMLElement;
     updateSingletonButtons: (s: EditorState) => void;
     switchToTab: (tabId: string) => void;
-    updatePackFilter: (avail: PackAvailability) => void;
-    updatePreview: (packId: number) => void;
+    updateAmbientazioneFilter: (avail: AmbientazioneAvailability) => void;
+    updatePreview: (ambientazioneId: number) => void;
 } {
     const sidebar = document.createElement('aside');
     sidebar.className = 'editor-sidebar';
 
-    // --- Preview striscia texture pack ---
+    // --- Preview striscia texture dell'ambientazione ---
     const previewStrip = document.createElement('div');
-    previewStrip.className = 'pack-preview-strip';
+    previewStrip.className = 'ambientazione-preview-strip';
 
     const previewLabel = document.createElement('div');
-    previewLabel.className = 'pack-preview-label';
-    previewLabel.textContent = `Pack ${options.initialPackId}`;
+    previewLabel.className = 'ambientazione-preview-label';
+    previewLabel.textContent = `Ambientazione ${options.initialAmbientazioneId}`;
 
     const previewCells = document.createElement('div');
-    previewCells.className = 'pack-preview-cells';
+    previewCells.className = 'ambientazione-preview-cells';
 
     previewStrip.appendChild(previewLabel);
     previewStrip.appendChild(previewCells);
     sidebar.appendChild(previewStrip);
 
-    renderPackPreview(options.initialPackId, previewCells, options.assetsRoot);
+    renderAmbientazionePreview(options.initialAmbientazioneId, previewCells, options.assetsRoot);
 
     // --- Tab header ---
     const tabsBar = document.createElement('div');
@@ -255,7 +255,7 @@ export function createSidebar(
         });
     });
 
-    // Oggetti che lo strato del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
+    // Oggetti che l'ambientazione del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
     let missingObjects: ReadonlySet<number> = new Set();
     let lastState: EditorState | null = null;
 
@@ -271,14 +271,14 @@ export function createSidebar(
             const label = radio.nextElementSibling as HTMLElement | null;
             if (label) {
                 label.classList.toggle('tool-missing', manca);
-                label.title = manca ? 'Questo strato non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
+                label.title = manca ? 'Questa ambientazione non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
             }
         });
     }
 
-    // --- updatePackFilter: blocca i pezzi che il pacco non ha e dice com'è disegnato ogni muro speciale ---
-    function updatePackFilter(avail: PackAvailability): void {
-        // Se il pezzo scelto non c'è nel pacco nuovo, si passa al pezzo normale del gruppo (pavimento, muro), o al
+    // --- updateAmbientazioneFilter: blocca i pezzi che l'ambientazione non ha e dice com'è disegnato ogni muro speciale ---
+    function updateAmbientazioneFilter(avail: AmbientazioneAvailability): void {
+        // Se il pezzo scelto non c'è nell'ambientazione nuova, si passa al pezzo normale del gruppo (pavimento, muro), o al
         // primo che c'è: togliere solo la spunta lasciava l'editor a dipingere il pezzo bloccato.
         const scegliAltro = (name: string) => {
             const altro =
@@ -296,7 +296,7 @@ export function createSidebar(
                 const label = radio.nextElementSibling as HTMLElement | null;
                 if (label) {
                     label.classList.toggle('tool-missing', manca);
-                    label.title = manca ? 'Questo strato non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
+                    label.title = manca ? 'Questa ambientazione non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
                 }
                 if (manca && radio.checked) {
                     radio.checked = false;
@@ -332,12 +332,12 @@ export function createSidebar(
         });
     }
 
-    function updatePreview(packId: number): void {
-        previewLabel.textContent = `Pack ${packId}`;
-        renderPackPreview(packId, previewCells, options.assetsRoot);
+    function updatePreview(ambientazioneId: number): void {
+        previewLabel.textContent = `Ambientazione ${ambientazioneId}`;
+        renderAmbientazionePreview(ambientazioneId, previewCells, options.assetsRoot);
     }
 
-    return { element: sidebar, updateSingletonButtons, switchToTab, updatePackFilter, updatePreview };
+    return { element: sidebar, updateSingletonButtons, switchToTab, updateAmbientazioneFilter, updatePreview };
 }
 
 // ---------------------------------------------------------------------------

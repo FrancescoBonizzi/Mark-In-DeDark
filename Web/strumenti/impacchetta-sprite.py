@@ -14,8 +14,8 @@ Un asset rifatto si sposta da `pixel` a `fine`, non si copia: con lo stesso nome
 prenderebbe quello vecchio e il level editor quello nuovo, e il generatore del manifest ferma la build.
 Il nome del tipo è di sole lettere minuscole: il generatore del manifest scarta gli altri.
 Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo, per
-risparmiare spazio; il segnaposto dei pacchi il generatore del manifest lo riconosce dall'hash del file
-(scripts/generate-spritepack-manifest.ts).
+risparmiare spazio; il segnaposto delle ambientazioni il generatore del manifest lo riconosce dall'hash del file
+(scripts/generate-ambientazioni-manifest.ts).
 
 Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json e poi toglie gli atlas
 precedenti dello stesso tipo: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio
@@ -36,7 +36,7 @@ LARGHEZZE = (512, 1024, 2048, 4096)
 
 
 def hash_sorgenti(cartella: Path) -> str:
-    """Stesso calcolo di hashSorgenti in scripts/generate-spritepack-manifest.ts: percorso, NUL, byte, NUL."""
+    """Stesso calcolo di hashSorgenti in scripts/generate-ambientazioni-manifest.ts: percorso, NUL, byte, NUL."""
     h = hashlib.sha256()
     for f in sorted(cartella.rglob("*.png"), key=lambda p: p.relative_to(cartella).as_posix()):
         h.update(f.relative_to(cartella).as_posix().encode("utf-8") + b"\0")

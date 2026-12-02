@@ -10,8 +10,11 @@ Lavoriamo solo sulla versione web.
 ## Facts
 
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
-  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Gli ambienti seguono gli strati della
-  discesa in `docs/STRATI.md`: ogni livello appartiene a uno strato, con i suoi materiali e il suo mostro di casa.
+  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Ogni livello appartiene a
+  un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa. L'ambientazione N ha
+  la cartella `grafica/*/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Le cartelle a grana `pixel`
+  sono la grafica di prima, provvisoria finché quell'ambientazione non viene rifatta, e il loro numero è solo un
+  nome: i livelli 3-5, per esempio, usano `pixel/Grounds/ambientazione3`, che non è il corridoio dei passi.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
@@ -50,8 +53,8 @@ Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per fra
   Un personaggio è 32×32, una cella 48×48.
 Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Nei muri e negli oggetti a grana fine la
 normal è strutturale (cima e neve verso il cielo, faccia verso chi gioca) e la `_spec` dice il materiale: R =
-intensità, G = lucentezza; le fa `pulisci-immagini.py luce <cartella del pacco>`, da rilanciare per ultimo dopo ogni
-altro sottocomando che tocca il pacco. Un asset rifatto si sposta da
+intensità, G = lucentezza; le fa `pulisci-immagini.py luce <cartella dell'ambientazione>`, da rilanciare per ultimo
+dopo ogni altro sottocomando che tocca l'ambientazione. Un asset rifatto si sposta da
 `pixel` a `fine`, non si copia: la build si ferma se un nome compare in entrambi. Niente immagini sfumate: la pixel art non si scala né
 si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
 `Effects/blood_decal_1..3`).
@@ -67,8 +70,8 @@ strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 Col server di sviluppo già acceso, dopo l'impacchettamento serve `npm run generate-manifest`: il manifest si
 rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non carica il livello.
 
-L'ordine dei passi per rifare uno strato intero, coi comandi e i punti del codice da toccare, è in
-`docs/RICETTA-STRATO.md`. Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
+L'ordine dei passi per rifare un'ambientazione intera, coi comandi e i punti del codice da toccare, è in
+`docs/PROCEDURA-AMBIENTAZIONE.md`. Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
 per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
 l'uso in testa. L'ombra di Mark non è disegnata: `ombre-personaggio.py` la calcola dalla fiamma per ogni frame di
 fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSETS` di `Player.ts` sono i centri
@@ -77,7 +80,7 @@ dei suoi ritagli: lo strumento si ferma se non coincidono). È penombra, quindi 
 Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si fermano se un atlas non
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo.
 
-Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
+Un'ambientazione (`Grounds/ambientazioneN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
 `Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
 qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli comuni
 `Grounds/MassaSfuma/`; dietro i muri di un altro materiale `Massa/<materiale>/massa_K`, vedi `MATERIALE_DEI_MURI` in
@@ -87,13 +90,13 @@ Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusur
 `wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in
 `UscitaCatene/wall_uscita_catene_caduta_N` (senza catene, sopra l'uscita resta il lucchetto) e le lanterne
 `uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude e catene che cadono sono animazioni
-di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo del pacco.
-Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un pacco può anche sostituire uno sprite
+di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo dell'ambientazione.
+Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un'ambientazione può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
-`Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTextures` in `Web/src/assets/AssetsLoader.ts`.
+`Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo nelle ambientazioni senza catene sul portone) e Mark che muore sopra il buio), mentre la
 logica resta sulle posizioni continue. Il buio non è pixel art: i veli che fanno sfumare la massa nel nero hanno un'alfa continua (un retino di pixel neri
 si vedeva come puntini sulla neve). Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
