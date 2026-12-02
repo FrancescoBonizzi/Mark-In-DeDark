@@ -6,7 +6,7 @@ export interface FrameCoord { ss: number; x: number; y: number; w: number; h: nu
 export interface SpriteSheetInfo { json: string; image: string; scale: number }
 
 /** Atlas da caricare, nell'ordine a cui rimanda FrameCoord.ss. */
-export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = [{"json":"fine-e76fc1d970.json","image":"fine-e76fc1d970.png","scale":0.375},{"json":"pixel-ba647aa7b2.json","image":"pixel-ba647aa7b2.png","scale":0.25}];
+export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = [{"json":"fine-d29ef53e70.json","image":"fine-d29ef53e70.png","scale":0.375},{"json":"pixel-ba647aa7b2.json","image":"pixel-ba647aa7b2.png","scale":0.25}];
 export interface SpecialWallFrame { kind: "intero" | "appoggiato"; frame: FrameCoord }
 
 export interface PackData {

@@ -13,6 +13,7 @@ import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
 import { CELL_SIZE } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
+import { SnowFootprints } from "../grid/SnowFootprints";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
@@ -104,6 +105,7 @@ let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 let snowingManager: SnowingManager | null = null;
+let snowFootprints: SnowFootprints | null = null;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -180,6 +182,7 @@ export async function initGame(
   mostraUscita = null;
   environmentObjects = [];
   snowingManager = null;
+  snowFootprints = null;
 
   if (!hasPhysicalKeyboard()) {
     container.innerHTML = `
@@ -350,7 +353,14 @@ export async function initGame(
       snowingManager = new SnowingManager(
         getTexture(assets.spriteSheets, "Effects/snowflake"),
         camera,
+        shadowSystem.worldIndicatorsContainer,
+        shadowSystem.lights,
+        {
+          normalMap: levelCustomization.normalMapAmbienceColor,
+          lightmap: levelCustomization.penumbraAmbientColor,
+        },
       );
+      snowFootprints = new SnowFootprints(assets.spriteSheets, grid, app.renderer);
     }
 
     // CandlePacks from grid placements
@@ -529,6 +539,8 @@ export async function initGame(
         // Le catene del portone cadono mentre Mark esce.
         grid.exitDoor?.update(dt);
         exit?.update(dt);
+        snowFootprints?.update(dt, player);
+        snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
@@ -539,6 +551,8 @@ export async function initGame(
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
         exit.update(dt);
         camera.updateShake();
+        // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
+        snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         return;
       }
@@ -554,6 +568,7 @@ export async function initGame(
       // Input + player update
       player.handleInput(controller.currentAction);
       player.update(dt);
+      snowFootprints?.update(dt, player);
 
       // Uscito Mark dalla cella d'ingresso, il cancello si richiude alle sue spalle: non si torna indietro.
       if (!ingressoChiuso && player.currentCell && grid.entranceDoor &&
@@ -933,6 +948,8 @@ export function destroyGame() {
   torchFireParticles = null;
   snowingManager?.destroy();
   snowingManager = null;
+  snowFootprints?.destroy();
+  snowFootprints = null;
   player?.destroy();
   player = null;
   controller?.dispose();
