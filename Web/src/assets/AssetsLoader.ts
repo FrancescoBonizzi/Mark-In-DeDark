@@ -54,7 +54,7 @@ export const getTexture = (sheets: Spritesheet[], name: string): Texture => {
 };
 
 /**
- * Un pacco (strato) può sostituire qualunque sprite comune mettendolo allo stesso percorso sotto la sua cartella:
+ * Un pacco (ambientazione) può sostituire qualunque sprite comune mettendolo allo stesso percorso sotto la sua cartella:
  * `Objects/Brazier/brazier_lit_1` diventa `Grounds/pacco1/Objects/Brazier/brazier_lit_1`. Si chiede un gruppo
  * intero (un oggetto con la sua normal, tutti i fotogrammi di un'animazione): viene tutto dal pacco o tutto dalla
  * versione comune. Un gruppo rifatto a metà mescolerebbe due grane (una normal a grana pixel sotto un colore a

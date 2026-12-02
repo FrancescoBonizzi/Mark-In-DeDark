@@ -24,7 +24,7 @@ export interface LevelCustomization {
 }
 
 /**
- * La personalizzazione segue lo strato (il pacco del livello), non il numero del livello: il giardino (pacco 1) ha
+ * La personalizzazione segue l'ambientazione (il pacco del livello), non il numero del livello: il giardino (pacco 1) ha
  * neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono al buio totale. Prima la decideva
  * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque pacco.
  */

@@ -11,17 +11,17 @@ export interface LevelConfig {
     darkCellTexture: Texture;
     /**
      * Le varianti della massa dei muri vista dall'alto (`Massa/massa_N`): il gioco la disegna nel vuoto che tocca
-     * una stanza (una cella di spessore, nero oltre) e sceglie la variante dalla posizione. Vuota se lo strato non
+     * una stanza (una cella di spessore, nero oltre) e sceglie la variante dalla posizione. Vuota se l'ambientazione non
      * ce l'ha ancora: lì il vuoto resta nero.
      */
     mass: GroundVariant[];
     /**
      * La massa dietro i muri di un altro materiale (`Massa/<materiale>/massa_N`), e di che materiale è ogni tipo di
-     * muro che non è quello normale dello strato: la massa è la cima del muro che le sta davanti.
+     * muro che non è quello normale dell'ambientazione: la massa è la cima del muro che le sta davanti.
      */
     massByMaterial: Map<string, GroundVariant[]>;
     wallMaterial: ReadonlyMap<WallTypes, string>;
-    /** I veli che fanno sfumare la massa nel nero, comuni a tutti gli strati: lati `N E S O` e angoli `NE SE SO NO`. */
+    /** I veli che fanno sfumare la massa nel nero, comuni a tutte le ambientazioni: lati `N E S O` e angoli `NE SE SO NO`. */
     massFade: Map<string, Texture>;
     randomHorizontalWalls: Texture[];
     randomHorizontalWallsNormal: (Texture | null)[];
@@ -34,7 +34,7 @@ export interface LevelConfig {
     wallVerticalBreakable: Texture;
     wallVerticalBrokenA: Texture;
     wallVerticalBrokenB: Texture;
-    /** I sei muri speciali dello strato (slot 1..6), null dove il pacco non ha ancora l'immagine. */
+    /** I sei muri speciali dell'ambientazione (slot 1..6), null dove il pacco non ha ancora l'immagine. */
     specialWalls: (SpecialWall | null)[];
     ingressoClosed: Texture | null;
     ingressoClosedNormal: Texture | null;
@@ -136,9 +136,9 @@ function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, Usci
 }
 
 /**
- * I muri dello strato che non sono del materiale normale, con il materiale di cui sono fatti: dietro, la massa è
+ * I muri dell'ambientazione che non sono del materiale normale, con il materiale di cui sono fatti: dietro, la massa è
  * la loro cima. Nel giardino la facciata del castello (speciali 2-4) e il portone d'uscita sono mura di pietra.
- * Un materiale nuovo vuole le sue immagini in `Massa/<materiale>/`, e la riga di `docs/STRATI.md`.
+ * Un materiale nuovo vuole le sue immagini in `Massa/<materiale>/`, e la riga di `docs/AMBIENTAZIONI.md`.
  */
 const MATERIALE_DEI_MURI: Record<number, [WallTypes, string][]> = {
     1: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'], [WallTypes.Uscita, 'mura']],

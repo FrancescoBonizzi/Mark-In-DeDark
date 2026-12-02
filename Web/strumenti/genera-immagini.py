@@ -148,7 +148,7 @@ def cella_di_oggi(i: int):
     return f
 
 
-# Sentiero del giardino (fase 4, `docs/STRATI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
+# Sentiero del giardino (fase 4, `docs/AMBIENTAZIONI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
 # vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
 # di quell'incrocio, così hanno tutte la stessa ghiaia.
 # Terzo giro (01/12/2026). Il primo (sassolini fitti, bordi regolari) era «troppo preciso e regolare», il secondo

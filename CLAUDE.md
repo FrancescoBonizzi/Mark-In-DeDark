@@ -10,8 +10,9 @@ Lavoriamo solo sulla versione web.
 ## Facts
 
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
-  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Gli ambienti seguono gli strati della
-  discesa in `docs/STRATI.md`: ogni livello appartiene a uno strato, con i suoi materiali e il suo mostro di casa.
+  lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Ogni livello appartiene a
+  un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa; il pacco
+  (`grafica/*/Grounds/paccoN`, riga 4 del `.mark`) è la cartella delle texture che la disegna.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
@@ -67,8 +68,8 @@ strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 Col server di sviluppo già acceso, dopo l'impacchettamento serve `npm run generate-manifest`: il manifest si
 rigenera solo all'avvio, e senza il gioco cerca l'atlas col nome vecchio e non carica il livello.
 
-L'ordine dei passi per rifare uno strato intero, coi comandi e i punti del codice da toccare, è in
-`docs/RICETTA-STRATO.md`. Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
+L'ordine dei passi per rifare un'ambientazione intera, coi comandi e i punti del codice da toccare, è in
+`docs/PROCEDURA-AMBIENTAZIONE.md`. Come si rifanno gli asset (ambienti con OpenAI; personaggi con OpenAI per il primo frame e Retro Diffusion
 per le animazioni): `Web/strumenti/genera-immagini.py`, `pulisci-immagini.py`, `anima-personaggio.py`, ognuno con
 l'uso in testa. L'ombra di Mark non è disegnata: `ombre-personaggio.py` la calcola dalla fiamma per ogni frame di
 fermo e camminata, e va rilanciato quando quei frame cambiano (gli `SHADOW_OFFSETS` di `Player.ts` sono i centri
@@ -93,7 +94,7 @@ comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso p
 `Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTextures` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo nelle ambientazioni senza catene sul portone) e Mark che muore sopra il buio), mentre la
 logica resta sulle posizioni continue. Il buio non è pixel art: i veli che fanno sfumare la massa nel nero hanno un'alfa continua (un retino di pixel neri
 si vedeva come puntini sulla neve). Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.

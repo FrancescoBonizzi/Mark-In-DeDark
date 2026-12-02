@@ -736,7 +736,7 @@ FORZA_RILIEVO_MASSA = 1.5
 
 
 def massa(cartella: Path, grezze: list[str]) -> None:
-    """La massa dello strato (il vuoto attorno alle stanze): varianti di una cella che si ripetono senza giunture e
+    """La massa dell'ambientazione (il vuoto attorno alle stanze): varianti di una cella che si ripetono senza giunture e
     si affiancano in qualunque ordine, in `Massa/massa_N` con le loro normal.
 
     Dalla prima grezza (a 128 pixel) si prende la cella in alto a sinistra; vicino ai bordi sinistro e alto i pixel
@@ -778,7 +778,7 @@ def massa(cartella: Path, grezze: list[str]) -> None:
 
 
 # La massa sfuma nel nero dove dà sul vuoto: un velo nero che si infittisce verso il vuoto, comune a tutti gli
-# strati. È buio, come la penombra delle ombre: un'alfa continua, che non tocca i pixel del disegno. Il primo velo
+# ambientazioni. È buio, come la penombra delle ombre: un'alfa continua, che non tocca i pixel del disegno. Il primo velo
 # era un retino di pixel neri, e in partita si vedeva come puntini neri sulla neve (02/12/2026).
 SFUMA_INIZIO = 6  # pixel dal bordo verso la stanza dove il velo comincia
 SFUMA_FINE = 10  # pixel prima del bordo sul vuoto dove il velo è già nero pieno: il bordo della cella non si vede
@@ -884,7 +884,7 @@ FUGA_ORIZZONTALE, FUGA_VERTICALE = 5, 4  # lunghezza minima del tratto scuro che
 
 # Per ogni pacco, per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il
 # materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la
-# specular). Uno strato nuovo aggiunge qui le sue righe.
+# specular). Un'ambientazione nuova aggiunge qui le sue righe.
 #   mattoni: True per i muri di pietra a corsi, i cui mattoni si smussano verso le fughe.
 #   La massa non ha specular: i veli che la sfumano nel nero non hanno uno sprite di normal, e il riflesso ci
 #   passerebbe sopra.

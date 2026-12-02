@@ -105,27 +105,16 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 13 — "Il fuoco che trattiene" ⬜
 
-`pacco6` (interno) | **1 Bubu + 2 Zombie** | Meccanica: il Bubu spegne le candele ma ha paura dei bracieri grossi
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+`pacco6` (interno) | **2 Zombie** | Meccanica: da ripensare (titolo compreso)
 
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 5
 
-67 stanze. Bracieri grossi posizionati strategicamente: il player scopre che il Bubu si ferma in loro prossimità. Si impara a usarli come barriera o come blocco, non solo come luce ambientale.
-
-_Testi (ogni riga = trigger separato):_
-
-> "Quello blu non mi vuole morto." _(vedendo il Bubu)_
-> "Mi vuole al buio." _(stesso punto)_
-> "Come se la mia luce fosse un'offesa." _(dopo che il Bubu spegne una candela)_
-> "Ma di quel fuoco ha paura." _(vicino a un braciere grosso, quando il Bubu si ferma)_
+67 stanze. Testi da scrivere insieme alla nuova meccanica.
 
 ### Livello 14 — "La privazione" ⬜
 
-`pacco6` (interno) | **2 Bubu + 2 Scheletri** | Meccanica: scarsità critica di risorse
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+`pacco6` (interno) | **2 Scheletri** | Meccanica: scarsità critica di risorse
 
 **Bounding box:** 1518 righe × 3441 colonne
 **Candele:** 2
@@ -169,9 +158,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 17 — "Tutto insieme" ⬜
 
-`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus** | Meccanica: orchestrazione completa
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Taurus** | Meccanica: orchestrazione completa
 
 **Bounding box:** 1821 righe × 3843 colonne
 **Candele:** 4
@@ -185,9 +172,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 18 — "La prova definitiva" ⬜
 
-`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Bubu + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
-
-> **Il Bubu è stato tolto dal gioco il 30/11/2026**: questo livello va ripensato senza di lui.
+`pacco8` (interno) | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
 
 **Bounding box:** 1822 righe × 3944 colonne
 **Candele:** 3
@@ -216,7 +201,7 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 20 — "Il giardino vuoto" ⬜
 
-strato «Il giardino in cenere» (`docs/STRATI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
+ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
 
 **Bounding box:** 2022 righe × 4044 colonne
 **Candele:** 2

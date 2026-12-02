@@ -101,7 +101,7 @@ export function createWall(
         case WallTypes.Speciale5:
         case WallTypes.Speciale6: {
             // Intero: il muro è l'immagine. Appoggiato: un muro normale con il pezzo al centro. Senza immagine
-            // (lo strato non l'ha ancora): un muro normale.
+            // (l'ambientazione non l'ha ancora): un muro normale.
             const special = config.specialWalls[specialWallSlot(wallType)] ?? null;
             if (special?.kind === 'intero') {
                 const pos = wallSpritePos(direction, cellX, cellY, special.texture.width);

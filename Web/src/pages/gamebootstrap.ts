@@ -82,7 +82,7 @@ let lockedExitNotified = false;
 /**
  * Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre.
  * WARNING: deprecato, resta solo per i pacchi il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
- * il rifacimento dei loro strati (docs/STRATI.md).
+ * il rifacimento delle loro ambientazioni (docs/AMBIENTAZIONI.md).
  */
 let exitLock: Sprite | null = null;
 let exitLockOpenTexture: Texture | null = null;

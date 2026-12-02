@@ -256,7 +256,7 @@ export function attachInteraction(
                 switchToTab('ground');
                 return;
             case 's':
-                // Lo strato senza sentiero ha il pulsante bloccato: la scorciatoia non lo scavalca.
+                // L'ambientazione senza sentiero ha il pulsante bloccato: la scorciatoia non lo scavalca.
                 if (document.querySelector<HTMLInputElement>('input[name="editor-tool-ground"][value="2"]')?.disabled) return;
                 state.currentAction = EditorAction.Ground;
                 state.selectedGround = 2; // Sentiero

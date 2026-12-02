@@ -255,7 +255,7 @@ export function createSidebar(
         });
     });
 
-    // Oggetti che lo strato del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
+    // Oggetti che l'ambientazione del livello non ha: restano bloccati anche quando cambiano i singoli già piazzati.
     let missingObjects: ReadonlySet<number> = new Set();
     let lastState: EditorState | null = null;
 
@@ -271,7 +271,7 @@ export function createSidebar(
             const label = radio.nextElementSibling as HTMLElement | null;
             if (label) {
                 label.classList.toggle('tool-missing', manca);
-                label.title = manca ? 'Questo strato non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
+                label.title = manca ? 'Questa ambientazione non ha ancora questo oggetto: va disegnato prima di usarlo.' : '';
             }
         });
     }
@@ -296,7 +296,7 @@ export function createSidebar(
                 const label = radio.nextElementSibling as HTMLElement | null;
                 if (label) {
                     label.classList.toggle('tool-missing', manca);
-                    label.title = manca ? 'Questo strato non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
+                    label.title = manca ? 'Questa ambientazione non ha ancora questo pezzo: va disegnato prima di usarlo.' : '';
                 }
                 if (manca && radio.checked) {
                     radio.checked = false;

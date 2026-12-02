@@ -1,17 +1,17 @@
-# Gli strati della discesa
+# Le ambientazioni della discesa
 
-La guida di stile degli ambienti (fase 4 della roadmap), decisa il 01/12/2026. Come si rifà uno strato, passo per
-passo: `docs/RICETTA-STRATO.md`. Parte dalla storia
+La guida di stile degli ambienti (fase 4 della roadmap), decisa il 01/12/2026. Come si rifà un'ambientazione, passo per
+passo: `docs/PROCEDURA-AMBIENTAZIONE.md`. Parte dalla storia
 (`docs/STORIA.md`): la discesa non è un giro realistico del castello, è un percorso dentro la casa del padre, e
-ogni strato è una tappa della prova per «diventare uomo».
+ogni ambientazione è una tappa della prova per «diventare uomo».
 
-- **Ogni mostro ha uno strato di casa**: nasce nella tappa in cui quel modo di fallire avviene, così luogo e
+- **Ogni mostro ha un'ambientazione di casa**: nasce nella tappa in cui quel modo di fallire avviene, così luogo e
   mostro si imparano insieme. Non è esclusivo: dopo continua a scendere con Mark e si mescola agli altri.
-- **Ogni strato ha le sue trappole**, disegnate con i suoi materiali, come celle, muri e porte.
+- **Ogni ambientazione ha le sue trappole**, disegnate con i suoi materiali, come celle, muri e porte.
 - Le palette sono indicative: i colori veri escono dalle prime generazioni. Scendendo la luce cala e i colori
   si spengono; la forgia e il Ventre del Padre virano al rosso, quindi «cupo» sì, «freddo» non alla lettera.
 
-| # | Strato | Livelli | Mostro di casa | Materiali | Palette indicativa |
+| # | Ambientazione | Livelli | Mostro di casa | Materiali | Palette indicativa |
 |---|---|---|---|---|---|
 | 1 | Il giardino | 1 | nessuno: si impara a muoversi | neve, ghiaia, siepi di bosso, cancello di ferro battuto | `#dfe8f0` `#8fa3b8` `#2f4a3a` `#4a4f57` `#1d2a44` |
 | 2 | L'ingresso delle maschere | 2 | nessuno nuovo | pietra grigia, legno scuro, specchi coperti da teli | `#a59f8f` `#6b6a66` `#3b2a20` `#22201e` |
@@ -23,7 +23,7 @@ ogni strato è una tappa della prova per «diventare uomo».
 | 8 | Il Ventre del Padre | 17-19 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
 | ↺ | Il giardino in cenere | 20 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
 
-## L'idea di ogni strato
+## L'idea di ogni ambientazione
 
 Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, decal, dettagli degli asset).
 
@@ -47,19 +47,19 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
    Non c'è più nessuno, nemmeno i mostri: il contrasto col livello 1 è anche visivo.
 
-## Regole comuni a tutti gli strati
+## Regole comuni a tutte le ambientazioni
 
-- **Cambia il materiale, non il segnale.** Una trappola, un muro fragile o un'uscita si riconoscono in ogni strato dalla stessa sagoma e dallo stesso segno, per esempio la stessa crepa a stella sul muro fragile e lo stesso bordo sulla copertura che cede. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni strato, la varietà diventa ingiusta.
-- **La trappola è una, in ogni strato:** la copertura che cede dopo che ci si ferma sopra (trappola temporizzata), vestita con i materiali dello strato insieme al buco che lascia quando crolla. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
-- **Per strato: 6 muri speciali, in un'unica lista dell'editor.** Tre muri interi (uno bucato per vedere oltre, uno cieco, uno con l'elemento firma) e tre pezzi appoggiati su un muro normale (le tre idee più forti della scheda: ritratti, scritte, crepe). Le decal di muro di oggi erano già questo, un disegno sovrapposto a un muro a caso: per chi fa i livelli la differenza sparisce. Le macchie di sangue a terra restano a parte. I 15 livelli di oggi usano fino a 4 muri speciali e fino a 4 decal diversi a testa, al massimo 6 in tutto per pacco, e aggiungerne uno dopo costa una generazione.
-- **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni strato disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, la passatoia della galleria, le venature del Ventre.
-- **Ingresso e uscita sono la costante del gioco**: ogni strato li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto, che gira sui cardini (`IngressoChiusura/`, animazione di Retro Diffusion) e chiuso, e si richiude alle spalle di Mark con uno scossone; il portone d'uscita chiuso e aperto, con le catene disegnate a parte in un materiale che stacca dal portone (nel giardino ruggine e lucchetto d'ottone), in due versioni (lucchetto chiuso e aperto) più la caduta (`UscitaCatene/`, Retro Diffusion); le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Presa la chiave, la telecamera va al portone: si accendono le lanterne, il lucchetto scatta; arrivato Mark, il lucchetto cade, le catene si spezzano e il portone si apre. Finché uno strato non ha le catene, sopra la sua uscita resta il lucchetto di prima.
-- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni strato ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
-- **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dello strato ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
+- **Cambia il materiale, non il segnale.** Una trappola, un muro fragile o un'uscita si riconoscono in ogni ambientazione dalla stessa sagoma e dallo stesso segno, per esempio la stessa crepa a stella sul muro fragile e lo stesso bordo sulla copertura che cede. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni ambientazione, la varietà diventa ingiusta.
+- **La trappola è una, in ogni ambientazione:** la copertura che cede dopo che ci si ferma sopra (trappola temporizzata), vestita con i materiali dell'ambientazione insieme al buco che lascia quando crolla. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
+- **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Tre muri interi (uno bucato per vedere oltre, uno cieco, uno con l'elemento firma) e tre pezzi appoggiati su un muro normale (le tre idee più forti della scheda: ritratti, scritte, crepe). Le decal di muro di oggi erano già questo, un disegno sovrapposto a un muro a caso: per chi fa i livelli la differenza sparisce. Le macchie di sangue a terra restano a parte. I 15 livelli di oggi usano fino a 4 muri speciali e fino a 4 decal diversi a testa, al massimo 6 in tutto per pacco, e aggiungerne uno dopo costa una generazione.
+- **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, la passatoia della galleria, le venature del Ventre.
+- **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto, che gira sui cardini (`IngressoChiusura/`, animazione di Retro Diffusion) e chiuso, e si richiude alle spalle di Mark con uno scossone; il portone d'uscita chiuso e aperto, con le catene disegnate a parte in un materiale che stacca dal portone (nel giardino ruggine e lucchetto d'ottone), in due versioni (lucchetto chiuso e aperto) più la caduta (`UscitaCatene/`, Retro Diffusion); le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Presa la chiave, la telecamera va al portone: si accendono le lanterne, il lucchetto scatta; arrivato Mark, il lucchetto cade, le catene si spezzano e il portone si apre. Finché un'ambientazione non ha le catene, sopra la sua uscita resta il lucchetto di prima.
+- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
+- **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
-- **Si disegna solo ciò che i livelli dello strato usano.** L'editor blocca i pulsanti dei pezzi che lo strato non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dello strato, mai fra quelli di un altro.
-- **I muri speciali bucati tornano in ogni strato:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni strato ha i suoi (sotto, alla voce «Muri speciali»).
-- **Diventano dello strato** gli ostacoli (oggi due, uguali ovunque) e i bracieri. Serve un piccolo cambio di codice: oggi li carica il gioco una volta sola, non il pacco del livello.
+- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
+- **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»).
+- **Diventano dell'ambientazione** gli ostacoli (oggi due, uguali ovunque) e i bracieri. Serve un piccolo cambio di codice: oggi li carica il gioco una volta sola, non il pacco del livello.
 
 ## La critica
 
@@ -151,7 +151,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Muri**: mattoni anneriti dal fumo, rastrelliere di attrezzi e armi
 - **Pilastri**: colonne di ghisa, incudini su ceppi
 - **Muri speciali**: grata della fucina, rastrelliere di armi aperte fra due stanze
-- **Muro fragile**: i mattoni incisi con le frasi: è il segno distintivo dello strato
+- **Muro fragile**: i mattoni incisi con le frasi: è il segno distintivo dell'ambientazione
 - **Porte**: grate di ferro a saracinesca
 - **Trappole**: copertura: una grata sopra la fossa della brace; buco: la fossa della fucina
 - **Ostacoli**: pesi, catene appese, sacchi di sabbia per allenarsi, mantici
@@ -172,7 +172,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Porte**: porte basse, a misura di bambino, con lo spioncino
 - **Trappole**: copertura: una grata di scolo arrugginita; buco: il pozzo delle lacrime
 - **Ostacoli**: brande, secchi, catene a muro
-- **Bracieri**: lumi freddi e radi: l'unico strato in cui la luce non è calda
+- **Bracieri**: lumi freddi e radi: l'unica ambientazione in cui la luce non è calda
 - **Decal**: tacche per contare i giorni, disegni da bambino sui muri (una casa, una mamma)
 
 ### 7 · Il deposito della cera (livelli 14-16 · Goblin)

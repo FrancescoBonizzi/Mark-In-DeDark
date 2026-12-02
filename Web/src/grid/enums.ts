@@ -4,9 +4,9 @@
 export const enum GroundTypes {
     /** Fuori dalle stanze: il gioco ci mette la massa dei muri dove tocca una stanza, nero oltre. */
     Vuoto = 0,
-    /** Il pavimento dello strato, con le varianti scelte dalla posizione. */
+    /** Il pavimento dell'ambientazione, con le varianti scelte dalla posizione. */
     Pavimento = 1,
-    /** Il sentiero dello strato: il pezzo (dritto, curva, incrocio…) dipende dalle celle vicine di sentiero. */
+    /** Il sentiero dell'ambientazione: il pezzo (dritto, curva, incrocio…) dipende dalle celle vicine di sentiero. */
     Sentiero = 2,
     /** La copertura che cede dopo che ci si ferma sopra, e lascia il buco. */
     Trappola = 3,
@@ -37,7 +37,7 @@ export const enum WallTypes {
     Ingresso = 5,
     /** Il portone d'uscita: la sua cella è l'uscita del livello. */
     Uscita = 6,
-    /** I sei muri speciali dello strato (interi o appoggiati su un muro normale); solo sopra e sotto. */
+    /** I sei muri speciali dell'ambientazione (interi o appoggiati su un muro normale); solo sopra e sotto. */
     Speciale1 = 11,
     Speciale2 = 12,
     Speciale3 = 13,

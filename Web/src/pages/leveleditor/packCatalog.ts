@@ -29,7 +29,7 @@ export interface PackAvailability {
 }
 
 /**
- * Cosa ha il pacco. Si disegna solo ciò che i livelli dello strato usano (decisione del 01/12/2026), quindi
+ * Cosa ha il pacco. Si disegna solo ciò che i livelli dell'ambientazione usano (decisione del 01/12/2026), quindi
  * l'editor blocca i pezzi senza immagine: chi disegna un livello non può usare qualcosa che non c'è.
  */
 export function getPackAvailability(packId: number): PackAvailability {

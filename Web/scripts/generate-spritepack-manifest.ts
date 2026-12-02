@@ -171,7 +171,7 @@ function coordStr(c: FrameCoord): string {
 // ---------------------------------------------------------------------------
 // Pezzi disponibili per pacco: l'editor blocca ciò che il pacco non ha (si disegna solo ciò che i livelli usano).
 // Un pezzo c'è se la sua immagine esiste e non è il segnaposto «SLOT». Ostacoli, braciere e trappola hanno una
-// versione comune: vale per i pacchi ancora alla grana vecchia; uno strato rifatto (pavimento in `fine`) deve
+// versione comune: vale per i pacchi ancora alla grana vecchia; un'ambientazione rifatta (pavimento in `fine`) deve
 // avere la sua, sotto la sua cartella (vedi getPackTexture).
 // ---------------------------------------------------------------------------
 
