@@ -105,8 +105,8 @@ function fotogrammi(sheets: Spritesheet[], base: string): Fotogrammi {
 
 /**
  * Le catene del portone d'uscita, con la loro caduta (`UscitaCatene/`), e il lucchetto che le tiene: comune a tutte
- * le ambientazioni (`Effects/Lucchetto/`), si spezza quando arriva Mark, prima che le catene cadano. Il lucchetto non
- * si apre più presa la chiave (Francesco, 02/12/2026).
+ * le ambientazioni (`Effects/Lucchetto/`), si spezza quando arriva Mark, prima che le catene cadano; presa la chiave
+ * resta chiuso.
  */
 export interface UscitaCatene {
     chiuse: Texture;

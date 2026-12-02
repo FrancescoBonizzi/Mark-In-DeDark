@@ -543,7 +543,7 @@ export async function initGame(
           fineLivelloMs -= dt;
           if (fineLivelloMs <= 0) {
             fineLivelloMs = null;
-            // Il cambio di pagina smonta la partita subito: il resto di questo fotogramma non ha più niente da aggiornare.
+            // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
             navigateToGameOver();
             return;
           }

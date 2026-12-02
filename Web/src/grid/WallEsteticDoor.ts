@@ -22,7 +22,7 @@ const FOTOGRAMMA_CHIUSURA_MS = 80;
  * GameGrid.openExitPassage); qui cambia solo l'aspetto, e l'ombra che fa da chiuso.
  * - L'ingresso nasce aperto e si chiude alle spalle di Mark (`setClosed`, coi fotogrammi dell'ambientazione).
  * - L'uscita può avere le catene disegnate sopra: `unlock` spezza il lucchetto, le fa cadere e poi apre il portone,
- *   coi fotogrammi d'apertura dell'ambientazione se li ha (prima era uno scatto).
+ *   coi fotogrammi d'apertura dell'ambientazione se li ha.
  */
 export class WallEsteticDoor implements IWall {
     readonly direction: LinkDirection;
@@ -160,6 +160,9 @@ export class WallEsteticDoor implements IWall {
     setOpen(): void {
         if (this._isOpen) return;
         this._isOpen = true;
+        for (const s of [this._padlockSprite, this._padlockNormalSprite, this._chainsSprite, this._chainsNormalSprite]) {
+            if (s) s.visible = false;
+        }
         if (this._textureOpen) this._setTexture(this._textureOpen, this._normalTextureOpen);
         this.hullRects = [];
     }
@@ -244,7 +247,9 @@ export class WallEsteticDoor implements IWall {
             for (const s of [this._chainsSprite, this._chainsNormalSprite]) if (s) s.alpha = alpha;
             return;
         }
-        for (const s of [this._chainsSprite, this._chainsNormalSprite]) if (s) s.visible = false;
+        for (const s of [this._padlockSprite, this._padlockNormalSprite, this._chainsSprite, this._chainsNormalSprite]) {
+            if (s) s.visible = false;
+        }
         // I battenti si aprono, poi il portone è aperto.
         const i = Math.floor((t - this._fineCateneMs) / FOTOGRAMMA_APERTURA_MS);
         if (i >= this._frames.frames.length) {

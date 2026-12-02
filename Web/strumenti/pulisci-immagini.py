@@ -9,7 +9,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
-  python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto> <foglio RD>
+  python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto>
   python3 strumenti/pulisci-immagini.py uniforma-porta <cancello|portone> <chiuso> <aperto> <uscita>   (aperto con stipiti e arco del chiuso)
   python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
@@ -766,19 +766,24 @@ def e_ruggine(c) -> bool:
 
 
 def e_ottone(c) -> bool:
-    """L'ottone del lucchetto è giallo, la ruggine delle catene arancio scuro: si separano dal verde rispetto al rosso."""
-    return c[3] > 0 and c[0] > 90 and c[1] > 0.64 * c[0] and c[0] > c[2] + 40
+    """L'ottone del lucchetto è giallo, la ruggine delle catene arancio scuro: si separano dal verde rispetto al rosso.
+    I colori della rampa della ruggine non sono ottone, nemmeno il riflesso più chiaro, che è quasi giallo."""
+    return (c[3] > 0 and c[0] > 90 and c[1] > 0.64 * c[0] and c[0] > c[2] + 40
+            and tuple(c[:3]) not in RUGGINE)
 
 
 def fotogrammi_lucchetto(foglio: Path) -> list[Image.Image]:
-    """I fotogrammi della rottura del lucchetto, coi soli pixel d'ottone riportati alla rampa dell'ottone."""
+    """I fotogrammi della rottura del lucchetto, coi soli pixel d'ottone riportati alla rampa dell'ottone, nelle colonne
+    del lucchetto e dalla sua cima in giù (i pezzi cadono): fuori, i riflessi delle catene sembravano ottone e restavano
+    come puntini gialli lungo le catene di ogni ambientazione."""
+    x0, y0, x1, _ = LUCCHETTO
     out = []
     for fr in fotogrammi_rd(foglio):
         f = fr.convert("RGBA")
         o = Image.new("RGBA", f.size)
         pf, po = f.load(), o.load()
-        for y in range(f.height):
-            for x in range(f.width):
+        for y in range(y0, f.height):
+            for x in range(x0, x1):
                 if e_ottone(pf[x, y]):
                     po[x, y] = piu_vicino(pf[x, y], OTTONE) + (255,)
         out.append(o)
@@ -936,39 +941,42 @@ def con_fermo_del_chiuso(porta: str, chiuso: Image.Image, altro: Image.Image) ->
     return out
 
 
-def fotogrammi_porta(porta: str, c: Image.Image, a: Image.Image, foglio: Path, con_aperto: bool) -> list[Image.Image]:
-    """I fotogrammi in mezzo del foglio di Retro Diffusion: stipiti e arco del chiuso, i battenti dal foglio riportati ai
-    colori dei battenti disegnati (del chiuso, e con `con_aperto` anche dell'aperto: il portone aperto mostra il buio
-    dietro, che il chiuso non ha), senza i colori caldi (macchie del foglio)."""
-    pc, pa = c.load(), a.load()
-    tavolozza = sorted({q[x, y][:3] for q in ((pc, pa) if con_aperto else (pc,)) for y in range(c.height) for x in range(c.width)
-                        if q[x, y][3] and not fermo_porta(porta, x, y)})
+FOTOGRAMMI_PORTA = 12
+
+
+def fotogrammi_porta(porta: str, c: Image.Image, a: Image.Image) -> list[Image.Image]:
+    """I fotogrammi fra chiuso e aperto, fatti a codice dai due pezzi disegnati: ogni battente del chiuso gira sul suo
+    cardine, cioè si stringe verso il suo stipite (colonne tolte a passo regolare, mai sfumate), sopra il pezzo aperto
+    (che sotto ha il buio e i battenti spalancati). I fogli di Retro Diffusion ridisegnavano i battenti con un'altra
+    trama, o non arrivavano ad aperto: fra il pezzo disegnato e il primo o l'ultimo fotogramma c'era uno scatto."""
+    sx, dx, arco = FERMI_PORTE[porta]
+    mezzo = (sx + dx) // 2
+    sinistro = c.crop((sx, arco, mezzo, c.height))
+    destro = c.crop((mezzo, arco, dx, c.height))
     out = []
-    for f in fotogrammi_rd(foglio)[1:-1]:
-        o = Image.new("RGBA", c.size)
-        pi, po = f.convert("RGBA").load(), o.load()
-        for y in range(c.height):
-            for x in range(c.width):
-                q = pi[x, y]
-                if fermo_porta(porta, x, y):
-                    po[x, y] = pc[x, y]
-                elif q[3] and not (q[0] > q[2] + 40):
-                    po[x, y] = piu_vicino(q, tavolozza) + (255,)
-        out.append(o)
+    for k in range(1, FOTOGRAMMI_PORTA + 1):
+        f = a.copy()
+        # un battente visto ruotare di un angolo t: largo cos(t), da chiuso (t=0) a spalancato (t=90°)
+        largo = math.cos(math.pi / 2 * k / (FOTOGRAMMI_PORTA + 1))
+        for battente, cardine in ((sinistro, sx), (destro, dx)):
+            w = max(1, round(battente.width * largo))
+            stretto = battente.resize((w, battente.height), Image.NEAREST)
+            f.alpha_composite(stretto, (cardine if cardine == sx else cardine - w, arco))
+        out.append(f)
     return out
 
 
-def porta_animata(porta: str, verso: str, cartella: Path, chiuso: Path, aperto: Path, foglio: Path) -> None:
-    """Una porta fra stipiti che si muove, dal foglio di Retro Diffusion:
-    - `chiusura`: l'ingresso che si richiude (foglio da aperto a chiuso) → `wall_ingresso_*` e `IngressoChiusura/`;
-    - `apertura`: l'uscita che si apre (foglio da chiuso ad aperto) → `wall_uscita_open` coi fermi del chiuso e
-      `UscitaApertura/`.
+def porta_animata(porta: str, verso: str, cartella: Path, chiuso: Path, aperto: Path) -> None:
+    """Una porta fra stipiti che si muove, coi fotogrammi fatti a codice (`fotogrammi_porta`):
+    - `chiusura`: l'ingresso che si richiude → `wall_ingresso_*` e `IngressoChiusura/` (da aperto a chiuso);
+    - `apertura`: l'uscita che si apre → `wall_uscita_open` coi fermi del chiuso e `UscitaApertura/`.
     `aperto` e `chiuso` possono essere gli stessi file di uscita (vengono letti prima di scrivere)."""
     c = Image.open(chiuso).convert("RGBA")
     a = con_fermo_del_chiuso(porta, c, Image.open(aperto).convert("RGBA"))
-    fr = fotogrammi_porta(porta, c, a, foglio, con_aperto=verso == "apertura")
+    fr = fotogrammi_porta(porta, c, a)
     if verso == "chiusura":
         uscita, nome = cartella / "IngressoChiusura", "wall_ingresso_chiusura"
+        fr = fr[::-1]
         c.save(cartella / "wall_ingresso_closed.png")
         a.save(cartella / "wall_ingresso_open.png")
     else:
@@ -1389,8 +1397,8 @@ if __name__ == "__main__":
         cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "luce":
         luce(Path(sys.argv[2]))
-    elif len(sys.argv) == 8 and sys.argv[1] == "porta-animata" and sys.argv[2] in FERMI_PORTE and sys.argv[3] in ("chiusura", "apertura"):
-        porta_animata(sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]), Path(sys.argv[7]))
+    elif len(sys.argv) == 7 and sys.argv[1] == "porta-animata" and sys.argv[2] in FERMI_PORTE and sys.argv[3] in ("chiusura", "apertura"):
+        porta_animata(sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
     elif len(sys.argv) == 6 and sys.argv[1] == "uniforma-porta" and sys.argv[2] in FERMI_PORTE:
         con_fermo_del_chiuso(sys.argv[2], Image.open(sys.argv[3]).convert("RGBA"), Image.open(sys.argv[4]).convert("RGBA")).save(sys.argv[5])
     elif len(sys.argv) == 5 and sys.argv[1] == "arco":

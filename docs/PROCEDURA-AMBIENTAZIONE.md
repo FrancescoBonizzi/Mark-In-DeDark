@@ -66,11 +66,10 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`.
 2. Il cancello che si chiude: `anima-porta.py genera cancello` (Retro Diffusion, 0,25 $), poi
-   `pulisci-immagini.py cancello` (siepe) o `porta-animata <cancello|portone> chiusura` (fermo per posizione: stipiti e arco, `FERMI_PORTE`). Ogni porta
+   `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
-   pezzo aperto (`arco`). L'uscita che si apre: `anima-porta.py` dal pezzo chiuso, poi `porta-animata … apertura`; un
-   cancello uguale all'ingresso di un'altra ambientazione usa quella chiusura al contrario.
+   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`.
 3. Le catene senza lucchetto (il lucchetto è comune, `Effects/Lucchetto/`), a maglie grosse, e la caduta:
    `porta-catene` o una voce come `cancello-giardino-catene`, `anima-porta.py genera` col pezzo chiuso e le catene come
    primo fotogramma, poi `pulisci-immagini.py catene`. Le catene devono staccare dal portone per luminosità e tinta.

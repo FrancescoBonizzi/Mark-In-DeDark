@@ -3,7 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene | cancello-giardino-catene | cancello-cortile | lucchetto | portone-apertura
+    animazione: cancello | catene | cancello-giardino-catene | lucchetto
 
 Il primo fotogramma è il pezzo dell'ambientazione in strumenti/riferimenti/porte-rd/ (il cancello aperto; il portone con le
 catene arrugginite e il lucchetto aperto). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
@@ -29,31 +29,21 @@ ANIMAZIONI = {
                  "front view of an open wrought iron double gate between two hedge pillars; the two gate leaves swing "
                  "slowly shut on their hinges, smoothly, and close in the middle with a slam; the pillars and hedges "
                  "stay perfectly still, no camera move"),
-    # Le catene cadono dopo che il lucchetto comune si è rotto (02/12/2026): il primo fotogramma non ha lucchetto.
+    # Le catene cadono dopo che il lucchetto comune si è rotto: il primo fotogramma non ha lucchetto.
     "catene": ("portone-catene.png",
                "front view of a stone castle door wrapped in two crossed rusty iron chains, no padlock; the chains go "
                "slack, slide down and fall to the ground in a heap, breaking apart; the door and the stone frame "
                "never move, no camera move"),
-    # Il cancello fra giardino e cortile (02/12/2026): le catene che cadono sull'uscita del giardino, e lo stesso
-    # cancello che si chiude alle spalle di Mark come ingresso del cortile.
+    # Le catene che cadono sul cancello fra giardino e cortile (uscita del giardino).
     "cancello-giardino-catene": ("cancello-giardino-catene.png",
                                  "front view of a closed wrought iron gate between two snowy stone pillars, wrapped in "
                                  "two crossed thick rusty iron chains, no padlock; the chains go slack, slide down and "
                                  "fall to the ground in a heap; the gate and the pillars never move, no camera move"),
-    # Il lucchetto comune a tutte le uscite (02/12/2026): non si apre più, si spezza quando arriva Mark.
+    # Il lucchetto comune a tutte le uscite: si spezza quando arriva Mark.
     "lucchetto": ("lucchetto-chiuso.png",
                   "front view of a castle door wrapped in two crossed rusty chains held by a big brass padlock in the "
                   "middle; the brass padlock cracks, bursts apart into a few pieces that fall down and disappear; "
                   "the chains and the door never move, no camera move"),
-    # L'uscita si apre animata (02/12/2026: «l'animazione dell'apertura ... non c'è, è uno scatto»).
-    "portone-apertura": ("portone-chiuso.png",
-                         "front view of a closed heavy wooden castle double door between carved stone jambs; the two "
-                         "door leaves swing slowly open inward on their hinges, revealing darkness behind; the stone "
-                         "jambs and the arch stay perfectly still, no camera move"),
-    "cancello-cortile": ("cancello-cortile-aperto.png",
-                         "front view of an open wrought iron double gate between two snowy stone pillars; the two gate "
-                         "leaves swing slowly shut on their hinges, smoothly, and close in the middle with a slam; the "
-                         "pillars and the iron arch stay perfectly still, no camera move"),
 }
 
 
