@@ -567,7 +567,12 @@ test("Muri speciali: nota per pacco e solo sopra o sotto", async ({ page }) => {
   expect(await page.locator('input[name="editor-tool-wall"][value="2"]').isDisabled()).toBe(true);
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(false);
   expect(await page.locator('input[name="editor-tool-ground"][value="3"]').isDisabled()).toBe(true);
-  logs.push("[test] Pack 1: speciali, fragile e trappola bloccati, sentiero libero ✓");
+  // Il giardino non disegna porte né ostacoli (nessun livello dello strato li usa): non si piazzano.
+  expect(await page.locator('input[name="editor-tool-wall"][value="3"]').isDisabled()).toBe(true);
+  for (const ostacolo of [13, 14, 15]) {
+    expect(await page.locator(`#obj-radio-${ostacolo}`).isDisabled()).toBe(true);
+  }
+  logs.push("[test] Pack 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
 
   // Pack 3 ha lo slot 1 intero e il 6 appoggiato.
   const packInput = page.locator(".toolbar-pack");
