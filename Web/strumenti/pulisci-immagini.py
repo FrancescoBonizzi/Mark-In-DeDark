@@ -9,14 +9,15 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
-  python3 strumenti/pulisci-immagini.py cancello-pilastri <cartella dell'ambientazione> <chiuso> <aperto> <foglio RD della chiusura>
-  python3 strumenti/pulisci-immagini.py uniforma-cancello <chiuso> <aperto> <uscita>   (aperto coi pilastri del chiuso)
+  python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto> <foglio RD>
+  python3 strumenti/pulisci-immagini.py uniforma-porta <cancello|portone> <chiuso> <aperto> <uscita>   (aperto con stipiti e arco del chiuso)
   python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
   python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
   python3 strumenti/pulisci-immagini.py massa <cartella dell'ambientazione> <grezza 1> <grezza 2[@x,y]> …
-  python3 strumenti/pulisci-immagini.py catene <cartella dell'ambientazione> <cartella delle catene grigie> <foglio RD della caduta>
+  python3 strumenti/pulisci-immagini.py catene <cartella dell'ambientazione> <cartella delle catene grigie> <foglio RD della caduta> [foglio RD della rottura del lucchetto, se le grigie hanno il lucchetto]
+  python3 strumenti/pulisci-immagini.py lucchetto grafica/fine/Effects/Lucchetto <catene col lucchetto> <foglio RD della rottura>
   python3 strumenti/pulisci-immagini.py cancello <cartella dell'ambientazione> <cancello chiuso disegnato> <foglio RD della chiusura>
   python3 strumenti/pulisci-immagini.py luce <cartella dell'ambientazione>   (normal strutturali e specular: sempre per ultimo)
 
@@ -709,20 +710,22 @@ def pezzo_muro(grezza: Path, originale: Path, uscita: Path, ingombro: bool = Fal
 # ottone per il lucchetto. Le rampe vanno dal più scuro al più chiaro; i pixel si assegnano per luminanza.
 RUGGINE = [(26, 12, 8), (74, 34, 18), (134, 66, 28), (196, 122, 58), (240, 192, 128)]
 OTTONE = [(42, 22, 4), (106, 62, 12), (176, 120, 32), (232, 184, 64), (255, 240, 160)]
-LUCCHETTO = (24, 33, 50, 58)  # riquadro del lucchetto sulle catene, in pixel di gioco (come LUCCHETTO in WallEsteticDoor)
+LUCCHETTO = (24, 33, 50, 58)  # riquadro del lucchetto sull'incrocio delle catene, in pixel di gioco (Effects/Lucchetto)
 FORZA_RILIEVO_FERRO = 2.0  # le maglie e il lucchetto sporgono dove sono chiari
 
 
-def ricolora_catene(im: Image.Image) -> Image.Image:
+def ricolora_catene(im: Image.Image, con_lucchetto: bool = True) -> Image.Image:
     """Catene in ruggine e lucchetto in ottone: ogni zona prende la sua rampa, coi livelli di luminanza del disegno
-    divisi in parti uguali."""
+    divisi in parti uguali. Senza lucchetto (le catene disegnate da sole) tutto è ruggine."""
     out = im.convert("RGBA")
     px = out.load()
-    x0, y0, x1, y1 = LUCCHETTO
+    x0, y0, x1, y1 = LUCCHETTO if con_lucchetto else (0, 0, 0, 0)
     for nel_lucchetto, rampa in ((False, RUGGINE), (True, OTTONE)):
         punti = [(x, y) for y in range(out.height) for x in range(out.width)
                  if px[x, y][3] and (x0 <= x < x1 and y0 <= y < y1) == nel_lucchetto]
         livelli = sorted({luminanza(px[q]) for q in punti})
+        if not livelli:
+            continue
         mappa = {l: rampa[min(len(rampa) - 1, i * len(rampa) // len(livelli))] for i, l in enumerate(livelli)}
         for q in punti:
             px[q] = mappa[luminanza(px[q])] + (px[q][3],)
@@ -762,28 +765,99 @@ def e_ruggine(c) -> bool:
     return c[3] > 0 and c[0] > c[2] + 12
 
 
-def catene(cartella: Path, grigie: Path, caduta: Path) -> None:
-    """Catene del portone d'uscita: chiuse e col lucchetto aperto, ricolorate dalle grigie di `grigie/`, con le loro
-    normal; poi la caduta, dal foglio di Retro Diffusion generato partendo dal portone col lucchetto aperto. Di quel
-    foglio si tiene solo ciò che è caldo (catene e lucchetto): il portone lo ridisegna con 17 colori e tremolerebbe,
-    quindi resta quello dell'ambientazione, fermo sotto. I colori tornano alle rampe di ruggine e ottone."""
-    for nome in ("wall_uscita_catene", "wall_uscita_catene_aperte"):
-        im = ricolora_catene(Image.open(grigie / f"{nome}.png"))
-        im.save(cartella / f"{nome}.png")
-        normal_dal_rilievo(im, FORZA_RILIEVO_FERRO).save(cartella / f"{nome}_normal.png")
+def e_ottone(c) -> bool:
+    """L'ottone del lucchetto è giallo, la ruggine delle catene arancio scuro: si separano dal verde rispetto al rosso."""
+    return c[3] > 0 and c[0] > 90 and c[1] > 0.64 * c[0] and c[0] > c[2] + 40
+
+
+def fotogrammi_lucchetto(foglio: Path) -> list[Image.Image]:
+    """I fotogrammi della rottura del lucchetto, coi soli pixel d'ottone riportati alla rampa dell'ottone."""
+    out = []
+    for fr in fotogrammi_rd(foglio):
+        f = fr.convert("RGBA")
+        o = Image.new("RGBA", f.size)
+        pf, po = f.load(), o.load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if e_ottone(pf[x, y]):
+                    po[x, y] = piu_vicino(pf[x, y], OTTONE) + (255,)
+        out.append(o)
+    return out
+
+
+def lucchetto(uscita: Path, catene_col_lucchetto: Path, rottura: Path) -> None:
+    """Il lucchetto comune a tutte le uscite (`Effects/Lucchetto/`): chiuso, preso dalle catene del cortile (i suoi
+    pixel d'ottone), e i fotogrammi della rottura da Retro Diffusion. Tela delle catene (72×72, sul portone): il gioco
+    lo mette sopra l'incrocio delle catene di ogni ambientazione. Normal e specular come l'ottone dei pezzi."""
+    uscita.mkdir(parents=True, exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    c = Image.open(catene_col_lucchetto).convert("RGBA")
+    chiuso = Image.new("RGBA", c.size)
+    pc, pk = c.load(), chiuso.load()
+    for y in range(c.height):
+        for x in range(c.width):
+            if pc[x, y][3] and pc[x, y][:3] in OTTONE:
+                pk[x, y] = pc[x, y]
+    fr = fotogrammi_lucchetto(rottura)[1:]
+    for nome, im in [("lucchetto", chiuso)] + [(f"lucchetto_rotto_{i}", f) for i, f in enumerate(fr, 1)]:
+        normal, spec = luce_pezzo(im, None, "ottone")
+        im.save(uscita / f"{nome}.png")
+        normal.save(uscita / f"{nome}_normal.png")
+        spec.save(uscita / f"{nome}_spec.png")
+    print(f"lucchetto: chiuso e {len(fr)} fotogrammi della rottura in {uscita}")
+
+
+def catena_in_caduta(fr: Image.Image, porta) -> Image.Image:
+    """Le catene di un fotogramma di Retro Diffusion, ricolorate come le catene ferme: i livelli di luminanza divisi in
+    parti uguali sulla rampa della ruggine, poi ogni pixel prende il livello più comune fra sé e i vicini e i pixel
+    isolati spariscono. Col colore più vicino pixel per pixel le macchie di ruggine disegnate da Retro Diffusion
+    diventavano puntini («sembrano pixel buttati lì»)."""
+    pf = fr.convert("RGBA").load()
+    w, h = fr.size
+    punti = [(x, y) for y in range(h) for x in range(w)
+             if e_ruggine(pf[x, y]) and not e_ottone(pf[x, y]) and not e_ruggine(porta[x, y])]
+    out = Image.new("RGBA", fr.size)
+    if not punti:
+        return out
+    livelli = sorted({luminanza(pf[q]) for q in punti})
+    indice = {l: min(len(RUGGINE) - 1, i * len(RUGGINE) // len(livelli)) for i, l in enumerate(livelli)}
+    liv = {q: indice[luminanza(pf[q])] for q in punti}
+    po = out.load()
+    for (x, y), l in liv.items():
+        vicini = Counter(liv[(x + dx, y + dy)] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (x + dx, y + dy) in liv)
+        if sum(vicini.values()) >= 3:
+            po[x, y] = RUGGINE[vicini.most_common(1)[0][0]] + (255,)
+    return out
+
+
+def catene(cartella: Path, grigie: Path, caduta: Path, incrocio: Path | None = None) -> None:
+    """Catene del portone d'uscita, ricolorate dalle grigie di `grigie/`, con la normal; poi la caduta, dal foglio di
+    Retro Diffusion. Il lucchetto non è delle catene: è comune (`lucchetto`), si spezza prima che cadano. Se le catene
+    grigie hanno il lucchetto disegnato sull'incrocio (il cortile), lì l'incrocio si prende dall'ultimo fotogramma del
+    foglio `incrocio` (la rottura del lucchetto, dove le catene restano intere). Del foglio della caduta si tiene solo
+    la ruggine (il portone lo ridisegna e tremolerebbe), senza l'ottone (il lucchetto è già rotto) e senza i pixel
+    caldi che sono del portone fermo (i puntini di ruggine del cancello del giardino sembravano catena)."""
+    grezze = Image.open(grigie / "wall_uscita_catene.png")
+    im = ricolora_catene(grezze, con_lucchetto=incrocio is not None)
+    if incrocio is not None:
+        pi = fotogrammi_rd(incrocio)[-1].convert("RGBA").load()
+        pm = im.load()
+        x0, y0, x1, y1 = LUCCHETTO
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                q = pi[x, y]
+                pm[x, y] = (piu_vicino(q, RUGGINE) + (255,)) if e_ruggine(q) and not e_ottone(q) else (0, 0, 0, 0)
+    im.save(cartella / "wall_uscita_catene.png")
+    normal_dal_rilievo(im, FORZA_RILIEVO_FERRO).save(cartella / "wall_uscita_catene_normal.png")
+    porta = Image.open(cartella / "wall_uscita_closed.png").convert("RGBA").load()
     uscita = cartella / "UscitaCatene"
     uscita.mkdir(exist_ok=True)
     for f in uscita.glob("*.png"):
         f.unlink()
-    tavolozza = RUGGINE + OTTONE
-    # Il primo fotogramma è il portone dato a Retro Diffusion: in gioco è già `wall_uscita_catene_aperte`.
+    # Il primo fotogramma è il portone dato a Retro Diffusion: in gioco sono le catene ferme.
     for i, fr in enumerate(fotogrammi_rd(caduta)[1:], start=1):
-        out = Image.new("RGBA", fr.size)
-        pf, po = fr.load(), out.load()
-        for y in range(fr.height):
-            for x in range(fr.width):
-                if e_ruggine(pf[x, y]):
-                    po[x, y] = piu_vicino(pf[x, y], tavolozza) + (255,)
+        out = catena_in_caduta(fr, porta)
         out.save(uscita / f"wall_uscita_catene_caduta_{i}.png")
         normal_dal_rilievo(out, FORZA_RILIEVO_FERRO).save(uscita / f"wall_uscita_catene_caduta_{i}_normal.png")
 
@@ -838,60 +912,74 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 
 
 
-# Il cancello fra giardino e cortile: due pilastri di pietra e l'arco di ferro stanno fermi, si muovono solo i battenti.
-# Qui fermo e mobile si separano per posizione (i pilastri e l'arco del cancello chiuso), non per colore come la siepe
-# del giardino: la pietra grigia e il ferro scuro si confondono, e i pilastri ridisegnati tremavano.
-CANCELLO_PILASTRI = (11, 61)  # colonne: prima di 11 e da 61 in poi sono i pilastri
-CANCELLO_ARCO = 8  # righe dell'arco, sopra i battenti
+# Porte fra due stipiti (il cancello fra giardino e cortile, il portone del castello): stipiti e arco stanno fermi, si
+# muovono solo i battenti. Fermo e mobile si separano per posizione (gli stipiti e l'arco del pezzo chiuso), non per
+# colore come la siepe del giardino: pietra grigia, ferro e legno scuri si confondono, e gli stipiti ridisegnati da Retro
+# Diffusion tremavano. Per ogni porta: (colonna dove finisce lo stipite sinistro, colonna dove comincia il destro,
+# righe dell'arco sopra i battenti).
+FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12)}
 
 
-def fermo_cancello(x: int, y: int) -> bool:
-    return x < CANCELLO_PILASTRI[0] or x >= CANCELLO_PILASTRI[1] or y < CANCELLO_ARCO
+def fermo_porta(porta: str, x: int, y: int) -> bool:
+    sx, dx, arco = FERMI_PORTE[porta]
+    return x < sx or x >= dx or y < arco
 
 
-def con_fermo_del_chiuso(chiuso: Image.Image, altro: Image.Image) -> Image.Image:
-    """`altro` coi pilastri e l'arco di `chiuso`: aperto e chiuso devono avere gli stessi pixel fermi."""
+def con_fermo_del_chiuso(porta: str, chiuso: Image.Image, altro: Image.Image) -> Image.Image:
+    """`altro` con stipiti e arco di `chiuso`: aperto e chiuso devono avere gli stessi pixel fermi."""
     out = altro.copy()
     pc, po = chiuso.load(), out.load()
     for y in range(out.height):
         for x in range(out.width):
-            if fermo_cancello(x, y):
+            if fermo_porta(porta, x, y):
                 po[x, y] = pc[x, y]
     return out
 
 
-def cancello_fra_pilastri(cartella: Path, chiuso: Path, aperto: Path, chiusura: Path) -> None:
-    """Il cancello d'ingresso fra due pilastri che si chiude (come `cancello`, che è per il cancello di siepe): aperto e
-    chiuso sono i pezzi disegnati, con pilastri e arco del chiuso; i fotogrammi in mezzo prendono dal foglio di Retro
-    Diffusion solo i battenti, riportati ai colori del ferro disegnato, e scartano i colori caldi (macchie del foglio)."""
-    c = Image.open(chiuso).convert("RGBA")
-    a = con_fermo_del_chiuso(c, Image.open(aperto).convert("RGBA"))
-    pc = c.load()
-    ferro = sorted({pc[x, y][:3] for y in range(c.height) for x in range(c.width)
-                    if pc[x, y][3] and not fermo_cancello(x, y)})
-    fermo = Image.new("RGBA", c.size)
-    pf = fermo.load()
-    for y in range(c.height):
-        for x in range(c.width):
-            if fermo_cancello(x, y):
-                pf[x, y] = pc[x, y]
-    fr = fotogrammi_rd(chiusura)
-    uscita = cartella / "IngressoChiusura"
-    uscita.mkdir(exist_ok=True)
-    for f in uscita.glob("*.png"):
-        f.unlink()
-    c.save(cartella / "wall_ingresso_closed.png")
-    a.save(cartella / "wall_ingresso_open.png")
-    for i, f in enumerate(fr[1:-1], start=1):
-        out = fermo.copy()
-        pi, po = f.convert("RGBA").load(), out.load()
+def fotogrammi_porta(porta: str, c: Image.Image, a: Image.Image, foglio: Path, con_aperto: bool) -> list[Image.Image]:
+    """I fotogrammi in mezzo del foglio di Retro Diffusion: stipiti e arco del chiuso, i battenti dal foglio riportati ai
+    colori dei battenti disegnati (del chiuso, e con `con_aperto` anche dell'aperto: il portone aperto mostra il buio
+    dietro, che il chiuso non ha), senza i colori caldi (macchie del foglio)."""
+    pc, pa = c.load(), a.load()
+    tavolozza = sorted({q[x, y][:3] for q in ((pc, pa) if con_aperto else (pc,)) for y in range(c.height) for x in range(c.width)
+                        if q[x, y][3] and not fermo_porta(porta, x, y)})
+    out = []
+    for f in fotogrammi_rd(foglio)[1:-1]:
+        o = Image.new("RGBA", c.size)
+        pi, po = f.convert("RGBA").load(), o.load()
         for y in range(c.height):
             for x in range(c.width):
                 q = pi[x, y]
-                if not fermo_cancello(x, y) and q[3] and not (q[0] > q[2] + 40):
-                    po[x, y] = piu_vicino(q, ferro) + (255,)
-        out.save(uscita / f"wall_ingresso_chiusura_{i}.png")
-    print(f"cancello: aperto, chiuso e {len(fr) - 2} fotogrammi in {cartella}")
+                if fermo_porta(porta, x, y):
+                    po[x, y] = pc[x, y]
+                elif q[3] and not (q[0] > q[2] + 40):
+                    po[x, y] = piu_vicino(q, tavolozza) + (255,)
+        out.append(o)
+    return out
+
+
+def porta_animata(porta: str, verso: str, cartella: Path, chiuso: Path, aperto: Path, foglio: Path) -> None:
+    """Una porta fra stipiti che si muove, dal foglio di Retro Diffusion:
+    - `chiusura`: l'ingresso che si richiude (foglio da aperto a chiuso) → `wall_ingresso_*` e `IngressoChiusura/`;
+    - `apertura`: l'uscita che si apre (foglio da chiuso ad aperto) → `wall_uscita_open` coi fermi del chiuso e
+      `UscitaApertura/`.
+    `aperto` e `chiuso` possono essere gli stessi file di uscita (vengono letti prima di scrivere)."""
+    c = Image.open(chiuso).convert("RGBA")
+    a = con_fermo_del_chiuso(porta, c, Image.open(aperto).convert("RGBA"))
+    fr = fotogrammi_porta(porta, c, a, foglio, con_aperto=verso == "apertura")
+    if verso == "chiusura":
+        uscita, nome = cartella / "IngressoChiusura", "wall_ingresso_chiusura"
+        c.save(cartella / "wall_ingresso_closed.png")
+        a.save(cartella / "wall_ingresso_open.png")
+    else:
+        uscita, nome = cartella / "UscitaApertura", "wall_uscita_apertura"
+        a.save(cartella / "wall_uscita_open.png")
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    for i, f in enumerate(fr, start=1):
+        f.save(uscita / f"{nome}_{i}.png")
+    print(f"{porta}, {verso}: {len(fr)} fotogrammi in {uscita}")
 
 
 MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
@@ -1070,8 +1158,8 @@ PEZZI_LUCE = {1: [  # il giardino
     ("wall_uscita_open", None, "cancello", False, False),
     ("wall_uscita_up", None, "cancello", False, False),
     ("wall_uscita_catene", None, "ruggine", False, False),
-    ("wall_uscita_catene_aperte", None, "ruggine", False, False),
     ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False, False),
+    ("UscitaApertura/wall_uscita_apertura_*", None, "cancello", False, False),
     ("uscita_lanterna_*", None, "ferro", True, False),
 ], 2: [  # il cortile del castello: facciata, portone, catene e lanterne sono nati per il giardino
     ("RandomWalls/wall_vertical_*", "tutto", "pietra", False, False),
@@ -1082,8 +1170,8 @@ PEZZI_LUCE = {1: [  # il giardino
     ("wall_uscita_up", ("righe", 10), "pietra", False, False),
     ("wall_uscita_closed", None, "portone", False, False),
     ("wall_uscita_open", None, "portone", False, False),
+    ("UscitaApertura/wall_uscita_apertura_*", None, "portone", False, False),
     ("wall_uscita_catene", None, "ruggine", False, False),
-    ("wall_uscita_catene_aperte", None, "ruggine", False, False),
     ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False, False),
     ("Massa/mura/massa_*", "tutto", "senza lucido", False, False),
     ("uscita_lanterna_*", None, "ferro", True, False),
@@ -1293,16 +1381,18 @@ if __name__ == "__main__":
         sfuma_massa(Path(sys.argv[2]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "massa":
         massa(Path(sys.argv[2]), sys.argv[3:])
-    elif len(sys.argv) == 5 and sys.argv[1] == "catene":
-        catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "catene":
+        catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), *(Path(a) for a in sys.argv[5:]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "lucchetto":
+        lucchetto(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 5 and sys.argv[1] == "cancello":
         cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "luce":
         luce(Path(sys.argv[2]))
-    elif len(sys.argv) == 6 and sys.argv[1] == "cancello-pilastri":
-        cancello_fra_pilastri(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
-    elif len(sys.argv) == 5 and sys.argv[1] == "uniforma-cancello":
-        con_fermo_del_chiuso(Image.open(sys.argv[2]).convert("RGBA"), Image.open(sys.argv[3]).convert("RGBA")).save(sys.argv[4])
+    elif len(sys.argv) == 8 and sys.argv[1] == "porta-animata" and sys.argv[2] in FERMI_PORTE and sys.argv[3] in ("chiusura", "apertura"):
+        porta_animata(sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]), Path(sys.argv[7]))
+    elif len(sys.argv) == 6 and sys.argv[1] == "uniforma-porta" and sys.argv[2] in FERMI_PORTE:
+        con_fermo_del_chiuso(sys.argv[2], Image.open(sys.argv[3]).convert("RGBA"), Image.open(sys.argv[4]).convert("RGBA")).save(sys.argv[5])
     elif len(sys.argv) == 5 and sys.argv[1] == "arco":
         arco(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 4 and sys.argv[1] == "neve":

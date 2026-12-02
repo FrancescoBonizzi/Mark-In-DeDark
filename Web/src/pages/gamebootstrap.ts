@@ -73,8 +73,12 @@ let deathFadePending = false;
 let deathStartedMs = 0;
 /** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
-/** Il passaggio alla schermata finale, da annullare se si esce dalla partita prima. */
-let navigationTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Quanto manca, in tempo di gioco, al passaggio alla schermata finale; null finché la partita non è finita. Contato
+ * col tempo delle animazioni (che PixiJS rallenta quando i fotogrammi sono pochi): con un timer in tempo reale, su un
+ * computer lento la vittoria arrivava prima che il portone finisse di aprirsi.
+ */
+let fineLivelloMs: number | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
@@ -97,8 +101,6 @@ let ingressoChiuso = false;
 let mostraUscita: { t: number; daX: number; daY: number } | null = null;
 const MOSTRA_ANDATA_MS = 1200;
 const MOSTRA_SOSTA_MS = 1800;
-/** Nella sosta: all'arrivo si accendono le lanterne, dopo questo il lucchetto scatta aperto. */
-const MOSTRA_LUCCHETTO_MS = 700;
 const MOSTRA_RITORNO_MS = 1000;
 let currentLevelId = 1;
 let currentFolder = "";
@@ -169,6 +171,7 @@ export async function initGame(
   currentLevelId = parseInt(levelIdParam, 10) || 1;
   elapsedMs = 0;
   gameEnded = false;
+  fineLivelloMs = null;
   playerDyingDetected = false;
   deathOverlaySprite = null;
   deathFadePending = false;
@@ -536,6 +539,15 @@ export async function initGame(
 
       // After game ends: keep rendering animations and popups until navigation
       if (gameEnded) {
+        if (fineLivelloMs !== null) {
+          fineLivelloMs -= dt;
+          if (fineLivelloMs <= 0) {
+            fineLivelloMs = null;
+            // Il cambio di pagina smonta la partita subito: il resto di questo fotogramma non ha più niente da aggiornare.
+            navigateToGameOver();
+            return;
+          }
+        }
         hud?.updatePopups(dt);
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
@@ -654,7 +666,7 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            navigationTimer = setTimeout(navigateToGameOver, 1200 + exit.unlockMs);
+            fineLivelloMs = 1200 + exit.unlockMs;
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -716,7 +728,7 @@ export async function initGame(
       // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        navigationTimer = setTimeout(navigateToGameOver, DEAD_HOLD_MS);
+        fineLivelloMs = DEAD_HOLD_MS;
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -834,7 +846,6 @@ function aggiornaMostraUscita(
     camera.x = uscita.x;
     camera.y = uscita.y;
     exit.turnOn();
-    if (m.t >= MOSTRA_ANDATA_MS + MOSTRA_LUCCHETTO_MS) exit.openPadlock();
   } else if (m.t < MOSTRA_ANDATA_MS + MOSTRA_SOSTA_MS + MOSTRA_RITORNO_MS) {
     const k = smoothstep((m.t - MOSTRA_ANDATA_MS - MOSTRA_SOSTA_MS) / MOSTRA_RITORNO_MS);
     camera.x = uscita.x + (mark.x - uscita.x) * k;
@@ -843,7 +854,6 @@ function aggiornaMostraUscita(
     camera.x = mark.x;
     camera.y = mark.y;
     exit.turnOn();
-    exit.openPadlock();
     mostraUscita = null;
   }
 }
@@ -934,8 +944,7 @@ function onDevicePixelRatioChange() {
 
 export function destroyGame() {
   // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
-  if (navigationTimer !== null) clearTimeout(navigationTimer);
-  navigationTimer = null;
+  fineLivelloMs = null;
   if (!app) return;
 
   if (visibilityHandler) {

@@ -44,8 +44,9 @@ export interface LevelConfig {
     ingressoUp: Texture | null;
     ingressoUpNormal: Texture | null;
     /** I fotogrammi fra aperto e chiuso del cancello d'ingresso, che si richiude alle spalle di Mark. */
-    ingressoChiusuraFrames: Texture[];
-    ingressoChiusuraFrameNormals: (Texture | null)[];
+    ingressoChiusura: Fotogrammi;
+    /** I fotogrammi fra chiuso e aperto dell'uscita, che si apre quando le catene sono a terra. */
+    uscitaApertura: Fotogrammi;
     uscitaClosed: Texture | null;
     uscitaClosedNormal: Texture | null;
     uscitaOpen: Texture | null;
@@ -86,35 +87,45 @@ function groundVariant(sheets: Spritesheet[], name: string): GroundVariant | nul
 export const PATH_MASKS: readonly string[] = Array.from({ length: 16 }, (_, m) =>
     ['N', 'E', 'S', 'O'].filter((_, i) => m & (1 << i)).join('') || '0');
 
+/** Un'animazione: i fotogrammi `<base>_1`, `<base>_2`, … finché ci sono, ognuno con la sua normal. */
+export interface Fotogrammi {
+    frames: Texture[];
+    normals: (Texture | null)[];
+}
+
+function fotogrammi(sheets: Spritesheet[], base: string): Fotogrammi {
+    const out: Fotogrammi = { frames: [], normals: [] };
+    for (let n = 1; ; n++) {
+        const texture = tryGetTexture(sheets, `${base}_${n}`);
+        if (!texture) return out;
+        out.frames.push(texture);
+        out.normals.push(tryGetTexture(sheets, `${base}_${n}_normal`));
+    }
+}
+
 /**
- * Le catene del portone d'uscita: chiuse, col lucchetto aperto (presa la chiave), e i fotogrammi della caduta
- * (`UscitaCatene/`), che partono dal lucchetto aperto. Ogni pezzo con la sua normal.
+ * Le catene del portone d'uscita, con la loro caduta (`UscitaCatene/`), e il lucchetto che le tiene: comune a tutte
+ * le ambientazioni (`Effects/Lucchetto/`), si spezza quando arriva Mark, prima che le catene cadano. Il lucchetto non
+ * si apre più presa la chiave (Francesco, 02/12/2026).
  */
 export interface UscitaCatene {
     chiuse: Texture;
     chiuseNormal: Texture | null;
-    aperte: Texture;
-    aperteNormal: Texture | null;
-    caduta: Texture[];
-    cadutaNormals: (Texture | null)[];
+    caduta: Fotogrammi;
+    lucchetto: Texture | null;
+    lucchettoNormal: Texture | null;
+    rotturaLucchetto: Fotogrammi;
 }
 
 function cateneUscita(sheets: Spritesheet[], p: string): UscitaCatene | null {
     const chiuse = tryGetTexture(sheets, `${p}/wall_uscita_catene`);
-    const aperte = tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte`);
-    if (!chiuse || !aperte) return null;
-    const caduta: Texture[] = [];
-    const cadutaNormals: (Texture | null)[] = [];
-    for (let n = 1; ; n++) {
-        const texture = tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}`);
-        if (!texture) break;
-        caduta.push(texture);
-        cadutaNormals.push(tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}_normal`));
-    }
+    if (!chiuse) return null;
     return {
         chiuse, chiuseNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_normal`),
-        aperte, aperteNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte_normal`),
-        caduta, cadutaNormals,
+        caduta: fotogrammi(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta`),
+        lucchetto: tryGetTexture(sheets, 'Effects/Lucchetto/lucchetto'),
+        lucchettoNormal: tryGetTexture(sheets, 'Effects/Lucchetto/lucchetto_normal'),
+        rotturaLucchetto: fotogrammi(sheets, 'Effects/Lucchetto/lucchetto_rotto'),
     };
 }
 
@@ -211,12 +222,6 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         else specialWalls.push(null);
     }
 
-    const chiusura: { texture: Texture; normal: Texture | null }[] = [];
-    for (let n = 1; ; n++) {
-        const texture = tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}`);
-        if (!texture) break;
-        chiusura.push({ texture, normal: tryGetTexture(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura_${n}_normal`) });
-    }
     const doorFrames: Texture[] = [];
     const doorFrameNormals: (Texture | null)[] = [];
     for (let n = 1; n <= 9; n++) {
@@ -270,7 +275,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),
         doorFrames,
         doorFrameNormals,
-        ingressoChiusuraFrames: chiusura.map((f) => f.texture),
-        ingressoChiusuraFrameNormals: chiusura.map((f) => f.normal),
+        ingressoChiusura: fotogrammi(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura`),
+        uscitaApertura: fotogrammi(sheets, `${p}/UscitaApertura/wall_uscita_apertura`),
     };
 }

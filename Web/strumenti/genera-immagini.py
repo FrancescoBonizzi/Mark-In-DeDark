@@ -370,15 +370,6 @@ CANCELLO_CHE_SI_CHIUDE = ("Pixel art animation strip for a dark top-down adventu
                           "only the gate leaves move. Nothing behind the gate: transparent. No outline, no "
                           "gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background.")
 
-# Le catene col lucchetto aperto: presa la chiave, il lucchetto del portone scatta aperto.
-CATENE_APERTE = ("Pixel art overlay for a dark top-down adventure game: the image shows two heavy dark iron chains "
-                 "crossing in an X with a big old iron padlock in the middle. Draw the SAME chains and the SAME padlock, "
-                 "same position, scale and pixel size, but the padlock is now OPEN: its shackle is unhooked and swung "
-                 "up and to the side, clearly open, with a small bright glint on the metal. Everything else fully "
-                 "transparent. Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, "
-                 "no text.")
-
-
 # Catene del portone d'uscita: uno strato a parte sopra il portone chiuso (grigie: le ricolora pulisci-immagini.py catene).
 CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows a closed castle door. Draw ONLY two "
           "heavy dark iron chains crossing in a big X over the two door leaves, from corner to corner of the door, "
@@ -863,15 +854,18 @@ ASSET = {
                                  "dithering, no anti-aliasing, no blur, no text, fully transparent background.",
                                  "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
                                                              "20261202-192727-3.png")]),
-    "cancello-giardino-catene": (CATENE.replace("a closed castle door", "a closed wrought-iron gate between two stone "
-                                                "pillars").replace("over the two door leaves, from corner to corner of "
-                                                "the door", "over the two gate leaves, from corner to corner of the "
-                                                "gate").replace("in the middle of the door", "in the middle of the "
-                                                "gate").replace("do not draw the door", "do not draw the gate"),
-                                 "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
-                                                             "20261202-192727-3.png")]),
-    "cancello-giardino-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("cancello-giardino-catene",
-                                                                                  "20261202-193008-2.png")]),
+    # Primo giro (maglie sottili, col lucchetto): «le catene sono mooolto sgranate» a 72 pixel. Maglie grosse come le
+    # catene del cortile, e niente lucchetto: è comune a tutte le uscite (Effects/Lucchetto).
+    "cancello-giardino-catene": ("Pixel art overlay for a dark top-down adventure game: the image shows a closed "
+                                 "wrought-iron gate between two stone pillars. Draw ONLY two very thick, heavy dark "
+                                 "iron chains with BIG links (each link about as long as a seventh of the gate width, "
+                                 "few links, chunky and bold) crossing in a big X over the two gate leaves, from corner "
+                                 "to corner of the gate. NO padlock. Same position, same scale and same pixel size as "
+                                 "the gate in the image, so the chains fit exactly on it. Everything that is not chain "
+                                 "must be fully transparent: do not draw the gate, the stone or the background. Chunky "
+                                 "pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, no "
+                                 "text.", "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
+                                                                      "20261202-192727-3.png")]),
     # Le lanterne del cancello del giardino: quelle del portone sono passate al cortile.
     "lanterna-cancello": (LANTERNA_PORTONE.replace("the kind fixed above a castle door", "the kind fixed on the stone "
                                                    "pillars of a garden gate"), "1024x1024",
@@ -928,7 +922,6 @@ ASSET = {
     "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_4"),
                                                          rifatto("Grounds/ambientazione1/Objects/Brazier/brazier_lit_1")]),
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
-    "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
     "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1"),
                                              rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
     "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6"),

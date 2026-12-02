@@ -108,14 +108,9 @@ export class Exit {
     }
   }
 
-  /** Quanto resta Mark sulla soglia prima di entrare: il tempo che le catene cadano. */
+  /** Quanto resta Mark sulla soglia prima di entrare: il lucchetto si spezza, le catene cadono, i battenti si aprono. */
   get unlockMs(): number {
     return this._exitDoor?.unlockMs ?? 0;
-  }
-
-  /** Il lucchetto delle catene scatta aperto: la chiave ha fatto effetto. */
-  openPadlock(): void {
-    this._exitDoor?.openPadlock();
   }
 
   /** Mark ha la chiave: le lanterne si accendono e l'uscita fa luce. */

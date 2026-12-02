@@ -87,10 +87,12 @@ qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi
 `LevelConfig.ts`), e i sei muri
 speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
-`wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in
-`UscitaCatene/wall_uscita_catene_caduta_N` (senza catene, sopra l'uscita resta il lucchetto) e le lanterne
-`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude e catene che cadono sono animazioni
-di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo dell'ambientazione.
+`wall_uscita_{closed,open,up}` coi fotogrammi `UscitaApertura/wall_uscita_apertura_N`, le catene `wall_uscita_catene` con
+la caduta in `UscitaCatene/wall_uscita_catene_caduta_N` (il lucchetto sopra le catene è comune: `Effects/Lucchetto/`;
+senza catene, sopra l'uscita resta il lucchetto di prima) e le lanterne
+`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude, portone che si apre, lucchetto che si
+spezza e catene che cadono sono animazioni di Retro Diffusion: `pulisci-immagini.py cancello`, `porta-animata`,
+`lucchetto` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo dell'ambientazione.
 Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un'ambientazione può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
 `Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
