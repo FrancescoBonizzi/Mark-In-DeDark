@@ -31,6 +31,8 @@ export class WallEsteticDoor implements IWall {
 
     private readonly _sprite: Sprite;
     private readonly _arcSprite: Sprite | null;
+    /** Normal dell'arco: sta sopra portone e catene, quindi ne copre normal e riflesso. */
+    private readonly _arcNormalSprite: Sprite | null;
     private readonly _textureClosed: Texture;
     private readonly _textureOpen: Texture | undefined;
     private _normalSprite: Sprite | null = null;
@@ -59,6 +61,7 @@ export class WallEsteticDoor implements IWall {
         normalTextureOpen?: Texture,
         chains?: UscitaCatene,
         closing?: { frames: Texture[]; normals: (Texture | null)[] },
+        arcNormalTexture?: Texture,
     ) {
         this._chains = chains ?? null;
         this._closingFrames = closing?.frames ?? [];
@@ -88,6 +91,11 @@ export class WallEsteticDoor implements IWall {
             this._arcSprite.zIndex = Z_OVERALL;
         } else {
             this._arcSprite = null;
+        }
+        this._arcNormalSprite = this._arcSprite && arcNormalTexture ? new Sprite(arcNormalTexture) : null;
+        if (this._arcSprite && this._arcNormalSprite) {
+            this._arcNormalSprite.position.copyFrom(this._arcSprite.position);
+            this._arcNormalSprite.zIndex = Z_OVERALL;
         }
 
         this._chainsSprite = chains ? new Sprite(chains.chiuse) : null;
@@ -212,6 +220,7 @@ export class WallEsteticDoor implements IWall {
     addNormalToContainer(container: Container): void {
         if (this._normalSprite) container.addChild(this._normalSprite);
         if (this._chainsNormalSprite) container.addChild(this._chainsNormalSprite);
+        if (this._arcNormalSprite) container.addChild(this._arcNormalSprite);
     }
 
     addToContainer(container: Container): void {

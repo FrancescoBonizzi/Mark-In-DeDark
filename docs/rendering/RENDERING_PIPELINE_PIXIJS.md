@@ -94,7 +94,8 @@ _specularMaskedRT      1920×1080 specular × lightmask (pixel multiply)       [
 _normalMappedGroundRT  1920×1080 Ground NM accumulato + specular masked (additive)
 _objectsRT             1920×1080 Muri/pilastri/personaggi base
 _objectsNormalRT       1920×1080 Normal map muri/pilastri/personaggi (BG neutro 0x8080FF)
-_normalMappedObjectsRT 1920×1080 Objects base + illuminazione diffusa accumulata
+_objectsSpecularRT     1920×1080 Specular di muri e oggetti (R intensità, G lucentezza; nero = non riflette)
+_normalMappedObjectsRT 1920×1080 Objects base + illuminazione diffusa e riflesso accumulati
 _lightmap              1920×1080 Lightmap ombre (ambient fill + luce radiale - ombre + glow mask additivi)
 _perLightRT            1920×1080 Buffer temporaneo riusato per-luce (NM + lightmap)
 _blurredRT             1920×1080 Buffer per il blur pass della lightmap
@@ -315,6 +316,27 @@ piatta (0,0,1) = direttamente verso la camera. Questo produce solo luce ambient
 nell'equazione: `nDotL` con direzione verticale è piccolo per luci laterali, come da
 C# spec (comportamento intenzionale: candele e chiave hanno aspetto piatto).
 
+Le normal dei muri e degli oggetti a grana fine sono **strutturali** (`pulisci-immagini.py luce`): cima e neve
+guardano il cielo, (0,0,1); la faccia guarda chi gioca, inclinata a metà verso l'alto, (0, 0.7, 0.7) in coordinate
+di schermo con y verso il basso, perché nella vista di tre quarti la riga di un pixel di faccia somma profondità e
+altezza; sopra, il rilievo fine dalla luminosità del disegno. Una luce chiaramente dietro un muro non ne illumina la
+faccia. Nel PNG: g < 128 = la normale guarda a sud (lo shader gira la y).
+
+---
+
+### Fase 5b — Objects specular → `_objectsSpecularRT`
+
+```
+1. Fill nero → _objectsSpecularRT (clear=true)
+2. A ogni sprite di _objectsNormalContainer: texture → la sua _spec (mappa objectSpeculars di AssetsLoader,
+   solo atlas fine) oppure, senza _spec, stessa texture con tint nero (la sagoma copre il riflesso dietro)
+3. Render con camera e ordinamento → _objectsSpecularRT; texture e tint del momento tornano nel finally
+```
+
+Un oggetto che sta sopra un muro lucido deve avere lo sprite di normal, o il riflesso del muro gli passa sopra:
+per questo l'arco del portone (`*_up`) ha il suo (`*_up_normal`). Debug: `disableObjectSpecular`,
+`showObjectSpecular`.
+
 ---
 
 ### Fase 6 — Normal-map objects → `_normalMappedObjectsRT`
@@ -325,6 +347,8 @@ Identica alla fase 3, con quattro differenze:
 - clear iniziale: Container vuoto con clear=true → sfondo TRASPARENTE (NON nero opaco)
   ⚠️ CRITICO (Task 1 fix): C# usava Color.Transparent. Il nero opaco copriva il pavimento.
 - setNormalMap: _objectsNormalRT (invece di _groundNormalRT) — chiamato UNA VOLTA prima del loop
+- setSpecular: _objectsSpecularRT e la direzione di vista (sud e alto); la fase 3 la spegne (setSpecular(null)),
+  perché il filtro è lo stesso e il pavimento ha il suo riflesso (fasi 2a-2c)
 - light offset: light.deltaForWall (invece di light.deltaForGround)
 - distance: light.distanceSquaredForWall (invece di distanceSquaredForGround)
 - filterContainer child: Sprite(_objectsRT) (invece di Sprite(_groundRT))
@@ -334,7 +358,9 @@ Identica alla fase 3, con quattro differenze:
 I pixel di oggetti lontani dalle luci diventano nero opaco (0,0,0,1) — corretto: i muri bloccano il pavimento.
 
 **delta offset muri**: `deltaForWall = { x:0, y:-60 }` (default).
-Simula che la luce stia davanti e sopra per i muri/pilastri verticali.
+Simula che la luce stia davanti e sopra per i muri/pilastri verticali. Con le facce strutturali una luce spostata a
+nord della faccia non la illumina: la candela di Mark usa (0, +30), l'uscita con le lanterne (0, −20), cioè il piede
+del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate dei pacchi vecchi.
 
 ---
 
@@ -511,6 +537,15 @@ Dove:
 - `nDotL = max(dot(normal, lightDir), 0)` — coseno dell'angolo luce-normale
 - `nDotL²` — **coseno al quadrato**: contrasto più marcato rispetto a Lambertian puro
 - `distanceSq / |lightVec|²` — attenuazione inverse-square non clamped
+
+Con la specular accesa (solo oggetti) si somma il riflesso, che non passa dal colore del pixel:
+
+```
+riflesso = lightColor × R × (n·h)^(1 + G × 63) × (distanceSq / max(|lightVec|², 1)) × opacity,  h = normalize(lightDir + vista)
+```
+
+Saltato dove R = 0 o nDotL = 0. In WGSL tutte le texture si campionano prima dell'uscita anticipata sui pixel
+trasparenti: dopo, il modulo non compila (controllo di uniformità del flusso).
 
 > **Nota**: il termine ambient è presente nello shader (`uAmbientColor`) e viene impostato
 > prima del loop per-luce tramite `setAmbientColor()`.

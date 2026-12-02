@@ -13,8 +13,9 @@ Sorgenti: grafica/<tipo>/<nome>.png, pixel art a misura nativa. Due grane durant
 Un asset rifatto si sposta da `pixel` a `fine`, non si copia: con lo stesso nome nei due atlas il gioco
 prenderebbe quello vecchio e il level editor quello nuovo, e il generatore del manifest ferma la build.
 Il nome del tipo è di sole lettere minuscole: il generatore del manifest scarta gli altri.
-Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo:
-il level editor riconosce così il frame segnaposto dei pacchi (scripts/generate-spritepack-manifest.ts).
+Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo, per
+risparmiare spazio; il segnaposto dei pacchi il generatore del manifest lo riconosce dall'hash del file
+(scripts/generate-spritepack-manifest.ts).
 
 Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json e poi toglie gli atlas
 precedenti dello stesso tipo: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio

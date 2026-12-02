@@ -41,6 +41,7 @@ export interface LevelConfig {
     ingressoOpen: Texture | null;
     ingressoOpenNormal: Texture | null;
     ingressoUp: Texture | null;
+    ingressoUpNormal: Texture | null;
     /** I fotogrammi fra aperto e chiuso del cancello d'ingresso, che si richiude alle spalle di Mark. */
     ingressoChiusuraFrames: Texture[];
     ingressoChiusuraFrameNormals: (Texture | null)[];
@@ -49,6 +50,7 @@ export interface LevelConfig {
     uscitaOpen: Texture | null;
     uscitaOpenNormal: Texture | null;
     uscitaUp: Texture | null;
+    uscitaUpNormal: Texture | null;
     /** Catene e lucchetto sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
     uscitaCatene: UscitaCatene | null;
     /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
@@ -252,11 +254,13 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         ingressoOpen: tryGetTexture(sheets, `${p}/wall_ingresso_open`),
         ingressoOpenNormal: tryGetTexture(sheets, `${p}/wall_ingresso_open_normal`),
         ingressoUp: tryGetTexture(sheets, `${p}/wall_ingresso_up`),
+        ingressoUpNormal: tryGetTexture(sheets, `${p}/wall_ingresso_up_normal`),
         uscitaClosed: tryGetTexture(sheets, `${p}/wall_uscita_closed`),
         uscitaClosedNormal: tryGetTexture(sheets, `${p}/wall_uscita_closed_normal`),
         uscitaOpen: tryGetTexture(sheets, `${p}/wall_uscita_open`),
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
+        uscitaUpNormal: tryGetTexture(sheets, `${p}/wall_uscita_up_normal`),
         uscitaCatene: cateneUscita(sheets, p),
         uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),

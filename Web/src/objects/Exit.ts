@@ -73,7 +73,7 @@ export class Exit {
       distanceSquaredForWall: 7_000,
     });
     this.surroundingLight.lightMaskScale = 0.9;
-    // La porta è sul bordo alto della cella; spostiamo la luce verso l'alto
+    // Senza lanterne la luce sui muri sta a metà del portone, dove la tarano le normal disegnate dei pacchi vecchi.
     this.surroundingLight.deltaForWall = { x: 0, y: -110 };
     this.surroundingLight.deltaForGround = { x: 0, y: -20 };
     this.surroundingLight.enabled = false;
@@ -97,6 +97,10 @@ export class Exit {
         if (l.normal) createNormalTwin(sprite, l.normal, normalContainer);
         this._lanterne.push({ sprite, accesa: l.accesa });
       }
+      // Con le lanterne la luce sui muri parte da loro, appese alla facciata poco davanti alla faccia: sullo schermo
+      // è il piede del portone. Più a nord starebbe dietro la faccia, che guarda verso chi gioca, e non la
+      // illuminerebbe.
+      this.surroundingLight.deltaForWall = { x: 0, y: -20 };
       this.surroundingLight.enabled = true;
       this.surroundingLight.opacity = OPACITA_MINIMO;
     }

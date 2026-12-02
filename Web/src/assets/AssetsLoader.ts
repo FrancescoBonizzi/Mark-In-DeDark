@@ -12,6 +12,29 @@ export const loadAssets = async (): Promise<MarkInDeDarkAssets> => {
     return { spriteSheets };
 };
 
+/**
+ * Specular degli oggetti: per ogni normal dell'atlas a grana fine, la sua `_spec` (R = intensità, G = lucentezza),
+ * se c'è. Solo la grana fine: le `_spec` dei pezzi a grana pixel erano tarate per il pavimento e non le legge nessuno.
+ * ShadowSystem la usa per disegnare la specular degli oggetti dal container delle loro normal.
+ */
+export const objectSpeculars = (sheets: Spritesheet[]): Map<Texture, Texture> => {
+    const out = new Map<Texture, Texture>();
+    SPRITE_SHEETS.forEach((info, i) => {
+        if (!info.json.startsWith('fine-')) return;
+        const textures = sheets[i]!.textures;
+        for (const [name, normal] of Object.entries(textures)) {
+            if (!name.endsWith('_normal')) continue;
+            const spec = textures[`${name.slice(0, -'_normal'.length)}_spec`];
+            if (!spec) continue;
+            if (spec.orig.width !== normal.orig.width || spec.orig.height !== normal.orig.height) {
+                throw new Error(`La specular di "${name}" non ha la misura della sua normal.`);
+            }
+            out.set(normal, spec);
+        }
+    });
+    return out;
+};
+
 export const tryGetTexture = (sheets: Spritesheet[], name: string): Texture | null => {
     for (const sheet of sheets) {
         const tex = sheet.textures[name];

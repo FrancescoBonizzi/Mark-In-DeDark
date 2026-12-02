@@ -48,7 +48,10 @@ Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per fra
   il centro della tela. Una cella è 72×72.
 - `Web/grafica/pixel/`: gli asset non ancora rifatti, alla grana di 640×360, un pixel = 4 unità (scala 0.25).
   Un personaggio è 32×32, una cella 48×48.
-Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Un asset rifatto si sposta da
+Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Nei muri e negli oggetti a grana fine la
+normal è strutturale (cima e neve verso il cielo, faccia verso chi gioca) e la `_spec` dice il materiale: R =
+intensità, G = lucentezza; le fa `pulisci-immagini.py luce <cartella del pacco>`, da rilanciare per ultimo dopo ogni
+altro sottocomando che tocca il pacco. Un asset rifatto si sposta da
 `pixel` a `fine`, non si copia: la build si ferma se un nome compare in entrambi. Niente immagini sfumate: la pixel art non si scala né
 si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
 `Effects/blood_decal_1..3`).
@@ -86,7 +89,7 @@ Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusur
 di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo del pacco.
 Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un pacco può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
-`Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTexture` in `Web/src/assets/AssetsLoader.ts`.
+`Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTextures` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
