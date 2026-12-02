@@ -343,6 +343,12 @@ export async function initGame(
       snowingManager = new SnowingManager(
         getTexture(assets.spriteSheets, "Effects/snowflake"),
         camera,
+        shadowSystem.worldIndicatorsContainer,
+        shadowSystem.lights,
+        {
+          normalMap: levelCustomization.normalMapAmbienceColor,
+          lightmap: levelCustomization.penumbraAmbientColor,
+        },
       );
       snowFootprints = new SnowFootprints(assets.spriteSheets, grid, app.renderer);
     }
@@ -575,6 +581,7 @@ export async function initGame(
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
         snowFootprints?.update(dt, player);
+        snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);

@@ -1,137 +1,260 @@
-import { Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
+import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
-import { GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
+import { GAME_PIXEL_UNITS, GAME_PIXELS_H, GAME_PIXELS_W } from "../world/pixelGrid";
 
-interface SnowflakeParticle {
+/**
+ * Strato di fiocchi alla stessa distanza dalla camera. Le misure sono in pixel di gioco.
+ * `parallax` > 1: il fiocco sta fra la camera e il pavimento, quindi scorre più del pavimento quando la camera si
+ * muove; i più vicini sono anche più grandi e cadono più veloci.
+ */
+interface SnowDepth {
+  /** Quota dei fiocchi totali in questo strato. */
+  share: number;
+  sizePixels: number;
+  parallax: number;
+  fallSpeed: { min: number; max: number };
+  /** Quanto il vento sposta lo strato rispetto al valore globale. */
+  windFactor: number;
+  /** Ampiezza dell'ondeggiare del singolo fiocco. */
+  sway: { min: number; max: number };
+}
+
+const DEPTHS: readonly SnowDepth[] = [
+  { share: 0.55, sizePixels: 1, parallax: 1.0, fallSpeed: { min: 16, max: 24 }, windFactor: 0.8, sway: { min: 1, max: 2.5 } },
+  { share: 0.33, sizePixels: 1, parallax: 1.15, fallSpeed: { min: 26, max: 36 }, windFactor: 1.0, sway: { min: 1.5, max: 3.5 } },
+  { share: 0.12, sizePixels: 2, parallax: 1.35, fallSpeed: { min: 40, max: 54 }, windFactor: 1.2, sway: { min: 2, max: 5 } },
+];
+
+/** Fiocchi presenti insieme nella vista di 960×540 pixel di gioco. */
+const FLAKES = 1600;
+/** Vento medio verso destra e ampiezza delle raffiche intorno a lui, in pixel di gioco al secondo. */
+const WIND = 10;
+const GUSTS = 20;
+
+/** Ambiente del livello come lo vede il pavimento (LevelCustomization). */
+export interface SnowAmbient {
+  /** Ambiente delle normal map, 0-1 per canale. */
+  normalMap: { r: number; g: number; b: number };
+  /** Colore della lightmap fuori dai cerchi di luce (0xRRGGBB). */
+  lightmap: number;
+}
+
+interface Snowflake {
   sprite: Sprite;
-  /** Posizione logica, continua; lo sprite si disegna sul pixel di gioco più vicino. */
+  depth: SnowDepth;
+  /** Posizione nella vista, in pixel di gioco: -MARGIN..GAME_PIXELS_W+MARGIN, idem in verticale. */
   x: number;
   y: number;
-  velocityX: number;
-  velocityY: number;
-  removed: boolean;
+  fallSpeed: number;
+  swayAmplitude: number;
+  /** Radianti al secondo. */
+  swayFrequency: number;
+  swayPhase: number;
+  /** Quota sul pavimento, in pixel della canvas a LIGHT_CALIBRATION_ZOOM come `MarkLight.z`. */
+  height: number;
 }
 
-class SnowingLayer {
-  private readonly _camera: Camera;
-  private readonly _snowflakes: SnowflakeParticle[] = [];
-  private readonly _heightOffset: number;
-  private readonly _texture: Texture;
-  private _particleElapsedMS = 0;
-  private _windElapsedMS = 0;
-
-  constructor(texture: Texture, camera: Camera, heightOffset: number) {
-    this._texture = texture;
-    this._camera = camera;
-    this._heightOffset = heightOffset;
-  }
-
-  update(deltaMS: number): void {
-    this._particleElapsedMS += deltaMS;
-    this._windElapsedMS += deltaMS;
-
-    if (this._particleElapsedMS >= 1000) {
-      this._particleElapsedMS = 0;
-      if (this._snowflakes.length < 5) {
-        this._snowflakes.push(this._createParticle());
-      }
-    }
-
-    if (this._windElapsedMS >= 4000) {
-      this._windElapsedMS = 0;
-      const sway = Numbers.randomBetween(-15, 15);
-      for (const particle of this._snowflakes) {
-        particle.velocityX += sway;
-      }
-    }
-
-    for (const particle of this._snowflakes) {
-      if (!this._isOnScreen(particle)) {
-        particle.removed = true;
-      }
-
-      particle.x += particle.velocityX * (deltaMS / 1000);
-      particle.y += particle.velocityY * (deltaMS / 1000);
-      particle.sprite.x = toGamePixel(particle.x);
-      particle.sprite.y = toGamePixel(particle.y);
-    }
-
-    for (let index = this._snowflakes.length - 1; index >= 0; index--) {
-      if (!this._snowflakes[index]!.removed) continue;
-      const particle = this._snowflakes[index]!;
-      this._camera.removeFromWorld(particle.sprite);
-      particle.sprite.destroy();
-      this._snowflakes.splice(index, 1);
-    }
-  }
-
-  destroy(): void {
-    for (const particle of this._snowflakes) {
-      this._camera.removeFromWorld(particle.sprite);
-      particle.sprite.destroy();
-    }
-    this._snowflakes.length = 0;
-  }
-
-  /** camera.y è il bordo inferiore della vista (Camera._applyTransform): il bordo superiore sta più in alto. */
-  private get _viewTop(): number {
-    return this._camera.y - this._camera.height;
-  }
-
-  private _createParticle(): SnowflakeParticle {
-    const sprite = new Sprite(this._texture);
-    // Fiocchi da 1 o 2 pixel di gioco pieni. La texture è un pixel dell'atlas `pixel` (4 unità): la scala la
-    // riporta alla grana di GAME_PIXEL_UNITS.
-    sprite.scale.set(((Math.random() < 0.5 ? 1 : 2) * GAME_PIXEL_UNITS) / this._texture.width);
-    sprite.alpha = Numbers.randomBetween(0, 1);
-    const x = Numbers.randomBetween(this._camera.x, this._camera.x + this._camera.width);
-    const y = this._viewTop;
-    sprite.x = toGamePixel(x);
-    sprite.y = toGamePixel(y);
-    this._camera.addToWorld(sprite);
-
-    return {
-      sprite,
-      x,
-      y,
-      velocityX: 0,
-      velocityY: Numbers.randomBetween(40, 45),
-      removed: false,
-    };
-  }
-
-  private _isOnScreen(particle: SnowflakeParticle): boolean {
-    const top = this._viewTop;
-    return (
-      particle.y >= top &&
-      particle.y <= top + this._camera.height + this._heightOffset &&
-      particle.x >= this._camera.x &&
-      particle.x <= this._camera.x + this._camera.width
-    );
-  }
+/** Una luce accesa, coi valori che servono ai fiocchi calcolati una volta per frame. */
+interface SnowLight {
+  /** Punto che illumina il pavimento (NormalMapFilter), in unità di mondo. */
+  x: number;
+  y: number;
+  /** Quota della luce, in pixel della canvas a LIGHT_CALIBRATION_ZOOM come le distanze. */
+  z: number;
+  /** distanceSquared × opacità: l'attenuazione è strength / distanza². */
+  strength: number;
+  opacity: number;
+  r: number;
+  g: number;
+  b: number;
+  /** Cerchio della lightmap, solo per le luci che fanno ombra: raggio 0 per le altre. */
+  discX: number;
+  discY: number;
+  discRadius: number;
 }
 
+function snowLight(light: MarkLight): SnowLight {
+  const color = colorChannels(light.currentColor);
+  const disc = light.castsShadows ? light.getPenumbraPosition() : { x: 0, y: 0 };
+  return {
+    x: light.position.x + light.deltaForGround.x,
+    y: light.position.y + light.deltaForGround.y,
+    z: light.z,
+    strength: light.distanceSquaredForGround * light.opacity,
+    opacity: light.opacity,
+    ...color,
+    discX: disc.x,
+    discY: disc.y,
+    // Il cerchio ha diametro light.radius: pieno fino al 70% del raggio, poi a zero sul bordo, sommato.
+    discRadius: light.castsShadows ? light.radius / 2 : 0,
+  };
+}
+
+/** Margine fuori dalla vista in cui un fiocco esiste ancora, così non compare né sparisce sul bordo. */
+const MARGIN = 8;
+const SPAN_W = GAME_PIXELS_W + MARGIN * 2;
+const SPAN_H = GAME_PIXELS_H + MARGIN * 2;
+
+/**
+ * Quota massima dei fiocchi, nelle unità di `MarkLight.z`: due volte la fiamma di Mark (60), così i fiocchi passano
+ * sotto, accanto e sopra la candela.
+ */
+const MAX_FLAKE_HEIGHT = 120;
+
+/** Bordo del tratto pieno del cerchio della lightmap (ShadowSystem._createLightTexture). */
+const LIGHTMAP_FLAT_EDGE = 0.7;
+
+function wrap(value: number, span: number): number {
+  return ((value % span) + span) % span;
+}
+
+
+/**
+ * Nevicata dei livelli all'aperto.
+ *
+ * I fiocchi vivono nella vista, non nel mondo: un numero fisso, sparsi su tutto lo schermo fin dal primo frame, che
+ * rientrano dal lato opposto quando escono. Ognuno ondeggia per conto suo, il vento cambia piano e a raffiche.
+ *
+ * Luce: un fiocco è neve, quindi si illumina come la neve sul pavimento, con lo stesso modello di
+ * NormalMapFilter e della lightmap: ambiente del livello più ogni luce a quadrato inverso, moltiplicati per la
+ * lightmap (ambiente più i cerchi delle luci che fanno ombra). Lontano dalle luci si vede appena, come la neve a
+ * terra; vicino alla candela si accende del suo colore, e più di un punto del pavimento perché ha una quota e può
+ * passare all'altezza della fiamma. Lontano dalla candela resta più chiaro del pavimento: la riceve di fronte, il
+ * pavimento di sbieco (il termine di Lambert del filtro). Una luce lunare che li renda visibili ovunque è stata scartata: sarebbero più
+ * chiari del terreno su cui cadono.
+ *
+ * Approssimazioni: il fiocco è trattato come rivolto alla luce (niente termine di Lambert), si disegna senza
+ * spostarlo in alto per la quota, non riceve le ombre dei muri e non prende l'alone aggiuntivo di bracieri e
+ * candele (ShadowSystem, passo 7b), che la lightmap calcola solo per il pavimento.
+ */
 export class SnowingManager {
-  private readonly _layers: SnowingLayer[];
+  private readonly _camera: Camera;
+  private readonly _lights: readonly MarkLight[];
+  private readonly _container = new Container();
+  private readonly _flakes: Snowflake[] = [];
+  private readonly _ambient: { r: number; g: number; b: number };
+  private readonly _lightmapAmbient: { r: number; g: number; b: number };
+  private _elapsedSeconds = Math.random() * 100;
+  private _lastCameraX: number;
+  private _lastCameraY: number;
 
-  constructor(texture: Texture, camera: Camera) {
-    this._layers = [
-      new SnowingLayer(texture, camera, 0),
-      new SnowingLayer(texture, camera, -250),
-      new SnowingLayer(texture, camera, -400),
-    ];
+  constructor(
+    texture: Texture,
+    camera: Camera,
+    /** Container nelle coordinate del mondo, sopra luci e ombre: ShadowSystem.worldIndicatorsContainer. */
+    parent: Container,
+    lights: readonly MarkLight[],
+    ambient: SnowAmbient,
+  ) {
+    this._camera = camera;
+    this._lights = lights;
+    this._ambient = ambient.normalMap;
+    this._lightmapAmbient = colorChannels(ambient.lightmap);
+    this._lastCameraX = camera.x;
+    this._lastCameraY = camera.y;
+
+    for (const depth of DEPTHS) {
+      const count = Math.round(FLAKES * depth.share);
+      for (let i = 0; i < count; i++) {
+        const sprite = new Sprite(texture);
+        // La texture è un pixel dell'atlas `pixel` (4 unità): la scala la porta a 1 o 2 pixel di gioco.
+        sprite.scale.set((depth.sizePixels * GAME_PIXEL_UNITS) / texture.width);
+        this._container.addChild(sprite);
+        this._flakes.push({
+          sprite,
+          depth,
+          x: Math.random() * SPAN_W - MARGIN,
+          y: Math.random() * SPAN_H - MARGIN,
+          fallSpeed: Numbers.randomBetween(depth.fallSpeed.min, depth.fallSpeed.max),
+          swayAmplitude: Numbers.randomBetween(depth.sway.min, depth.sway.max),
+          swayFrequency: Numbers.randomBetween(0.25, 0.7) * Math.PI * 2,
+          swayPhase: Math.random() * Math.PI * 2,
+          height: Math.random() * MAX_FLAKE_HEIGHT,
+        });
+      }
+    }
+
+    parent.addChild(this._container);
   }
 
   update(deltaMS: number): void {
-    for (const layer of this._layers) {
-      layer.update(deltaMS);
+    // Un frame lunghissimo (scheda tornata in primo piano) non deve far saltare la neve.
+    const dt = Math.min(deltaMS, 100) / 1000;
+    this._elapsedSeconds += dt;
+    const t = this._elapsedSeconds;
+
+    // Raffiche: somma di seni a periodi incommensurabili (circa 48 s, 20 s, 9 s), quindi senza ritmo visibile.
+    // 1.95 è il massimo della somma: le raffiche restano entro ±GUSTS.
+    const gust = Math.sin(t * 0.13) + 0.6 * Math.sin(t * 0.31 + 1.7) + 0.35 * Math.sin(t * 0.71 + 4.1);
+    const wind = WIND + (GUSTS * gust) / 1.95;
+
+    // Spostamento della camera in pixel di gioco: un fiocco più vicino alla camera scorre più del pavimento.
+    const cameraDX = (this._camera.x - this._lastCameraX) / GAME_PIXEL_UNITS;
+    const cameraDY = (this._camera.y - this._lastCameraY) / GAME_PIXEL_UNITS;
+    this._lastCameraX = this._camera.x;
+    this._lastCameraY = this._camera.y;
+
+    // Angolo in alto a sinistra della vista in pixel di gioco interi, come lo disegna Camera._applyTransform
+    // (camera.y è il bordo inferiore): un fiocco su un pixel intero della vista cade su un pixel dello schermo.
+    const viewLeft = Math.round(this._camera.x / GAME_PIXEL_UNITS);
+    const viewTop = Math.round((this._camera.y - this._camera.height) / GAME_PIXEL_UNITS);
+    const lights = this._lights.filter((light) => light.enabled).map(snowLight);
+
+    for (const flake of this._flakes) {
+      // Il pavimento scorre sullo schermo di -cameraDX; il fiocco, più vicino alla camera, di -cameraDX × parallax.
+      const parallax = flake.depth.parallax;
+      flake.x = wrap(flake.x + MARGIN + (wind * flake.depth.windFactor * dt - cameraDX * parallax), SPAN_W) - MARGIN;
+      flake.y = wrap(flake.y + MARGIN + (flake.fallSpeed * dt - cameraDY * parallax), SPAN_H) - MARGIN;
+
+      const sway = flake.swayAmplitude * Math.sin(t * flake.swayFrequency + flake.swayPhase);
+      const worldX = (viewLeft + Math.round(flake.x + sway)) * GAME_PIXEL_UNITS;
+      const worldY = (viewTop + Math.round(flake.y)) * GAME_PIXEL_UNITS;
+      flake.sprite.x = worldX;
+      flake.sprite.y = worldY;
+      flake.sprite.tint = this._lightAt(worldX, worldY, flake.height, lights);
     }
   }
 
   destroy(): void {
-    for (const layer of this._layers) {
-      layer.destroy();
-    }
+    this._container.removeFromParent();
+    this._container.destroy({ children: true });
+    this._flakes.length = 0;
   }
+
+  /** Colore della neve nel punto di mondo (x, y): stesso conto del pavimento, vedi il commento della classe. */
+  private _lightAt(x: number, y: number, height: number, lights: readonly SnowLight[]): number {
+    let r = this._ambient.r;
+    let g = this._ambient.g;
+    let b = this._ambient.b;
+    let mapR = this._lightmapAmbient.r;
+    let mapG = this._lightmapAmbient.g;
+    let mapB = this._lightmapAmbient.b;
+
+    for (const light of lights) {
+      const dx = (x - light.x) * LIGHT_CALIBRATION_ZOOM;
+      const dy = (y - light.y) * LIGHT_CALIBRATION_ZOOM;
+      const dz = light.z - height;
+      const attenuation = light.strength / Math.max(dx * dx + dy * dy + dz * dz, 1);
+      r += light.r * attenuation;
+      g += light.g * attenuation;
+      b += light.b * attenuation;
+
+      if (light.discRadius > 0) {
+        const distance = Math.hypot(x - light.discX, y - light.discY) / light.discRadius;
+        const disc = distance <= LIGHTMAP_FLAT_EDGE ? 1 : Math.max(0, (1 - distance) / (1 - LIGHTMAP_FLAT_EDGE));
+        const weight = disc * light.opacity;
+        mapR += light.r * weight;
+        mapG += light.g * weight;
+        mapB += light.b * weight;
+      }
+    }
+
+    const red = Math.min(1, r) * Math.min(1, mapR);
+    const green = Math.min(1, g) * Math.min(1, mapG);
+    const blue = Math.min(1, b) * Math.min(1, mapB);
+    return (Math.round(red * 255) << 16) | (Math.round(green * 255) << 8) | Math.round(blue * 255);
+  }
+
 }

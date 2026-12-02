@@ -10,6 +10,11 @@
  */
 export const LIGHT_CALIBRATION_ZOOM = 8 / 15;
 
+/** Un colore 0xRRGGBB come canali 0-1. */
+export function colorChannels(color: number): { r: number; g: number; b: number } {
+  return { r: ((color >> 16) & 0xff) / 255, g: ((color >> 8) & 0xff) / 255, b: (color & 0xff) / 255 };
+}
+
 export class MarkLight {
   position: { x: number; y: number };
   color1: number;
@@ -108,12 +113,7 @@ export class MarkLight {
 
   /** Current light colour as linear RGB [0-1] triple for the normal map shader. */
   get colorNormalVec3(): { r: number; g: number; b: number } {
-    const c = this.currentColor;
-    return {
-      r: ((c >> 16) & 0xff) / 255,
-      g: ((c >> 8) & 0xff) / 255,
-      b: (c & 0xff) / 255,
-    };
+    return colorChannels(this.currentColor);
   }
 
   /** Sets a temporary color2 (used for Skeleton rage / Taurus charge tinting). */
