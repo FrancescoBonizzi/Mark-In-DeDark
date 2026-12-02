@@ -12,7 +12,7 @@ import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { Hull } from "./Hull";
-import { LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
+import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
 import { NormalMapFilter } from "./NormalMapFilter";
 
 // Task 1 parity: keep PixiJS render passes aligned with C# while handling web asset gaps.
@@ -70,8 +70,9 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  *   [0] _normalMappedGroundSprite  — ground with normal map lighting applied
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
- *   [3] camera._world              — particelle della torcia e neve, disegnate direttamente (fuori dalle RT; la neve
- *                                    si illumina da sé in SnowingManager)
+ *   [3] camera._world              — particelle della torcia, disegnate direttamente (fuori dalle RT, senza luce)
+ *   [4] worldIndicatorsContainer   — neve e lucchetto dell'uscita, sopra luci e ombre; la neve si illumina da sé
+ *                                    (SnowingManager)
  *
  * Per-frame pipeline:
  *   1. Ground base      → _groundRT
@@ -615,9 +616,7 @@ export class ShadowSystem {
     // 7. Shadow lightmap
     // ------------------------------------------------------------------
     {
-      const r = ((this.ambientColor >> 16) & 0xFF) / 255;
-      const g = ((this.ambientColor >> 8) & 0xFF) / 255;
-      const b = (this.ambientColor & 0xFF) / 255;
+      const { r, g, b } = colorChannels(this.ambientColor);
       renderer.render({ container: this._emptyContainer, target: this._lightmap, clear: true, clearColor: [r, g, b, this.ambientAlpha] });
     }
 

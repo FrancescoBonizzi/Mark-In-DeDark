@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { LIGHT_CALIBRATION_ZOOM, type MarkLight } from "../lighting/MarkLight";
+import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "../lighting/MarkLight";
+import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
 import { GAME_PIXEL_UNITS, GAME_PIXELS_H, GAME_PIXELS_W } from "../world/pixelGrid";
 
@@ -53,8 +54,6 @@ interface Snowflake {
   swayPhase: number;
   /** Quota sul pavimento, in pixel della canvas a LIGHT_CALIBRATION_ZOOM come `MarkLight.z`. */
   height: number;
-  /** Ultimo colore dato allo sprite. */
-  tint: number;
 }
 
 /** Una luce accesa, coi valori che servono ai fiocchi calcolati una volta per frame. */
@@ -77,7 +76,7 @@ interface SnowLight {
 }
 
 function snowLight(light: MarkLight): SnowLight {
-  const color = channels(light.currentColor);
+  const color = colorChannels(light.currentColor);
   const disc = light.castsShadows ? light.getPenumbraPosition() : { x: 0, y: 0 };
   return {
     x: light.position.x + light.deltaForGround.x,
@@ -107,17 +106,10 @@ const MAX_FLAKE_HEIGHT = 120;
 /** Bordo del tratto pieno del cerchio della lightmap (ShadowSystem._createLightTexture). */
 const LIGHTMAP_FLAT_EDGE = 0.7;
 
-function randomBetween(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-
 function wrap(value: number, span: number): number {
   return ((value % span) + span) % span;
 }
 
-function channels(color: number): { r: number; g: number; b: number } {
-  return { r: ((color >> 16) & 0xff) / 255, g: ((color >> 8) & 0xff) / 255, b: (color & 0xff) / 255 };
-}
 
 /**
  * Nevicata dei livelli all'aperto.
@@ -129,7 +121,8 @@ function channels(color: number): { r: number; g: number; b: number } {
  * NormalMapFilter e della lightmap: ambiente del livello più ogni luce a quadrato inverso, moltiplicati per la
  * lightmap (ambiente più i cerchi delle luci che fanno ombra). Lontano dalle luci si vede appena, come la neve a
  * terra; vicino alla candela si accende del suo colore, e più di un punto del pavimento perché ha una quota e può
- * passare all'altezza della fiamma. Una luce lunare che li renda visibili ovunque è stata scartata: sarebbero più
+ * passare all'altezza della fiamma. Lontano dalla candela resta più chiaro del pavimento: la riceve di fronte, il
+ * pavimento di sbieco (il termine di Lambert del filtro). Una luce lunare che li renda visibili ovunque è stata scartata: sarebbero più
  * chiari del terreno su cui cadono.
  *
  * Approssimazioni: il fiocco è trattato come rivolto alla luce (niente termine di Lambert), si disegna senza
@@ -150,13 +143,15 @@ export class SnowingManager {
   constructor(
     texture: Texture,
     camera: Camera,
+    /** Container nelle coordinate del mondo, sopra luci e ombre: ShadowSystem.worldIndicatorsContainer. */
+    parent: Container,
     lights: readonly MarkLight[],
     ambient: SnowAmbient,
   ) {
     this._camera = camera;
     this._lights = lights;
     this._ambient = ambient.normalMap;
-    this._lightmapAmbient = channels(ambient.lightmap);
+    this._lightmapAmbient = colorChannels(ambient.lightmap);
     this._lastCameraX = camera.x;
     this._lastCameraY = camera.y;
 
@@ -172,17 +167,16 @@ export class SnowingManager {
           depth,
           x: Math.random() * SPAN_W - MARGIN,
           y: Math.random() * SPAN_H - MARGIN,
-          fallSpeed: randomBetween(depth.fallSpeed.min, depth.fallSpeed.max),
-          swayAmplitude: randomBetween(depth.sway.min, depth.sway.max),
-          swayFrequency: randomBetween(0.25, 0.7) * Math.PI * 2,
+          fallSpeed: Numbers.randomBetween(depth.fallSpeed.min, depth.fallSpeed.max),
+          swayAmplitude: Numbers.randomBetween(depth.sway.min, depth.sway.max),
+          swayFrequency: Numbers.randomBetween(0.25, 0.7) * Math.PI * 2,
           swayPhase: Math.random() * Math.PI * 2,
           height: Math.random() * MAX_FLAKE_HEIGHT,
-          tint: -1,
         });
       }
     }
 
-    camera.addToWorld(this._container);
+    parent.addChild(this._container);
   }
 
   update(deltaMS: number): void {
@@ -209,26 +203,22 @@ export class SnowingManager {
     const lights = this._lights.filter((light) => light.enabled).map(snowLight);
 
     for (const flake of this._flakes) {
-      const drift = flake.depth.parallax - 1;
-      flake.x = wrap(flake.x + MARGIN + (wind * flake.depth.windFactor * dt - cameraDX * drift), SPAN_W) - MARGIN;
-      flake.y = wrap(flake.y + MARGIN + (flake.fallSpeed * dt - cameraDY * drift), SPAN_H) - MARGIN;
+      // Il pavimento scorre sullo schermo di -cameraDX; il fiocco, più vicino alla camera, di -cameraDX × parallax.
+      const parallax = flake.depth.parallax;
+      flake.x = wrap(flake.x + MARGIN + (wind * flake.depth.windFactor * dt - cameraDX * parallax), SPAN_W) - MARGIN;
+      flake.y = wrap(flake.y + MARGIN + (flake.fallSpeed * dt - cameraDY * parallax), SPAN_H) - MARGIN;
 
       const sway = flake.swayAmplitude * Math.sin(t * flake.swayFrequency + flake.swayPhase);
       const worldX = (viewLeft + Math.round(flake.x + sway)) * GAME_PIXEL_UNITS;
       const worldY = (viewTop + Math.round(flake.y)) * GAME_PIXEL_UNITS;
       flake.sprite.x = worldX;
       flake.sprite.y = worldY;
-      // Il setter di tint converte il colore: si chiama solo quando cambia, cioè quasi mai lontano dalle luci.
-      const tint = this._lightAt(worldX, worldY, flake.height, lights);
-      if (tint !== flake.tint) {
-        flake.tint = tint;
-        flake.sprite.tint = tint;
-      }
+      flake.sprite.tint = this._lightAt(worldX, worldY, flake.height, lights);
     }
   }
 
   destroy(): void {
-    this._camera.removeFromWorld(this._container);
+    this._container.removeFromParent();
     this._container.destroy({ children: true });
     this._flakes.length = 0;
   }

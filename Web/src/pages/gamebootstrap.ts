@@ -340,6 +340,7 @@ export async function initGame(
       snowingManager = new SnowingManager(
         getTexture(assets.spriteSheets, "Effects/snowflake"),
         camera,
+        shadowSystem.worldIndicatorsContainer,
         shadowSystem.lights,
         {
           normalMap: levelCustomization.normalMapAmbienceColor,
@@ -575,6 +576,7 @@ export async function initGame(
         hud?.updatePopups(dt);
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
+        snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
