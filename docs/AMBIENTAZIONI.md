@@ -14,7 +14,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | # | Ambientazione | Livelli | Mostro di casa | Materiali | Palette indicativa |
 |---|---|---|---|---|---|
 | 1 | Il giardino | 1 | nessuno: si impara a muoversi | neve, ghiaia, siepi di bosso, cancello di ferro battuto | `#dfe8f0` `#8fa3b8` `#2f4a3a` `#4a4f57` `#1d2a44` |
-| 2 | L'ingresso delle maschere | 2 | nessuno nuovo | pietra grigia, legno scuro, specchi coperti da teli | `#a59f8f` `#6b6a66` `#3b2a20` `#22201e` |
+| 2 | L'ingresso delle maschere | 2 | nessuno nuovo | pietra grigia, pietra nera levigata, legno scuro, specchi coperti da teli | `#a59f8f` `#6b6a66` `#3b2a20` `#22201e` |
 | 3 | Il corridoio dei passi | 3-4 | Zombie: obbedire | pietra consumata, tappeti lisi, panche di legno | `#8a7650` `#5d5547` `#5a2e2a` `#2a2520` |
 | 4 | La galleria degli antenati | 5-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
 | 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
