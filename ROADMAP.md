@@ -43,7 +43,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 
 - [x] **Guida di stile della discesa**: `docs/AMBIENTAZIONI.md`. Le ambientazioni sono le tappe del rito, non luoghi
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
-  storia: giardino → ingresso delle maschere → corridoio dei passi → galleria degli antenati → forgia → celle
+  storia: giardino → cortile del castello → corridoio dei passi → galleria degli antenati → forgia → celle
   del silenzio → deposito della cera → Ventre del Padre, e il giardino in cenere per il finale.
 - [ ] Togliere il riuso delle texture fra ambientazioni e la mescolanza usata per le transizioni.
 - [ ] Semplificare quanto serve disegnare per ogni ambientazione e quanto offre l'editor: all'epoca fu

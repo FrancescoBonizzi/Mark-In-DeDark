@@ -3,7 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
-  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>
+  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio> [prefisso, es. a2-]
   python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
   python3 strumenti/genera-immagini.py ripetibile-cella <numero della cella> <grezza di pavimento-cellN>
 
@@ -174,10 +174,10 @@ def erba_approvata() -> Image.Image:
 BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
 
 
-def sagoma_incrocio() -> Image.Image:
+def sagoma_incrocio(neve=None) -> Image.Image:
     """La neve scelta con un incrocio piatto grigio-bruno largo un terzo della cella: dà solo forma e larghezza.
     Con la siepe di oggi come riferimento il modello ridisegnava la siepe (verde, larga), non la ghiaia."""
-    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    tela = (neve or neve_scelta)().resize((1024, 1024), Image.NEAREST)
     from PIL import ImageDraw
     d = ImageDraw.Draw(tela)
     terzo = 1024 // 3
@@ -207,11 +207,11 @@ def incrocio_in_basso(incrocio: str) -> Path:
     return file
 
 
-def sagoma_forma(maschera: str) -> Image.Image:
+def sagoma_forma(maschera: str, neve=None) -> Image.Image:
     """La neve scelta con la forma voluta in grigio piatto: nodo centrale tondo e bracci larghi un terzo verso i lati
     della maschera. Senza, negli edit il modello teneva bracci dell'incrocio e confondeva i lati."""
     from PIL import ImageDraw
-    tela = neve_scelta().resize((1024, 1024), Image.NEAREST)
+    tela = (neve or neve_scelta)().resize((1024, 1024), Image.NEAREST)
     d = ImageDraw.Draw(tela)
     t, c, g = 1024 // 3, 512, (122, 112, 100, 255)
     d.ellipse((c - t // 2 - 20, c - t // 2 - 20, c + t // 2 + 20, c + t // 2 + 20), fill=g)
@@ -222,27 +222,29 @@ def sagoma_forma(maschera: str) -> Image.Image:
     return tela
 
 
-def forma_sentiero(maschera: str, incrocio: str) -> Path:
+def forma_sentiero(maschera: str, incrocio: str, prefisso: str = "") -> Path:
     """Una forma del sentiero: la sagoma della forma come guida, l'incrocio scelto (grezza in
-    .grezze/sentiero-incrocio/) come riferimento di materiale e stile."""
-    sorgente = GREZZE / "sentiero-incrocio" / incrocio
+    .grezze/<prefisso>sentiero-incrocio/) come riferimento di materiale e stile. Il prefisso è quello degli id
+    dell'ambientazione («a2-»), vuoto per il giardino."""
+    materiale, neve = SENTIERI[prefisso]
+    sorgente = GREZZE / f"{prefisso}sentiero-incrocio" / incrocio
     lati = [BRACCI[l] for l in "NESO" if l in maschera]
     forma = ("a small round patch in the middle, touching no edge" if not lati else
              "a path touching only " + " and ".join(lati) + ", nothing toward the other edges")
     prompt = (PAVIMENTO + "The first image is only a layout guide: draw the path exactly where its flat grey shape is "
               "(" + forma + "), with the same soft irregular snowy edges, never outside it and nowhere else. The "
-              "second image shows the material and style to copy exactly: " + SENTIERO + "; same colors, same "
+              "second image shows the material and style to copy exactly: " + materiale + "; same colors, same "
               "stones, same detail, same width. The snow must be exactly the snow of the second image.")
     campi = {"model": MODELLO, "prompt": prompt, "size": "1024x1024", "quality": "high", "n": "1",
              "background": "opaque", "output_format": "png"}
-    dati, tipo = multipart(campi, [("image[]", png(sagoma_forma(maschera))), ("image[]", sorgente.read_bytes())])
+    dati, tipo = multipart(campi, [("image[]", png(sagoma_forma(maschera, neve))), ("image[]", sorgente.read_bytes())])
     risposta = invia("images/edits", dati, tipo)
-    cartella = GREZZE / f"sentiero-{maschera}"
+    cartella = GREZZE / f"{prefisso}sentiero-{maschera}"
     cartella.mkdir(parents=True, exist_ok=True)
     file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-da-{Path(incrocio).stem}.png"
     file.write_bytes(base64.b64decode(risposta["data"][0]["b64_json"]))
     with (GREZZE / "consumi.jsonl").open("a") as f:
-        f.write(json.dumps({"id": f"sentiero-{maschera}", "file": file.name, "modello": MODELLO,
+        f.write(json.dumps({"id": f"{prefisso}sentiero-{maschera}", "file": file.name, "modello": MODELLO,
                             "usage": risposta.get("usage")}) + "\n")
     return file
 
@@ -697,8 +699,70 @@ GHOST_CONCETTI = {
          "magenta eyes wide open; below the waist the body thins into wisps.",
 }
 
+# Ambientazione 2, il cortile del castello (scheda in docs/AMBIENTAZIONI.md): ancora all'aperto e nella neve, ma di
+# pietra. Gli id hanno il prefisso «a2-», così le grezze non finiscono nelle cartelle del giardino.
+def castello_pixel(nome: str):
+    """Un pezzo della facciata di pietra di prima, ingrandito su una tela 1024: dà pietra e palette."""
+    return siepe_di_oggi(nome, FACCIATA_OGGI)
+
+
+# Il lastricato spalato del cortile, la materia del sentiero: pietra fitta di dettaglio come la ghiaia del giardino.
+A2_LASTRICATO = (
+    "Pixel art floor tile for a dark top-down adventure game, seen from straight above: the old stone paving of a "
+    "castle courtyard, swept clear of snow, at night. Irregular grey flagstones of different sizes and shapes, "
+    "fitted together like an old cobbled yard, worn smooth in the middle and chipped at the corners, with fine "
+    "cracks, small stains, and dark joints filled with grit, frost and a few crumbs of snow. Cool grey stone with "
+    "the colors of the castle wall in the first image, damp and slightly darker where the snow melted. Level of "
+    "detail and richness like the gravel path of the second image. The tile fills the whole image edge to edge "
+    "evenly, with no border and no center of interest, and repeats seamlessly with itself. VERY FINE pixel art, "
+    "drawn exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled up: every single "
+    "pixel is a perfect square of one flat color about 14 image pixels wide. No outline, no gradients, no "
+    "dithering, no anti-aliasing, no blur, no text."
+)
+
+
+# Il sentiero del cortile: il lastricato spalato, coi bordi di neve ammucchiata dalla pala.
+A2_SENTIERO = (
+    "a path of old grey stone paving swept clear of snow through a snowy castle courtyard, made of the irregular "
+    "worn flagstones of the reference paving, damp and darker near its edges, with the shoveled snow banked up in "
+    "soft low ridges along both sides, so the path blends naturally into the snow"
+)
+
+
+def neve_cortile() -> Image.Image:
+    return rifatto("Grounds/ambientazione2/Pavimento/pavimento_1")()
+
+
+# Il pavimento del cortile: neve. Primi giri (02/12/2026): lastre lisce a griglia («pochissimi dettagli, niente di
+# paragonabile al livello 1», e senza neve all'aperto); lastre che affiorano dalla neve, che in una cella ripetuta si
+# leggevano come sassi sparsi a pois; neve increspata dal vento, scartata perché non ha senso fisico: è la stessa
+# nevicata del giardino, e il cortile chiuso fra le mura è riparato dal vento. Qui la neve è quella del giardino, posata
+# piatta sul lastricato: il cortile lo fanno il sentiero spalato, i cumuli ai muri e le impronte.
+A2_PAVIMENTO = (
+    "Pixel art floor tile for a dark top-down adventure game, seen from straight above: fresh snow lying on the flat "
+    "stone paving of a sheltered castle courtyard at night. It is the same snow as the image: exactly the same "
+    "colors, palette, pixel size and the same soft blue shadow marks, clearly visible, about as many as in the image "
+    "but a little smaller and rounder, because the snow lies on flat paving instead of lumpy ground; here and there "
+    "a faint straight hint of a paving joint under the snow. As rich in detail as the image. No stones showing, no footprints, no objects. The tile "
+    "repeats seamlessly with itself: what leaves one edge comes back on the opposite edge. VERY FINE pixel art, drawn "
+    "exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled up: every single pixel is "
+    "a perfect square of one flat color about 14 image pixels wide. No outline, no gradients, no dithering, no "
+    "anti-aliasing, no blur, no text, the tile fills the whole image."
+)
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
+    "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
+    "a2-sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + A2_SENTIERO + " in four directions. The "
+                             "first image is only a layout guide: the flat grey cross marks where the path goes and "
+                             "how wide it is (one third of the tile). The snow must be exactly the snow of the second "
+                             "image: same colors, same wind ripples. The third image is the stone paving to use for "
+                             "the path: same flagstones, same colors, same detail.", "1024x1024",
+                             [lambda: sagoma_incrocio(neve_cortile), neve_cortile,
+                              grezza_scelta("a2-lastricato", "20261202-182608-4.png")]),
+    "a2-lastricato": (A2_LASTRICATO, "1024x1024", [castello_pixel("wall_special_1"),
+                                                     rifatto("Grounds/ambientazione1/Sentiero/sentiero_NESO")]),
     **{f"ghost-concetto-{k}": (GHOST_BASE + v + TAURUS_FINE, "1536x1024", [mark_scheda, colori_ghost])
        for k, v in GHOST_CONCETTI.items()},
     **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
@@ -754,6 +818,11 @@ ASSET = {
 }
 
 
+# Materiale del sentiero e neve su cui sta, per prefisso degli id dell'ambientazione: le forme si fanno con
+# `forma-sentiero <NESO> <incrocio> [prefisso]`.
+SENTIERI = {"": (SENTIERO, neve_scelta), "a2-": (A2_SENTIERO, neve_cortile)}
+
+
 def multipart(campi: dict[str, str], file: list[tuple[str, bytes]]) -> tuple[bytes, str]:
     confine = f"----mark{time.time_ns()}"
     parti = [f'--{confine}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
@@ -784,7 +853,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 def chiama(id_asset: str, n: int) -> Path:
     prompt, formato, riferimenti = ASSET[id_asset]
     campi = {"model": MODELLO, "prompt": prompt, "size": formato, "quality": "high", "n": "1",
-             "background": "opaque" if id_asset.startswith(("pavimento", "sentiero")) else "transparent",
+             "background": "opaque" if id_asset.startswith(("pavimento", "sentiero", "a2-pavimento", "a2-sentiero", "a2-lastricato")) else "transparent",
              "output_format": "png"}
     if riferimenti:
         dati, tipo = multipart(campi, [("image[]", png(f())) for f in riferimenti])
@@ -856,7 +925,7 @@ def main() -> None:
         print(incrocio_in_basso(sys.argv[2]).relative_to(QUI.parent))
         return
     if sys.argv[1] == "forma-sentiero":
-        print(forma_sentiero(sys.argv[2], sys.argv[3]).relative_to(QUI.parent))
+        print(forma_sentiero(sys.argv[2], sys.argv[3], *sys.argv[4:5]).relative_to(QUI.parent))
         return
     if sys.argv[1] == "ripetibile-cella":
         print(ripetibile_cella(int(sys.argv[2]), sys.argv[3]).relative_to(QUI.parent))
