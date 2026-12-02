@@ -122,15 +122,15 @@
     overflow: hidden;
 }
 
-/* Preview striscia texture pack */
-.pack-preview-strip {
+/* Preview striscia texture dell'ambientazione */
+.ambientazione-preview-strip {
     padding: 5px 4px 4px;
     background: #111;
     border-bottom: 1px solid #333;
     flex-shrink: 0;
 }
 
-.pack-preview-label {
+.ambientazione-preview-label {
     font-size: 9px;
     color: #666;
     margin-bottom: 3px;
@@ -138,7 +138,7 @@
     letter-spacing: 0.5px;
 }
 
-.pack-preview-cells {
+.ambientazione-preview-cells {
     display: flex;
     flex-direction: row;
     gap: 4px;
@@ -147,7 +147,7 @@
     scrollbar-color: #333 transparent;
 }
 
-.pack-preview-item {
+.ambientazione-preview-item {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -155,7 +155,7 @@
     flex-shrink: 0;
 }
 
-.pack-preview-cell {
+.ambientazione-preview-cell {
     width: 48px;
     height: 48px;
     border: 1px solid #333;
@@ -164,7 +164,7 @@
     image-rendering: pixelated;
 }
 
-.pack-preview-item-label {
+.ambientazione-preview-item-label {
     font-size: 8px;
     color: #888;
     text-align: center;
@@ -172,7 +172,7 @@
     line-height: 1;
 }
 
-.pack-preview-sep {
+.ambientazione-preview-sep {
     width: 1px;
     background: #444;
     flex-shrink: 0;
@@ -326,7 +326,7 @@
     text-shadow: 0 0 2px #000;
 }
 
-/* Nota accanto a un muro speciale: senza immagine nel pacco, o appoggiato su un muro normale */
+/* Nota accanto a un muro speciale: senza immagine nell'ambientazione, o appoggiato su un muro normale */
 .tool-note {
     opacity: 0.6;
     font-size: 0.85em;

@@ -553,7 +553,7 @@ test("Testa in gioco scrive in localStorage (Task 18)", async ({ page }) => {
 // Test 10: muri speciali — quelli senza immagine sono bloccati, e non si mettono sui lati
 // ---------------------------------------------------------------------------
 
-test("Muri speciali: nota per pacco e solo sopra o sotto", async ({ page }) => {
+test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page }) => {
   const logs: string[] = [];
   page.on("console", (msg) => logs.push(`[${msg.type()}] ${msg.text()}`));
 
@@ -561,7 +561,7 @@ test("Muri speciali: nota per pacco e solo sopra o sotto", async ({ page }) => {
   await page.goto(LEVEL_EDITOR_URL);
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
-  // Pack 1 (il giardino) non ha ancora i muri speciali disegnati: il pulsante è bloccato, il sentiero no.
+  // Ambientazione 1 (il giardino) non ha ancora i muri speciali disegnati: il pulsante è bloccato, il sentiero no.
   const note1 = page.locator('label[for="editor-tool-wall-11"] .tool-note');
   expect(await page.locator('input[name="editor-tool-wall"][value="11"]').isDisabled()).toBe(true);
   expect(await page.locator('input[name="editor-tool-wall"][value="2"]').isDisabled()).toBe(true);
@@ -572,18 +572,18 @@ test("Muri speciali: nota per pacco e solo sopra o sotto", async ({ page }) => {
   for (const ostacolo of [13, 14, 15]) {
     expect(await page.locator(`#obj-radio-${ostacolo}`).isDisabled()).toBe(true);
   }
-  logs.push("[test] Pack 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
+  logs.push("[test] Ambientazione 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
 
-  // Pack 3 ha lo slot 1 intero e il 6 appoggiato.
-  const packInput = page.locator(".toolbar-pack");
-  await packInput.fill("3");
-  await packInput.dispatchEvent("change");
+  // L'ambientazione 3 ha lo slot 1 intero e il 6 appoggiato.
+  const ambientazioneInput = page.locator(".toolbar-ambientazione");
+  await ambientazioneInput.fill("3");
+  await ambientazioneInput.dispatchEvent("change");
   await page.waitForTimeout(100);
   expect(await note1.textContent()).toBe("");
   expect(await page.locator('input[name="editor-tool-wall"][value="11"]').isDisabled()).toBe(false);
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(true);
   expect(await page.locator('label[for="editor-tool-wall-16"] .tool-note').textContent()).toContain("appoggiato");
-  logs.push("[test] Pack 3: Speciale 1 intero, Speciale 6 appoggiato ✓");
+  logs.push("[test] Ambientazione 3: Speciale 1 intero, Speciale 6 appoggiato ✓");
 
   // Uno speciale su un lato si rifiuta con un toast.
   await page.locator('[data-col="5"][data-row="5"]').click();

@@ -19,7 +19,7 @@ const OPACITA_ACCESA = 0.5;
 const OPACITA_MINIMO = 0.12;
 
 /**
- * La zona d'uscita (port di C# Exit.cs). Dove il pacco ha le lanterne, nasce con le lanterne al minimo e una luce
+ * La zona d'uscita (port di C# Exit.cs). Dove l'ambientazione ha le lanterne, nasce con le lanterne al minimo e una luce
  * flebile; senza lanterne la luce è spenta. Presa la chiave, `turnOn` accende lanterne e luce. Toccata con la
  * chiave, `setOpen` apre il passaggio e il portone (catene comprese).
  */
@@ -73,7 +73,7 @@ export class Exit {
       distanceSquaredForWall: 7_000,
     });
     this.surroundingLight.lightMaskScale = 0.9;
-    // Senza lanterne la luce sui muri sta a metà del portone, dove la tarano le normal disegnate dei pacchi vecchi.
+    // Senza lanterne la luce sui muri sta a metà del portone, dove la tarano le normal disegnate delle ambientazioni vecchie.
     this.surroundingLight.deltaForWall = { x: 0, y: -110 };
     this.surroundingLight.deltaForGround = { x: 0, y: -20 };
     this.surroundingLight.enabled = false;

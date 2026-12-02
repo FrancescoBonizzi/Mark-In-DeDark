@@ -361,7 +361,7 @@ I pixel di oggetti lontani dalle luci diventano nero opaco (0,0,0,1) — corrett
 **delta offset muri**: `deltaForWall = { x:0, y:-60 }` (default).
 Simula che la luce stia davanti e sopra per i muri/pilastri verticali. Con le facce strutturali una luce spostata a
 nord della faccia non la illumina: la candela di Mark usa (0, +30), l'uscita con le lanterne (0, −20), cioè il piede
-del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate dei pacchi vecchi.
+del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate delle ambientazioni vecchie.
 
 ---
 

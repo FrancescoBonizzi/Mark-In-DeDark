@@ -14,7 +14,7 @@ export interface CellData {
 export interface GridBundle {
     rows: number;
     columns: number;
-    envTexturePackId: number;
+    ambientazioneId: number;
     levelName: string;
     /** Indexed as grid[col][row] */
     grid: (CellData | null)[][];

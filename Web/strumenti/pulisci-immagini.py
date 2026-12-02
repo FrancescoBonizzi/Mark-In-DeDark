@@ -2,19 +2,19 @@
 
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
-  python3 strumenti/pulisci-immagini.py pacco <cartella di uscita> <grezza cell1> <grezza cell2> …
+  python3 strumenti/pulisci-immagini.py ambientazione <cartella di uscita> <grezza cell1> <grezza cell2> …
   python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
   python3 strumenti/pulisci-immagini.py striscia <grezza> <originale 1..N> <uscita 1..N>   (fotogrammi in fila)
-  python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella del pacco, es. grafica/fine/Grounds/pacco1>
-  python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
+  python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella dell'ambientazione, es. grafica/fine/Grounds/ambientazione1>
+  python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
   python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
-  python3 strumenti/pulisci-immagini.py massa <cartella del pacco> <grezza 1> <grezza 2[@x,y]> …
-  python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
-  python3 strumenti/pulisci-immagini.py cancello <cartella del pacco> <cancello chiuso disegnato> <foglio RD della chiusura>
-  python3 strumenti/pulisci-immagini.py luce <cartella del pacco>   (normal strutturali e specular: sempre per ultimo)
+  python3 strumenti/pulisci-immagini.py massa <cartella dell'ambientazione> <grezza 1> <grezza 2[@x,y]> …
+  python3 strumenti/pulisci-immagini.py catene <cartella dell'ambientazione> <cartella delle catene grigie> <foglio RD della caduta>
+  python3 strumenti/pulisci-immagini.py cancello <cartella dell'ambientazione> <cancello chiuso disegnato> <foglio RD della chiusura>
+  python3 strumenti/pulisci-immagini.py luce <cartella dell'ambientazione>   (normal strutturali e specular: sempre per ultimo)
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -324,7 +324,7 @@ def prevalente_a_blocchi(im: Image.Image, lato: int) -> Image.Image:
     return out
 
 
-COLORI_NEVE = 16  # una palette sola per la neve delle celle di un pacco: stesso bianco in tutte
+COLORI_NEVE = 16  # una palette sola per la neve delle celle di un'ambientazione: stesso bianco in tutte
 SOGLIA_NEVE = 120  # luminanza: sopra è neve (bianco e ombre azzurre 130-220), sotto muschio ed erba (30-110)
 RILIEVO_A_MANO = Path(__file__).resolve().parent / "riferimenti" / "pavimento-oggi"
 
@@ -352,8 +352,8 @@ def senza_puntini(cella: Image.Image, neve: set, soglia: int = 5, giri: int = 2)
     return cella
 
 
-def pacco(uscita: Path, grezze: list[Path]) -> None:
-    """Le celle di un pacco (grezze di genera-immagini.py, nell'ordine cell1, cell2, …) a 72×72, approvate da
+def ambientazione(uscita: Path, grezze: list[Path]) -> None:
+    """Le celle di un'ambientazione (grezze di genera-immagini.py, nell'ordine cell1, cell2, …) a 72×72, approvate da
     Francesco il 30/11/2026:
     - la neve su una palette comune di COLORI_NEVE colori senza retinatura, poi via i puntini isolati (con una
       palette per cella i toni non combaciavano e i puntini restavano, fatti di tinte quasi uguali);
@@ -656,7 +656,7 @@ def catene(cartella: Path, grigie: Path, caduta: Path) -> None:
     """Catene del portone d'uscita: chiuse e col lucchetto aperto, ricolorate dalle grigie di `grigie/`, con le loro
     normal; poi la caduta, dal foglio di Retro Diffusion generato partendo dal portone col lucchetto aperto. Di quel
     foglio si tiene solo ciò che è caldo (catene e lucchetto): il portone lo ridisegna con 17 colori e tremolerebbe,
-    quindi resta quello del pacco, fermo sotto. I colori tornano alle rampe di ruggine e ottone."""
+    quindi resta quello dell'ambientazione, fermo sotto. I colori tornano alle rampe di ruggine e ottone."""
     for nome in ("wall_uscita_catene", "wall_uscita_catene_aperte"):
         im = ricolora_catene(Image.open(grigie / f"{nome}.png"))
         im.save(cartella / f"{nome}.png")
@@ -882,9 +882,9 @@ FACCIA = (0.7, 0.7)  # (verso chi gioca, verso il cielo)
 SMUSSO_MATTONI = 40  # gradi
 FUGA_ORIZZONTALE, FUGA_VERTICALE = 5, 4  # lunghezza minima del tratto scuro che fa una fuga
 
-# Per ogni pacco, per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il
-# materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la
-# specular). Un'ambientazione nuova aggiunge qui le sue righe.
+# Per ogni ambientazione, per ogni pezzo (percorso nella sua cartella, senza .png, con * per i fotogrammi): dove
+# sta la cima, il materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti
+# tondi: solo la specular). Un'ambientazione nuova aggiunge qui le sue righe.
 #   mattoni: True per i muri di pietra a corsi, i cui mattoni si smussano verso le fughe.
 #   La massa non ha specular: i veli che la sfumano nel nero non hanno uno sprite di normal, e il riflesso ci
 #   passerebbe sopra.
@@ -1036,16 +1036,16 @@ def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple
 
 
 def luce(cartella: Path) -> None:
-    """Normal strutturali e specular di tutti i pezzi del pacco elencati in PEZZI_LUCE: accanto a ogni disegno `X`
+    """Normal strutturali e specular di tutti i pezzi dell'ambientazione elencati in PEZZI_LUCE: accanto a ogni disegno `X`
     scrive `X_normal` e `X_spec`. Gli oggetti tondi con più stati (`X_accesa`/`X_minimo`, `X_lit_1..N`) hanno una
     normal sola dalla sagoma, `X_normal`: la tengono e prendono solo `X_spec`, dal primo stato, nera dove un altro
     stato copre pixel che il primo lascia vuoti (la fiamma che si allunga), così ci copre il riflesso di ciò che ha
     dietro. Si ferma su una riga che non trova pezzi: un refuso lascerebbe la normal vecchia senza dirlo."""
-    pacco = int(cartella.name.removeprefix("pacco"))
-    if pacco not in PEZZI_LUCE:
-        raise SystemExit(f"{cartella}: il pacco {pacco} non ha righe in PEZZI_LUCE")
+    numero = int(cartella.name.removeprefix("ambientazione"))
+    if numero not in PEZZI_LUCE:
+        raise SystemExit(f"{cartella}: l'ambientazione {numero} non ha righe in PEZZI_LUCE")
     fatti = 0
-    for schema, cima, base, solo_spec, mattoni in PEZZI_LUCE[pacco]:
+    for schema, cima, base, solo_spec, mattoni in PEZZI_LUCE[numero]:
         if solo_spec:
             coppie = []
             for file_normal in sorted(cartella.glob(f"{schema}_normal.png")):
@@ -1113,7 +1113,7 @@ if __name__ == "__main__":
         cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "luce":
         luce(Path(sys.argv[2]))
-    elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
-        pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "ambientazione":
+        ambientazione(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:
         raise SystemExit(__doc__)

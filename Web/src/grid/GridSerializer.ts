@@ -15,7 +15,7 @@ export function serializeMark(bundle: GridBundle): string {
         LEVEL_FORMAT_HEADER,
         bundle.levelName,
         `${bundle.rows}|${bundle.columns}`,
-        `${bundle.envTexturePackId}`,
+        `${bundle.ambientazioneId}`,
     ];
 
     for (let row = 0; row < bundle.rows; row++) {

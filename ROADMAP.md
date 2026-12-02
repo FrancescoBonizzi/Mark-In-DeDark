@@ -24,9 +24,10 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 - **Mark tiene la candela**; la lanterna schermata (i mostri seguono le candele posate, non la sua luce) è
   sospesa.
 - **La discesa si vede**: un'ambientazione ogni 1-4 livelli, ognuna una tappa del rito col suo mostro di
-  casa, sempre più cupa scendendo (`docs/AMBIENTAZIONI.md`). Il giardino innevato (pacco 1) e il primo piano del
-  castello (pacco 2) sono il riferimento di stile.
-- **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di pacchi diversi, nati per
+  casa, sempre più cupa scendendo (`docs/AMBIENTAZIONI.md`). Il giardino innevato (ambientazione 1) e il primo piano del
+  castello della grafica di prima (la cartella a grana pixel `pixel/Grounds/ambientazione2`, non l'ambientazione 2
+  nuova, l'ingresso delle maschere) sono il riferimento di stile.
+- **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di ambientazioni diverse, nati per
   fare le transizioni e allungare la varietà, si tolgono. Ogni ambientazione si disegna apposta, e la direzione
   artistica la decide la discesa, non ciò che c'è già nell'atlas.
 
@@ -35,7 +36,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 Fatte e unite su `main`, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
 motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md`, la morte di Mark e la
 sua ombra, calcolata dalla candela frame per frame (fase 3).
-Le conversioni automatiche della fase 1bis (pilastri dei pacchi 3-4, pacchi di candele, oggetti non
+Le conversioni automatiche della fase 1bis (pilastri delle ambientazioni 3-4 a grana pixel, pacchi di candele, oggetti non
 attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è nella fase 4.
 
 ### 4. Ambienti
@@ -44,7 +45,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
   storia: giardino → ingresso delle maschere → corridoio dei passi → galleria degli antenati → forgia → celle
   del silenzio → deposito della cera → Ventre del Padre, e il giardino in cenere per il finale.
-- [ ] Togliere il riuso delle texture fra pacchi e la mescolanza usata per le transizioni.
+- [ ] Togliere il riuso delle texture fra ambientazioni e la mescolanza usata per le transizioni.
 - [ ] Semplificare quanto serve disegnare per ogni ambientazione e quanto offre l'editor: all'epoca fu
   sovraingegnerizzato (per esempio le mattonelle grosse), e si può rivedere tutto. Ostacoli e bracieri diventano
   dell'ambientazione, e tutto resta piazzabile dall'editor.
@@ -59,11 +60,11 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   lanterne al minimo e accese): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
-  tutto ha la stessa mano: i pilastri dei pacchi 3-4 con la loro ambientazione; pacchi di candele, oggetti non
+  tutto ha la stessa mano: i pilastri delle ambientazioni 3-4 a grana pixel con la loro ambientazione; pacchi di candele, oggetti non
   attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Il lucchetto
   dell'uscita non si ridisegna: lo sostituiscono catene e lanterne del portone di ogni ambientazione, e sparisce con l'ultima
   ambientazione rifatta.
-- [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano il pacco 3) e
+- [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
   legare `LevelCustomization` (neve, luce ambiente) all'ambientazione invece che al numero del livello.
 
 ### 5. Rifinitura finale: far capire la storia

@@ -1,39 +1,39 @@
 /**
- * packCatalog.ts — Disponibilità texture e preview per pack ambiente.
+ * ambientazioneCatalog.ts — Disponibilità texture e preview per ambientazione.
  *
- * Tutti i dati provengono da generatedSpritepacks.ts, generato a build-time
- * da scripts/generate-spritepack-manifest.ts scansionando gli spritesheet JSON.
+ * Tutti i dati provengono da generatedAmbientazioni.ts, generato a build-time
+ * da scripts/generate-ambientazioni-manifest.ts scansionando gli spritesheet JSON.
  * Non modificare i dati qui — rigenera il manifesto.
  */
 
 import {
-    PACK_IDS,
-    SPRITEPACK_MANIFEST,
+    AMBIENTAZIONE_IDS,
+    AMBIENTAZIONI_MANIFEST,
     SPRITE_SHEETS,
     type FrameCoord,
-} from '../../generatedSpritepacks';
+} from '../../generatedAmbientazioni';
 
 // ---------------------------------------------------------------------------
 // Interfaccia pubblica
 // ---------------------------------------------------------------------------
 
-export interface PackAvailability {
-    /** Per ogni muro speciale (valore 11..16): com'è disegnato nel pacco, o null se il pacco non ha l'immagine. */
+export interface AmbientazioneAvailability {
+    /** Per ogni muro speciale (valore 11..16): com'è disegnato nell'ambientazione, o null se l'ambientazione non ha l'immagine. */
     specialWalls: ReadonlyMap<number, 'intero' | 'appoggiato' | null>;
-    /** Celle (per valore di terreno) che il pacco non sa disegnare: l'editor le blocca. */
+    /** Celle (per valore di terreno) che l'ambientazione non sa disegnare: l'editor le blocca. */
     missingGrounds: ReadonlySet<number>;
-    /** Muri (per valore) che il pacco non sa disegnare, muri speciali senza immagine compresi. */
+    /** Muri (per valore) che l'ambientazione non sa disegnare, muri speciali senza immagine compresi. */
     missingWalls: ReadonlySet<number>;
-    /** Oggetti (per valore) che il pacco non sa disegnare. */
+    /** Oggetti (per valore) che l'ambientazione non sa disegnare. */
     missingObjects: ReadonlySet<number>;
 }
 
 /**
- * Cosa ha il pacco. Si disegna solo ciò che i livelli dell'ambientazione usano (decisione del 01/12/2026), quindi
+ * Cosa ha l'ambientazione. Si disegna solo ciò che i livelli dell'ambientazione usano (decisione del 01/12/2026), quindi
  * l'editor blocca i pezzi senza immagine: chi disegna un livello non può usare qualcosa che non c'è.
  */
-export function getPackAvailability(packId: number): PackAvailability {
-    const pd = SPRITEPACK_MANIFEST[packId];
+export function getAmbientazioneAvailability(ambientazioneId: number): AmbientazioneAvailability {
+    const pd = AMBIENTAZIONI_MANIFEST[ambientazioneId];
     const specialWalls = new Map<number, 'intero' | 'appoggiato' | null>();
     for (let slot = 0; slot < 6; slot++) specialWalls.set(11 + slot, pd?.specials[slot]?.kind ?? null);
     const a = pd?.available;
@@ -74,33 +74,33 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Renderizza la preview delle texture del pack nel container.
+ * Renderizza la preview delle texture dell'ambientazione nel container.
  * Sezioni: Pavimento | Sentiero | Massa | Muri speciali
  */
-export function renderPackPreview(
-    packId: number,
+export function renderAmbientazionePreview(
+    ambientazioneId: number,
     container: HTMLElement,
     assetsRoot: string
 ): void {
     container.innerHTML = '';
 
-    const pd = SPRITEPACK_MANIFEST[packId];
+    const pd = AMBIENTAZIONI_MANIFEST[ambientazioneId];
     if (!pd) return;
 
     const canvases: Array<{ canvas: HTMLCanvasElement; frame: FrameCoord }> = [];
 
     function makeItem(frame: FrameCoord, label: string): void {
         const wrapper = document.createElement('div');
-        wrapper.className = 'pack-preview-item';
+        wrapper.className = 'ambientazione-preview-item';
 
         const canvas = document.createElement('canvas');
         canvas.width  = PREVIEW_CELL_SIZE;
         canvas.height = PREVIEW_CELL_SIZE;
-        canvas.className = 'pack-preview-cell';
+        canvas.className = 'ambientazione-preview-cell';
         canvas.title = label;
 
         const lbl = document.createElement('span');
-        lbl.className = 'pack-preview-item-label';
+        lbl.className = 'ambientazione-preview-item-label';
         lbl.textContent = label;
 
         wrapper.appendChild(canvas);
@@ -111,7 +111,7 @@ export function renderPackPreview(
 
     function addSep(): void {
         const sep = document.createElement('div');
-        sep.className = 'pack-preview-sep';
+        sep.className = 'ambientazione-preview-sep';
         container.appendChild(sep);
     }
 
@@ -164,5 +164,5 @@ export function renderPackPreview(
     });
 }
 
-/** Pack disponibili (da manifesto generato). */
-export { PACK_IDS };
+/** Ambientazioni disponibili (da manifesto generato). */
+export { AMBIENTAZIONE_IDS };

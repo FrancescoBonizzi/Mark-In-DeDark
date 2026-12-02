@@ -24,14 +24,14 @@ export interface LevelCustomization {
 }
 
 /**
- * La personalizzazione segue l'ambientazione (il pacco del livello), non il numero del livello: il giardino (pacco 1) ha
+ * La personalizzazione segue l'ambientazione del livello, non il suo numero: il giardino (ambientazione 1) ha
  * neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono al buio totale. Prima la decideva
- * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque pacco.
+ * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque ambientazione.
  */
-export function createLevelCustomization(packId: number): LevelCustomization {
+export function createLevelCustomization(ambientazioneId: number): LevelCustomization {
   const defaultPillar: CollisionOffset = { x: 16, y: 144, w: 48, h: 32 };
   const smallPillar: CollisionOffset = { x: 22, y: 144, w: 40, h: 24 };
-  const garden = packId === 1;
+  const garden = ambientazioneId === 1;
 
   return {
     wallFixedVerticalOffset: { x: 12, y: 96, w: 40, h: 192 },

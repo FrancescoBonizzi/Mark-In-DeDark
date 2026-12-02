@@ -7,7 +7,7 @@ import {
   Texture,
   TextureSource,
 } from "pixi.js";
-import { getPackTextures, getTexture, loadAssets, objectSpeculars } from "../assets/AssetsLoader";
+import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
@@ -81,7 +81,7 @@ let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
 /**
  * Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre.
- * WARNING: deprecato, resta solo per i pacchi il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
+ * WARNING: deprecato, resta solo per le ambientazioni il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
  * il rifacimento delle loro ambientazioni (docs/AMBIENTAZIONI.md).
  */
 let exitLock: Sprite | null = null;
@@ -279,10 +279,10 @@ export async function initGame(
     if (app !== questaApp) return;
 
     const levelConfig = createLevelConfig(
-      bundle.envTexturePackId,
+      bundle.ambientazioneId,
       assets.spriteSheets,
     );
-    const levelCustomization = createLevelCustomization(bundle.envTexturePackId);
+    const levelCustomization = createLevelCustomization(bundle.ambientazioneId);
 
     camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);
@@ -381,7 +381,7 @@ export async function initGame(
     braziers = grid.brazierPlacements.map((p) => {
       const b = new BrazierLit(
         assets.spriteSheets,
-        levelConfig.envTexturePackId,
+        levelConfig.ambientazioneId,
         p.col * CELL_SIZE + CELL_SIZE / 2,
         p.row * CELL_SIZE + CELL_SIZE / 2,
         grid!.objectsContainer,
@@ -396,9 +396,9 @@ export async function initGame(
       (placement) => {
         const cell = grid!.getCell(placement.col, placement.row);
         if (!cell) return [];
-        // L'oggetto e la sua normal, tutti e due dal pacco o tutti e due comuni.
-        const oggettoDelPacco = (nome: string): [Texture, Texture] => {
-          const [t, n] = getPackTextures(assets.spriteSheets, levelConfig.envTexturePackId, [nome, `${nome}_normal`]);
+        // L'oggetto e la sua normal, tutti e due dall'ambientazione o tutti e due comuni.
+        const oggettoDellAmbientazione = (nome: string): [Texture, Texture] => {
+          const [t, n] = getAmbientazioneTextures(assets.spriteSheets, levelConfig.ambientazioneId, [nome, `${nome}_normal`]);
           return [t!, n!];
         };
 
@@ -406,7 +406,7 @@ export async function initGame(
           case ObjectTypes.OggettoNonPassabile1:
             return [
               new UnpassableObject(
-                ...oggettoDelPacco("Objects/object_unpassable_1"),
+                ...oggettoDellAmbientazione("Objects/object_unpassable_1"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -415,7 +415,7 @@ export async function initGame(
           case ObjectTypes.OggettoNonPassabile2:
             return [
               new UnpassableObject(
-                ...oggettoDelPacco("Objects/object_unpassable_2"),
+                ...oggettoDellAmbientazione("Objects/object_unpassable_2"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -424,7 +424,7 @@ export async function initGame(
           case ObjectTypes.OggettoPassabile1:
             return [
               new PassableObject(
-                ...oggettoDelPacco("Objects/object_passable_1"),
+                ...oggettoDellAmbientazione("Objects/object_passable_1"),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
@@ -479,7 +479,7 @@ export async function initGame(
       const cy = t.row * CELL_SIZE;
       return new TimedBreakableTrap(
         assets.spriteSheets,
-        levelConfig.envTexturePackId,
+        levelConfig.ambientazioneId,
         cx,
         cy,
         CELL_SIZE,

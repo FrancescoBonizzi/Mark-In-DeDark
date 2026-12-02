@@ -317,7 +317,7 @@ export class GameGrid {
         break;
 
       case GroundTypes.Sentiero: {
-        // Il pezzo dipende dalle vicine di sentiero (N E S O); se il pacco non ha quel pezzo, il pavimento.
+        // Il pezzo dipende dalle vicine di sentiero (N E S O); se l'ambientazione non ha quel pezzo, il pavimento.
         const { col, row } = cell;
         const mask =
           (this._isPath(col, row - 1) ? "N" : "") +

@@ -14,7 +14,7 @@ import {
 } from "./leveleditor/editorState";
 import { EditorAction, TEXT_MODE_SENTINEL } from "./leveleditor/editorTypes";
 import "./leveleditor/leveleditor.css";
-import { getPackAvailability } from "./leveleditor/packCatalog";
+import { getAmbientazioneAvailability } from "./leveleditor/ambientazioneCatalog";
 
 let cleanup: (() => void) | null = null;
 let autosaveInterval: ReturnType<typeof setInterval> | null = null;
@@ -140,8 +140,8 @@ export function renderLevelEditorPage(container: HTMLElement): void {
   page.className = "level-editor-page";
   container.appendChild(page);
 
-  // Ref per pack filter: viene impostato dopo che la sidebar è creata
-  let onPackChangedRef: (packId: number) => void = () => {};
+  // Ref per il filtro dell'ambientazione: viene impostato dopo che la sidebar è creata
+  let onAmbientazioneChangedRef: (ambientazioneId: number) => void = () => {};
 
   // Toolbar
   const { toolbar, setAutosaveStatus } = buildToolbar(
@@ -153,7 +153,7 @@ export function renderLevelEditorPage(container: HTMLElement): void {
       rebuildGrid();
       updateSingletonButtons(state);
       updateToolbar();
-      onPackChangedRef(state.grid.envTexturePackId);
+      onAmbientazioneChangedRef(state.grid.ambientazioneId);
     },
     // onOpen
     async () => {
@@ -164,7 +164,7 @@ export function renderLevelEditorPage(container: HTMLElement): void {
       rebuildGrid();
       updateSingletonButtons(state);
       updateToolbar();
-      onPackChangedRef(state.grid.envTexturePackId);
+      onAmbientazioneChangedRef(state.grid.ambientazioneId);
     },
     // onSave
     () => {
@@ -181,10 +181,10 @@ export function renderLevelEditorPage(container: HTMLElement): void {
     () => {
       window.location.hash = "#/level-editor/guidelines";
     },
-    // onPackChanged — muta lo state corrente (non quello catturato in buildToolbar)
-    (packId) => {
-      state.grid.envTexturePackId = packId;
-      onPackChangedRef(packId);
+    // onAmbientazioneChanged — muta lo state corrente (non quello catturato in buildToolbar)
+    (ambientazioneId) => {
+      state.grid.ambientazioneId = ambientazioneId;
+      onAmbientazioneChangedRef(ambientazioneId);
     },
     // onFilenameChanged
     (name) => {
@@ -218,7 +218,7 @@ export function renderLevelEditorPage(container: HTMLElement): void {
     element: sidebarEl,
     updateSingletonButtons,
     switchToTab,
-    updatePackFilter,
+    updateAmbientazioneFilter,
     updatePreview,
   } = createSidebar(
     state,
@@ -246,7 +246,7 @@ export function renderLevelEditorPage(container: HTMLElement): void {
         state.currentAction = action;
       },
     },
-    { assetsRoot: AssetsRoot, initialPackId: state.grid.envTexturePackId },
+    { assetsRoot: AssetsRoot, initialAmbientazioneId: state.grid.ambientazioneId },
   );
   body.appendChild(sidebarEl);
 
@@ -300,21 +300,21 @@ export function renderLevelEditorPage(container: HTMLElement): void {
     const indicator = toolbar.querySelector<HTMLElement>(".dirty-indicator");
     if (indicator) indicator.textContent = isDirty(state) ? "●" : "";
 
-    const packInput = toolbar.querySelector<HTMLInputElement>(".toolbar-pack");
-    if (packInput) packInput.value = String(state.grid.envTexturePackId);
+    const ambientazioneInput = toolbar.querySelector<HTMLInputElement>(".toolbar-ambientazione");
+    if (ambientazioneInput) ambientazioneInput.value = String(state.grid.ambientazioneId);
 
   }
 
   rebuildGrid();
 
   // Collega il ref ora che la sidebar è pronta (Task 17)
-  onPackChangedRef = (packId) => {
-    updatePackFilter(getPackAvailability(packId));
-    updatePreview(packId);
+  onAmbientazioneChangedRef = (ambientazioneId) => {
+    updateAmbientazioneFilter(getAmbientazioneAvailability(ambientazioneId));
+    updatePreview(ambientazioneId);
   };
 
-  // Applica filtro pack iniziale
-  updatePackFilter(getPackAvailability(state.grid.envTexturePackId));
+  // Applica il filtro dell'ambientazione iniziale
+  updateAmbientazioneFilter(getAmbientazioneAvailability(state.grid.ambientazioneId));
 
   // Autosave ogni 30s
   autosaveInterval = setInterval(() => {
@@ -334,7 +334,7 @@ function buildToolbar(
   onSave: () => void,
   onTestInGame: () => void,
   onOpenGuidelines: () => void,
-  onPackChanged: (packId: number) => void,
+  onAmbientazioneChanged: (ambientazioneId: number) => void,
   onFilenameChanged: (name: string) => void,
   onLevelNameChanged: (name: string) => void,
 ): { toolbar: HTMLElement; setAutosaveStatus: (msg: string) => void } {
@@ -393,23 +393,23 @@ function buildToolbar(
 
   toolbar.appendChild(makeSep());
 
-  // Texture pack
-  const lbPack = document.createElement("label");
-  lbPack.textContent = "Pack:";
-  const packInput = document.createElement("input");
-  packInput.type = "number";
-  packInput.className = "toolbar-pack";
-  packInput.min = "1";
-  packInput.max = "8";
-  packInput.value = String(state.grid.envTexturePackId);
-  packInput.addEventListener("change", () => {
-    const v = parseInt(packInput.value, 10);
+  // Ambientazione
+  const lbAmbientazione = document.createElement("label");
+  lbAmbientazione.textContent = "Ambientazione:";
+  const ambientazioneInput = document.createElement("input");
+  ambientazioneInput.type = "number";
+  ambientazioneInput.className = "toolbar-ambientazione";
+  ambientazioneInput.min = "1";
+  ambientazioneInput.max = "8";
+  ambientazioneInput.value = String(state.grid.ambientazioneId);
+  ambientazioneInput.addEventListener("change", () => {
+    const v = parseInt(ambientazioneInput.value, 10);
     if (!isNaN(v) && v >= 1 && v <= 8) {
-      onPackChanged(v);
+      onAmbientazioneChanged(v);
     }
   });
-  toolbar.appendChild(lbPack);
-  toolbar.appendChild(packInput);
+  toolbar.appendChild(lbAmbientazione);
+  toolbar.appendChild(ambientazioneInput);
 
   toolbar.appendChild(makeSep());
 

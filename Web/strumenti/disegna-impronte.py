@@ -9,7 +9,7 @@ frame per direzione del passo (punta in alto, in basso, a sinistra, a destra) in
 ruotando una normal map le sue pareti guarderebbero dalla parte sbagliata.
 
 - Colore: il fondo è neve pressata in ombra, più scuro del tono d'ombra più cupo della neve del giardino
-  (`Grounds/pacco1/cell1`, 96,159,202): col tono della neve si confondeva con le sue macchie azzurre. Così
+  (`Grounds/ambientazione1/cell1`, 96,159,202): col tono della neve si confondeva con le sue macchie azzurre. Così
   l'impronta si legge anche dove la illumina solo l'ambiente, che non ha direzione.
 - Normal map: dalla forma come buca profonda un pixel. Le pareti interne guardano verso il centro, così la
   candela ne illumina il lato opposto a sé e lascia in ombra quello vicino; il fondo è piatto. Convenzione di

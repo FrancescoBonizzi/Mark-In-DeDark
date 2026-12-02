@@ -145,11 +145,11 @@ export function validateLevel(text: string): ValidationResult {
     const envLine = nonEmpty[nextIdx]!;
     nextIdx++;
     if (!isInt(envLine.content)) {
-        addError(`Riga ${envLine.lineNumber}: il pacco "${envLine.content}" non è un numero.`);
+        addError(`Riga ${envLine.lineNumber}: l'ambientazione "${envLine.content}" non è un numero.`);
     } else {
-        const texturePack = parseInt(envLine.content, 10);
-        if (texturePack < 1 || texturePack > 8) {
-            addError(`Riga ${envLine.lineNumber}: il pacco ${texturePack} deve essere tra 1 e 8.`);
+        const ambientazione = parseInt(envLine.content, 10);
+        if (ambientazione < 1 || ambientazione > 8) {
+            addError(`Riga ${envLine.lineNumber}: l'ambientazione ${ambientazione} deve essere tra 1 e 8.`);
         }
     }
 

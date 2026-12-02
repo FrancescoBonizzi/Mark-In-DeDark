@@ -5,9 +5,9 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
     animazione: cancello | catene
 
-Il primo fotogramma è il pezzo del pacco in strumenti/riferimenti/porte-rd/ (il cancello aperto; il portone con le
+Il primo fotogramma è il pezzo dell'ambientazione in strumenti/riferimenti/porte-rd/ (il cancello aperto; il portone con le
 catene arrugginite e il lucchetto aperto). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
-scelto si porta nel pacco con `pulisci-immagini.py cancello` o `catene`, che tengono solo ciò che si muove. Ogni
+scelto si porta nell'ambientazione con `pulisci-immagini.py cancello` o `catene`, che tengono solo ciò che si muove. Ogni
 generazione costa 25 centesimi (16 fotogrammi da 72×72).
 """
 import base64

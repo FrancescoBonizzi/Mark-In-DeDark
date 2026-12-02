@@ -3,7 +3,7 @@ import { getTexture, tryGetTexture } from '../assets/AssetsLoader';
 import { WallTypes } from './enums';
 
 export interface LevelConfig {
-    envTexturePackId: number;
+    ambientazioneId: number;
     /** Le varianti del pavimento (`Pavimento/pavimento_N`): il gioco ne sceglie una dalla posizione. */
     floor: GroundVariant[];
     /** I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato). */
@@ -34,7 +34,7 @@ export interface LevelConfig {
     wallVerticalBreakable: Texture;
     wallVerticalBrokenA: Texture;
     wallVerticalBrokenB: Texture;
-    /** I sei muri speciali dell'ambientazione (slot 1..6), null dove il pacco non ha ancora l'immagine. */
+    /** I sei muri speciali dell'ambientazione (slot 1..6), null dove l'ambientazione non ha ancora l'immagine. */
     specialWalls: (SpecialWall | null)[];
     ingressoClosed: Texture | null;
     ingressoClosedNormal: Texture | null;
@@ -153,19 +153,19 @@ function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
     }
 }
 
-export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): LevelConfig {
-    const p = `Grounds/pacco${envPackId}`;
+export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]): LevelConfig {
+    const p = `Grounds/ambientazione${ambientazioneId}`;
 
     const floor: GroundVariant[] = [];
     const mass = varianti(sheets, `${p}/Massa`);
-    const wallMaterial = new Map(MATERIALE_DEI_MURI[envPackId] ?? []);
+    const wallMaterial = new Map(MATERIALE_DEI_MURI[ambientazioneId] ?? []);
     const massByMaterial = new Map([...new Set(wallMaterial.values())].map((m) => [m, varianti(sheets, `${p}/Massa/${m}`)]));
     for (let n = 1; n <= 10; n++) {
         const v = groundVariant(sheets, `${p}/Pavimento/pavimento_${n}`);
         if (!v) break;
         floor.push(v);
     }
-    if (floor.length === 0) throw new Error(`Il pacco ${envPackId} non ha il pavimento (${p}/Pavimento/pavimento_1).`);
+    if (floor.length === 0) throw new Error(`L'ambientazione ${ambientazioneId} non ha il pavimento (${p}/Pavimento/pavimento_1).`);
 
     const path = new Map<string, GroundVariant>();
     for (const mask of PATH_MASKS) {
@@ -226,7 +226,7 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
     }
 
     return {
-        envTexturePackId: envPackId,
+        ambientazioneId,
         mass,
         massByMaterial,
         wallMaterial,

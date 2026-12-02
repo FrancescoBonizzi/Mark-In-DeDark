@@ -451,7 +451,7 @@ export class ShadowSystem {
     // ------------------------------------------------------------------
     // 2. Ground normals → _groundNormalRT (neutral normal 0x8080FF fill)
     // C# could clear black because every ground tile had a normal map.
-    // Web has missing ground normal textures on several packs, so use neutral normal fill.
+    // Web has missing ground normal textures in several ambientazioni, so use neutral normal fill.
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._groundNormalRT, clear: true, clearColor: [0x80 / 255, 0x80 / 255, 1, 1] });
     renderWithCam(this._groundNormalContainer, this._groundNormalRT, false);

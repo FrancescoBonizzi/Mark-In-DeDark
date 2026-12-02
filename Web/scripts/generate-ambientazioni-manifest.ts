@@ -1,5 +1,5 @@
 /**
- * Genera Web/src/generatedSpritepacks.ts scansionando gli atlas
+ * Genera Web/src/generatedAmbientazioni.ts scansionando gli atlas
  * Web/public/assets/images/spriteSheets/<tipo>-<hash>.json scritti da
  * strumenti/impacchetta-sprite.py.
  *
@@ -7,18 +7,18 @@
  * corrisponde più alle sorgenti in Web/grafica/<tipo>/: chi cambia uno sprite
  * deve reimpacchettare.
  *
- * Per ogni "pacco" trovato nei nomi dei frame (es. Grounds/pacco2/Pavimento/pavimento_1)
+ * Per ogni ambientazione trovata nei nomi dei frame (es. Grounds/ambientazione2/Pavimento/pavimento_1)
  * raccoglie le coordinate {ss, x, y, w, h} (ss = indice in SPRITE_SHEETS) di ciò che l'editor mostra:
- *   - varianti del pavimento (Grounds/paccoN/Pavimento/pavimento_M)
- *   - pezzi del sentiero     (Grounds/paccoN/Sentiero/sentiero_<NESO>)
- *   - massa dei muri         (Grounds/paccoN/Massa/massa_1: l'editor ne mostra la prima variante)
- *   - i sei muri speciali    (Grounds/paccoN/SpecialWalls/wall_special_M interi, wall_decal_M appoggiati)
+ *   - varianti del pavimento (Grounds/ambientazioneN/Pavimento/pavimento_M)
+ *   - pezzi del sentiero     (Grounds/ambientazioneN/Sentiero/sentiero_<NESO>)
+ *   - massa dei muri         (Grounds/ambientazioneN/Massa/massa_1: l'editor ne mostra la prima variante)
+ *   - i sei muri speciali    (Grounds/ambientazioneN/SpecialWalls/wall_special_M interi, wall_decal_M appoggiati)
  *
- * Un pacco ha solo le immagini vere: dove manca un'immagine il gioco ripiega (pavimento al posto del pezzo di
+ * Un'ambientazione ha solo le immagini vere: dove manca un'immagine il gioco ripiega (pavimento al posto del pezzo di
  * sentiero, muro normale al posto dello speciale) e l'editor lo dice.
  *
  * Eseguire con:
- *   npx tsx Web/scripts/generate-spritepack-manifest.ts
+ *   npx tsx Web/scripts/generate-ambientazioni-manifest.ts
  */
 
 import * as crypto from "crypto";
@@ -35,7 +35,7 @@ const ssDir = path.join(
   "images",
   "spriteSheets",
 );
-const outFile = path.join(__dirname, "..", "src", "generatedSpritepacks.ts");
+const outFile = path.join(__dirname, "..", "src", "generatedAmbientazioni.ts");
 const graficaDir = path.join(__dirname, "..", "grafica");
 
 /** Stesso calcolo di hash_sorgenti in strumenti/impacchetta-sprite.py: percorso, NUL, byte, NUL. */
@@ -71,20 +71,20 @@ interface SheetInfo {
   scale: number;
 }
 
-interface RawPackData {
+interface RawAmbientazioneData {
   floor: Map<number, FrameCoord>;
   path: Map<string, FrameCoord>;
   mass: FrameCoord | null;
   specials: Map<number, { kind: "intero" | "appoggiato"; frame: FrameCoord }>;
 }
 
-const packs = new Map<number, RawPackData>();
+const ambientazioni = new Map<number, RawAmbientazioneData>();
 
-function getOrCreate(packId: number): RawPackData {
-  if (!packs.has(packId)) {
-    packs.set(packId, { floor: new Map(), path: new Map(), mass: null, specials: new Map() });
+function getOrCreate(ambientazioneId: number): RawAmbientazioneData {
+  if (!ambientazioni.has(ambientazioneId)) {
+    ambientazioni.set(ambientazioneId, { floor: new Map(), path: new Map(), mass: null, specials: new Map() });
   }
-  return packs.get(packId)!;
+  return ambientazioni.get(ambientazioneId)!;
 }
 
 const ssFiles = fs
@@ -127,33 +127,33 @@ for (const file of ssFiles) {
   }
 
   for (const [name, val] of Object.entries(data.frames)) {
-    const pm = name.match(/pacco(\d+)/);
+    const pm = name.match(/ambientazione(\d+)/);
     if (!pm) continue;
-    const packId = parseInt(pm[1]!, 10);
+    const ambientazioneId = parseInt(pm[1]!, 10);
     const { x, y, w, h } = val.frame;
     const coord: FrameCoord = { ss: ssIdx, x, y, w, h };
-    const pd = getOrCreate(packId);
+    const pd = getOrCreate(ambientazioneId);
 
     let m: RegExpMatchArray | null;
     if ((m = name.match(/\/Pavimento\/pavimento_(\d+)$/)))
       pd.floor.set(parseInt(m[1]!, 10), coord);
     else if ((m = name.match(/\/Sentiero\/sentiero_([NESO]+|0)$/)))
       pd.path.set(m[1]!, coord);
-    else if (/\/pacco\d+\/Massa\/massa_1$/.test(name))
+    else if (/\/ambientazione\d+\/Massa\/massa_1$/.test(name))
       pd.mass = coord;
     else if ((m = name.match(/\/SpecialWalls\/wall_(special|decal)_(\d+)$/))) {
       const slot = parseInt(m[2]!, 10);
       if (slot < 1 || slot > 6) throw new Error(`Muro speciale fuori dagli slot 1-6: ${name}`);
-      if (pd.specials.has(slot)) throw new Error(`Lo slot ${slot} del pacco ${packId} ha due immagini (intera e appoggiata).`);
+      if (pd.specials.has(slot)) throw new Error(`Lo slot ${slot} dell'ambientazione ${ambientazioneId} ha due immagini (intera e appoggiata).`);
       pd.specials.set(slot, { kind: m[1] === "special" ? "intero" : "appoggiato", frame: coord });
     }
   }
 }
 
 console.info(`\n${"=".repeat(60)}`);
-console.info(`  GENERATE-SPRITEPACK-MANIFEST`);
-console.info(`  Analizza gli spritesheet JSON e genera il manifesto dei`);
-console.info(`  texture pack in generatedSpritepacks.ts`);
+console.info(`  GENERATE-AMBIENTAZIONI-MANIFEST`);
+console.info(`  Analizza gli spritesheet JSON e genera il manifesto delle`);
+console.info(`  ambientazioni in generatedAmbientazioni.ts`);
 console.info(`${"=".repeat(60)}\n`);
 
 
@@ -161,21 +161,21 @@ console.info(`${"=".repeat(60)}\n`);
 // Generazione output TypeScript
 // ---------------------------------------------------------------------------
 
-const packIds = [...packs.keys()].sort((a, b) => a - b);
-console.info(`🎨 Pack trovati: ${packIds.length} → [${packIds.join(", ")}]`);
+const ambientazioneIds = [...ambientazioni.keys()].sort((a, b) => a - b);
+console.info(`🎨 Ambientazioni trovate: ${ambientazioneIds.length} → [${ambientazioneIds.join(", ")}]`);
 
 function coordStr(c: FrameCoord): string {
   return `{ss:${c.ss},x:${c.x},y:${c.y},w:${c.w},h:${c.h}}`;
 }
 
 // ---------------------------------------------------------------------------
-// Pezzi disponibili per pacco: l'editor blocca ciò che il pacco non ha (si disegna solo ciò che i livelli usano).
+// Pezzi disponibili per ambientazione: l'editor blocca ciò che l'ambientazione non ha (si disegna solo ciò che i livelli usano).
 // Un pezzo c'è se la sua immagine esiste e non è il segnaposto «SLOT». Ostacoli, braciere e trappola hanno una
-// versione comune: vale per i pacchi ancora alla grana vecchia; un'ambientazione rifatta (pavimento in `fine`) deve
-// avere la sua, sotto la sua cartella (vedi getPackTexture).
+// versione comune: vale per le ambientazioni ancora alla grana vecchia; un'ambientazione rifatta (pavimento in `fine`) deve
+// avere la sua, sotto la sua cartella (vedi getAmbientazioneTextures).
 // ---------------------------------------------------------------------------
 
-const SEGNAPOSTO_MD5 = "3612835db8fc0f0bb20cbf04c0fd3b82"; // l'immagine «SLOT» dei pacchi di prima
+const SEGNAPOSTO_MD5 = "3612835db8fc0f0bb20cbf04c0fd3b82"; // l'immagine «SLOT» delle ambientazioni di prima
 
 function immagineVera(relativo: string): boolean {
   for (const grana of ["fine", "pixel"]) {
@@ -188,11 +188,11 @@ function immagineVera(relativo: string): boolean {
 }
 
 function disponibili(id: number): Record<string, boolean> {
-  const p = `Grounds/pacco${id}`;
+  const p = `Grounds/ambientazione${id}`;
   const rifatto = fs.existsSync(path.join(graficaDir, "fine", p, "Pavimento"));
   const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
   return {
-    sentiero: packs.get(id)!.path.size > 0,
+    sentiero: ambientazioni.get(id)!.path.size > 0,
     fragile: immagineVera(`${p}/wall_horizontal_breakable`) && immagineVera(`${p}/wall_vertical_breakable`),
     porta: immagineVera(`${p}/wall_door`),
     trappola: comune("Grounds/trap/trap_1"),
@@ -203,9 +203,9 @@ function disponibili(id: number): Record<string, boolean> {
   };
 }
 
-const packsCode = packIds
+const ambientazioniCode = ambientazioneIds
   .map((id) => {
-    const pd = packs.get(id)!;
+    const pd = ambientazioni.get(id)!;
     const floor = [...pd.floor.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => coordStr(c));
     const path = [...pd.path.entries()].sort().map(([k, c]) => `${k}:${coordStr(c)}`);
     const specials = [1, 2, 3, 4, 5, 6].map((slot) => {
@@ -217,7 +217,7 @@ const packsCode = packIds
   .join("\n");
 
 const output = `// GENERATO AUTOMATICAMENTE — non modificare manualmente.
-// Rigenera con: npx tsx Web/scripts/generate-spritepack-manifest.ts
+// Rigenera con: npx tsx Web/scripts/generate-ambientazioni-manifest.ts
 // oppure tramite: npm run build
 
 export interface FrameCoord { ss: number; x: number; y: number; w: number; h: number }
@@ -227,23 +227,23 @@ export interface SpriteSheetInfo { json: string; image: string; scale: number }
 export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = ${JSON.stringify(sheets)};
 export interface SpecialWallFrame { kind: "intero" | "appoggiato"; frame: FrameCoord }
 
-export interface PackData {
+export interface AmbientazioneData {
     floor:    FrameCoord[];                        // pavimento_1..N
     path:     Readonly<Record<string, FrameCoord>>; // sentiero per maschera N E S O ("0" se isolato)
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
-    specials: (SpecialWallFrame | null)[];         // slot 1..6, null se il pacco non ha l'immagine
-    /** Pezzi che il pacco ha davvero (immagine vera, non il segnaposto): l'editor blocca gli altri. */
+    specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
+    /** Pezzi che l'ambientazione ha davvero (immagine vera, non il segnaposto): l'editor blocca gli altri. */
     available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3", boolean>>;
 }
 
-/** Pack disponibili (rilevati dai nomi frame negli spritesheet). */
-export const PACK_IDS: readonly number[] = [${packIds.join(", ")}] as const;
+/** Ambientazioni disponibili (rilevate dai nomi frame negli spritesheet). */
+export const AMBIENTAZIONE_IDS: readonly number[] = [${ambientazioneIds.join(", ")}] as const;
 
-/** Dati per pack: pavimento, sentiero, massa e muri speciali, solo le immagini che ci sono. */
-export const SPRITEPACK_MANIFEST: Readonly<Record<number, PackData>> = {
-${packsCode}
+/** Dati per ambientazione: pavimento, sentiero, massa e muri speciali, solo le immagini che ci sono. */
+export const AMBIENTAZIONI_MANIFEST: Readonly<Record<number, AmbientazioneData>> = {
+${ambientazioniCode}
 };
 `;
 
 fs.writeFileSync(outFile, output, "utf-8");
-console.info(`✅ Manifesto spritepacks scritto → ${path.relative(process.cwd(), outFile)}`);
+console.info(`✅ Manifesto delle ambientazioni scritto → ${path.relative(process.cwd(), outFile)}`);
