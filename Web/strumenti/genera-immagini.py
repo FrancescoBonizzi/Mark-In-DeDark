@@ -371,7 +371,7 @@ CATENE_APERTE = ("Pixel art overlay for a dark top-down adventure game: the imag
                  "no text.")
 
 
-# Catene del portone d'uscita: uno strato a parte sopra il portone chiuso, che il gioco fa cadere spostandolo.
+# Catene del portone d'uscita: uno strato a parte sopra il portone chiuso (grigie: le ricolora pulisci-immagini.py catene).
 CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows a closed castle door. Draw ONLY two "
           "heavy dark iron chains crossing in a big X over the two door leaves, from corner to corner of the door, "
           "and one big old iron padlock hanging where they cross, in the middle of the door. Same position, same "
@@ -380,7 +380,7 @@ CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows
           "Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
 
 # Lanterna del portone d'uscita: appesa sopra il portone a un braccio di ferro, più piccola della lucina su palo
-# perché le due non si confondano. Si disegna accesa; quella spenta la ricava pulisci-immagini.py.
+# perché le due non si confondano. Si disegna accesa; quella al minimo la ricava pulisci-immagini.py.
 LANTERNA_PORTONE = ("Pixel art game object for a dark top-down adventure game in three-quarter view: a small old iron "
                     "wall lantern hanging from a short curled wrought-iron bracket, the kind fixed above a castle "
                     "door, with a cap of snow on its little roof. Inside the glass burns one candle with a warm "

@@ -1,21 +1,18 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { LinkDirection } from './enums';
 import type { IWall } from './IWall';
+import type { UscitaCatene } from './LevelConfig';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
-import { GAME_PIXEL_UNITS } from '../world/pixelGrid';
 
 /**
- * Le catene scivolano giù per CADUTA_CATENE_PIXEL pixel di gioco in CADUTA_CATENE_MS, poi svaniscono in
- * SVANIRE_CATENE_MS e il portone si apre. Lente apposta: Mark aspetta sulla soglia e le illumina con la candela.
+ * Le catene cadono coi fotogrammi del pacco (lucchetto che cade, catene che si spezzano), poi il mucchio svanisce
+ * in SVANIRE_CATENE_MS e il portone si apre. Mark aspetta sulla soglia e le illumina con la candela.
  */
-const CADUTA_CATENE_PIXEL = 20;
-const CADUTA_CATENE_MS = 900;
+const FOTOGRAMMA_CATENE_MS = 90;
 const SVANIRE_CATENE_MS = 300;
-/** Il cancello d'ingresso aspetta un attimo che Mark si allontani, poi ogni fotogramma di chiusura resta tanto. */
+/** Il cancello d'ingresso aspetta un attimo che Mark si allontani, poi gira sui cardini un fotogramma alla volta. */
 const ATTESA_CHIUSURA_MS = 400;
-const FOTOGRAMMA_CHIUSURA_MS = 450;
-/** Dove sta il lucchetto sulle catene, in pixel di gioco dall'angolo del portone. */
-const LUCCHETTO = { x: 36, y: 48 };
+const FOTOGRAMMA_CHIUSURA_MS = 80;
 
 /**
  * Portone d'ingresso o d'uscita. Resta sempre un muro (la cella non si attraversa: il passaggio dell'uscita lo apre
@@ -39,8 +36,9 @@ export class WallEsteticDoor implements IWall {
     private _normalSprite: Sprite | null = null;
     private readonly _normalTextureClosed: Texture | undefined;
     private readonly _normalTextureOpen: Texture | undefined;
+    private readonly _chains: UscitaCatene | null;
     private readonly _chainsSprite: Sprite | null;
-    private readonly _chainsOpenTexture: Texture | undefined;
+    private readonly _chainsNormalSprite: Sprite | null;
     private _chainsFallMs = -1;
     private _isOpen = false;
     private readonly _closingFrames: Texture[];
@@ -59,11 +57,10 @@ export class WallEsteticDoor implements IWall {
         arcX?: number,
         normalTextureClosed?: Texture,
         normalTextureOpen?: Texture,
-        chainsTexture?: Texture,
-        chainsOpenTexture?: Texture,
+        chains?: UscitaCatene,
         closing?: { frames: Texture[]; normals: (Texture | null)[] },
     ) {
-        this._chainsOpenTexture = chainsOpenTexture;
+        this._chains = chains ?? null;
         this._closingFrames = closing?.frames ?? [];
         this._closingFrameNormals = closing?.normals ?? [];
         this.direction = direction;
@@ -93,13 +90,13 @@ export class WallEsteticDoor implements IWall {
             this._arcSprite = null;
         }
 
-        if (chainsTexture) {
-            this._chainsSprite = new Sprite(chainsTexture);
-            this._chainsSprite.x = x;
-            this._chainsSprite.y = y;
-            this._chainsSprite.zIndex = this._sprite.zIndex + 0.0001;
-        } else {
-            this._chainsSprite = null;
+        this._chainsSprite = chains ? new Sprite(chains.chiuse) : null;
+        this._chainsNormalSprite = chains?.chiuseNormal ? new Sprite(chains.chiuseNormal) : null;
+        for (const s of [this._chainsSprite, this._chainsNormalSprite]) {
+            if (!s) continue;
+            s.x = x;
+            s.y = y;
+            s.zIndex = this._sprite.zIndex + 0.0001;
         }
 
         this.position = { x, y };
@@ -119,16 +116,19 @@ export class WallEsteticDoor implements IWall {
     get hasChains(): boolean { return this._chainsSprite !== null; }
 
     /** Quanto dura `unlock`: catene che cadono e svaniscono, poi il portone aperto. Zero senza catene. */
-    get unlockMs(): number { return this._chainsSprite ? CADUTA_CATENE_MS + SVANIRE_CATENE_MS : 0; }
-
-    /** Il centro del lucchetto delle catene, in unità di mondo. */
-    get padlockPosition(): { x: number; y: number } {
-        return { x: this.position.x + LUCCHETTO.x * GAME_PIXEL_UNITS, y: this.position.y + LUCCHETTO.y * GAME_PIXEL_UNITS };
+    get unlockMs(): number {
+        return this._chains ? this._chains.caduta.length * FOTOGRAMMA_CATENE_MS + SVANIRE_CATENE_MS : 0;
     }
 
-    /** Presa la chiave, il lucchetto delle catene scatta aperto (dove il pacco ha disegnato quello aperto). */
+
+    /** Presa la chiave, il lucchetto delle catene scatta aperto. */
     openPadlock(): void {
-        if (this._chainsSprite && this._chainsOpenTexture) this._chainsSprite.texture = this._chainsOpenTexture;
+        if (this._chains && this._chainsFallMs < 0) this._setChains(this._chains.aperte, this._chains.aperteNormal);
+    }
+
+    private _setChains(texture: Texture, normal: Texture | null | undefined): void {
+        this._chainsSprite!.texture = texture;
+        if (this._chainsNormalSprite && normal) this._chainsNormalSprite.texture = normal;
     }
 
     setOpen(): void {
@@ -191,22 +191,23 @@ export class WallEsteticDoor implements IWall {
     }
 
     private _updateChains(deltaMS: number): void {
-        const chains = this._chainsSprite!;
+        const { caduta, cadutaNormals } = this._chains!;
         this._chainsFallMs += deltaMS;
-        // Scivolano accelerando, di pixel interi come ogni sprite del mondo: la pixel art si sposta, non si deforma.
-        const k = Math.min(1, this._chainsFallMs / CADUTA_CATENE_MS);
-        const caduta = Math.floor(CADUTA_CATENE_PIXEL * k * k);
-        chains.y = this.position.y + caduta * GAME_PIXEL_UNITS;
-        const svanire = (this._chainsFallMs - CADUTA_CATENE_MS) / SVANIRE_CATENE_MS;
-        chains.alpha = Math.max(0, Math.min(1, 1 - svanire));
+        const i = Math.min(caduta.length - 1, Math.floor(this._chainsFallMs / FOTOGRAMMA_CATENE_MS));
+        if (i >= 0 && caduta[i]) this._setChains(caduta[i]!, cadutaNormals[i]);
+        // A terra, il mucchio svanisce e il portone si apre.
+        const svanire = (this._chainsFallMs - caduta.length * FOTOGRAMMA_CATENE_MS) / SVANIRE_CATENE_MS;
+        const alpha = Math.max(0, Math.min(1, 1 - svanire));
+        for (const s of [this._chainsSprite, this._chainsNormalSprite]) if (s) s.alpha = alpha;
         if (svanire >= 1) {
-            chains.visible = false;
+            for (const s of [this._chainsSprite, this._chainsNormalSprite]) if (s) s.visible = false;
             this.setOpen();
         }
     }
 
     addNormalToContainer(container: Container): void {
         if (this._normalSprite) container.addChild(this._normalSprite);
+        if (this._chainsNormalSprite) container.addChild(this._chainsNormalSprite);
     }
 
     addToContainer(container: Container): void {

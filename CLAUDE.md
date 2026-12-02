@@ -77,8 +77,10 @@ Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: 
 `Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `massa`, e i sei muri
 speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
-`wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` (senza, sopra l'uscita resta
-il lucchetto) e le lanterne `uscita_lanterna_{sinistra,destra}_{spenta,accesa,normal}`.
+`wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in
+`UscitaCatene/wall_uscita_catene_caduta_N` (senza catene, sopra l'uscita resta il lucchetto) e le lanterne
+`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude e catene che cadono sono animazioni
+di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo del pacco.
 Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un pacco può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
 `Grounds/pacco1/Objects/Brazier/brazier_lit_1`: `getPackTexture` in `Web/src/assets/AssetsLoader.ts`.

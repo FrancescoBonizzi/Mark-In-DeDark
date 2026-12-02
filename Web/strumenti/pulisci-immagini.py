@@ -9,6 +9,8 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella del pacco>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py catene <cartella del pacco> <cartella delle catene grigie> <foglio RD della caduta>
+  python3 strumenti/pulisci-immagini.py cancello <cartella del pacco> <cancello chiuso disegnato> <foglio RD della chiusura>
 
 Il generatore disegna su una griglia di pixel grossi ma irregolare (da 8 a 15 pixel d'immagine, che cambiano
 da riga a riga). Dividere la figura in fasce uguali taglia a metà quei pixel e ne mescola i colori: occhi e
@@ -196,20 +198,26 @@ def normal_dalla_sagoma(im: Image.Image) -> Image.Image:
 VETRO_SPENTO = (52, 58, 74)  # vetro di notte senza fiamma dietro: scuro e freddo come il ferro
 
 
+FIAMMELLA = 0.55  # la candela al minimo: la colonna della fiamma tiene i suoi colori, a questa luminosità
+
+
 def lanterna_portone(sorgente: Path, cartella: Path) -> None:
-    """La lanterna del portone d'uscita accesa (com'è disegnata) e spenta: il vetro acceso e la fiamma diventano
-    vetro scuro, con un riflesso più chiaro dove c'era la fiamma, perché il vetro resta lucido. Normal dalla
-    sagoma, una per tutte e due."""
+    """La lanterna del portone d'uscita accesa (com'è disegnata) e al minimo: il vetro acceso diventa vetro scuro,
+    e resta solo la colonna della candela, smorzata. È la sorgente della luce flebile che il portone fa prima della
+    chiave. Normal dalla sagoma, una per tutte e due."""
     accesa = Image.open(sorgente).convert("RGBA")
     accesa = accesa.crop(accesa.getbbox())
     spenta = accesa.copy()
     pa, ps = accesa.load(), spenta.load()
-    for y in range(accesa.height):
-        for x in range(accesa.width):
-            c = pa[x, y]
-            if e_fiamma(c):
-                k = 1.25 if luminanza(c) > 200 else 1.0
-                ps[x, y] = tuple(min(255, round(v * k)) for v in VETRO_SPENTO) + (c[3],)
+    fiamma = [(x, y) for y in range(accesa.height) for x in range(accesa.width) if e_fiamma(pa[x, y])]
+    candela = max(fiamma, key=lambda q: luminanza(pa[q]))[0]
+    for x, y in fiamma:
+        c = pa[x, y]
+        if x == candela:
+            ps[x, y] = tuple(round(v * FIAMMELLA) for v in c[:3]) + (c[3],)
+        else:
+            k = 1.25 if luminanza(c) > 200 else 1.0
+            ps[x, y] = tuple(min(255, round(v * k)) for v in VETRO_SPENTO) + (c[3],)
     cartella.mkdir(parents=True, exist_ok=True)
     # Il braccio è disegnato a destra: questa è la lanterna sinistra del portone. Quella destra è lo specchio, con
     # la sua normal (specchiare la normal sola girerebbe la luce: va invertita la componente x).
@@ -225,8 +233,8 @@ def lanterna_portone(sorgente: Path, cartella: Path) -> None:
     for lato, im_a, im_s, n in (("sinistra", accesa, spenta, normal),
                                 ("destra", accesa.transpose(specchio), spenta.transpose(specchio), normal_destra)):
         im_a.save(cartella / f"uscita_lanterna_{lato}_accesa.png")
-        im_s.save(cartella / f"uscita_lanterna_{lato}_spenta.png")
-        # Una normal sola per lato: la sagoma è la stessa, accesa o spenta.
+        im_s.save(cartella / f"uscita_lanterna_{lato}_minimo.png")
+        # Una normal sola per lato: la sagoma è la stessa, accesa o al minimo.
         n.save(cartella / f"uscita_lanterna_{lato}_normal.png")
 
 
@@ -574,6 +582,141 @@ def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
         n.save(uscita.with_name(uscita.stem + "_normal.png"))
 
 
+# --- Porte: catene arrugginite, caduta e cancello animati da Retro Diffusion -------------------------------------
+# Le catene grigie si confondevano col portone (stesso grigio-blu, stessa luminosità): ruggine calda per le catene,
+# ottone per il lucchetto. Le rampe vanno dal più scuro al più chiaro; i pixel si assegnano per luminanza.
+RUGGINE = [(26, 12, 8), (74, 34, 18), (134, 66, 28), (196, 122, 58), (240, 192, 128)]
+OTTONE = [(42, 22, 4), (106, 62, 12), (176, 120, 32), (232, 184, 64), (255, 240, 160)]
+LUCCHETTO = (24, 33, 50, 58)  # riquadro del lucchetto sulle catene, in pixel di gioco (come LUCCHETTO in WallEsteticDoor)
+FORZA_RILIEVO_FERRO = 2.0  # le maglie e il lucchetto sporgono dove sono chiari
+
+
+def ricolora_catene(im: Image.Image) -> Image.Image:
+    """Catene in ruggine e lucchetto in ottone: ogni zona prende la sua rampa, coi livelli di luminanza del disegno
+    divisi in parti uguali."""
+    out = im.convert("RGBA")
+    px = out.load()
+    x0, y0, x1, y1 = LUCCHETTO
+    for nel_lucchetto, rampa in ((False, RUGGINE), (True, OTTONE)):
+        punti = [(x, y) for y in range(out.height) for x in range(out.width)
+                 if px[x, y][3] and (x0 <= x < x1 and y0 <= y < y1) == nel_lucchetto]
+        livelli = sorted({luminanza(px[q]) for q in punti})
+        mappa = {l: rampa[min(len(rampa) - 1, i * len(rampa) // len(livelli))] for i, l in enumerate(livelli)}
+        for q in punti:
+            px[q] = mappa[luminanza(px[q])] + (px[q][3],)
+    return out
+
+
+def normal_dal_rilievo(im: Image.Image, forza: float) -> Image.Image:
+    """Normal ricavata dalla luminosità (chiaro = sporge), sui soli pixel pieni: per il metallo, dove il disegno
+    ha già i riflessi sulle parti in rilievo."""
+    px = im.load()
+    w, h = im.size
+    alt = [[luminanza(px[x, y]) / 255 if px[x, y][3] else 0.0 for x in range(w)] for y in range(h)]
+    normal = Image.new("RGBA", im.size)
+    for y in range(h):
+        for x in range(w):
+            if not px[x, y][3]:
+                continue
+            dx = alt[y][min(w - 1, x + 1)] - alt[y][max(0, x - 1)]
+            dy = alt[min(h - 1, y + 1)][x] - alt[max(0, y - 1)][x]
+            nx, ny, nz = -dx * forza, -dy * forza, 1.0
+            n = (nx * nx + ny * ny + nz * nz) ** .5
+            normal.putpixel((x, y), tuple(int(round((v / n * .5 + .5) * 255)) for v in (nx, ny, nz)) + (255,))
+    return normal
+
+
+def fotogrammi_rd(foglio: Path, lato: int = 72) -> list[Image.Image]:
+    """I fotogrammi di un foglio di Retro Diffusion a 4 colonne, in ordine di lettura."""
+    sh = Image.open(foglio).convert("RGBA")
+    return [sh.crop((x, y, x + lato, y + lato)) for y in range(0, sh.height, lato) for x in range(0, sh.width, lato)]
+
+
+def piu_vicino(c, tavolozza):
+    return min(tavolozza, key=lambda t: sum((a - b) ** 2 for a, b in zip(c[:3], t)))
+
+
+def e_ruggine(c) -> bool:
+    """Ruggine e ottone sono caldi; il portone di pietra e legno è grigio-blu."""
+    return c[3] > 0 and c[0] > c[2] + 12
+
+
+def catene(cartella: Path, grigie: Path, caduta: Path) -> None:
+    """Catene del portone d'uscita: chiuse e col lucchetto aperto, ricolorate dalle grigie di `grigie/`, con le loro
+    normal; poi la caduta, dal foglio di Retro Diffusion generato partendo dal portone col lucchetto aperto. Di quel
+    foglio si tiene solo ciò che è caldo (catene e lucchetto): il portone lo ridisegna con 17 colori e tremolerebbe,
+    quindi resta quello del pacco, fermo sotto. I colori tornano alle rampe di ruggine e ottone."""
+    for nome in ("wall_uscita_catene", "wall_uscita_catene_aperte"):
+        im = ricolora_catene(Image.open(grigie / f"{nome}.png"))
+        im.save(cartella / f"{nome}.png")
+        normal_dal_rilievo(im, FORZA_RILIEVO_FERRO).save(cartella / f"{nome}_normal.png")
+    uscita = cartella / "UscitaCatene"
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    tavolozza = RUGGINE + OTTONE
+    # Il primo fotogramma è il portone dato a Retro Diffusion: in gioco è già `wall_uscita_catene_aperte`.
+    for i, fr in enumerate(fotogrammi_rd(caduta)[1:], start=1):
+        out = Image.new("RGBA", fr.size)
+        pf, po = fr.load(), out.load()
+        for y in range(fr.height):
+            for x in range(fr.width):
+                if e_ruggine(pf[x, y]):
+                    po[x, y] = piu_vicino(pf[x, y], tavolozza) + (255,)
+        out.save(uscita / f"wall_uscita_catene_caduta_{i}.png")
+        normal_dal_rilievo(out, FORZA_RILIEVO_FERRO).save(uscita / f"wall_uscita_catene_caduta_{i}_normal.png")
+
+
+def e_siepe(c) -> bool:
+    """Siepe (verde) e neve (azzurra) del cancello: tutto ciò che non è il ferro dei battenti."""
+    return c[3] > 0 and (c[1] > c[0] + 8 or c[2] - c[0] > 25)
+
+
+def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
+    """Il cancello d'ingresso che si chiude, dal foglio di Retro Diffusion generato partendo dal cancello aperto.
+    Siepe e neve restano quelle del cancello chiuso disegnato (`chiuso`, con la sua `_normal` accanto), ferme in ogni
+    fotogramma (Retro Diffusion le ridisegna con pochi colori e tremolano); dal foglio si prendono solo i battenti,
+    riportati ai colori del ferro disegnato. Il primo fotogramma diventa il cancello aperto, l'ultimo il chiuso, così
+    i tre stati hanno la stessa siepe."""
+    normal_chiuso = Image.open(chiuso.with_name(chiuso.stem + "_normal.png")).convert("RGBA")
+    chiuso = Image.open(chiuso).convert("RGBA")
+    pc = chiuso.load()
+    siepe = Image.new("RGBA", chiuso.size)
+    ps = siepe.load()
+    ferro = set()
+    for y in range(chiuso.height):
+        for x in range(chiuso.width):
+            if e_siepe(pc[x, y]):
+                ps[x, y] = pc[x, y]
+            elif pc[x, y][3]:
+                ferro.add(pc[x, y][:3])
+    ferro = sorted(ferro)
+    fr = fotogrammi_rd(chiusura)
+    uscita = cartella / "IngressoChiusura"
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    nomi = (["wall_ingresso_open"] + [f"IngressoChiusura/wall_ingresso_chiusura_{i}" for i in range(1, len(fr) - 1)]
+            + ["wall_ingresso_closed"])
+    for nome, f in zip(nomi, fr):
+        out = siepe.copy()
+        pf, po = f.load(), out.load()
+        battenti = Image.new("RGBA", f.size)
+        pb = battenti.load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if pf[x, y][3] and not e_siepe(pf[x, y]) and not ps[x, y][3]:
+                    pb[x, y] = po[x, y] = piu_vicino(pf[x, y], ferro) + (255,)
+        normal = normal_chiuso.copy()
+        pn, pr = normal.load(), normal_dal_rilievo(battenti, FORZA_RILIEVO_FERRO).load()
+        for y in range(f.height):
+            for x in range(f.width):
+                if not ps[x, y][3]:
+                    pn[x, y] = pr[x, y] if pb[x, y][3] else (0, 0, 0, 0)
+        out.save(cartella / f"{nome}.png")
+        normal.save(cartella / f"{nome}_normal.png")
+
+
+
 if __name__ == "__main__":
     if len(sys.argv) in (4, 5) and sys.argv[1] == "scheda":
         scheda(Path(sys.argv[2]), Path(sys.argv[3]), *(int(x) for x in sys.argv[4:]))
@@ -590,6 +733,10 @@ if __name__ == "__main__":
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
     elif len(sys.argv) == 5 and sys.argv[1] == "muro":
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "catene":
+        catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "cancello":
+        cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "pacco":
         pacco(Path(sys.argv[2]), [Path(g) for g in sys.argv[3:]])
     else:

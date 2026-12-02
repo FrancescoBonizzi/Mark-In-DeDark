@@ -444,7 +444,6 @@ export async function initGame(
       levelConfig.uscitaLanterne,
       grid.objectsContainer,
       grid.objectsNormalContainer,
-      glowTexture,
     );
     shadowSystem.addLight(exit.surroundingLight);
 

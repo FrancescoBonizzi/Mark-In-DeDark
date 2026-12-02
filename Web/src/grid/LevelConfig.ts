@@ -40,11 +40,9 @@ export interface LevelConfig {
     uscitaOpen: Texture | null;
     uscitaOpenNormal: Texture | null;
     uscitaUp: Texture | null;
-    /** Catene e lucchetto disegnati sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
-    uscitaCatene: Texture | null;
-    /** Le stesse catene col lucchetto aperto: presa la chiave, il lucchetto scatta. */
-    uscitaCateneAperte: Texture | null;
-    /** Le lanterne ai lati del portone d'uscita (sinistra, destra): spente finché non si prende la chiave. */
+    /** Catene e lucchetto sopra il portone d'uscita chiuso; dove mancano resta il lucchetto sopra il buio. */
+    uscitaCatene: UscitaCatene | null;
+    /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
     uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
     wallDoorNormal: Texture | null;
@@ -76,18 +74,50 @@ function groundVariant(sheets: Spritesheet[], name: string): GroundVariant | nul
 export const PATH_MASKS: readonly string[] = Array.from({ length: 16 }, (_, m) =>
     ['N', 'E', 'S', 'O'].filter((_, i) => m & (1 << i)).join('') || '0');
 
-/** Una lanterna del portone d'uscita. */
+/**
+ * Le catene del portone d'uscita: chiuse, col lucchetto aperto (presa la chiave), e i fotogrammi della caduta
+ * (`UscitaCatene/`), che partono dal lucchetto aperto. Ogni pezzo con la sua normal.
+ */
+export interface UscitaCatene {
+    chiuse: Texture;
+    chiuseNormal: Texture | null;
+    aperte: Texture;
+    aperteNormal: Texture | null;
+    caduta: Texture[];
+    cadutaNormals: (Texture | null)[];
+}
+
+function cateneUscita(sheets: Spritesheet[], p: string): UscitaCatene | null {
+    const chiuse = tryGetTexture(sheets, `${p}/wall_uscita_catene`);
+    const aperte = tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte`);
+    if (!chiuse || !aperte) return null;
+    const caduta: Texture[] = [];
+    const cadutaNormals: (Texture | null)[] = [];
+    for (let n = 1; ; n++) {
+        const texture = tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}`);
+        if (!texture) break;
+        caduta.push(texture);
+        cadutaNormals.push(tryGetTexture(sheets, `${p}/UscitaCatene/wall_uscita_catene_caduta_${n}_normal`));
+    }
+    return {
+        chiuse, chiuseNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_normal`),
+        aperte, aperteNormal: tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte_normal`),
+        caduta, cadutaNormals,
+    };
+}
+
+/** Una lanterna del portone d'uscita: al minimo (la candela smorzata) prima della chiave, accesa dopo. */
 export interface UscitaLanterna {
-    spenta: Texture;
+    minimo: Texture;
     accesa: Texture;
     normal: Texture | null;
 }
 
 function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, UscitaLanterna] | null {
     const lato = (nome: string): UscitaLanterna | null => {
-        const spenta = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_spenta`);
+        const minimo = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_minimo`);
         const accesa = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_accesa`);
-        return spenta && accesa ? { spenta, accesa, normal: tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_normal`) } : null;
+        return minimo && accesa ? { minimo, accesa, normal: tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_normal`) } : null;
     };
     const sinistra = lato('sinistra');
     const destra = lato('destra');
@@ -192,8 +222,7 @@ export function createLevelConfig(envPackId: number, sheets: Spritesheet[]): Lev
         uscitaOpen: tryGetTexture(sheets, `${p}/wall_uscita_open`),
         uscitaOpenNormal: tryGetTexture(sheets, `${p}/wall_uscita_open_normal`),
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
-        uscitaCatene: tryGetTexture(sheets, `${p}/wall_uscita_catene`),
-        uscitaCateneAperte: tryGetTexture(sheets, `${p}/wall_uscita_catene_aperte`),
+        uscitaCatene: cateneUscita(sheets, p),
         uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),

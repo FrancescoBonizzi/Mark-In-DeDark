@@ -28,7 +28,7 @@ bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
 
 In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra si richiude alle sue spalle: non si
 torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello;
-quando la prende, le lanterne del portone si accendono, e le catene cadono quando ci arriva.
+quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
 
 La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi erano i bambini prima) è lore
 facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
