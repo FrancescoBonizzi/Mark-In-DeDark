@@ -6,9 +6,9 @@
  *   npx tsx scripts/converti-livelli-v5.ts
  *
  * Cosa fa, cella per cella, perché il livello si giochi e si veda come prima:
- * - l'ambientazione 2 diventa l'ambientazione 1 (i livelli dell'ambientazione 2 prendono il giardino, decisione di
- *   Francesco);
- * - Terra1 → Pavimento; Terra2-10 → Sentiero nei livelli delle ambientazioni 1-2 (lì erano pezzi di siepe), Pavimento
+ * - la vecchia cartella 2 diventa la 1 (i livelli che usavano la vecchia grafica del castello prendono il
+ *   giardino, decisione di Francesco);
+ * - Terra1 → Pavimento; Terra2-10 → Sentiero nei livelli delle vecchie cartelle 1-2 (lì erano pezzi di siepe), Pavimento
  *   altrove (le mattonelle grosse si perdono); la trappola temporizzata 4 → 3; riempimento e non-cella → vuoto;
  * - i muri: occludente, fragile, porta, ingresso, uscita restano; Muro1-5 e Decal1-8 vanno nello slot
  *   dell'ambientazione finale (tabella SLOT, la stessa con cui sono state spostate le immagini); su un lato, uno speciale diventa

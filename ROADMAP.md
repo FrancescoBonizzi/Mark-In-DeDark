@@ -65,7 +65,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   dell'uscita non si ridisegna: lo sostituiscono catene e lanterne del portone di ogni ambientazione, e sparisce con l'ultima
   ambientazione rifatta.
 - [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
-  legare `LevelCustomization` (neve, luce ambiente) all'ambientazione invece che al numero del livello.
+  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 
 ### 5. Rifinitura finale: far capire la storia
 

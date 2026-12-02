@@ -3,6 +3,8 @@
  * `scripts/validate-level.ts` da riga di comando.
  */
 
+import { AMBIENTAZIONE_IDS } from '../generatedAmbientazioni';
+
 // ---------------------------------------------------------------------------
 // Costanti (valori di enums.ts, ricopiati perché i const enum spariscono a runtime)
 // ---------------------------------------------------------------------------
@@ -148,8 +150,8 @@ export function validateLevel(text: string): ValidationResult {
         addError(`Riga ${envLine.lineNumber}: l'ambientazione "${envLine.content}" non è un numero.`);
     } else {
         const ambientazione = parseInt(envLine.content, 10);
-        if (ambientazione < 1 || ambientazione > 8) {
-            addError(`Riga ${envLine.lineNumber}: l'ambientazione ${ambientazione} deve essere tra 1 e 8.`);
+        if (!AMBIENTAZIONE_IDS.includes(ambientazione)) {
+            addError(`Riga ${envLine.lineNumber}: l'ambientazione ${ambientazione} non esiste (ci sono ${AMBIENTAZIONE_IDS.join(', ')}).`);
         }
     }
 

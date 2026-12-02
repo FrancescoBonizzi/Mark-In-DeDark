@@ -14,7 +14,7 @@ import {
 } from "./leveleditor/editorState";
 import { EditorAction, TEXT_MODE_SENTINEL } from "./leveleditor/editorTypes";
 import "./leveleditor/leveleditor.css";
-import { getAmbientazioneAvailability } from "./leveleditor/ambientazioneCatalog";
+import { AMBIENTAZIONE_IDS, getAmbientazioneAvailability } from "./leveleditor/ambientazioneCatalog";
 
 let cleanup: (() => void) | null = null;
 let autosaveInterval: ReturnType<typeof setInterval> | null = null;
@@ -399,12 +399,12 @@ function buildToolbar(
   const ambientazioneInput = document.createElement("input");
   ambientazioneInput.type = "number";
   ambientazioneInput.className = "toolbar-ambientazione";
-  ambientazioneInput.min = "1";
-  ambientazioneInput.max = "8";
+  ambientazioneInput.min = String(Math.min(...AMBIENTAZIONE_IDS));
+  ambientazioneInput.max = String(Math.max(...AMBIENTAZIONE_IDS));
   ambientazioneInput.value = String(state.grid.ambientazioneId);
   ambientazioneInput.addEventListener("change", () => {
     const v = parseInt(ambientazioneInput.value, 10);
-    if (!isNaN(v) && v >= 1 && v <= 8) {
+    if (AMBIENTAZIONE_IDS.includes(v)) {
       onAmbientazioneChanged(v);
     }
   });

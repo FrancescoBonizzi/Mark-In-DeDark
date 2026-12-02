@@ -96,7 +96,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 
 **La critica.** Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Gli specchi sono coperti: non ci si guarda. Le maschere hanno tutte i baffi.
 
-- **Pavimento**: grandi lastre di pietra grigia. Lo stemma di famiglia inciso al centro andrà in un decal: le celle del pavimento si ripetono, e uno stemma per cella si moltiplicherebbe
+- **Pavimento**: grandi lastre di pietra grigia. Lo stemma di famiglia inciso al centro resta fuori per ora: le celle del pavimento si ripetono, quindi uno stemma in una cella si moltiplicherebbe, e un pezzo singolo a terra oggi non c'è
 - **Sentiero**: una corsia di pietra nera levigata fra le lastre grigie, che porta al portone: si entra in un castello dalla neve, l'ingresso è lastricato
 - **Muri**: pietra grigia con boiserie di legno scuro, sobri
 - **Pilastri**: colonne lisce e altissime, simmetriche
