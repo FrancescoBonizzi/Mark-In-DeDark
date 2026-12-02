@@ -75,7 +75,7 @@ corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il ret
 
 Un pacco ambiente (`Grounds/paccoN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
 `Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
-qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli retinati comuni
+qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli comuni
 `Grounds/MassaSfuma/`; dietro i muri di un altro materiale `Massa/<materiale>/massa_K`, vedi `MATERIALE_DEI_MURI` in
 `LevelConfig.ts`), e i sei muri
 speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
@@ -90,7 +90,8 @@ comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso p
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo negli strati senza catene sul portone) e Mark che muore sopra il buio), mentre la
-logica resta sulle posizioni continue. Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
+logica resta sulle posizioni continue. Il buio non è pixel art: i veli che fanno sfumare la massa nel nero hanno un'alfa continua (un retino di pixel neri
+si vedeva come puntini sulla neve). Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.
 
 A schermo si vedono sempre 960×540 pixel di gioco (`Web/src/world/pixelGrid.ts`), che riempiono la finestra:

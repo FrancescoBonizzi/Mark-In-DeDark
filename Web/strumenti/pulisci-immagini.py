@@ -769,9 +769,9 @@ def massa(cartella: Path, grezze: list[str]) -> None:
         normal_dal_rilievo(cella, FORZA_RILIEVO_MASSA).save(uscita / f"massa_{n}_normal.png")
 
 
-# La massa sfuma nel nero dove dà sul vuoto: velo nero retinato (niente alfa sfumata, la pixel art non ne ha),
-# fitto verso il vuoto e nullo verso la stanza. Comune a tutti gli strati.
-BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+# La massa sfuma nel nero dove dà sul vuoto: un velo nero che si infittisce verso il vuoto, comune a tutti gli
+# strati. È buio, come la penombra delle ombre: un'alfa continua, che non tocca i pixel del disegno. Il primo velo
+# era un retino di pixel neri, e in partita si vedeva come puntini neri sulla neve (02/12/2026).
 SFUMA_INIZIO = 6  # pixel dal bordo verso la stanza dove il velo comincia
 SFUMA_FINE = 10  # pixel prima del bordo sul vuoto dove il velo è già nero pieno: il bordo della cella non si vede
 SFUMA_CURVA = 1.4  # più alto, più a lungo si vede la siepe prima del nero
@@ -788,8 +788,7 @@ def sfuma_massa(uscita: Path) -> None:
         for y in range(CELLA):
             for x in range(CELLA):
                 t = max(0.0, min(1.0, quanto(x, y)))
-                if t ** SFUMA_CURVA * 16 > BAYER[y % 4][x % 4] + 0.5:
-                    im.putpixel((x, y), (0, 0, 0, 255))
+                im.putpixel((x, y), (0, 0, 0, round(255 * t ** SFUMA_CURVA)))
         im.save(uscita / f"sfuma_{nome}.png")
 
     # Distanza dal lato opposto al vuoto, a partire da SFUMA_INIZIO.
