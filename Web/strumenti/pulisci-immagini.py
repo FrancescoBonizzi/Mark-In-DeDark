@@ -90,6 +90,14 @@ def luminanza(c) -> float:
     return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
 
+def codifica_normal(nx: float, ny: float, nz: float) -> tuple[int, int, int]:
+    """Una normale in coordinate di schermo (y verso il basso, verso chi gioca; z verso l'alto) nei colori che lo
+    shader (NormalMapFilter) decodifica: n = rgb*2-1 con la y girata, quindi g = (1-ny)/2. Unico punto di codifica:
+    g < 128 vuol dire che la superficie guarda a sud."""
+    k = (nx * nx + ny * ny + nz * nz) ** .5
+    return round((nx / k + 1) * 127.5), round((1 - ny / k) * 127.5), round((nz / k + 1) * 127.5)
+
+
 def campiona(im: Image.Image, bx: list[int], by: list[int]) -> Image.Image:
     """Un pixel per cella della griglia: il colore prevalente della cella, salvo un dettaglio scuro.
 
@@ -409,9 +417,8 @@ def rilievo_ghiaia(cella: Image.Image, normal: Image.Image, e_ghiaia) -> None:
                 continue
             dx = h[y][min(CELLA - 1, x + 1)] - h[y][max(0, x - 1)]
             dy = h[min(CELLA - 1, y + 1)][x] - h[max(0, y - 1)][x]
-            nx, ny, nz = -dx * FORZA_RILIEVO_GHIAIA, -dy * FORZA_RILIEVO_GHIAIA, 1.0
-            n = (nx * nx + ny * ny + nz * nz) ** .5
-            normal.putpixel((x, y), tuple(int(round((v / n * .5 + .5) * 255)) for v in (nx, ny, nz)))
+            # chiaro a destra guarda a ovest, chiaro sotto guarda a nord
+            normal.putpixel((x, y), codifica_normal(-dx * FORZA_RILIEVO_GHIAIA, -dy * FORZA_RILIEVO_GHIAIA, 1.0))
 
 
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool = False) -> None:
@@ -624,12 +631,8 @@ def normal_dal_rilievo(im: Image.Image, forza: float) -> Image.Image:
                 continue
             dx = alt[y][min(w - 1, x + 1)] - alt[y][max(0, x - 1)]
             dy = alt[min(h - 1, y + 1)][x] - alt[max(0, y - 1)][x]
-            # In coordinate di schermo: chiaro sotto vuol dire che la sporgenza guarda a nord (ny < 0), che lo
-            # shader legge da g > 128 (g = (1 - ny) / 2).
-            nx, ny, nz = -dx * forza, -dy * forza, 1.0
-            n = (nx * nx + ny * ny + nz * nz) ** .5
-            normal.putpixel((x, y), (int(round((nx / n + 1) * 127.5)), int(round((1 - ny / n) * 127.5)),
-                                     int(round((nz / n + 1) * 127.5)), 255))
+            # chiaro sotto vuol dire che la sporgenza guarda a nord
+            normal.putpixel((x, y), codifica_normal(-dx * forza, -dy * forza, 1.0) + (255,))
     return normal
 
 
@@ -856,14 +859,16 @@ def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
 # n = (0, 1, 0): la illumina solo una luce che le sta davanti. Codifica: r = (nx+1)/2, g = (1-ny)/2, b = (nz+1)/2.
 # La specular: R = intensità, G = lucentezza (1 + G/255 × 63, esponente di Blinn-Phong).
 #
-# Va lanciato per ultimo: `catene`, `cancello`, `massa`, `massa-mura`, `muro`, `striscia`, `lucina` e
-# `lanterna-portone` riscrivono le loro `_normal` (e alcuni svuotano la cartella), quindi dopo ognuno di loro si
-# rilancia `luce`. Parte solo dal colore: due lanci danno gli stessi file.
+# Va lanciato per ultimo: `catene`, `cancello`, `massa`, `massa-mura`, `muro`, `striscia`, `lucina`, `oggetto` e
+# `lanterna-portone` riscrivono i loro disegni o le loro `_normal` (e alcuni svuotano la cartella), quindi dopo
+# ognuno di loro si rilancia `luce`. Parte solo dal colore: due lanci danno gli stessi file.
 
 # materiale -> (intensità, lucentezza, forza del rilievo fine)
 MATERIALI = {
-    "ottone": (1.0, 16, 2.0), "ruggine": (0.6, 6, 2.0), "ferro": (0.45, 12, 1.5), "vetro": (0.6, 30, 0.5),
+    # la fiamma e il vetro acceso fanno luce, non la riflettono
+    "ottone": (1.0, 16, 2.0), "ruggine": (0.6, 6, 2.0), "ferro": (0.45, 12, 1.5), "fiamma": (0.0, 1, 0.5),
     "neve": (0.5, 12, 0.6), "pietra": (0.08, 6, 1.0), "legno": (0.05, 4, 0.8), "foglie": (0.03, 4, 0.8),
+    "senza lucido": (0.0, 1, 1.0),
 }
 SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # La faccia di un muro non è verticale pura: nella vista di tre quarti la riga di schermo di un pixel di faccia somma la
@@ -875,6 +880,8 @@ FACCIA = (0.7, 0.7)  # (verso chi gioca, verso il cielo)
 # Per ogni pacco, per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il
 # materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la
 # specular). Uno strato nuovo aggiunge qui le sue righe.
+#   La massa non ha specular: i veli che la sfumano nel nero non hanno uno sprite di normal, e il riflesso ci
+#   passerebbe sopra.
 #   cima: "tutto" (visto dall'alto), ("righe", n) le prime n righe del pezzo, ("colonna", n) le prime n righe
 #   piene di ogni colonna (le siepi, col bordo alto irregolare), None (solo faccia).
 PEZZI_LUCE = {1: [  # il giardino
@@ -883,16 +890,16 @@ PEZZI_LUCE = {1: [  # il giardino
     ("RandomPillars/pillar_*", ("colonna", 8), "foglie", False),
     ("SpecialWalls/wall_special_*", ("righe", 12), "pietra", False),
     ("wall_uscita_up", ("righe", 10), "pietra", False),
-    ("wall_uscita_closed", None, "pietra", False),
-    ("wall_uscita_open", None, "pietra", False),
+    ("wall_uscita_closed", None, "portone", False),
+    ("wall_uscita_open", None, "portone", False),
     ("wall_uscita_catene", None, "ruggine", False),
     ("wall_uscita_catene_aperte", None, "ruggine", False),
     ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False),
     ("wall_ingresso_closed", None, "ferro", False),
     ("wall_ingresso_open", None, "ferro", False),
     ("IngressoChiusura/wall_ingresso_chiusura_*", None, "ferro", False),
-    ("Massa/massa_*", "tutto", "pietra", False),
-    ("Massa/mura/massa_*", "tutto", "pietra", False),
+    ("Massa/massa_*", "tutto", "senza lucido", False),
+    ("Massa/mura/massa_*", "tutto", "senza lucido", False),
     ("uscita_lanterna_*", None, "ferro", True),
     ("Objects/Brazier/brazier", None, "ferro", True),
 ]}
@@ -900,7 +907,8 @@ PEZZI_LUCE = {1: [  # il giardino
 
 def materiale_luce(c, base: str) -> str:
     """Il materiale di un pixel dal suo colore; ciò che il colore non separa (pietra e ferro sono lo stesso
-    grigio-blu) prende il materiale di base del pezzo, e nel portone il grigio più scuro è il legno dei battenti."""
+    grigio-blu) prende il materiale di base del pezzo. La base "portone" è pietra, col grigio più scuro che è il legno
+    dei battenti."""
     rgb = tuple(c[:3])
     if rgb in OTTONE:
         return "ottone"
@@ -911,11 +919,11 @@ def materiale_luce(c, base: str) -> str:
     if b > r + 12 and lum > 120:
         return "neve"
     if r > b + 40 and lum > 110:
-        return "vetro"
+        return "fiamma"
     if g > r + 6 and g >= b:
         return "foglie"
-    if base == "pietra" and lum < 60:
-        return "legno"
+    if base == "portone":
+        return "legno" if lum < 60 else "pietra"
     return base
 
 
@@ -960,17 +968,17 @@ def luce_pezzo(im: Image.Image, cima, base: str) -> tuple[Image.Image, Image.Ima
                 n = (-hx, 0.45, 0.9)
             else:  # faccia: chiaro sotto vuol dire che la superficie, salendo, rientra
                 n = (-hx, FACCIA[0] - hy * FACCIA[1], FACCIA[1] + hy * FACCIA[0])
-            k = (n[0] ** 2 + n[1] ** 2 + n[2] ** 2) ** .5
-            nx, ny, nz = (v / k for v in n)
-            normal.putpixel((x, y), (round((nx + 1) * 127.5), round((1 - ny) * 127.5), round((nz + 1) * 127.5), 255))
+            normal.putpixel((x, y), codifica_normal(*n) + (255,))
             spec.putpixel((x, y), (round(intensita * 255), round((lucentezza - 1) / 63 * 255), 0, 255))
     return normal, spec
 
 
 def luce(cartella: Path) -> None:
     """Normal strutturali e specular di tutti i pezzi del pacco elencati in PEZZI_LUCE: accanto a ogni disegno `X`
-    scrive `X_normal` e `X_spec`. Gli oggetti tondi con più stati (`X_accesa`, `X_lit_1`…) hanno una normal sola
-    dalla sagoma, `X_normal`: la tengono e prendono solo `X_spec`, dal primo stato."""
+    scrive `X_normal` e `X_spec`. Gli oggetti tondi con più stati (`X_accesa`/`X_minimo`, `X_lit_1..N`) hanno una
+    normal sola dalla sagoma, `X_normal`: la tengono e prendono solo `X_spec`, dal primo stato, nera dove un altro
+    stato copre pixel che il primo lascia vuoti (la fiamma che si allunga), così ci copre il riflesso di ciò che ha
+    dietro. Si ferma su una riga che non trova pezzi: un refuso lascerebbe la normal vecchia senza dirlo."""
     pacco = int(cartella.name.removeprefix("pacco"))
     if pacco not in PEZZI_LUCE:
         raise SystemExit(f"{cartella}: il pacco {pacco} non ha righe in PEZZI_LUCE")
@@ -980,22 +988,37 @@ def luce(cartella: Path) -> None:
             coppie = []
             for file_normal in sorted(cartella.glob(f"{schema}_normal.png")):
                 radice = file_normal.with_name(file_normal.name[:-len("_normal.png")])
-                disegno = next((p for p in (radice.with_name(radice.name + s + ".png") for s in ("_accesa", "_lit_1"))
-                                if p.exists()), None)
-                if disegno is None:
+                stati = sorted(radice.parent.glob(radice.name + "_*.png"))
+                stati = [p for p in stati if not p.stem.endswith(("_normal", "_spec"))]
+                if not stati:
                     raise SystemExit(f"{file_normal}: manca il disegno")
-                coppie.append((disegno, radice))
+                coppie.append((stati, radice))
         else:
-            coppie = [(p, p.with_suffix("")) for p in sorted(cartella.glob(f"{schema}.png"))
+            coppie = [([p], p.with_suffix("")) for p in sorted(cartella.glob(f"{schema}.png"))
                       if not p.stem.endswith(("_normal", "_spec"))]
-        for disegno, radice in coppie:
-            im = Image.open(disegno).convert("RGBA")
+        if not coppie:
+            raise SystemExit(f"{cartella}: nessun pezzo per la riga {schema!r} di PEZZI_LUCE")
+        for stati, radice in coppie:
+            primo = next((p for p in stati if p.stem.endswith(("_accesa", "_lit_1"))), stati[0])
+            im = Image.open(primo).convert("RGBA")
             normal, spec = luce_pezzo(im, cima, base)
+            file_spec = radice.with_name(radice.name + "_spec.png")
             if not solo_spec:
                 normal.save(radice.with_name(radice.name + "_normal.png"))
             elif Image.open(radice.with_name(radice.name + "_normal.png")).size != im.size:
                 raise SystemExit(f"{radice}: la normal non ha la misura del disegno")
-            spec.save(radice.with_name(radice.name + "_spec.png"))
+            if base == "senza lucido":
+                file_spec.unlink(missing_ok=True)
+                fatti += 1
+                continue
+            ps = spec.load()
+            for altro in stati:
+                pa = Image.open(altro).convert("RGBA").load()
+                for y in range(im.height):
+                    for x in range(im.width):
+                        if pa[x, y][3] >= 128 and ps[x, y][3] == 0:
+                            ps[x, y] = (0, 0, 0, 255)
+            spec.save(file_spec)
             fatti += 1
     print(f"luce: {fatti} pezzi")
 

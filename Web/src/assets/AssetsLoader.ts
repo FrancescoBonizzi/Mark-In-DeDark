@@ -12,10 +12,14 @@ export const loadAssets = async (): Promise<MarkInDeDarkAssets> => {
     return { spriteSheets };
 };
 
+/** Pezzi da terra: la loro `_spec` è quella del pavimento (grigia, per la maschera dell'alone), non un materiale. */
+const PEZZO_DA_TERRA = /(^|\/)(Pavimento|Sentiero)\/|^Effects\/footprint_/;
+
 /**
  * Specular degli oggetti: per ogni normal dell'atlas a grana fine, la sua `_spec` (R = intensità, G = lucentezza),
- * se c'è. Solo la grana fine: le `_spec` dei pezzi a grana pixel erano tarate per il pavimento e non le legge nessuno.
- * ShadowSystem la usa per disegnare la specular degli oggetti dal container delle loro normal.
+ * se c'è; le fa `pulisci-immagini.py luce`. Restano fuori i pezzi da terra, la cui `_spec` ha il formato del
+ * pavimento: una cella di pavimento che finisce fra gli oggetti riflette come oggi, cioè niente. La grana pixel non
+ * ha specular di oggetti. ShadowSystem la usa per disegnare la specular degli oggetti dal container delle normal.
  */
 export const objectSpeculars = (sheets: Spritesheet[]): Map<Texture, Texture> => {
     const out = new Map<Texture, Texture>();
@@ -23,7 +27,7 @@ export const objectSpeculars = (sheets: Spritesheet[]): Map<Texture, Texture> =>
         if (!info.json.startsWith('fine-')) return;
         const textures = sheets[i]!.textures;
         for (const [name, normal] of Object.entries(textures)) {
-            if (!name.endsWith('_normal')) continue;
+            if (!name.endsWith('_normal') || PEZZO_DA_TERRA.test(name)) continue;
             const spec = textures[`${name.slice(0, -'_normal'.length)}_spec`];
             if (!spec) continue;
             if (spec.orig.width !== normal.orig.width || spec.orig.height !== normal.orig.height) {

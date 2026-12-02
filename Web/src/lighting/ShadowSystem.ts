@@ -95,7 +95,8 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  *   3. Normal-map ground: per-light Lambertian (additive) + additive composite of specularMasked → _normalMappedGroundRT
  *   4. Objects base     → _objectsRT
  *   5. Objects normals  → _objectsNormalRT
- *   6. Normal-map objs: per-light Lambertian (additive)  → _normalMappedObjectsRT
+ *   5b. Objects specular → _objectsSpecularRT        (il container delle normal con le texture `_spec`)
+ *   6. Normal-map objs: per-light Lambertian + riflesso Blinn-Phong (additive) → _normalMappedObjectsRT
  *   7. Shadow lightmap  → _lightmap (ambient fill + per-light circle - shadows + glow mask additively)
  */
 export class ShadowSystem {
@@ -125,7 +126,7 @@ export class ShadowSystem {
   /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
   private readonly _objectsSpecularRT: RenderTexture;
   /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
-  private readonly _specSaved: { sprite: Sprite; texture: Texture; tint: number }[] = [];
+  private readonly _specSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   private readonly _objectsContainer: Container;
   private readonly _objectsNormalContainer: Container;
 
@@ -864,21 +865,25 @@ export class ShadowSystem {
     };
   }
 
-  /** Mette a ogni sprite di normal la sua specular, o la stessa sagoma in nero; ricorda cosa aveva. */
+  /**
+   * Mette a ogni sprite di normal la sua specular; tutto il resto (sprite senza specular, o un figlio che non è uno
+   * sprite) si disegna nero con la sua sagoma, così copre il riflesso di ciò che ha dietro invece di scrivere i colori
+   * della normal come se fossero un materiale lucido. Ricorda cosa aveva ognuno.
+   */
   private _swapToSpecular(container: Container): void {
     for (const child of container.children) {
-      if (!(child instanceof Sprite)) continue;
-      this._specSaved.push({ sprite: child, texture: child.texture, tint: child.tint });
-      const spec = this._objectSpeculars.get(child.texture);
-      if (spec) child.texture = spec;
+      const texture = child instanceof Sprite ? child.texture : null;
+      this._specSaved.push({ child, texture, tint: child.tint });
+      const spec = texture ? this._objectSpeculars.get(texture) : undefined;
+      if (spec) (child as Sprite).texture = spec;
       else child.tint = 0x000000;
     }
   }
 
   private _restoreFromSpecular(): void {
-    for (const { sprite, texture, tint } of this._specSaved) {
-      sprite.texture = texture;
-      sprite.tint = tint;
+    for (const { child, texture, tint } of this._specSaved) {
+      if (texture) (child as Sprite).texture = texture;
+      child.tint = tint;
     }
     this._specSaved.length = 0;
   }
