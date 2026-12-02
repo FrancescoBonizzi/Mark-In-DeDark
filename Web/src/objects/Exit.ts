@@ -13,14 +13,14 @@ const LANTERNA_Y = 18;
 /** La luce delle lanterne accese: più forte di quella che l'uscita aveva sempre, perché adesso dice «aperta». */
 const OPACITA_ACCESA = 0.5;
 /**
- * Le lanterne al minimo, prima della chiave: quanto basta perché catene e lucchetto si intravedano nel buio. Una
- * luce sola al centro del portone per le due lanterne, come quella accesa.
+ * La luce al minimo, prima della chiave: quanto basta perché catene e lucchetto si intravedano nel buio, anche dove
+ * l'ambientazione non ha le lanterne. Una luce sola al centro del portone, come quella accesa.
  */
 const OPACITA_MINIMO = 0.12;
 
 /**
- * La zona d'uscita (port di C# Exit.cs). Dove l'ambientazione ha le lanterne, nasce con le lanterne al minimo e una luce
- * flebile; senza lanterne la luce è spenta. Presa la chiave, `turnOn` accende lanterne e luce. Toccata con la
+ * La zona d'uscita (port di C# Exit.cs). Nasce con una luce flebile, e con le lanterne al minimo dove
+ * l'ambientazione le ha. Presa la chiave, `turnOn` accende lanterne e luce. Toccata con la
  * chiave, `setOpen` apre il passaggio e il portone (catene comprese).
  */
 export class Exit {
@@ -76,7 +76,8 @@ export class Exit {
     // Senza lanterne la luce sui muri sta a metà del portone, dove la tarano le normal disegnate delle ambientazioni vecchie.
     this.surroundingLight.deltaForWall = { x: 0, y: -110 };
     this.surroundingLight.deltaForGround = { x: 0, y: -20 };
-    this.surroundingLight.enabled = false;
+    this.surroundingLight.enabled = true;
+    this.surroundingLight.opacity = OPACITA_MINIMO;
 
     if (lanterne && exitDoor && container && normalContainer) {
       const porta = exitDoor.position;
@@ -103,8 +104,6 @@ export class Exit {
       // è il piede del portone. Più a nord starebbe dietro la faccia, che guarda verso chi gioca, e non la
       // illuminerebbe.
       this.surroundingLight.deltaForWall = { x: 0, y: -20 };
-      this.surroundingLight.enabled = true;
-      this.surroundingLight.opacity = OPACITA_MINIMO;
     }
   }
 

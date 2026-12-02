@@ -710,25 +710,18 @@ def pezzo_muro(grezza: Path, originale: Path, uscita: Path, ingombro: bool = Fal
 # ottone per il lucchetto. Le rampe vanno dal più scuro al più chiaro; i pixel si assegnano per luminanza.
 RUGGINE = [(26, 12, 8), (74, 34, 18), (134, 66, 28), (196, 122, 58), (240, 192, 128)]
 OTTONE = [(42, 22, 4), (106, 62, 12), (176, 120, 32), (232, 184, 64), (255, 240, 160)]
-LUCCHETTO = (24, 33, 50, 58)  # riquadro del lucchetto sull'incrocio delle catene, in pixel di gioco (Effects/Lucchetto)
 FORZA_RILIEVO_FERRO = 2.0  # le maglie e il lucchetto sporgono dove sono chiari
 
 
-def ricolora_catene(im: Image.Image, con_lucchetto: bool = True) -> Image.Image:
-    """Catene in ruggine e lucchetto in ottone: ogni zona prende la sua rampa, coi livelli di luminanza del disegno
-    divisi in parti uguali. Senza lucchetto (le catene disegnate da sole) tutto è ruggine."""
+def ricolora_catene(im: Image.Image) -> Image.Image:
+    """Catene in ruggine: i livelli di luminanza del disegno divisi in parti uguali sulla rampa."""
     out = im.convert("RGBA")
     px = out.load()
-    x0, y0, x1, y1 = LUCCHETTO if con_lucchetto else (0, 0, 0, 0)
-    for nel_lucchetto, rampa in ((False, RUGGINE), (True, OTTONE)):
-        punti = [(x, y) for y in range(out.height) for x in range(out.width)
-                 if px[x, y][3] and (x0 <= x < x1 and y0 <= y < y1) == nel_lucchetto]
-        livelli = sorted({luminanza(px[q]) for q in punti})
-        if not livelli:
-            continue
-        mappa = {l: rampa[min(len(rampa) - 1, i * len(rampa) // len(livelli))] for i, l in enumerate(livelli)}
-        for q in punti:
-            px[q] = mappa[luminanza(px[q])] + (px[q][3],)
+    punti = [(x, y) for y in range(out.height) for x in range(out.width) if px[x, y][3]]
+    livelli = sorted({luminanza(px[q]) for q in punti})
+    mappa = {l: RUGGINE[min(len(RUGGINE) - 1, i * len(RUGGINE) // len(livelli))] for i, l in enumerate(livelli)}
+    for q in punti:
+        px[q] = mappa[luminanza(px[q])] + (px[q][3],)
     return out
 
 
@@ -820,11 +813,14 @@ def catene(uscita: Path, grigie: Path, caduta: Path, portone: Path) -> None:
     caduta, dal foglio di Retro Diffusion animato sopra `portone`. Del foglio si tiene solo la ruggine (il portone lo
     ridisegna e tremolerebbe), senza l'ottone e senza i pixel caldi che sono del portone fermo (i puntini di ruggine
     del cancello sembravano catena). Normal e specular come la ruggine dei pezzi."""
+    # Svuota la cartella: con la forma vecchia del comando sarebbe stata quella di un'ambientazione.
+    if uscita.name != "Catene":
+        raise SystemExit(f"{uscita}: le catene vanno in grafica/fine/Effects/Catene")
     uscita.mkdir(parents=True, exist_ok=True)
     for f in uscita.glob("*.png"):
         f.unlink()
     porta = Image.open(portone).convert("RGBA").load()
-    ferme = ricolora_catene(Image.open(grigie / "wall_uscita_catene.png"), con_lucchetto=False)
+    ferme = ricolora_catene(Image.open(grigie / "wall_uscita_catene.png"))
     # Il primo fotogramma è il portone dato a Retro Diffusion: in gioco sono le catene ferme.
     pezzi = [("catene", ferme)] + [(f"catene_caduta_{i}", catena_in_caduta(fr, porta))
                                    for i, fr in enumerate(fotogrammi_rd(caduta)[1:], start=1)]
@@ -1090,7 +1086,7 @@ def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
 # n = (0, 1, 0): la illumina solo una luce che le sta davanti. Codifica: r = (nx+1)/2, g = (1-ny)/2, b = (nz+1)/2.
 # La specular: R = intensità, G = lucentezza (1 + G/255 × 63, esponente di Blinn-Phong).
 #
-# Va lanciato per ultimo: `catene`, `cancello`, `massa`, `massa-mura`, `muro`, `striscia`, `lucina`, `oggetto` e
+# Va lanciato per ultimo: `cancello`, `massa`, `massa-mura`, `muro`, `striscia`, `lucina`, `oggetto` e
 # `lanterna-portone` riscrivono i loro disegni o le loro `_normal` (e alcuni svuotano la cartella), quindi dopo
 # ognuno di loro si rilancia `luce`. Parte solo dal colore: due lanci danno gli stessi file.
 

@@ -370,14 +370,6 @@ CANCELLO_CHE_SI_CHIUDE = ("Pixel art animation strip for a dark top-down adventu
                           "only the gate leaves move. Nothing behind the gate: transparent. No outline, no "
                           "gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background.")
 
-# Catene del portone d'uscita: uno strato a parte sopra il portone chiuso (grigie: le ricolora pulisci-immagini.py catene).
-CATENE = ("Pixel art overlay for a dark top-down adventure game: the image shows a closed castle door. Draw ONLY two "
-          "heavy dark iron chains crossing in a big X over the two door leaves, from corner to corner of the door, "
-          "and one big old iron padlock hanging where they cross, in the middle of the door. Same position, same "
-          "scale and same pixel size as the door in the image, so the chains fit exactly on it. Everything that is "
-          "not chain or padlock must be fully transparent: do not draw the door, the stone or the background. "
-          "Chunky pixel art, no outline, no gradients, no dithering, no anti-aliasing, no blur, no text.")
-
 # Lanterna del portone d'uscita: appesa sopra il portone a un braccio di ferro, più piccola della lucina su palo
 # perché le due non si confondano. Si disegna accesa; quella al minimo la ricava pulisci-immagini.py.
 LANTERNA_PORTONE = ("Pixel art game object for a dark top-down adventure game in three-quarter view: a small old iron "
@@ -918,7 +910,6 @@ ASSET = {
     "porta-wall_ingresso_chiusura": (CANCELLO_A_META, "1024x1024", [
         grezza_scelta("porta-wall_ingresso_open", "20261201-223354-2.png"),
         grezza_scelta("porta-wall_ingresso_closed", "20261201-223354-2.png")]),
-    "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
     "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_4"),
                                                          rifatto("Grounds/ambientazione1/Objects/Brazier/brazier_lit_1")]),
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
