@@ -872,11 +872,12 @@ SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # davanti, mentre una luce chiaramente dietro (più in alto sullo schermo di quanto è alta) la lascia al buio.
 FACCIA = (0.7, 0.7)  # (verso chi gioca, verso il cielo)
 
-# Per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il materiale di ciò
-# che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la specular).
+# Per ogni pacco, per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il
+# materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la
+# specular). Uno strato nuovo aggiunge qui le sue righe.
 #   cima: "tutto" (visto dall'alto), ("righe", n) le prime n righe del pezzo, ("colonna", n) le prime n righe
 #   piene di ogni colonna (le siepi, col bordo alto irregolare), None (solo faccia).
-PEZZI_LUCE = [
+PEZZI_LUCE = {1: [  # il giardino
     ("RandomWalls/wall_vertical_*", "tutto", "foglie", False),
     ("RandomWalls/wall_horizontal_*", ("colonna", 8), "foglie", False),
     ("RandomPillars/pillar_*", ("colonna", 8), "foglie", False),
@@ -894,7 +895,7 @@ PEZZI_LUCE = [
     ("Massa/mura/massa_*", "tutto", "pietra", False),
     ("uscita_lanterna_*", None, "ferro", True),
     ("Objects/Brazier/brazier", None, "ferro", True),
-]
+]}
 
 
 def materiale_luce(c, base: str) -> str:
@@ -970,8 +971,11 @@ def luce(cartella: Path) -> None:
     """Normal strutturali e specular di tutti i pezzi del pacco elencati in PEZZI_LUCE: accanto a ogni disegno `X`
     scrive `X_normal` e `X_spec`. Gli oggetti tondi con più stati (`X_accesa`, `X_lit_1`…) hanno una normal sola
     dalla sagoma, `X_normal`: la tengono e prendono solo `X_spec`, dal primo stato."""
+    pacco = int(cartella.name.removeprefix("pacco"))
+    if pacco not in PEZZI_LUCE:
+        raise SystemExit(f"{cartella}: il pacco {pacco} non ha righe in PEZZI_LUCE")
     fatti = 0
-    for schema, cima, base, solo_spec in PEZZI_LUCE:
+    for schema, cima, base, solo_spec in PEZZI_LUCE[pacco]:
         if solo_spec:
             coppie = []
             for file_normal in sorted(cartella.glob(f"{schema}_normal.png")):

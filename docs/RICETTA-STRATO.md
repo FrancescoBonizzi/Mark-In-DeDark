@@ -1,0 +1,87 @@
+# Come si rifà uno strato
+
+La sequenza dei passi con cui è stato rifatto il giardino (pacco 1, dicembre 2026), da ripetere per ogni strato
+della discesa. Cosa disegnare lo dice la scheda dello strato in `docs/STRATI.md`. Come si generano le immagini, e
+le trappole dei modelli, sta nella skill `asset-pixel-art-generati`. Qui c'è l'ordine, con i comandi e i punti del
+codice che ogni strato tocca. I comandi si lanciano dalla cartella `Web/`, con Python `strumenti/.venv/bin/python`.
+
+## 0. Prima di generare
+
+1. **La scheda.** In `docs/STRATI.md` lo strato ha materiali, palette indicativa, elemento firma e critica.
+   Se manca, si scrive e la si decide con Francesco prima di spendere una generazione.
+2. **I pezzi che servono.** Si disegna solo ciò che i livelli dello strato usano: lo dicono i file `.mark`.
+   Si contano terreni (colonna 3), oggetti (4) e muri (6-9):
+
+   ```bash
+   tail -n +5 public/assets/levels/default/N.mark | awk -F'|' '{t[$3]++; o[$4]++; for(i=6;i<=9;i++) w[$i]++}
+     END {for(k in t) printf "terreno %s=%d\n",k,t[k]; for(k in o) printf "oggetto %s=%d\n",k,o[k];
+          for(k in w) printf "muro %s=%d\n",k,w[k]}'
+   ```
+
+   I codici sono in `src/grid/enums.ts`. Un pezzo che nessun livello usa non si disegna, e l'editor non lo
+   lascia piazzare: lo blocca da solo, perché il pacco non ne ha l'immagine.
+3. **Il pacco.** È la riga 4 del `.mark`. Uno strato nuovo prende la sua cartella
+   `grafica/fine/Grounds/paccoN/`. Il pacco vecchio a grana pixel si sposta pezzo per pezzo man mano che viene
+   rifatto, non si copia: la build si ferma se un nome compare in tutte e due le grane.
+
+## 1. Pavimento e sentiero
+
+1. Celle del pavimento: `genera-immagini.py pavimento-cellK`, poi `pulisci-immagini.py pacco`. Le celle
+   condividono una palette di 16 colori, e le varianti vengono scelte dal gioco in base alla posizione.
+2. Celle ripetibili: `genera-immagini.py ripetibile-cella <K> <grezza>` sposta la cella di mezza misura e chiede di
+   togliere la giuntura (skill, punto 4).
+3. Sentiero in autotile: `genera-immagini.py sentiero-incrocio`. Poi `incrocio-in-basso <grezza>` porta il braccio
+   orizzontale alla riga dei piedi, e da lì si ricavano le 16 forme con
+   `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma. Le porta nel pacco
+   `pulisci-immagini.py sentiero`.
+
+## 2. Muri, pilastri, muri speciali
+
+1. Muri normali e pilastri (`genera-immagini.py siepe-…` nel giardino), poi `pulisci-immagini.py muro` o
+   `striscia` per i fotogrammi in fila.
+2. I muri speciali dei soli slot usati (`facciata-wall_special_K`), interi o appoggiati: vedi `STRATI.md`, regola
+   dei 6 muri speciali.
+3. Si guarda tutto in partita prima di andare avanti.
+
+## 3. Ingresso e uscita: la costante del gioco
+
+Gli stessi pezzi e gli stessi momenti in ogni strato (`STRATI.md`), nella materia dello strato:
+
+1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`.
+2. Il cancello che si chiude: `anima-porta.py genera cancello` (Retro Diffusion, 0,25 $), poi
+   `pulisci-immagini.py cancello`.
+3. Le catene col lucchetto, chiuse, aperte e la caduta: `porta-catene`, `porta-catene-aperte`,
+   `anima-porta.py genera catene`, poi `pulisci-immagini.py catene`. Le catene devono staccare dal portone per
+   luminosità e tinta.
+4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.
+
+## 4. Massa e lucina
+
+1. La massa del muro normale e una per ogni altro materiale dei muri: `massa-…`, `massa-mura-…`, poi
+   `pulisci-immagini.py massa` e `massa-mura`. In `MATERIALE_DEI_MURI` (`src/grid/LevelConfig.ts`) va la riga
+   dello strato con i muri di ogni materiale.
+2. La lucina, se i livelli la usano: `lanterna-…`, poi `pulisci-immagini.py lucina`.
+
+## 5. Luce: sempre per ultima
+
+1. In `PEZZI_LUCE` (`strumenti/pulisci-immagini.py`) si aggiungono le righe del pacco. Per ogni pezzo vanno
+   indicati:
+   - dove finisce la cima (le prime righe, le prime righe di ogni colonna, tutto se visto dall'alto, niente);
+   - il materiale di ciò che il colore non distingue;
+   - se la normal resta quella della sagoma, come per gli oggetti tondi.
+2. `pulisci-immagini.py luce grafica/fine/Grounds/paccoN`. Va rilanciato dopo ogni altro sottocomando che
+   tocca il pacco, perché quelli riscrivono le loro `_normal`. Due lanci danno gli stessi file.
+
+## 6. Nel gioco
+
+1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
+2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dello strato, legati al pacco.
+3. I livelli dello strato col pacco nuovo (riga 4 del `.mark`).
+
+## 7. Verifica e scelta
+
+1. Foto del gioco alle stesse pose, prima e dopo: davanti e dietro un muro, davanti e di lato al portone prima
+   della chiave. Una pagina di confronto per Francesco, che sceglie guardando il gioco.
+2. Livelli dello strato senza errori in console, test dell'editor
+   (`npx playwright test tests/debug-leveleditor.spec.ts`), `npm run build`.
+3. Le animazioni le guarda Francesco, che segnala i fotogrammi da rigenerare.

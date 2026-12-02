@@ -1,6 +1,7 @@
 # Gli strati della discesa
 
-La guida di stile degli ambienti (fase 4 della roadmap), decisa il 01/12/2026. Parte dalla storia
+La guida di stile degli ambienti (fase 4 della roadmap), decisa il 01/12/2026. Come si rifà uno strato, passo per
+passo: `docs/RICETTA-STRATO.md`. Parte dalla storia
 (`docs/STORIA.md`): la discesa non è un giro realistico del castello, è un percorso dentro la casa del padre, e
 ogni strato è una tappa della prova per «diventare uomo».
 
