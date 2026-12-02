@@ -85,7 +85,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Pilastri**: statue di pietra coperte di neve, colonnine con vasi
 - **Muri speciali**: cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato, quando un livello li usa. La facciata del castello disegnata finora fra gli speciali del giardino (finestra con la grata, edera, neve al piede) la usava solo il livello 2: è del cortile
 - **Muro fragile**: siepe secca di rami intrecciati
-- **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale, uscita da un cancello nelle siepi che dà sul cortile. Il portone di pietra del castello, oggi uscita del giardino, è del cortile (ambientazione 2)
+- **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale; uscita dal cancello di ferro battuto fra due pilastri di pietra che dà sul cortile, con le sue catene e le sue lanterne (il portone di pietra del castello è del cortile)
 - **Trappole**: copertura: lastra di ghiaccio su una fontana; buco: un pozzo aperto
 - **Ostacoli**: panchine innevate, fontana gelata, carriola abbandonata
 - **Bracieri**: lanterne da giardino su palo
@@ -97,15 +97,15 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 **Elemento firma.** Sulla facciata, attorno al portone d'uscita, maschere da uomo adulto con baffi e mascella dura. Sotto ognuna, un gancio vuoto: qui si lascia la faccia da bambino, davanti alla porta da cui si entra nel castello. Sui muri normali non ci sono: ripetute dappertutto stancano e perdono forza.
 
-**La critica.** Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Le maschere hanno tutte i baffi.
+**La critica.** Lo stemma della casata è un paio di baffi: l'eredità dei padri è un'apparenza. Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Le maschere hanno tutte i baffi.
 
 - **Pavimento**: neve sul lastricato del cortile, con le lastre che affiorano qua e là e cumuli contro i muri
 - **Sentiero**: il lastricato spalato, pietra grigia consumata e bagnata, che porta al portone fra due bordi di neve
 - **Muri**: muretti e mura di pietra grigia del cortile, con la neve in cima
 - **Pilastri**: pilastri di pietra con la neve in cima
-- **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia scolpito, 4 finestra con la grata; poi l'edera e la pietra con la neve al piede, già disegnate per il giardino, quando un livello le usa
+- **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata; poi l'edera e la pietra con la neve al piede, già disegnate per il giardino, quando un livello le usa
 - **Muro fragile**: un muretto di pietre a secco, crollato a metà
-- **Porte**: l'ingresso è il cancello da cui si arriva dal giardino; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
+- **Porte**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
 - **Trappole**: copertura: una grata di scolo coperta di neve; buco: la cisterna del cortile
 - **Ostacoli**: carri e botti innevati, un abbeveratoio gelato
 - **Bracieri**: lanterne di ferro appese ai muri

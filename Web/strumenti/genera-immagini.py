@@ -281,7 +281,8 @@ def prompt_siepe(nome: str) -> str:
             "background where the original is transparent.")
 
 
-# Facciata del castello nel giardino: il livello 2 chiude la fila in alto con questi tre speciali attorno al portone
+# Facciata del castello (fatta per il giardino, oggi del cortile, ambientazione 2, negli slot 4-6): il livello 2 chiude la
+# fila in alto con gli speciali attorno al portone
 # d'uscita. Sono i pezzi di pietra della grafica di prima a grana pixel (grana 48, in riferimenti/castello-pixel),
 # ridisegnati alla grana 72 come le siepi.
 FACCIATA_OGGI = CASTELLO_PIXEL / "SpecialWalls"
@@ -733,6 +734,95 @@ def neve_cortile() -> Image.Image:
     return rifatto("Grounds/ambientazione2/Pavimento/pavimento_1")()
 
 
+# Muri e pilastri del cortile: le sagome dei pezzi di siepe del giardino (stesse misure, così combaciano come quelli)
+# ridisegnate in pietra, con la pietra della facciata del castello già fatta come riferimento. La neve sta in cima e si
+# ammucchia ai piedi: sono i cumuli contro i muri, che nel pavimento ripetuto si moltiplicherebbero.
+def prompt_muro_cortile(nome: str) -> str:
+    largo = SIEPE_PEZZI[nome]
+    cosa = ("a vertical piece of courtyard wall seen from the side" if "vertical" in nome else
+            "a short square stone pillar" if "pillar" in nome else "a horizontal piece of courtyard wall")
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: " + cosa + " in the snowy "
+            "courtyard of an old castle at night, built of big grey stone blocks like the castle wall in the second "
+            "image, with a thick cap of snow on top and a soft drift of snow piled against its foot. The first image "
+            "is only the shape to keep: draw the stone piece with EXACTLY the same silhouette, size and position in "
+            "the image, the snow cap where its top is. Take the stone, the mortar, the snow colors and the pixel style "
+            "from the second image. Rich detail: chipped blocks, frost in the joints, a few icicles. VERY FINE pixel "
+            f"art, drawn exactly as if this piece were only {largo} pixels wide and 72 pixels tall, then scaled up. "
+            "Where the piece touches its left and right edges the stone courses must stay at the same height, so "
+            "pieces join side by side. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, "
+            "fully transparent background where the first image is transparent.")
+
+
+# Massa del cortile: la cima dei muri di pietra vista dall'alto, sotto la neve (come MASSA per le siepi del giardino).
+A2_MASSA = ("Pixel art texture for a dark top-down adventure game, seen from straight above: the flat top of thick grey "
+            "stone courtyard walls of an old castle at night, as if looking down on the top of the walls of the first "
+            "image, almost all covered by a layer of snow: here and there the edges of the big capstones and a dark "
+            "joint show through, with many small scattered tufts and soft hollows in the snow (each small, none wider "
+            "than a tenth of the image, spread evenly, no big drifts), with the same snow colors as the second image. "
+            "The texture fills the whole image edge to edge, evenly, with no border, no horizon, no center of "
+            "interest, so it can be repeated as a seamless tile. VERY FINE pixel art, drawn exactly as if the whole "
+            "image were only 128 pixels wide and 128 pixels tall, then scaled up: every pixel is a perfect square of "
+            "one flat color 8 image pixels wide. Same colors and palette as the reference images. No outline, no "
+            "gradients, no dithering, no anti-aliasing, no blur, no text.")
+
+
+# I muri speciali nuovi della facciata del cortile (scheda: 2 maschera col gancio vuoto, 3 stemma), sulla stessa pietra
+# della facciata già fatta: il primo riferimento è il pezzo di pietra semplice di prima (sagoma e corsi), il secondo
+# lo stesso pezzo già rifatto (stile e colori), impaginato come il primo: incollato più piccolo al centro, il modello
+# seguiva lui e il pezzo usciva più stretto del muro.
+A2_FACCIATA = {
+    # Primo giro: maschera piccola, «la faccia la farei un po' più grossa» (Francesco, 02/12/2026).
+    "wall_special_2": "a BIG mask of a grown man's face hung on the wall, about half as tall as the whole piece and "
+                      "clearly readable from afar: pale painted wood, a thick dark moustache, a hard square jaw, stern "
+                      "empty eye holes; just under it an empty iron hook sticking out of the stone, where a child's "
+                      "face would hang",
+    # Primo giro: stemma scolpito con elmo e leone, grigio su grigio, «assolutamente illeggibile» a questa grana.
+    # Deciso con Francesco (02/12/2026): scudo rosso sangue con due baffi d'oro, sarcastico, lega con le maschere.
+    "wall_special_3": "the family coat of arms: a BIG heraldic shield fixed on the wall, filling most of the piece, its "
+                      "field painted blood red, and on it a single huge golden handlebar moustache, bold and simple, "
+                      "shiny gold with a few highlights. Flat simple shapes readable from far away, no small details, "
+                      "no helmet, no crown, no animals, no letters",
+}
+
+
+def prompt_facciata_cortile(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: a piece of the stone "
+            "facade of an old castle, seen from the snowy courtyard at night, with " + A2_FACCIATA[nome] + ", in the "
+            "middle of the piece. Keep EXACTLY the layout of the first image: the same stone courses and their "
+            "height, the same dark band on top, the same snow at the foot, the same position and size in the image; "
+            "draw it in the style, colors and pixel size of the second image, which is the same piece already "
+            "redrawn. VERY FINE pixel art, drawn exactly as if this piece were only 72 pixels wide and 72 pixels "
+            "tall, then scaled up. Where the piece touches its left and right edges the stone courses must stay at "
+            "the same height, so pieces join side by side. No outline, no gradients, no dithering, no anti-aliasing, "
+            "no blur, no text, fully transparent background where the first image is transparent.")
+
+
+# Il cancello fra giardino e cortile (deciso con Francesco il 02/12/2026): un solo cancello di ferro battuto fra due
+# pilastri di pietra, visto dalle due parti. Dal giardino è l'uscita del livello 1 (prima era il portone del castello,
+# passato al cortile), dal cortile è l'ingresso del livello 2. La sagoma è quella del portone di pietra di prima, così
+# stipiti e lanterne stanno dove il gioco le aspetta (Exit.ts); la pietra è quella dei muri del cortile.
+CANCELLO_STATI = {
+    "wall_uscita_closed": "the two leaves of the gate are CLOSED, meeting in the middle",
+    "wall_uscita_open": "the two leaves of the gate are wide OPEN, swung back flat against the pillars, and through "
+                        "the opening only darkness",
+    "wall_uscita_up": "only the top: the wrought-iron arch with its scrollwork spanning between the tops of the two "
+                      "pillars, seen from below, nothing under it",
+}
+
+
+def prompt_cancello(nome: str, lato: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, at night in the snow: the "
+            "gateway between the snowy garden of an old castle and its courtyard, seen from " + lato + ". Two square "
+            "grey stone gate pillars with a cap of snow, exactly where the two carved stone jambs are in the first "
+            "image and just as wide and tall; between them a black wrought-iron double gate with tall straight bars, "
+            "curled tops and a little rust, under a wrought-iron arch with scrollwork where the first image has its "
+            "stone arch; " + CANCELLO_STATI[nome] + ". The stone, mortar and snow like the courtyard wall of the "
+            "second image. Keep EXACTLY the silhouette, size and position of the first image. VERY FINE pixel art, "
+            "drawn exactly as if this piece were 1.5 times as many pixels as the first image, then scaled up. No "
+            "outline, no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent background "
+            "where the first image is transparent.")
+
+
 # Il pavimento del cortile: neve. Primi giri (02/12/2026): lastre lisce a griglia («pochissimi dettagli, niente di
 # paragonabile al livello 1», e senza neve all'aperto); lastre che affiorano dalla neve, che in una cella ripetuta si
 # leggevano come sassi sparsi a pois; neve increspata dal vento, scartata perché non ha senso fisico: è la stessa
@@ -754,6 +844,42 @@ A2_PAVIMENTO = (
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
+    **{f"a2-facciata-{n}": (prompt_facciata_cortile(n), "1024x1024",
+                            [castello_pixel("wall_special_4"),
+                             siepe_di_oggi("wall_special_6", QUI.parent / "grafica/fine/Grounds/ambientazione2/SpecialWalls")])
+       for n in A2_FACCIATA},
+    **{f"cancello-giardino-{n}": (prompt_cancello(n, "the garden side"), "1024x1024",
+                                  [siepe_di_oggi(n, CASTELLO_PIXEL),
+                                   siepe_di_oggi("wall_horizontal_1", QUI.parent / "grafica/fine/Grounds/ambientazione2/RandomWalls")])
+       for n in CANCELLO_STATI},
+    # Aperto come modifica del chiuso scelto: generati a parte, i due cancelli erano disegni diversi.
+    "cancello-giardino-aperto": ("The image shows a gateway with a closed black wrought-iron double gate between two "
+                                 "snowy stone pillars. Draw the SAME piece with the SAME gate, but its two leaves wide "
+                                 "OPEN, swung back flat against the pillars, each leaf seen at a steep angle so it looks "
+                                 "narrow, and through the opening only darkness. Pillars, arch, snow, colors, size, "
+                                 "position and pixel size exactly as in the image. No outline, no gradients, no "
+                                 "dithering, no anti-aliasing, no blur, no text, fully transparent background.",
+                                 "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
+                                                             "20261202-192727-3.png")]),
+    "cancello-giardino-catene": (CATENE.replace("a closed castle door", "a closed wrought-iron gate between two stone "
+                                                "pillars").replace("over the two door leaves, from corner to corner of "
+                                                "the door", "over the two gate leaves, from corner to corner of the "
+                                                "gate").replace("in the middle of the door", "in the middle of the "
+                                                "gate").replace("do not draw the door", "do not draw the gate"),
+                                 "1024x1024", [grezza_scelta("cancello-giardino-wall_uscita_closed",
+                                                             "20261202-192727-3.png")]),
+    "cancello-giardino-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("cancello-giardino-catene",
+                                                                                  "20261202-193008-2.png")]),
+    # Le lanterne del cancello del giardino: quelle del portone sono passate al cortile.
+    "lanterna-cancello": (LANTERNA_PORTONE.replace("the kind fixed above a castle door", "the kind fixed on the stone "
+                                                   "pillars of a garden gate"), "1024x1024",
+                          [rifatto("Grounds/ambientazione1/wall_uscita_closed"),
+                           rifatto("Grounds/ambientazione1/Objects/Brazier/brazier_lit_1")]),
+    "a2-massa": (A2_MASSA, "1024x1024", [rifatto("Grounds/ambientazione2/RandomWalls/wall_horizontal_1"),
+                                         rifatto("Grounds/ambientazione2/Pavimento/pavimento_1")]),
+    **{f"a2-muro-{n}": (prompt_muro_cortile(n), "1024x1024",
+                        [siepe_di_oggi(n), rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6")])
+       for n in SIEPE_PEZZI},
     "a2-sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + A2_SENTIERO + " in four directions. The "
                              "first image is only a layout guide: the flat grey cross marks where the path goes and "
                              "how wide it is (one third of the tile). The snow must be exactly the snow of the second "
@@ -797,15 +923,15 @@ ASSET = {
         grezza_scelta("porta-wall_ingresso_open", "20261201-223354-2.png"),
         grezza_scelta("porta-wall_ingresso_closed", "20261201-223354-2.png")]),
     "porta-catene": (CATENE, "1024x1024", [grezza_scelta("porta-wall_uscita_closed", "20261201-223351-2.png")]),
-    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_2"),
+    "lanterna-portone": (LANTERNA_PORTONE, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_4"),
                                                          rifatto("Grounds/ambientazione1/Objects/Brazier/brazier_lit_1")]),
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
     "porta-catene-aperte": (CATENE_APERTE, "1024x1024", [grezza_scelta("porta-catene", "20261201-223605-1.png")]),
     "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1"),
                                              rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
-    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_4"),
+    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6"),
                                                        rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
-    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/ambientazione1/SpecialWalls/wall_special_2"),
+    "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_4"),
                                                   rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1")]),
     **{f"facciata-{n}": (prompt_facciata(n), "1024x1024", [siepe_di_oggi(n, FACCIATA_OGGI)]) for n in FACCIATA_PEZZI},
     "sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + SENTIERO + " in four directions. The first "

@@ -3,7 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene
+    animazione: cancello | catene | cancello-giardino-catene | cancello-cortile
 
 Il primo fotogramma è il pezzo dell'ambientazione in strumenti/riferimenti/porte-rd/ (il cancello aperto; il portone con le
 catene arrugginite e il lucchetto aperto). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
@@ -33,6 +33,17 @@ ANIMAZIONI = {
                "front view of a stone castle door wrapped in two crossed rusty iron chains held by an open brass "
                "padlock; the open padlock drops, the chains go slack, slide down and fall to the ground in a heap, "
                "breaking apart; the door and the stone frame never move"),
+    # Il cancello fra giardino e cortile (02/12/2026): le catene che cadono sull'uscita del giardino, e lo stesso
+    # cancello che si chiude alle spalle di Mark come ingresso del cortile.
+    "cancello-giardino-catene": ("cancello-giardino-catene-aperte.png",
+                                 "front view of a closed wrought iron gate between two snowy stone pillars, wrapped in "
+                                 "two crossed rusty iron chains held by an open brass padlock; the open padlock drops, "
+                                 "the chains go slack, slide down and fall to the ground in a heap; the gate and the "
+                                 "pillars never move, no camera move"),
+    "cancello-cortile": ("cancello-cortile-aperto.png",
+                         "front view of an open wrought iron double gate between two snowy stone pillars; the two gate "
+                         "leaves swing slowly shut on their hinges, smoothly, and close in the middle with a slam; the "
+                         "pillars and the iron arch stay perfectly still, no camera move"),
 }
 
 

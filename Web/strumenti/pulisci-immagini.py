@@ -3,12 +3,15 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py scheda <file grezzo> <cartella di uscita> [altezza, 56 se manca]
   python3 strumenti/pulisci-immagini.py ambientazione <cartella di uscita> <grezza cell1> <grezza cell2> …
-  python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png>
+  python3 strumenti/pulisci-immagini.py muro <grezza> <pezzo originale> <uscita.png> [ingombro]   (ritaglio sulla parte disegnata)
   python3 strumenti/pulisci-immagini.py striscia <grezza> <originale 1..N> <uscita 1..N>   (fotogrammi in fila)
   python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella dell'ambientazione, es. grafica/fine/Grounds/ambientazione1>
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py cancello-pilastri <cartella dell'ambientazione> <chiuso> <aperto> <foglio RD della chiusura>
+  python3 strumenti/pulisci-immagini.py uniforma-cancello <chiuso> <aperto> <uscita>   (aperto coi pilastri del chiuso)
+  python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
   python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
@@ -565,21 +568,33 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     print(f"{fatte} forme in {uscita}")
 
 
-FORZA_RILIEVO_NEVE = 1.0  # le increspature del vento: rilievo dal colore, appena accennato (forte, la neve è plastica)
+# Rilievo della neve: dossi e avvallamenti larghi e tondi. Ricavato pixel per pixel dal colore, ogni ombra azzurra
+# diventava uno scalino e la neve del cortile sembrava «una lastra di ghiaccio strana» coi solchi (02/12/2026): qui
+# l'altezza è la luminosità sfumata di RAGGIO_RILIEVO_NEVE pixel, quindi segue le ombre ma senza bordi.
+RAGGIO_RILIEVO_NEVE = 5
+FORZA_RILIEVO_NEVE = 14.0
 LUCIDO_NEVE = 8  # specular del pavimento di neve, come quella del giardino
 
 
 def neve(cartella: Path, grezza: Path) -> None:
     """Il pavimento di neve di un'ambientazione, da una grezza ripetibile: `Pavimento/pavimento_1` con la neve su una
-    palette di COLORI_NEVE colori e senza i puntini isolati (come le celle del giardino), la normal ricavata dal
-    colore con poca forza (le ombre azzurre sono gli avvallamenti) e la specular grigia bassa del giardino. Il giardino
+    palette di COLORI_NEVE colori e senza i puntini isolati (come le celle del giardino), la normal dalla luminosità
+    sfumata (dossi tondi, le ombre azzurre sono gli avvallamenti) e la specular grigia bassa del giardino. Il giardino
     tiene invece il rilievo disegnato a mano delle celle di prima (`ambientazione`)."""
     cella = prevalente_a_blocchi(Image.open(grezza).convert("RGB").crop(
         (BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)), CELLA)
     palette = cella.quantize(colors=COLORI_NEVE, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     tinte = {tuple(palette.getpalette()[k * 3:k * 3 + 3]) for k in range(COLORI_NEVE)}
     cella = senza_puntini(palette.convert("RGB"), tinte)
-    h = [[luminanza(cella.getpixel((x, y))) / 255 for x in range(CELLA)] for y in range(CELLA)]
+    from PIL import ImageFilter
+    # la cella si ripete: si sfuma su tre per tre celle e si tiene quella in mezzo, così i bordi combaciano
+    grigia = cella.convert("L")
+    tre = Image.new("L", (CELLA * 3, CELLA * 3))
+    for ox in range(3):
+        for oy in range(3):
+            tre.paste(grigia, (ox * CELLA, oy * CELLA))
+    sfumata = tre.filter(ImageFilter.GaussianBlur(RAGGIO_RILIEVO_NEVE)).crop((CELLA, CELLA, 2 * CELLA, 2 * CELLA))
+    h = [[sfumata.getpixel((x, y)) / 255 for x in range(CELLA)] for y in range(CELLA)]
     normal = Image.new("RGB", (CELLA, CELLA))
     for y in range(CELLA):
         for x in range(CELLA):
@@ -593,6 +608,20 @@ def neve(cartella: Path, grezza: Path) -> None:
     normal.save(uscita / "pavimento_1_normal.png")
     Image.new("RGB", (CELLA, CELLA), (LUCIDO_NEVE,) * 3).save(uscita / "pavimento_1_spec.png")
     print(f"pavimento_1: {CELLA}×{CELLA}, neve su {COLORI_NEVE} colori")
+
+
+ARCO_SOPRA = 15  # l'arco si disegna 40 unità (15 pixel di gioco) sopra il portone: WallEsteticDoor
+ARCO_TELA = (72, 88)  # la tela di wall_uscita_up, come quella del portone di pietra
+
+
+def arco(pezzo: Path, righe: int, uscita: Path) -> None:
+    """L'arco sopra un varco (`wall_uscita_up`), che il gioco disegna davanti a Mark quando ci passa sotto: le prime
+    `righe` righe del pezzo aperto, alzate di ARCO_SOPRA. Ricavato dal pezzo, coincide con lui pixel per pixel; generato
+    a parte, il cancello del giardino usciva con un disegno diverso."""
+    im = Image.open(pezzo).convert("RGBA")
+    tela = Image.new("RGBA", ARCO_TELA)
+    tela.paste(im.crop((0, 0, im.width, righe)), ((ARCO_TELA[0] - im.width) // 2, ARCO_SOPRA))
+    tela.save(uscita)
 
 
 def striscia_muro(grezza: Path, originali: list[Path], uscita: list[Path]) -> None:
@@ -632,7 +661,7 @@ def striscia_muro(grezza: Path, originali: list[Path], uscita: list[Path]) -> No
             n.save(file.with_name(file.stem + "_normal.png"))
 
 
-def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
+def pezzo_muro(grezza: Path, originale: Path, uscita: Path, ingombro: bool = False) -> None:
     """Un pezzo di muro (grezza di genera-immagini.py, riferimento = originale ×21 in alto al centro) alla grana 72:
     blocchi fissi di 14 pixel, colore prevalente e trasparenza a maggioranza; normal = quelle disegnate a mano
     dell'originale portate alla misura nuova con interpolazione, come per le celle del pavimento."""
@@ -640,7 +669,13 @@ def pezzo_muro(grezza: Path, originale: Path, uscita: Path) -> None:
     k = 1008 // o.height
     x0 = (1024 - o.width * k) // 2
     largo, alto = o.width * 3 // 2, o.height * 3 // 2
-    im = Image.open(grezza).convert("RGBA").crop((x0, 8, x0 + o.width * k, 8 + o.height * k))
+    im = Image.open(grezza).convert("RGBA")
+    # Con `ingombro` il ritaglio è la parte disegnata della grezza: maschera e stemma del cortile hanno seguito
+    # l'impaginazione del secondo riferimento (più piccolo, al centro) e, ritagliati sull'originale, restavano con
+    # cinque colonne vuote per lato, che in partita erano fessure nere fra i pezzi della facciata.
+    box = (im.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox() if ingombro
+           else (x0, 8, x0 + o.width * k, 8 + o.height * k))
+    im = im.crop(box)
     passo = im.width / largo
     out = Image.new("RGBA", (largo, alto))
     for j in range(alto):
@@ -794,6 +829,62 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
         out.save(cartella / f"{nome}.png")
         normal.save(cartella / f"{nome}_normal.png")
 
+
+
+# Il cancello fra giardino e cortile: due pilastri di pietra e l'arco di ferro stanno fermi, si muovono solo i battenti.
+# Qui fermo e mobile si separano per posizione (i pilastri e l'arco del cancello chiuso), non per colore come la siepe
+# del giardino: la pietra grigia e il ferro scuro si confondono, e i pilastri ridisegnati tremavano.
+CANCELLO_PILASTRI = (11, 61)  # colonne: prima di 11 e da 61 in poi sono i pilastri
+CANCELLO_ARCO = 8  # righe dell'arco, sopra i battenti
+
+
+def fermo_cancello(x: int, y: int) -> bool:
+    return x < CANCELLO_PILASTRI[0] or x >= CANCELLO_PILASTRI[1] or y < CANCELLO_ARCO
+
+
+def con_fermo_del_chiuso(chiuso: Image.Image, altro: Image.Image) -> Image.Image:
+    """`altro` coi pilastri e l'arco di `chiuso`: aperto e chiuso devono avere gli stessi pixel fermi."""
+    out = altro.copy()
+    pc, po = chiuso.load(), out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            if fermo_cancello(x, y):
+                po[x, y] = pc[x, y]
+    return out
+
+
+def cancello_fra_pilastri(cartella: Path, chiuso: Path, aperto: Path, chiusura: Path) -> None:
+    """Il cancello d'ingresso fra due pilastri che si chiude (come `cancello`, che è per il cancello di siepe): aperto e
+    chiuso sono i pezzi disegnati, con pilastri e arco del chiuso; i fotogrammi in mezzo prendono dal foglio di Retro
+    Diffusion solo i battenti, riportati ai colori del ferro disegnato, e scartano i colori caldi (macchie del foglio)."""
+    c = Image.open(chiuso).convert("RGBA")
+    a = con_fermo_del_chiuso(c, Image.open(aperto).convert("RGBA"))
+    pc = c.load()
+    ferro = sorted({pc[x, y][:3] for y in range(c.height) for x in range(c.width)
+                    if pc[x, y][3] and not fermo_cancello(x, y)})
+    fermo = Image.new("RGBA", c.size)
+    pf = fermo.load()
+    for y in range(c.height):
+        for x in range(c.width):
+            if fermo_cancello(x, y):
+                pf[x, y] = pc[x, y]
+    fr = fotogrammi_rd(chiusura)
+    uscita = cartella / "IngressoChiusura"
+    uscita.mkdir(exist_ok=True)
+    for f in uscita.glob("*.png"):
+        f.unlink()
+    c.save(cartella / "wall_ingresso_closed.png")
+    a.save(cartella / "wall_ingresso_open.png")
+    for i, f in enumerate(fr[1:-1], start=1):
+        out = fermo.copy()
+        pi, po = f.convert("RGBA").load(), out.load()
+        for y in range(c.height):
+            for x in range(c.width):
+                q = pi[x, y]
+                if not fermo_cancello(x, y) and q[3] and not (q[0] > q[2] + 40):
+                    po[x, y] = piu_vicino(q, ferro) + (255,)
+        out.save(uscita / f"wall_ingresso_chiusura_{i}.png")
+    print(f"cancello: aperto, chiuso e {len(fr) - 2} fotogrammi in {cartella}")
 
 
 MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
@@ -962,6 +1053,24 @@ PEZZI_LUCE = {1: [  # il giardino
     ("RandomWalls/wall_vertical_*", "tutto", "foglie", False, False),
     ("RandomWalls/wall_horizontal_*", ("colonna", 8), "foglie", False, False),
     ("RandomPillars/pillar_*", ("colonna", 8), "foglie", False, False),
+    ("wall_ingresso_closed", None, "ferro", False, False),
+    ("wall_ingresso_open", None, "ferro", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "ferro", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("Objects/Brazier/brazier", None, "ferro", True, False),
+    # l'uscita verso il cortile: il cancello fra i pilastri, con catene e lanterne sue
+    ("wall_uscita_closed", None, "cancello", False, False),
+    ("wall_uscita_open", None, "cancello", False, False),
+    ("wall_uscita_up", None, "cancello", False, False),
+    ("wall_uscita_catene", None, "ruggine", False, False),
+    ("wall_uscita_catene_aperte", None, "ruggine", False, False),
+    ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+], 2: [  # il cortile del castello: facciata, portone, catene e lanterne sono nati per il giardino
+    ("RandomWalls/wall_vertical_*", "tutto", "pietra", False, False),
+    ("RandomWalls/wall_horizontal_*", ("colonna", 8), "pietra", False, True),
+    ("RandomPillars/pillar_*", ("colonna", 8), "pietra", False, True),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
     ("SpecialWalls/wall_special_*", ("righe", 12), "pietra", False, True),
     ("wall_uscita_up", ("righe", 10), "pietra", False, False),
     ("wall_uscita_closed", None, "portone", False, False),
@@ -969,13 +1078,11 @@ PEZZI_LUCE = {1: [  # il giardino
     ("wall_uscita_catene", None, "ruggine", False, False),
     ("wall_uscita_catene_aperte", None, "ruggine", False, False),
     ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False, False),
-    ("wall_ingresso_closed", None, "ferro", False, False),
-    ("wall_ingresso_open", None, "ferro", False, False),
-    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "ferro", False, False),
-    ("Massa/massa_*", "tutto", "senza lucido", False, False),
     ("Massa/mura/massa_*", "tutto", "senza lucido", False, False),
     ("uscita_lanterna_*", None, "ferro", True, False),
-    ("Objects/Brazier/brazier", None, "ferro", True, False),
+    ("wall_ingresso_closed", None, "cancello", False, False),
+    ("wall_ingresso_open", None, "cancello", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "cancello", False, False),
 ]}
 
 
@@ -993,11 +1100,15 @@ def materiale_luce(c, base: str) -> str:
     if b > r + 12 and lum > 120:
         return "neve"
     if r > b + 40 and lum > 110:
-        return "fiamma"
+        # caldo e chiaro: nei pezzi di ferro che portano un lume (lanterne, bracieri) è la fiamma; altrove è oro (i
+        # baffi dello stemma del cortile, che come fiamma restavano senza lucido)
+        return "fiamma" if base == "ferro" else "ottone"
     if g > r + 6 and g >= b:
         return "foglie"
     if base == "portone":
         return "legno" if lum < 60 else "pietra"
+    if base == "cancello":  # il cancello fra giardino e cortile: ferro scuro fra pilastri di pietra
+        return "ferro" if lum < 70 else "pietra"
     return base
 
 
@@ -1167,8 +1278,8 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 6 and sys.argv[1] == "striscia" and len(sys.argv) % 2 == 1:
         n = (len(sys.argv) - 3) // 2
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
-    elif len(sys.argv) == 5 and sys.argv[1] == "muro":
-        pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "muro":
+        pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5:] == ["ingombro"])
     elif len(sys.argv) >= 4 and sys.argv[1] == "massa-mura":
         massa_mura(Path(sys.argv[2]), Path(sys.argv[3]), [int(x) for x in sys.argv[4:]])
     elif len(sys.argv) == 3 and sys.argv[1] == "sfuma-massa":
@@ -1181,6 +1292,12 @@ if __name__ == "__main__":
         cancello(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "luce":
         luce(Path(sys.argv[2]))
+    elif len(sys.argv) == 6 and sys.argv[1] == "cancello-pilastri":
+        cancello_fra_pilastri(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "uniforma-cancello":
+        con_fermo_del_chiuso(Image.open(sys.argv[2]).convert("RGBA"), Image.open(sys.argv[3]).convert("RGBA")).save(sys.argv[4])
+    elif len(sys.argv) == 5 and sys.argv[1] == "arco":
+        arco(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 4 and sys.argv[1] == "neve":
         neve(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "ambientazione":
