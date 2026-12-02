@@ -169,7 +169,9 @@ export class GameCell {
       if (wallType === WallTypes.Niente) continue;
 
       // Cosa fa il muro (blocca, è l'ingresso, è l'uscita) non dipende dal disegno: un'ambientazione che non ha
-      // ancora l'immagine di un pezzo lo lascia invisibile, non aperto né senza partenza o uscita.
+      // ancora l'immagine di un pezzo lo lascia invisibile, non aperto né senza partenza. WARNING: l'uscita si apre
+      // con la chiave solo se è disegnata (GameGrid.openExitPassage cerca il portone), quindi ogni ambientazione
+      // usata da un livello deve avere `wall_uscita_closed`.
       this._applyWallPassability(dir, wallType);
       const wall = createWall(
         wallType,

@@ -119,7 +119,13 @@ export function createWall(
             const intactTex = vert ? config.wallVerticalBreakable : config.wallHorizontalBreakable;
             const brokenA = vert ? config.wallVerticalBrokenA : config.wallHorizontalBroken;
             const brokenB = vert ? config.wallVerticalBrokenB : null;
-            if (!intactTex || !brokenA) return null;
+            if (!intactTex || !brokenA) {
+                // L'ambientazione non disegna il muro fragile (l'editor ne blocca il pulsante): un muro normale, che
+                // la carica del Taurus non rompe.
+                const { texture, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
+                const p = wallSpritePos(direction, cellX, cellY, texture.width);
+                return new WallFixed(direction, p.x, p.y, texture, offset, undefined, normalTexture ?? undefined);
+            }
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
             return new WallBreakable(direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert);
         }

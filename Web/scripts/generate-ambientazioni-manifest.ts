@@ -185,7 +185,9 @@ function disponibili(id: number): Record<string, boolean> {
   const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
   return {
     sentiero: ambientazioni.get(id)!.path.size > 0,
-    fragile: immagineVera(`${p}/wall_horizontal_breakable`) && immagineVera(`${p}/wall_vertical_breakable`),
+    // gli stessi quattro pezzi che il gioco vuole per disegnare il fragile (WallFactory), altrimenti è un muro normale
+    fragile: ["wall_horizontal_breakable", "wall_horizontal_broken", "wall_vertical_breakable", "wall_vertical_broken_A"]
+      .every((n) => immagineVera(`${p}/${n}`)),
     porta: immagineVera(`${p}/wall_door`),
     trappola: comune("Grounds/trap/trap_1"),
     lucina: comune("Objects/Brazier/brazier_lit_1"),

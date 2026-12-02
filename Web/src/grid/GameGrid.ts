@@ -13,6 +13,7 @@ import type { GroundVariant, LevelConfig } from "./LevelConfig";
 import type { LevelCustomization } from "./LevelCustomization";
 import type { Pillar } from "./Pillar";
 import { createPillarsForCell } from "./PillarFactory";
+import { WallBreakable } from "./WallBreakable";
 import { WallEsteticDoor } from "./WallEsteticDoor";
 import { WallInteractiveDoor } from "./WallInteractiveDoor";
 import { Z_GROUND, zForMass } from "./ZIndexCalculator";
@@ -772,25 +773,26 @@ export class GameGrid {
   }
 
   /**
-   * Breaks the wall in the given direction from the given cell (Taurus charge).
-   * Removes the wall visually, updates graph links and passability, clears path cache.
+   * La carica del Taurus contro il muro nella direzione data: rompe solo un muro fragile, che resta disegnato rotto,
+   * e apre il passaggio. Prima apriva qualunque muro e lasciava disegnato intero anche quello fragile.
    */
   breakWall(cell: GameCell, direction: CharacterActions): void {
     const dir = this._actionToLinkDir(direction);
     if (dir === null) return;
 
-    const wall = cell.walls.get(dir);
-    if (!wall) return;
-
     const neighbor = this._cellInDirection(cell, dir);
     if (!neighbor) return;
-
     const opposite = this._opposite(dir);
+
+    // Il muro fra due celle sta su una delle due, dal suo lato.
+    const wall = cell.walls.get(dir) ?? neighbor.walls.get(opposite);
+    if (!(wall instanceof WallBreakable)) return;
+    wall.break();
+
     cell.links.set(dir, neighbor);
     neighbor.links.set(opposite, cell);
     this._setPassability(cell, dir, true);
     this._setPassability(neighbor, opposite, true);
-    cell.walls.delete(dir);
 
     this._pathCache.clear();
   }

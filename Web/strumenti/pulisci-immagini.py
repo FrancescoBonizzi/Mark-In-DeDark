@@ -465,6 +465,8 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     cartella_incrocio, _, incrocio_scelto = incrocio_scelto.rpartition("/")
     cartella_incrocio = cartella_incrocio or "sentiero-incrocio"
     prefisso = cartella_incrocio.removesuffix("sentiero-incrocio")
+    if prefisso not in SOGLIA_BLU_NEVE:
+        raise SystemExit(f"prefisso «{prefisso}» senza soglia di blu: aggiungilo a SOGLIA_BLU_NEVE")
     soglia = SOGLIA_BLU_NEVE[prefisso]
 
     def e_neve(c) -> bool:
@@ -529,6 +531,11 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     for m in MASCHERE_SENTIERO:
         grezza = None if m == "NESO" else ultima(f"{prefisso}sentiero-{m}")
         if m != "NESO" and grezza is None:
+            if not prefisso:
+                raise SystemExit(f"manca la grezza della forma {m} fatta da {incrocio_scelto}")
+            # le ambientazioni nuove fanno solo le forme che i livelli usano: una forma vecchia non resta accanto
+            for vecchio in uscita.glob(f"sentiero_{m}*.png"):
+                vecchio.unlink()
             continue
         fatte += 1
         ghiaia = incrocio.copy() if m == "NESO" else allarga(abbassa(riduci(grezza),
@@ -1278,7 +1285,7 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 6 and sys.argv[1] == "striscia" and len(sys.argv) % 2 == 1:
         n = (len(sys.argv) - 3) // 2
         striscia_muro(Path(sys.argv[2]), [Path(x) for x in sys.argv[3:3 + n]], [Path(x) for x in sys.argv[3 + n:]])
-    elif len(sys.argv) in (5, 6) and sys.argv[1] == "muro":
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "muro" and sys.argv[5:] in ([], ["ingombro"]):
         pezzo_muro(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5:] == ["ingombro"])
     elif len(sys.argv) >= 4 and sys.argv[1] == "massa-mura":
         massa_mura(Path(sys.argv[2]), Path(sys.argv[3]), [int(x) for x in sys.argv[4:]])

@@ -731,7 +731,9 @@ A2_SENTIERO = (
 
 
 def neve_cortile() -> Image.Image:
-    return rifatto("Grounds/ambientazione2/Pavimento/pavimento_1")()
+    """La neve del cortile su tutta la tela, come `neve_scelta`: con un margine vuoto la sagoma del sentiero ne usciva."""
+    cella = Image.open(QUI.parent / "grafica/fine/Grounds/ambientazione2/Pavimento/pavimento_1.png").convert("RGBA")
+    return cella.resize((1024, 1024), Image.NEAREST)
 
 
 # Muri e pilastri del cortile: le sagome dei pezzi di siepe del giardino (stesse misure, così combaciano come quelli)
