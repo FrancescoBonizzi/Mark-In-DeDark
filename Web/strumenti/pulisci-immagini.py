@@ -954,8 +954,14 @@ def fughe(im: Image.Image, pietra: list[list[bool]]) -> list[list[bool]]:
                 k += 1
         return n
 
-    return [[scuro[y][x] and ((tratto(x, y, 1, 0) >= FUGA_ORIZZONTALE and tratto(x, y, 0, 1) <= 2)
+    fuga = [[scuro[y][x] and ((tratto(x, y, 1, 0) >= FUGA_ORIZZONTALE and tratto(x, y, 0, 1) <= 2)
                               or (tratto(x, y, 0, 1) >= FUGA_VERTICALE and tratto(x, y, 1, 0) <= 2))
+             for x in range(w)] for y in range(h)]
+    # Gli incroci (lunghi nei due versi) e la malta accanto all'ombra di un mattone non passano il test di
+    # sottigliezza: un pixel scuro che tocca una fuga è fuga anche lui, altrimenti diventerebbe il bordo di un mattone.
+    vicini = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    return [[fuga[y][x] or (scuro[y][x] and any(0 <= x + dx < w and 0 <= y + dy < h and fuga[y + dy][x + dx]
+                                                for dx, dy in vicini))
              for x in range(w)] for y in range(h)]
 
 
@@ -1011,7 +1017,8 @@ def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple
             if not m:
                 continue
             intensita, lucentezza, forza = MATERIALI[m]
-            bordo = smusso(x, y) if faccia[y][x] and not fuga[y][x] else None
+            # solo la pietra si smussa: edera o metallo sopra un muro a mattoni tengono il loro rilievo
+            bordo = smusso(x, y) if faccia[y][x] and m == base and not fuga[y][x] else None
             if fuga[y][x] or bordo:  # la fuga è incassata e liscia, il bordo del mattone guarda la fuga
                 normal.putpixel((x, y), codifica_normal(*(bordo or fuori)) + (255,))
                 spec.putpixel((x, y), (round(intensita * 255), round((lucentezza - 1) / 63 * 255), 0, 255))
