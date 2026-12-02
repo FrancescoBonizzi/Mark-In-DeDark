@@ -81,7 +81,9 @@ export class Exit {
     if (lanterne && exitDoor && container && normalContainer) {
       const porta = exitDoor.position;
       const largo = 2 * (exitDoor.centerPosition.x - porta.x);
-      const z = zForWall(exitDoor.centerPosition.y) + 0.0002;
+      // Mezza cella più avanti del portone: alla sua profondità la siepe che scende accanto all'uscita (livello 1)
+      // copriva la lanterna di destra. Resta dietro a chi sta nella cella davanti.
+      const z = zForWall(exitDoor.centerPosition.y + 96) + 0.0002;
       // La sinistra ha il braccio a destra, che finisce sullo stipite; la destra è il suo specchio.
       const [sinistra, destra] = lanterne;
       const posti = [
