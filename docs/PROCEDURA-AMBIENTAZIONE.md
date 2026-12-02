@@ -25,16 +25,29 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    provvisoria, e il loro numero è solo un nome (vedi `CLAUDE.md`): un pezzo che si rifà si sposta da `pixel`
    a `fine`, non si copia, perché la build si ferma se un nome compare in tutte e due le grane.
 
+4. **Gli strumenti per ambientazione.** Le voci di `genera-immagini.py` di un'ambientazione nuova hanno il prefisso
+   `aN-` (le grezze non finiscono nelle cartelle di un'altra); le tabelle per ambientazione sono `SENTIERI`
+   (`genera-immagini.py`), `SOGLIA_BLU_NEVE` e `PEZZI_LUCE` (`pulisci-immagini.py`). Ogni volta che si tocca uno
+   strumento: `luce` su una copia di ogni ambientazione già fatta (la cartella deve chiamarsi `ambientazioneN`) e
+   `diff -rq` vuoto.
+5. **Riferimenti con la stessa impaginazione.** Se una voce ha due immagini di riferimento, vanno incollate allo
+   stesso modo (`siepe_di_oggi`): il modello segue la seconda, e un pezzo impaginato più piccolo esce più stretto del
+   muro (fessure nere fra i pezzi). Per un pezzo già scelto: `pulisci-immagini.py muro … ingombro`.
+
 ## 1. Pavimento e sentiero
 
-1. Celle del pavimento: `genera-immagini.py pavimento-cellK`, poi `pulisci-immagini.py ambientazione`. Le celle
+1. Celle del pavimento: `genera-immagini.py pavimento-cellK`, poi `pulisci-immagini.py ambientazione` (giardino), o
+   per un'ambientazione nuova una cella ripetibile e `pulisci-immagini.py neve` (normal da luminosità sfumata: dal
+   colore pixel per pixel la neve veniva a solchi). La neve è la stessa nevicata dappertutto all'aperto: cambia ciò
+   che sta sotto e ciò che l'uomo ci fa (spalata, ammucchiata ai muri), non il tipo di neve. Le celle
    condividono una palette di 16 colori, e le varianti vengono scelte dal gioco in base alla posizione.
 2. Celle ripetibili: `genera-immagini.py ripetibile-cella <K> <grezza>` sposta la cella di mezza misura e chiede di
    togliere la giuntura (skill, punto 4).
 3. Sentiero in autotile: `genera-immagini.py sentiero-incrocio`. Poi `incrocio-in-basso <grezza>` porta il braccio
    orizzontale alla riga dei piedi, e da lì si ricavano le 16 forme con
    `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma. Le porta
-   nell'ambientazione `pulisci-immagini.py sentiero`.
+   nell'ambientazione `pulisci-immagini.py sentiero` (per un'ambientazione nuova l'incrocio si passa come
+   `aN-sentiero-incrocio/<file>`, e si fanno solo le forme che i livelli usano).
 
 ## 2. Muri, pilastri, muri speciali
 
@@ -44,16 +57,21 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    dei 6 muri speciali.
 3. Si guarda tutto in partita prima di andare avanti.
 
+Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
+verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
+
 ## 3. Ingresso e uscita: la costante del gioco
 
 Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`), nella materia dell'ambientazione:
 
 1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`.
 2. Il cancello che si chiude: `anima-porta.py genera cancello` (Retro Diffusion, 0,25 $), poi
-   `pulisci-immagini.py cancello`.
-3. Le catene col lucchetto, chiuse, aperte e la caduta: `porta-catene`, `porta-catene-aperte`,
-   `anima-porta.py genera catene`, poi `pulisci-immagini.py catene`. Le catene devono staccare dal portone per
-   luminosità e tinta.
+   `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
+   nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
+   spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
+   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`.
+3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
+   `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
 4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.
 
 ## 4. Massa e lucina
@@ -80,6 +98,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
 2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dell'ambientazione, legati al suo numero.
+   L'atlas a grana fine è a 4096×4096 dopo il cortile: è il limite di `impacchetta-sprite.py`, la prossima
+   ambientazione vuole un secondo foglio.
 3. I livelli dell'ambientazione col suo numero (riga 4 del `.mark`).
 
 ## 7. Verifica e scelta

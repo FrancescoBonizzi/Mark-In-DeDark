@@ -11,7 +11,7 @@ export interface LevelCustomization {
   wallFixedVerticalOffset: CollisionOffset;
   wallFixedHorizontalOffset: CollisionOffset;
   pillarOffset: CollisionOffset;
-  /** Lightmap ambient colour (hex). 0x686868 for levels 1-2, 0x000000 otherwise. */
+  /** Lightmap ambient colour (hex): 0x686868 all'aperto (ambientazioni 1 e 2), 0x000000 negli interni. */
   penumbraAmbientColor: number;
   /** Lightmap ambient opacity (0–1). */
   penumbraAmbientAlpha: number;
@@ -24,14 +24,15 @@ export interface LevelCustomization {
 }
 
 /**
- * La personalizzazione segue l'ambientazione del livello, non il suo numero: il giardino (ambientazione 1) ha
- * neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono al buio totale. Prima la decideva
+ * La personalizzazione segue l'ambientazione del livello, non il suo numero: all'aperto, il giardino (ambientazione 1)
+ * e il cortile del castello (2), ci sono neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono
+ * al buio totale. Prima la decideva
  * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque ambientazione.
  */
 export function createLevelCustomization(ambientazioneId: number): LevelCustomization {
   const defaultPillar: CollisionOffset = { x: 16, y: 144, w: 48, h: 32 };
   const smallPillar: CollisionOffset = { x: 22, y: 144, w: 40, h: 24 };
-  const garden = ambientazioneId === 1;
+  const garden = ambientazioneId === 1 || ambientazioneId === 2;
 
   return {
     wallFixedVerticalOffset: { x: 12, y: 96, w: 40, h: 192 },

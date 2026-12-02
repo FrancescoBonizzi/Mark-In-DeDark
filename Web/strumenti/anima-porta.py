@@ -5,9 +5,10 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
     animazione: cancello | catene
 
-Il primo fotogramma è il pezzo dell'ambientazione in strumenti/riferimenti/porte-rd/ (il cancello aperto; il portone con le
-catene arrugginite e il lucchetto aperto). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
-scelto si porta nell'ambientazione con `pulisci-immagini.py cancello` o `catene`, che tengono solo ciò che si muove. Ogni
+Il primo fotogramma è il pezzo in strumenti/riferimenti/porte-rd/ (il cancello aperto; il cancello del giardino con le
+catene arrugginite, comuni a tutte le uscite). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
+scelto si porta nel gioco con `pulisci-immagini.py cancello` (nell'ambientazione) o `catene` (in Effects/Catene), che
+tengono solo ciò che si muove. Ogni
 generazione costa 25 centesimi (16 fotogrammi da 72×72).
 """
 import base64
@@ -29,10 +30,12 @@ ANIMAZIONI = {
                  "front view of an open wrought iron double gate between two hedge pillars; the two gate leaves swing "
                  "slowly shut on their hinges, smoothly, and close in the middle with a slam; the pillars and hedges "
                  "stay perfectly still, no camera move"),
-    "catene": ("portone-catene-aperte.png",
-               "front view of a stone castle door wrapped in two crossed rusty iron chains held by an open brass "
-               "padlock; the open padlock drops, the chains go slack, slide down and fall to the ground in a heap, "
-               "breaking apart; the door and the stone frame never move"),
+    # Le catene comuni a tutte le uscite (Effects/Catene), animate sul cancello del giardino; il lucchetto non c'è:
+    # svanisce a codice mentre cadono.
+    "catene": ("cancello-giardino-catene.png",
+               "front view of a closed wrought iron gate between two snowy stone pillars, wrapped in two crossed thick "
+               "rusty iron chains, no padlock; the chains go slack, slide down and fall to the ground in a heap; the "
+               "gate and the pillars never move, no camera move"),
 }
 
 

@@ -16,7 +16,7 @@ Lavoriamo solo sulla versione web.
   sono la grafica di prima, provvisoria finché quell'ambientazione non viene rifatta, e il loro numero è solo un
   nome: i livelli 3-5, per esempio, usano `pixel/Grounds/ambientazione3`, che non è il corridoio dei passi.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
-- Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Il livello si cambia nell'URL di `page.goto` nel test.
+- Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
 
 ## Tech Stack
@@ -87,16 +87,16 @@ qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi
 `LevelConfig.ts`), e i sei muri
 speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
-`wall_uscita_{closed,open,up}`, le catene `wall_uscita_catene` e `wall_uscita_catene_aperte` con la caduta in
-`UscitaCatene/wall_uscita_catene_caduta_N` (senza catene, sopra l'uscita resta il lucchetto) e le lanterne
-`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Cancello che si chiude e catene che cadono sono animazioni
-di Retro Diffusion: `pulisci-immagini.py cancello` e `catene` ne tengono solo ciò che si muove, sul pezzo fermo dell'ambientazione.
+`wall_uscita_{closed,open,up}` coi fotogrammi `UscitaApertura/wall_uscita_apertura_N` e le lanterne
+`uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Catene (con la caduta) e lucchetto sopra ogni uscita sono
+gli stessi in tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`): l'ambientazione non li ridisegna. Il
+cancello che si chiude e il portone che si apre li fa `pulisci-immagini.py porta-animata` a codice dai pezzi fermi.
 Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un'ambientazione può anche sostituire uno sprite
 comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella, es.
 `Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
-usato da `ShadowSystem` prima di ogni passata e da particelle, neve, lucchetto (solo nelle ambientazioni senza catene sul portone) e Mark che muore sopra il buio), mentre la
+usato da `ShadowSystem` prima di ogni passata e da particelle, neve e Mark che muore sopra il buio), mentre la
 logica resta sulle posizioni continue. Il buio non è pixel art: i veli che fanno sfumare la massa nel nero hanno un'alfa continua (un retino di pixel neri
 si vedeva come puntini sulla neve). Fa eccezione solo la scala dell'alone (`Effects/glow`), che è luce:
 libera, quindi i suoi pixel restano diseguali anche se l'angolo si aggancia.

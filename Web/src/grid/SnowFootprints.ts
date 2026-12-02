@@ -177,9 +177,10 @@ export class SnowFootprints {
   }
 
   /**
-   * Neve è un pixel col blu sopra il verde: nelle celle del giardino (Grounds/ambientazione1) la neve, ombre comprese, ha
-   * il blu fra 145 e 244 e sempre sopra il verde; la ghiaia del sentiero è grigio-bruna, col blu quasi mai sopra il
-   * verde, quindi le impronte restano sulla neve.
+   * Neve è un pixel col blu sopra il verde e sopra il rosso di più di 45: la neve del giardino e del cortile, ombre
+   * comprese, ha il blu almeno 61 sopra il rosso; la ghiaia del giardino è grigio-bruna, col blu quasi mai sopra il
+   * verde, e il lastricato del cortile è grigio freddo, col blu sopra il verde ma al massimo una trentina sopra il rosso
+   * (misurato il 02/12/2026). Così le impronte restano sulla neve e non vanno sulla pietra spalata.
    * Si legge dalla GPU una volta per texture.
    */
   private _snowMask(texture: Texture): SnowMask {
@@ -188,7 +189,8 @@ export class SnowFootprints {
     const { pixels, width, height } = this._renderer.extract.pixels(texture);
     const snow = new Uint8Array(width * height);
     for (let i = 0; i < width * height; i++) {
-      snow[i] = pixels[i * 4 + 2]! > pixels[i * 4 + 1]! && pixels[i * 4 + 3]! > 0 ? 1 : 0;
+      const r = pixels[i * 4]!, g = pixels[i * 4 + 1]!, b = pixels[i * 4 + 2]!;
+      snow[i] = b > g && b - r > 45 && pixels[i * 4 + 3]! > 0 ? 1 : 0;
     }
     const mask = { width, height, snow };
     this._snowMasks.set(texture, mask);

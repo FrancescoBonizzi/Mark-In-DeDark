@@ -83,7 +83,7 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
  *   [3] camera._world              — particelle della torcia, disegnate direttamente (fuori dalle RT, senza luce)
- *   [4] worldIndicatorsContainer   — neve e lucchetto dell'uscita, sopra luci e ombre; la neve si illumina da sé
+ *   [4] worldIndicatorsContainer   — neve, sopra luci e ombre; la neve si illumina da sé
  *                                    (SnowingManager)
  *
  * Per-frame pipeline:
@@ -158,7 +158,7 @@ export class ShadowSystem {
   /** Container on top of stage (world-space coords, camera-synced) for the player death overlay sprite. */
   readonly playerDeathContainer: Container;
   /**
-   * Indicatori del mondo che devono leggersi anche al buio (il lucchetto dell'uscita): coordinate di mondo,
+   * Indicatori del mondo che devono leggersi anche al buio (la neve): coordinate di mondo,
    * sincronizzato con la camera, disegnato sopra luci e ombre a piena luminosità.
    */
   readonly worldIndicatorsContainer: Container;
@@ -845,7 +845,7 @@ export class ShadowSystem {
     this._blurFilter.destroy();
     this._normalMapFilter.destroy();
     this.playerDeathContainer.destroy({ children: true });
-    // Il lucchetto lo crea e lo distrugge gamebootstrap: qui si toglie solo il contenitore.
+    // La neve la crea e la distrugge gamebootstrap: qui si toglie solo il contenitore.
     this.worldIndicatorsContainer.destroy();
   }
 

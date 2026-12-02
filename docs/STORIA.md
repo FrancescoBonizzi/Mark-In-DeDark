@@ -30,6 +30,13 @@ In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra s
 torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello;
 quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
 
+La discesa comincia fuori. Il livello 1 è il giardino, da cui Mark esce per un cancello di ferro; il livello 2 è il
+cortile del castello, ancora nella neve, che finisce al portone. Sulla facciata, attorno al portone, sono appese
+maschere da uomo adulto, tutte coi baffi, e sotto ognuna c'è un gancio vuoto: lì si lascia la faccia da bambino.
+Lo stemma della casata è un paio di baffi d'oro su uno scudo rosso: l'eredità dei padri è un'apparenza. Sopra il
+portone c'è scritto «Qui si entra bambini, si esce uomini», e Mark lo legge prima di entrare. Dal livello 3 si è
+dentro il castello.
+
 La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi erano i bambini prima) è lore
 facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
 senza.

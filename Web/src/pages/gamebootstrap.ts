@@ -36,7 +36,7 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
-import { floatOffset, GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
+import { GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
 
 // Task 1 triage: warn early when runtime lighting prerequisites are missing.
 
@@ -73,20 +73,16 @@ let deathFadePending = false;
 let deathStartedMs = 0;
 /** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
-/** Il passaggio alla schermata finale, da annullare se si esce dalla partita prima. */
-let navigationTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Quanto manca, in tempo di gioco, al passaggio alla schermata finale; null finché la partita non è finita. Contato
+ * col tempo delle animazioni (che PixiJS rallenta quando i fotogrammi sono pochi): con un timer in tempo reale, su un
+ * computer lento la vittoria arrivava prima che il portone finisse di aprirsi.
+ */
+let fineLivelloMs: number | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
-/**
- * Lucchetto sopra l'uscita: chiuso finché non si ha la chiave, aperto dopo, tolto quando la porta si apre.
- * WARNING: deprecato, resta solo per le ambientazioni il cui portone d'uscita non ha ancora le catene disegnate: lo toglie
- * il rifacimento delle loro ambientazioni (docs/AMBIENTAZIONI.md).
- */
-let exitLock: Sprite | null = null;
-let exitLockOpenTexture: Texture | null = null;
-let exitLockTimer = 0;
 /** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
 let ingressoChiuso = false;
 /**
@@ -97,8 +93,6 @@ let ingressoChiuso = false;
 let mostraUscita: { t: number; daX: number; daY: number } | null = null;
 const MOSTRA_ANDATA_MS = 1200;
 const MOSTRA_SOSTA_MS = 1800;
-/** Nella sosta: all'arrivo si accendono le lanterne, dopo questo il lucchetto scatta aperto. */
-const MOSTRA_LUCCHETTO_MS = 700;
 const MOSTRA_RITORNO_MS = 1000;
 let currentLevelId = 1;
 let currentFolder = "";
@@ -169,15 +163,13 @@ export async function initGame(
   currentLevelId = parseInt(levelIdParam, 10) || 1;
   elapsedMs = 0;
   gameEnded = false;
+  fineLivelloMs = null;
   playerDyingDetected = false;
   deathOverlaySprite = null;
   deathFadePending = false;
   deathStartedMs = 0;
   triggeredCells = new Set();
   lockedExitNotified = false;
-  exitLock = null;
-  exitLockOpenTexture = null;
-  exitLockTimer = 0;
   ingressoChiuso = false;
   mostraUscita = null;
   environmentObjects = [];
@@ -460,16 +452,6 @@ export async function initGame(
     );
     shadowSystem.addLight(exit.surroundingLight);
 
-    // Lucchetto sopra la porta di uscita (visibile da subito), solo dove il portone non ha le catene disegnate
-    if (!grid.exitDoor?.hasChains) {
-      exitLock = new Sprite(getTexture(assets.spriteSheets, "Objects/Lock/lock_closed"));
-      exitLockOpenTexture = getTexture(assets.spriteSheets, "Objects/Lock/lock_open");
-      // Sopra il buio e fuori dalle luci: è un'indicazione, deve leggersi anche lontano dalle candele.
-      exitLock.anchor.set(0.5);
-      placeExitLock(exitLock, exit, 0);
-      shadowSystem.worldIndicatorsContainer.addChild(exitLock);
-    }
-
     // Il cancello d'ingresso è aperto finché Mark non ne esce: poi si richiude alle spalle (vedi il game loop).
     grid.entranceDoor?.setOpen();
 
@@ -536,6 +518,15 @@ export async function initGame(
 
       // After game ends: keep rendering animations and popups until navigation
       if (gameEnded) {
+        if (fineLivelloMs !== null) {
+          fineLivelloMs -= dt;
+          if (fineLivelloMs <= 0) {
+            fineLivelloMs = null;
+            // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
+            navigateToGameOver();
+            return;
+          }
+        }
         hud?.updatePopups(dt);
         player.update(dt);
         for (const enemy of enemies) enemy.update(dt);
@@ -595,7 +586,6 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
-          if (exitLock && exitLockOpenTexture) exitLock.texture = exitLockOpenTexture;
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -631,12 +621,6 @@ export async function initGame(
           // B1: porta si apre solo quando il player arriva con la chiave
           if (!exit.isOpen && key?.isCollected) {
             exit.setOpen();
-            // B2: rimuovi il lucchetto sopra la porta
-            if (exitLock) {
-              exitLock.parent?.removeChild(exitLock);
-              exitLock.destroy();
-              exitLock = null;
-            }
           }
           if (exit.isOpen) {
             gameEnded = true;
@@ -654,7 +638,7 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            navigationTimer = setTimeout(navigateToGameOver, 1200 + exit.unlockMs);
+            fineLivelloMs = 1200 + exit.unlockMs;
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -716,7 +700,7 @@ export async function initGame(
       // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        navigationTimer = setTimeout(navigateToGameOver, DEAD_HOLD_MS);
+        fineLivelloMs = DEAD_HOLD_MS;
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -742,13 +726,6 @@ export async function initGame(
 
       // Exit pulsation
       exit?.update(dt);
-
-      // B2: animazione lucchetto sopra la porta di uscita
-      if (exitLock) {
-        exitLockTimer += dt;
-        if (exit) placeExitLock(exitLock, exit, exitLockTimer);
-        exitLock.alpha = 0.85 + Math.sin(exitLockTimer * 0.004) * 0.15;
-      }
 
       // Braziers
       for (const b of braziers) b.update(dt);
@@ -834,7 +811,6 @@ function aggiornaMostraUscita(
     camera.x = uscita.x;
     camera.y = uscita.y;
     exit.turnOn();
-    if (m.t >= MOSTRA_ANDATA_MS + MOSTRA_LUCCHETTO_MS) exit.openPadlock();
   } else if (m.t < MOSTRA_ANDATA_MS + MOSTRA_SOSTA_MS + MOSTRA_RITORNO_MS) {
     const k = smoothstep((m.t - MOSTRA_ANDATA_MS - MOSTRA_SOSTA_MS) / MOSTRA_RITORNO_MS);
     camera.x = uscita.x + (mark.x - uscita.x) * k;
@@ -843,18 +819,8 @@ function aggiornaMostraUscita(
     camera.x = mark.x;
     camera.y = mark.y;
     exit.turnOn();
-    exit.openPadlock();
     mostraUscita = null;
   }
-}
-
-/** Lucchetto sopra la porta d'uscita, che galleggia di un pixel; fuori dalle RT, si aggancia da sé. */
-function placeExitLock(lock: Sprite, exit: Exit, timerMs: number): void {
-  lock.x = exit.centerX;
-  lock.y = exit.centerY - 80 + floatOffset(timerMs * 0.003, 2);
-  const p = snappedSpritePosition(lock);
-  lock.x = p.x;
-  lock.y = p.y;
 }
 
 /**
@@ -934,8 +900,7 @@ function onDevicePixelRatioChange() {
 
 export function destroyGame() {
   // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
-  if (navigationTimer !== null) clearTimeout(navigationTimer);
-  navigationTimer = null;
+  fineLivelloMs = null;
   if (!app) return;
 
   if (visibilityHandler) {
@@ -970,10 +935,6 @@ export function destroyGame() {
   key?.destroy();
   key = null;
   exit = null;
-  exitLock?.destroy();
-  exitLock = null;
-  exitLockOpenTexture = null;
-  exitLockTimer = 0;
   ingressoChiuso = false;
   mostraUscita = null;
   for (const trap of traps) {

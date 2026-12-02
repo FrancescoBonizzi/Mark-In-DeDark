@@ -170,21 +170,13 @@ function coordStr(c: FrameCoord): string {
 
 // ---------------------------------------------------------------------------
 // Pezzi disponibili per ambientazione: l'editor blocca ciò che l'ambientazione non ha (si disegna solo ciò che i livelli usano).
-// Un pezzo c'è se la sua immagine esiste e non è il segnaposto «SLOT». Ostacoli, braciere e trappola hanno una
+// Un pezzo c'è se la sua immagine esiste. Ostacoli, braciere e trappola hanno una
 // versione comune: vale per le ambientazioni ancora alla grana vecchia; un'ambientazione rifatta (pavimento in `fine`) deve
 // avere la sua, sotto la sua cartella (vedi getAmbientazioneTextures).
 // ---------------------------------------------------------------------------
 
-const SEGNAPOSTO_MD5 = "3612835db8fc0f0bb20cbf04c0fd3b82"; // l'immagine «SLOT» delle ambientazioni di prima
-
 function immagineVera(relativo: string): boolean {
-  for (const grana of ["fine", "pixel"]) {
-    const f = path.join(graficaDir, grana, `${relativo}.png`);
-    if (fs.existsSync(f)) {
-      return crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex") !== SEGNAPOSTO_MD5;
-    }
-  }
-  return false;
+  return ["fine", "pixel"].some((grana) => fs.existsSync(path.join(graficaDir, grana, `${relativo}.png`)));
 }
 
 function disponibili(id: number): Record<string, boolean> {
@@ -193,7 +185,9 @@ function disponibili(id: number): Record<string, boolean> {
   const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
   return {
     sentiero: ambientazioni.get(id)!.path.size > 0,
-    fragile: immagineVera(`${p}/wall_horizontal_breakable`) && immagineVera(`${p}/wall_vertical_breakable`),
+    // gli stessi quattro pezzi che il gioco vuole per disegnare il fragile (WallFactory), altrimenti è un muro normale
+    fragile: ["wall_horizontal_breakable", "wall_horizontal_broken", "wall_vertical_breakable", "wall_vertical_broken_A"]
+      .every((n) => immagineVera(`${p}/${n}`)),
     porta: immagineVera(`${p}/wall_door`),
     trappola: comune("Grounds/trap/trap_1"),
     lucina: comune("Objects/Brazier/brazier_lit_1"),
@@ -232,7 +226,7 @@ export interface AmbientazioneData {
     path:     Readonly<Record<string, FrameCoord>>; // sentiero per maschera N E S O ("0" se isolato)
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
     specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
-    /** Pezzi che l'ambientazione ha davvero (immagine vera, non il segnaposto): l'editor blocca gli altri. */
+    /** Pezzi che l'ambientazione ha davvero (l'immagine esiste): l'editor blocca gli altri. */
     available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3", boolean>>;
 }
 

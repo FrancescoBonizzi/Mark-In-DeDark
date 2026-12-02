@@ -14,7 +14,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | # | Ambientazione | Livelli | Mostro di casa | Materiali | Palette indicativa |
 |---|---|---|---|---|---|
 | 1 | Il giardino | 1 | nessuno: si impara a muoversi | neve, ghiaia, siepi di bosso, cancello di ferro battuto | `#dfe8f0` `#8fa3b8` `#2f4a3a` `#4a4f57` `#1d2a44` |
-| 2 | L'ingresso delle maschere | 2 | nessuno nuovo | pietra grigia, pietra nera levigata, legno scuro, specchi coperti da teli | `#a59f8f` `#6b6a66` `#3b2a20` `#22201e` |
+| 2 | Il cortile del castello | 2 | nessuno nuovo | neve, lastricato di pietra grigia, muretti innevati, facciata di pietra del castello, portone di legno scuro | `#dfe8f0` `#a59f8f` `#6b6a66` `#3b2a20` |
 | 3 | Il corridoio dei passi | 3-4 | Zombie: obbedire | pietra consumata, tappeti lisi, panche di legno | `#8a7650` `#5d5547` `#5a2e2a` `#2a2520` |
 | 4 | La galleria degli antenati | 5-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
 | 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
@@ -29,8 +29,9 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 
 1. **Il giardino.** Nella neve solo impronte di bambini che entrano, nessuna che esce. Il padre resta fuori dal
    cancello.
-2. **L'ingresso delle maschere.** Alle pareti, maschere da uomo adulto: baffi, mascella dura. Qui si lascia la
-   faccia da bambino. Il livello 2 ha già «prima di rimettersi la maschera da uomo?».
+2. **Il cortile del castello.** Ancora fuori, nella neve, ma la pietra prende il posto delle siepi: è il passaggio
+   fra il giardino e il castello. Sulla facciata, attorno al portone, maschere da uomo adulto: baffi, mascella dura.
+   Qui si lascia la faccia da bambino. Il livello 2 ha già «prima di rimettersi la maschera da uomo?».
 3. **Il corridoio dei passi.** Il pavimento è scavato in un solco solo, percorso da generazioni; fuori dal solco
    la pietra è intatta. Gli automi camminano per dovere: «Nessuno di loro ha mai trovato la strada fuori perché
    nessuno ha mai osato guardare altrove».
@@ -53,8 +54,8 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **La trappola è una, in ogni ambientazione:** la copertura che cede dopo che ci si ferma sopra (trappola temporizzata), vestita con i materiali dell'ambientazione insieme al buco che lascia quando crolla. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
 - **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Tre muri interi (uno bucato per vedere oltre, uno cieco, uno con l'elemento firma) e tre pezzi appoggiati su un muro normale (le tre idee più forti della scheda: ritratti, scritte, crepe). Le decal di muro di oggi erano già questo, un disegno sovrapposto a un muro a caso: per chi fa i livelli la differenza sparisce. Le macchie di sangue a terra restano a parte. I 15 livelli di oggi usano fino a 4 muri speciali e fino a 4 decal diversi a testa, al massimo 6 in tutto per ambientazione, e aggiungerne uno dopo costa una generazione.
 - **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, la passatoia della galleria, le venature del Ventre.
-- **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto, che gira sui cardini (`IngressoChiusura/`, animazione di Retro Diffusion) e chiuso, e si richiude alle spalle di Mark con uno scossone; il portone d'uscita chiuso e aperto, con le catene disegnate a parte in un materiale che stacca dal portone (nel giardino ruggine e lucchetto d'ottone), in due versioni (lucchetto chiuso e aperto) più la caduta (`UscitaCatene/`, Retro Diffusion); le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Presa la chiave, la telecamera va al portone: si accendono le lanterne, il lucchetto scatta; arrivato Mark, il lucchetto cade, le catene si spezzano e il portone si apre. Finché un'ambientazione non ha le catene, sopra la sua uscita resta il lucchetto di prima.
-- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
+- **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto e chiuso, che si richiude alle spalle di Mark girando sui cardini (`IngressoChiusura/`); il portone d'uscita chiuso, aperto e i fotogrammi in cui si apre (`UscitaApertura/`: aprirsi di scatto stonava), fatti a codice dai pezzi fermi (`porta-animata`) o, per il cancello fra le siepi, da Retro Diffusion; le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Catene e lucchetto sopra l'uscita sono uguali in tutte le ambientazioni (`Effects/Catene/`, con la caduta, ed `Effects/Lucchetto/`), così si riconoscono come elemento di gioco: ruggine a maglie grosse e ottone, che staccano da qualunque portone. Presa la chiave, la telecamera va al portone e si accendono le lanterne; arrivato Mark, le catene cadono mentre il lucchetto svanisce (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), poi il portone si apre.
+- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
 - **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
@@ -65,7 +66,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 
 La discesa racconta in tre tempi la mascolinità che i padri impongono: prima la promessa, poi l'addestramento, infine il conto. Il conto è per i maschi stessi: la cosa non sta in piedi nemmeno per loro e porta a solitudine, isolamento, suicidio.
 
-1. **La promessa** (giardino, ingresso, corridoio): diventerai un uomo vero. Maschere, baffi, regole, obbedienza.
+1. **La promessa** (giardino, cortile, corridoio): diventerai un uomo vero. Maschere, baffi, regole, obbedienza.
 2. **L'addestramento** (galleria, forgia): i modelli da imitare e la forza da costruire. Ritratti, trofei, armi, muscoli, le frasi contro le emozioni. Le donne sono cancellate.
 3. **Il conto** (celle, deposito, Ventre, giardino in cenere): chi non piange resta solo, chi si isola si spegne, e alla fine non resta nessuno.
 
@@ -82,31 +83,33 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Pavimento**: neve battuta, sentieri di ghiaia, aiuole sepolte
 - **Muri**: siepi di bosso potate squadrate: il giardino è un labirinto
 - **Pilastri**: statue di pietra coperte di neve, colonnine con vasi
-- **Muri speciali**: la facciata del castello attorno al portone d'uscita (2 finestra con la grata, 3 pietra con l'edera, 4 pietra con la neve al piede); poi cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato (1, 5, 6, quando un livello li usa)
+- **Muri speciali**: cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato, quando un livello li usa. La facciata del castello disegnata finora fra gli speciali del giardino (finestra con la grata, edera, neve al piede) la usava solo il livello 2: è del cortile
 - **Muro fragile**: siepe secca di rami intrecciati
-- **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale, uscita dal portone del castello
+- **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale; uscita dal cancello di ferro battuto fra due pilastri di pietra che dà sul cortile, con le sue lanterne (il portone di pietra del castello è del cortile)
 - **Trappole**: copertura: lastra di ghiaccio su una fontana; buco: un pozzo aperto
 - **Ostacoli**: panchine innevate, fontana gelata, carriola abbandonata
 - **Bracieri**: lanterne da giardino su palo
 - **Decal**: impronte di bambini, foglie secche, rose morte nella neve
 
-### 2 · L'ingresso delle maschere (livello 2 · nessun mostro nuovo)
+### 2 · Il cortile del castello (livello 2 · nessun mostro nuovo)
 
-**Elemento firma.** Attorno al portone d'uscita, maschere da uomo adulto con baffi e mascella dura. Sotto ognuna, un gancio vuoto: qui si lascia la faccia da bambino, davanti alla porta da cui si esce. Sui muri normali non ci sono: ripetute su tutte le pareti stancano e perdono forza (02/12/2026).
+Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cui si entra nel castello, dal livello 3 si è dentro. Un misto fra il giardino e l'ingresso del castello: ancora all'aperto, con neve, luna e nevicata come il livello 1, ma di pietra.
 
-**La critica.** Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Gli specchi sono coperti: non ci si guarda. Le maschere hanno tutte i baffi.
+**Elemento firma.** Sulla facciata, attorno al portone d'uscita, maschere da uomo adulto con baffi e mascella dura. Sotto ognuna, un gancio vuoto: qui si lascia la faccia da bambino, davanti alla porta da cui si entra nel castello. Sui muri normali non ci sono: ripetute dappertutto stancano e perdono forza.
 
-- **Pavimento**: grandi lastre di pietra grigia. Lo stemma di famiglia inciso al centro resta fuori per ora: le celle del pavimento si ripetono, quindi uno stemma in una cella si moltiplicherebbe, e un pezzo singolo a terra oggi non c'è
-- **Sentiero**: una corsia di pietra nera levigata fra le lastre grigie, che porta al portone: si entra in un castello dalla neve, l'ingresso è lastricato
-- **Muri**: pietra grigia con boiserie di legno scuro, sobri
-- **Pilastri**: colonne lisce e altissime, simmetriche
-- **Muri speciali**: la facciata del portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 specchio coperto da un telo, 4 finestra alta con la grata, da cui si intravede oltre; poi uno specchio rotto da cui si vede la stanza dopo, quando un livello lo usa
-- **Muro fragile**: un pannello della boiserie
-- **Porte**: legno massiccio col battente di ferro. L'ingresso è il portone del castello visto da dentro, lo stesso da cui Mark esce nel livello 1
-- **Trappole**: copertura: botola di legno; buco: la scala del seminterrato, crollata
-- **Ostacoli**: specchi coperti da teli, attaccapanni con cappotti da uomo, cassapanche
-- **Bracieri**: candelabri di ferro, sobri
-- **Decal**: tacche d'altezza dei bambini sugli stipiti, come a casa, con i nomi
+**La critica.** Lo stemma della casata è un paio di baffi: l'eredità dei padri è un'apparenza. Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Le maschere hanno tutte i baffi.
+
+- **Pavimento**: la neve del giardino, posata piatta sul lastricato del cortile: è la stessa nevicata, cambia ciò che sta sotto. I cumuli stanno ai piedi dei muri, non nel pavimento (in una cella che si ripete diventerebbero pois); le lastre che affiorano dalla neve sono state provate e scartate, si leggevano come pietrisco sparso
+- **Sentiero**: il lastricato spalato, pietra grigia consumata e bagnata, che porta al portone fra due bordi di neve
+- **Muri**: muretti e mura di pietra grigia del cortile, con la neve in cima
+- **Pilastri**: pilastri di pietra con la neve in cima
+- **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata; poi l'edera e la pietra con la neve al piede, già disegnate per il giardino, quando un livello le usa
+- **Muro fragile**: un muretto di pietre a secco, crollato a metà
+- **Porte**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
+- **Trappole**: copertura: una grata di scolo coperta di neve; buco: la cisterna del cortile
+- **Ostacoli**: carri e botti innevati, un abbeveratoio gelato
+- **Bracieri**: lanterne di ferro appese ai muri
+- **Decal**: impronte di bambini che vanno tutte verso il portone, tracce di ruote nella neve
 
 ### 3 · Il corridoio dei passi (livelli 3-4 · Zombie)
 

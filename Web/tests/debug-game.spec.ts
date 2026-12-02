@@ -83,7 +83,8 @@ test("Cattura output console del gioco", async ({ page }) => {
     };
   });
 
-  await page.goto("http://localhost:5173/mark-play/#/game/default/1");
+  // Il livello da aprire: LIVELLO=default/3 npx playwright test tests/debug-game.spec.ts
+  await page.goto(`http://localhost:5173/mark-play/#/game/${process.env.LIVELLO ?? "default/1"}`);
   await page.waitForTimeout(5_000);
 
   // Log lightmap pixel direttamente
