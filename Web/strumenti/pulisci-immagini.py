@@ -22,6 +22,7 @@ faccia si impastano. Qui invece si ritrovano i bordi veri dei pixel disegnati (d
 prende un colore per ogni pixel del generatore e, se la figura viene più alta della misura del gioco, si
 tolgono le righe e le colonne quasi uguali alla vicina, che portano meno disegno.
 """
+import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -876,32 +877,37 @@ SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # davanti al muro, all'altezza del petto, la sfiorerebbe appena; inclinata a metà verso il cielo la illumina chi le sta
 # davanti, mentre una luce chiaramente dietro (più in alto sullo schermo di quanto è alta) la lascia al buio.
 FACCIA = (0.7, 0.7)  # (verso chi gioca, verso il cielo)
+# I mattoni sono blocchi: il bordo accanto alla fuga si gira verso di lei, così la luce accende il bordo dalla sua
+# parte e lascia in ombra l'altro. Senza, una facciata è un piano unico e i mattoni si illuminano tutti uguali.
+SMUSSO_MATTONI = 40  # gradi
+FUGA_ORIZZONTALE, FUGA_VERTICALE = 5, 4  # lunghezza minima del tratto scuro che fa una fuga
 
 # Per ogni pacco, per ogni pezzo (percorso nel pacco, senza .png, con * per i fotogrammi): dove sta la cima, il
 # materiale di ciò che il colore non riconosce, e se la normal resta quella della sagoma (oggetti tondi: solo la
 # specular). Uno strato nuovo aggiunge qui le sue righe.
+#   mattoni: True per i muri di pietra a corsi, i cui mattoni si smussano verso le fughe.
 #   La massa non ha specular: i veli che la sfumano nel nero non hanno uno sprite di normal, e il riflesso ci
 #   passerebbe sopra.
 #   cima: "tutto" (visto dall'alto), ("righe", n) le prime n righe del pezzo, ("colonna", n) le prime n righe
 #   piene di ogni colonna (le siepi, col bordo alto irregolare), None (solo faccia).
 PEZZI_LUCE = {1: [  # il giardino
-    ("RandomWalls/wall_vertical_*", "tutto", "foglie", False),
-    ("RandomWalls/wall_horizontal_*", ("colonna", 8), "foglie", False),
-    ("RandomPillars/pillar_*", ("colonna", 8), "foglie", False),
-    ("SpecialWalls/wall_special_*", ("righe", 12), "pietra", False),
-    ("wall_uscita_up", ("righe", 10), "pietra", False),
-    ("wall_uscita_closed", None, "portone", False),
-    ("wall_uscita_open", None, "portone", False),
-    ("wall_uscita_catene", None, "ruggine", False),
-    ("wall_uscita_catene_aperte", None, "ruggine", False),
-    ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False),
-    ("wall_ingresso_closed", None, "ferro", False),
-    ("wall_ingresso_open", None, "ferro", False),
-    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "ferro", False),
-    ("Massa/massa_*", "tutto", "senza lucido", False),
-    ("Massa/mura/massa_*", "tutto", "senza lucido", False),
-    ("uscita_lanterna_*", None, "ferro", True),
-    ("Objects/Brazier/brazier", None, "ferro", True),
+    ("RandomWalls/wall_vertical_*", "tutto", "foglie", False, False),
+    ("RandomWalls/wall_horizontal_*", ("colonna", 8), "foglie", False, False),
+    ("RandomPillars/pillar_*", ("colonna", 8), "foglie", False, False),
+    ("SpecialWalls/wall_special_*", ("righe", 12), "pietra", False, True),
+    ("wall_uscita_up", ("righe", 10), "pietra", False, False),
+    ("wall_uscita_closed", None, "portone", False, False),
+    ("wall_uscita_open", None, "portone", False, False),
+    ("wall_uscita_catene", None, "ruggine", False, False),
+    ("wall_uscita_catene_aperte", None, "ruggine", False, False),
+    ("UscitaCatene/wall_uscita_catene_caduta_*", None, "ruggine", False, False),
+    ("wall_ingresso_closed", None, "ferro", False, False),
+    ("wall_ingresso_open", None, "ferro", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "ferro", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("Massa/mura/massa_*", "tutto", "senza lucido", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+    ("Objects/Brazier/brazier", None, "ferro", True, False),
 ]}
 
 
@@ -927,8 +933,34 @@ def materiale_luce(c, base: str) -> str:
     return base
 
 
-def luce_pezzo(im: Image.Image, cima, base: str) -> tuple[Image.Image, Image.Image]:
-    """Normal strutturale e specular di un pezzo."""
+def fughe(im: Image.Image, pietra: list[list[bool]]) -> list[list[bool]]:
+    """Le fughe fra i mattoni: pixel di pietra scuri (sotto il 60% della luminosità mediana della pietra del pezzo)
+    in un tratto continuo di almeno FUGA_ORIZZONTALE pixel in orizzontale o FUGA_VERTICALE in verticale, e sottile
+    nell'altra direzione (al massimo 2 pixel): le ombre disegnate dentro i mattoni sono larghe e restano fuori."""
+    px = im.load()
+    w, h = im.size
+    valori = sorted(luminanza(px[x, y]) for y in range(h) for x in range(w) if pietra[y][x])
+    if not valori:
+        return [[False] * w for _ in range(h)]
+    soglia = valori[len(valori) // 2] * 0.6
+    scuro = [[pietra[y][x] and luminanza(px[x, y]) < soglia for x in range(w)] for y in range(h)]
+
+    def tratto(x, y, dx, dy):
+        n = 1
+        for verso in (-1, 1):
+            k = 1
+            while 0 <= x + verso * k * dx < w and 0 <= y + verso * k * dy < h and scuro[y + verso * k * dy][x + verso * k * dx]:
+                n += 1
+                k += 1
+        return n
+
+    return [[scuro[y][x] and ((tratto(x, y, 1, 0) >= FUGA_ORIZZONTALE and tratto(x, y, 0, 1) <= 2)
+                              or (tratto(x, y, 0, 1) >= FUGA_VERTICALE and tratto(x, y, 1, 0) <= 2))
+             for x in range(w)] for y in range(h)]
+
+
+def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple[Image.Image, Image.Image]:
+    """Normal strutturale e specular di un pezzo; nei muri a mattoni, mattoni smussati verso le fughe."""
     px = im.load()
     w, h = im.size
     mat = [[materiale_luce(px[x, y], base) if px[x, y][3] >= 128 else None for x in range(w)] for y in range(h)]
@@ -953,6 +985,24 @@ def luce_pezzo(im: Image.Image, cima, base: str) -> tuple[Image.Image, Image.Ima
         b = (x + dx, y + dy) if 0 <= x + dx < w and 0 <= y + dy < h and mat[y + dy][x + dx] == m else (x, y)
         return alt[b[1]][b[0]] - alt[a[1]][a[0]]
 
+    faccia = [[bool(mat[y][x]) and y >= fine_cima[x] + SPIGOLO and mat[y][x] != "neve" for x in range(w)]
+              for y in range(h)]
+    fuga = (fughe(im, [[faccia[y][x] and mat[y][x] == base for x in range(w)] for y in range(h)]) if mattoni
+            else [[False] * w for _ in range(h)])
+    k_f = (FACCIA[0] ** 2 + FACCIA[1] ** 2) ** .5
+    fuori = (0.0, FACCIA[0] / k_f, FACCIA[1] / k_f)  # fuori dalla faccia
+    su = (0.0, -FACCIA[1] / k_f, FACCIA[0] / k_f)  # su per la faccia
+    cos_s, sin_s = math.cos(math.radians(SMUSSO_MATTONI)), math.sin(math.radians(SMUSSO_MATTONI))
+
+    def smusso(x, y):
+        """Il bordo di un mattone accanto alle fughe, girato verso di loro; None se non tocca fughe."""
+        verso_x = (x < w - 1 and fuga[y][x + 1]) - (x > 0 and fuga[y][x - 1])
+        verso_su = (y > 0 and fuga[y - 1][x]) - (y < h - 1 and fuga[y + 1][x])
+        if not verso_x and not verso_su:
+            return None
+        k = (verso_x ** 2 + verso_su ** 2) ** .5
+        return tuple(fuori[i] * cos_s + ((verso_x / k) * (i == 0) + (verso_su / k) * su[i]) * sin_s for i in range(3))
+
     normal = Image.new("RGBA", im.size)
     spec = Image.new("RGBA", im.size)
     for y in range(h):
@@ -961,6 +1011,11 @@ def luce_pezzo(im: Image.Image, cima, base: str) -> tuple[Image.Image, Image.Ima
             if not m:
                 continue
             intensita, lucentezza, forza = MATERIALI[m]
+            bordo = smusso(x, y) if faccia[y][x] and not fuga[y][x] else None
+            if fuga[y][x] or bordo:  # la fuga è incassata e liscia, il bordo del mattone guarda la fuga
+                normal.putpixel((x, y), codifica_normal(*(bordo or fuori)) + (255,))
+                spec.putpixel((x, y), (round(intensita * 255), round((lucentezza - 1) / 63 * 255), 0, 255))
+                continue
             hx, hy = pendenza(x, y, 1, 0) * forza, pendenza(x, y, 0, 1) * forza
             if y < fine_cima[x] or m == "neve":
                 n = (-hx, -hy, 1.0)  # piano: chiaro a destra guarda a ovest, chiaro sotto guarda a nord
@@ -983,7 +1038,7 @@ def luce(cartella: Path) -> None:
     if pacco not in PEZZI_LUCE:
         raise SystemExit(f"{cartella}: il pacco {pacco} non ha righe in PEZZI_LUCE")
     fatti = 0
-    for schema, cima, base, solo_spec in PEZZI_LUCE[pacco]:
+    for schema, cima, base, solo_spec, mattoni in PEZZI_LUCE[pacco]:
         if solo_spec:
             coppie = []
             for file_normal in sorted(cartella.glob(f"{schema}_normal.png")):
@@ -1001,7 +1056,7 @@ def luce(cartella: Path) -> None:
         for stati, radice in coppie:
             primo = next((p for p in stati if p.stem.endswith(("_accesa", "_lit_1"))), stati[0])
             im = Image.open(primo).convert("RGBA")
-            normal, spec = luce_pezzo(im, cima, base)
+            normal, spec = luce_pezzo(im, cima, base, mattoni)
             file_spec = radice.with_name(radice.name + "_spec.png")
             if not solo_spec:
                 normal.save(radice.with_name(radice.name + "_normal.png"))

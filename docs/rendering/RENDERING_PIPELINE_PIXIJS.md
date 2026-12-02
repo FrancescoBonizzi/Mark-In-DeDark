@@ -319,7 +319,8 @@ C# spec (comportamento intenzionale: candele e chiave hanno aspetto piatto).
 Le normal dei muri e degli oggetti a grana fine sono **strutturali** (`pulisci-immagini.py luce`): cima e neve
 guardano il cielo, (0,0,1); la faccia guarda chi gioca, inclinata a metà verso l'alto, (0, 0.7, 0.7) in coordinate
 di schermo con y verso il basso, perché nella vista di tre quarti la riga di un pixel di faccia somma profondità e
-altezza; sopra, il rilievo fine dalla luminosità del disegno. Una luce chiaramente dietro un muro non ne illumina la
+altezza; sopra, il rilievo fine dalla luminosità del disegno, e nei muri a mattoni il bordo di ogni mattone
+girato di 40° verso la fuga. Una luce chiaramente dietro un muro non ne illumina la
 faccia. Nel PNG: g < 128 = la normale guarda a sud (lo shader gira la y).
 
 ---

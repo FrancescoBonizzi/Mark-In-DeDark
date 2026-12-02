@@ -68,7 +68,10 @@ Gli stessi pezzi e gli stessi momenti in ogni strato (`STRATI.md`), nella materi
    indicati:
    - dove finisce la cima (le prime righe, le prime righe di ogni colonna, tutto se visto dall'alto, niente);
    - il materiale di ciò che il colore non distingue;
-   - se la normal resta quella della sagoma, come per gli oggetti tondi.
+   - se la normal resta quella della sagoma, come per gli oggetti tondi;
+   - se è un muro a mattoni o a conci: lo strumento riconosce le fughe (tratti scuri sottili) e smussa verso di
+     loro il bordo di ogni mattone, così la candela dà volume ai blocchi invece di illuminare un piano unico.
+     Va guardato il riconoscimento sulle facciate nuove (edera, grate e ombre disegnate lo confondono un poco).
 2. `pulisci-immagini.py luce grafica/fine/Grounds/paccoN`. Va rilanciato dopo ogni altro sottocomando che
    tocca il pacco, perché quelli riscrivono le loro `_normal`. Due lanci danno gli stessi file.
 
