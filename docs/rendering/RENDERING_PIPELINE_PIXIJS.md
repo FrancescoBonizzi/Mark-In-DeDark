@@ -117,8 +117,12 @@ app.stage
   [0] _normalMappedGroundSprite   blendMode='normal'    ground + NM lighting
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
   [2] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting
-  [3] camera._world               (particelle della torcia e neve: disegnate direttamente, fuori dalle RT e senza luce)
+  [3] camera._world               (particelle della torcia e neve: disegnate direttamente, fuori dalle RT)
 ```
+
+Le particelle della torcia non prendono luce. La neve se la calcola da sé (`SnowingManager`), fiocco per fiocco, con
+lo stesso modello del pavimento: ambiente del livello più le luci a quadrato inverso, per il cerchio della lightmap.
+Non riceve le ombre dei muri.
 
 > **Critico**: il lightmap in posizione [1] usa `multiply` quindi scurisce SOLO il ground ([0]).
 > Gli objects ([2]) sono sopra il lightmap e **non** vengono scuriti dalle ombre.

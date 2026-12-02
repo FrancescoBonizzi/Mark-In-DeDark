@@ -70,7 +70,8 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  *   [0] _normalMappedGroundSprite  — ground with normal map lighting applied
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
- *   [3] camera._world              — particelle della torcia e neve, disegnate direttamente (fuori dalle RT, senza luce)
+ *   [3] camera._world              — particelle della torcia e neve, disegnate direttamente (fuori dalle RT; la neve
+ *                                    si illumina da sé in SnowingManager)
  *
  * Per-frame pipeline:
  *   1. Ground base      → _groundRT

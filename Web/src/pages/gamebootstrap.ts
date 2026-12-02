@@ -340,6 +340,11 @@ export async function initGame(
       snowingManager = new SnowingManager(
         getTexture(assets.spriteSheets, "Effects/snowflake"),
         camera,
+        shadowSystem.lights,
+        {
+          normalMap: levelCustomization.normalMapAmbienceColor,
+          lightmap: levelCustomization.penumbraAmbientColor,
+        },
       );
     }
 
