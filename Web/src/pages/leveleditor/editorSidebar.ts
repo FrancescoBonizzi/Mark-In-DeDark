@@ -278,10 +278,12 @@ export function createSidebar(
 
     // --- updatePackFilter: blocca i pezzi che il pacco non ha e dice com'è disegnato ogni muro speciale ---
     function updatePackFilter(avail: PackAvailability): void {
-        // Se il pezzo scelto non c'è nel pacco nuovo, si passa al primo che c'è: togliere solo la spunta lasciava
-        // l'editor a dipingere il pezzo bloccato.
+        // Se il pezzo scelto non c'è nel pacco nuovo, si passa al pezzo normale del gruppo (pavimento, muro), o al
+        // primo che c'è: togliere solo la spunta lasciava l'editor a dipingere il pezzo bloccato.
         const scegliAltro = (name: string) => {
-            const altro = sidebar.querySelector<HTMLInputElement>(`input[name="${name}"]:not(:disabled)`);
+            const altro =
+                sidebar.querySelector<HTMLInputElement>(`input[name="${name}"][value="1"]:not(:disabled)`) ??
+                sidebar.querySelector<HTMLInputElement>(`input[name="${name}"]:not(:disabled)`);
             if (!altro) return;
             altro.checked = true;
             altro.dispatchEvent(new Event('change'));
