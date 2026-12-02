@@ -29,11 +29,12 @@ export interface LevelConfig {
     randomVerticalWallsNormal: (Texture | null)[];
     pillarTextures: Texture[];
     pillarNormalTextures: (Texture | null)[];
-    wallHorizontalBreakable: Texture;
-    wallHorizontalBroken: Texture;
-    wallVerticalBreakable: Texture;
-    wallVerticalBrokenA: Texture;
-    wallVerticalBrokenB: Texture;
+    /** Il muro fragile, intero e rotto; null dove l'ambientazione non lo disegna (l'editor ne blocca il pulsante). */
+    wallHorizontalBreakable: Texture | null;
+    wallHorizontalBroken: Texture | null;
+    wallVerticalBreakable: Texture | null;
+    wallVerticalBrokenA: Texture | null;
+    wallVerticalBrokenB: Texture | null;
     /** I sei muri speciali dell'ambientazione (slot 1..6), null dove l'ambientazione non ha ancora l'immagine. */
     specialWalls: (SpecialWall | null)[];
     ingressoClosed: Texture | null;
@@ -243,11 +244,11 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         randomVerticalWallsNormal,
         pillarTextures,
         pillarNormalTextures,
-        wallHorizontalBreakable: getTexture(sheets, `${p}/wall_horizontal_breakable`),
-        wallHorizontalBroken: getTexture(sheets, `${p}/wall_horizontal_broken`),
-        wallVerticalBreakable: getTexture(sheets, `${p}/wall_vertical_breakable`),
-        wallVerticalBrokenA: getTexture(sheets, `${p}/wall_vertical_broken_A`),
-        wallVerticalBrokenB: getTexture(sheets, `${p}/wall_vertical_broken_B`),
+        wallHorizontalBreakable: tryGetTexture(sheets, `${p}/wall_horizontal_breakable`),
+        wallHorizontalBroken: tryGetTexture(sheets, `${p}/wall_horizontal_broken`),
+        wallVerticalBreakable: tryGetTexture(sheets, `${p}/wall_vertical_breakable`),
+        wallVerticalBrokenA: tryGetTexture(sheets, `${p}/wall_vertical_broken_A`),
+        wallVerticalBrokenB: tryGetTexture(sheets, `${p}/wall_vertical_broken_B`),
         specialWalls,
         ingressoClosed: tryGetTexture(sheets, `${p}/wall_ingresso_closed`),
         ingressoClosedNormal: tryGetTexture(sheets, `${p}/wall_ingresso_closed_normal`),

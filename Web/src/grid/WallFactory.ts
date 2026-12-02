@@ -119,6 +119,7 @@ export function createWall(
             const intactTex = vert ? config.wallVerticalBreakable : config.wallHorizontalBreakable;
             const brokenA = vert ? config.wallVerticalBrokenA : config.wallHorizontalBroken;
             const brokenB = vert ? config.wallVerticalBrokenB : null;
+            if (!intactTex || !brokenA) return null;
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
             return new WallBreakable(direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert);
         }

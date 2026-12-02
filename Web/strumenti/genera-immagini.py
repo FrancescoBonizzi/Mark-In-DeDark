@@ -32,6 +32,8 @@ QUI = Path(__file__).resolve().parent
 GREZZE = QUI / ".grezze"
 PIXEL = QUI.parent / "grafica" / "pixel"
 RIFERIMENTI = QUI / "riferimenti"
+# Facciata e portone di pietra del castello della grafica di prima (grana 48): l'unica pietra che c'era.
+CASTELLO_PIXEL = RIFERIMENTI / "castello-pixel"
 # Il Mark da 32 pixel, rifatto e quindi uscito da grafica/pixel: resta qui come riferimento delle pose.
 MARK_ORIGINALE = RIFERIMENTI / "mark-originale"
 
@@ -278,9 +280,9 @@ def prompt_siepe(nome: str) -> str:
 
 
 # Facciata del castello nel giardino: il livello 2 chiude la fila in alto con questi tre speciali attorno al portone
-# d'uscita. Sono i pezzi di pietra della vecchia grafica a grana pixel dell'ambientazione 2 (grana 48), ridisegnati
-# alla grana 72 come le siepi.
-FACCIATA_OGGI = PIXEL / "Grounds" / "ambientazione2" / "SpecialWalls"
+# d'uscita. Sono i pezzi di pietra della grafica di prima a grana pixel (grana 48, in riferimenti/castello-pixel),
+# ridisegnati alla grana 72 come le siepi.
+FACCIATA_OGGI = CASTELLO_PIXEL / "SpecialWalls"
 FACCIATA_PEZZI = {
     "wall_special_2": "a window with a dark iron grate, framed by carved stone, set in the wall",
     "wall_special_3": "dark green ivy climbing over the stones",
@@ -303,7 +305,7 @@ def prompt_facciata(nome: str) -> str:
 
 # Ingresso e uscita del giardino: il cancello d'ingresso è quello di siepe di prima (ambientazione 1, tenuto in
 # riferimenti/ingresso-oggi; i fotogrammi in gioco vengono da porta-cancello-striscia), il portone d'uscita è
-# quello di pietra della vecchia ambientazione 2 a grana pixel, la stessa pietra della facciata. Ridisegnati alla
+# quello di pietra della grafica di prima (riferimenti/castello-pixel), la stessa pietra della facciata. Ridisegnati alla
 # grana 72 come le siepi.
 PORTE = {
     "wall_ingresso_closed": (RIFERIMENTI / "ingresso-oggi", "an arch of trimmed boxwood hedge with snow on top, "
@@ -312,11 +314,11 @@ PORTE = {
                            "black wrought-iron garden gate wide open, the two leaves swung back against the sides"),
     "wall_ingresso_up": (RIFERIMENTI / "ingresso-oggi", "the top of an arch of trimmed boxwood hedge with snow on "
                          "top, seen from below: only the arch, nothing under it"),
-    "wall_uscita_closed": (PIXEL / "Grounds" / "ambientazione2", "the great door of an old castle: two heavy dark wooden "
+    "wall_uscita_closed": (CASTELLO_PIXEL, "the great door of an old castle: two heavy dark wooden "
                            "leaves with iron studs, closed, between carved stone jambs"),
-    "wall_uscita_open": (PIXEL / "Grounds" / "ambientazione2", "the great door of an old castle wide open between carved "
+    "wall_uscita_open": (CASTELLO_PIXEL, "the great door of an old castle wide open between carved "
                          "stone jambs, the two heavy wooden leaves swung inside, darkness beyond"),
-    "wall_uscita_up": (PIXEL / "Grounds" / "ambientazione2", "the carved stone arch above the great door of an old castle, "
+    "wall_uscita_up": (CASTELLO_PIXEL, "the carved stone arch above the great door of an old castle, "
                        "with the dark top of the wall above it: only the arch, nothing under it"),
 }
 

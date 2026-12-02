@@ -25,8 +25,8 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
   sospesa.
 - **La discesa si vede**: un'ambientazione ogni 1-4 livelli, ognuna una tappa del rito col suo mostro di
   casa, sempre più cupa scendendo (`docs/AMBIENTAZIONI.md`). Il giardino innevato (ambientazione 1) e il primo piano del
-  castello della grafica di prima (la cartella a grana pixel `pixel/Grounds/ambientazione2`, non l'ambientazione 2
-  nuova, l'ingresso delle maschere) sono il riferimento di stile.
+  castello della grafica di prima (facciata e portone di pietra, tenuti in `Web/strumenti/riferimenti/castello-pixel`)
+  sono il riferimento di stile.
 - **Niente texture riciclate fra livelli**: il riuso e la mescolanza di texture di ambientazioni diverse, nati per
   fare le transizioni e allungare la varietà, si tolgono. Ogni ambientazione si disegna apposta, e la direzione
   artistica la decide la discesa, non ciò che c'è già nell'atlas.
