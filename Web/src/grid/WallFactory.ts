@@ -149,6 +149,7 @@ export function createWall(
                 config.ingressoOpenNormal ?? undefined,
                 undefined,
                 { frames: config.ingressoChiusuraFrames, normals: config.ingressoChiusuraFrameNormals },
+                config.ingressoUpNormal ?? undefined,
             );
         }
 
@@ -165,6 +166,8 @@ export function createWall(
                 config.uscitaClosedNormal ?? undefined,
                 config.uscitaOpenNormal ?? undefined,
                 config.uscitaCatene ?? undefined,
+                undefined,
+                config.uscitaUpNormal ?? undefined,
             );
         }
 

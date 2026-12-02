@@ -18,6 +18,7 @@ struct NormalMapUniforms {
     uLightColor:    vec4<f32>,   // rgb = light colour (0-1), a = unused
     uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, zw = unused
     uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused — C#: AmbientColor inside shader
+    uSpecParams:    vec4<f32>,   // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
     uNormalMapSize: vec2<f32>,   // xy = normal map size in pixels
 };
 
@@ -28,6 +29,8 @@ struct NormalMapUniforms {
 @group(1) @binding(0) var<uniform> normalMapUniforms: NormalMapUniforms;
 @group(1) @binding(1) var uNormalMap:        texture_2d<f32>;
 @group(1) @binding(2) var uNormalMapSampler: sampler;
+@group(1) @binding(3) var uSpecMap:          texture_2d<f32>;
+@group(1) @binding(4) var uSpecMapSampler:   sampler;
 
 struct VSOutput {
     @builtin(position) position: vec4<f32>,
@@ -55,17 +58,20 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let clampedUv = clamp(uv, gfu.uInputClamp.xy, gfu.uInputClamp.zw);
     let diffuse = textureSample(uTexture, uSampler, clampedUv);
 
+    // Pixel position in screen-space — correct regardless of filter pool texture size
+    let pixelPos = clampedUv * gfu.uInputSize.xy;
+
+    // Sample normal map with corrected UV for the separate RenderTexture. Tutte le texture si leggono prima
+    // dell'uscita anticipata: WGSL vuole textureSample in un flusso uniforme, e dopo un return che dipende dal
+    // pixel il modulo non compila.
+    let normalMapUv   = pixelPos / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0));
+    let normalSample  = textureSample(uNormalMap, uNormalMapSampler, normalMapUv);
+    let specSample    = textureSample(uSpecMap, uSpecMapSampler, normalMapUv);
+
     // Early-out for transparent/semi-transparent pixels.
     // Threshold of 0.5 avoids accumulating black from semi-transparent sprite edges
     // that, with additive blending over multiple light passes, create a "black halo".
     if (diffuse.a < 0.5) { return vec4<f32>(0.0); }
-
-    // Pixel position in screen-space — correct regardless of filter pool texture size
-    let pixelPos = clampedUv * gfu.uInputSize.xy;
-
-    // Sample normal map with corrected UV for the separate RenderTexture
-    let normalMapUv   = pixelPos / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0));
-    let normalSample  = textureSample(uNormalMap, uNormalMapSampler, normalMapUv);
 
     // Decode normal from [0,1] → [-1,1], flip Y for screen-space convention
     var n = normalSample.rgb * 2.0 - 1.0;
@@ -84,7 +90,16 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
     // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
-    let lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
+    var lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
+
+    // Riflesso (Blinn-Phong) dalla specular degli oggetti: R = intensità, G = lucentezza 1..64. Non passa dal colore
+    // del pixel: è la luce che rimbalza. Saltato senza specular (R = 0), così pow(0, 0) non entra mai.
+    if (normalMapUniforms.uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
+        let h = normalize(lightDir + normalMapUniforms.uSpecParams.yzw);
+        let shininess = 1.0 + specSample.g * 63.0;
+        let spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * normalMapUniforms.uLightParams.y;
+        lit = lit + normalMapUniforms.uLightColor.rgb * spec;
+    }
     return vec4<f32>(lit, diffuse.a);
 }
 `;
@@ -132,6 +147,7 @@ out vec4 finalColor;
 
 uniform sampler2D uTexture;
 uniform sampler2D uNormalMap;
+uniform sampler2D uSpecMap;
 
 uniform highp vec4 uInputSize;
 uniform highp vec4 uInputClamp;
@@ -140,6 +156,7 @@ uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height
 uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
 uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
 uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1) — C#: AmbientColor inside shader
+uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
 uniform highp vec2 uNormalMapSize;   // xy = normal map size in pixels
 
 void main(void) {
@@ -155,6 +172,7 @@ void main(void) {
     // Sample normal map with corrected UV for the separate RenderTexture
     vec2 normalMapUv   = pixelPos / max(uNormalMapSize, vec2(1.0));
     vec4 normalSample  = texture(uNormalMap, normalMapUv);
+    vec4 specSample    = texture(uSpecMap, normalMapUv);
 
     vec3 n = normalSample.rgb * 2.0 - 1.0;
     n.y = -n.y;
@@ -170,6 +188,14 @@ void main(void) {
 
     // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
     vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y);
+
+    // Riflesso (Blinn-Phong): come nel WGSL.
+    if (uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
+        vec3 h = normalize(lightDir + uSpecParams.yzw);
+        float shininess = 1.0 + specSample.g * 63.0;
+        float spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * uLightParams.y;
+        lit += uLightColor.rgb * spec;
+    }
     finalColor = vec4(lit, diffuse.a);
 }
 `;
@@ -207,6 +233,7 @@ export class NormalMapFilter extends Filter {
         value: new Float32Array([0, 0, 0, 0]),
         type: "vec4<f32>",
       },
+      uSpecParams: { value: new Float32Array([0, 0, 0, 1]), type: "vec4<f32>" },
       uNormalMapSize: { value: new Float32Array([1, 1]), type: "vec2<f32>" },
     });
 
@@ -219,6 +246,8 @@ export class NormalMapFilter extends Filter {
         normalMapUniforms,
         uNormalMap: emptySource,
         uNormalMapSampler: emptySource.style,
+        uSpecMap: emptySource,
+        uSpecMapSampler: emptySource.style,
       },
     });
 
@@ -257,6 +286,22 @@ export class NormalMapFilter extends Filter {
     u.uLightColor[2] = color.b;
     u.uLightParams[0] = distanceSq;
     u.uLightParams[1] = opacity;
+  }
+
+  /**
+   * Specular della passata: la texture (stessa misura della normal map) e la direzione verso chi guarda, oppure
+   * null per spegnerla. Va impostata a ogni passata: il filtro è condiviso fra pavimento e oggetti.
+   */
+  setSpecular(texture: Texture | null, view: { x: number; y: number; z: number } = { x: 0, y: 0, z: 1 }): void {
+    const u = this._normalMapUniforms.uniforms as { uSpecParams: Float32Array };
+    const k = Math.hypot(view.x, view.y, view.z) || 1;
+    u.uSpecParams[0] = texture ? 1 : 0;
+    u.uSpecParams[1] = view.x / k;
+    u.uSpecParams[2] = view.y / k;
+    u.uSpecParams[3] = view.z / k;
+    const source = (texture ?? Texture.EMPTY).source;
+    this.resources["uSpecMap"] = source;
+    this.resources["uSpecMapSampler"] = source.style;
   }
 
   /** Swap the normal map texture used by the filter. */

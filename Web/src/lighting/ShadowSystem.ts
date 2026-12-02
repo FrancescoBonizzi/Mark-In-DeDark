@@ -46,6 +46,10 @@ interface RenderDebugConfig {
   showSpecMasked: boolean;
   /** Debug: mostra _lightmap RT grezzo (prima del multiply) al posto di _normalMappedGroundRT. */
   showLightmap: boolean;
+  /** Debug: spegne il riflesso degli oggetti (specular di muri e oggetti). */
+  disableObjectSpecular: boolean;
+  /** Debug: mostra _objectsSpecularRT al posto degli oggetti illuminati. */
+  showObjectSpecular: boolean;
 }
 
 const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
@@ -61,7 +65,15 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
   showSpecLightmask: false,
   showSpecMasked: false,
   showLightmap: false,
+  disableObjectSpecular: false,
+  showObjectSpecular: false,
 };
+
+/**
+ * Da dove si guarda la scena, per il riflesso degli oggetti: da sud e dall'alto, in coordinate di schermo (y verso il
+ * basso = verso chi gioca), come le normal decodificate dal filtro.
+ */
+const VISTA = { x: 0, y: 0.6, z: 0.8 };
 
 /**
  * Shadow + Normal-Map system (Task 5).
@@ -83,7 +95,8 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  *   3. Normal-map ground: per-light Lambertian (additive) + additive composite of specularMasked → _normalMappedGroundRT
  *   4. Objects base     → _objectsRT
  *   5. Objects normals  → _objectsNormalRT
- *   6. Normal-map objs: per-light Lambertian (additive)  → _normalMappedObjectsRT
+ *   5b. Objects specular → _objectsSpecularRT        (il container delle normal con le texture `_spec`)
+ *   6. Normal-map objs: per-light Lambertian + riflesso Blinn-Phong (additive) → _normalMappedObjectsRT
  *   7. Shadow lightmap  → _lightmap (ambient fill + per-light circle - shadows + glow mask additively)
  */
 export class ShadowSystem {
@@ -108,6 +121,12 @@ export class ShadowSystem {
   private readonly _groundContainer: Container;
   private readonly _groundNormalContainer: Container;
   private readonly _groundSpecularContainer: Container;
+  /** Normal di un oggetto → la sua specular (solo grana fine, vedi objectSpeculars). */
+  private readonly _objectSpeculars: ReadonlyMap<Texture, Texture>;
+  /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
+  private readonly _objectsSpecularRT: RenderTexture;
+  /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
+  private readonly _specSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   private readonly _objectsContainer: Container;
   private readonly _objectsNormalContainer: Container;
 
@@ -200,7 +219,9 @@ export class ShadowSystem {
     objectsContainer: Container,
     objectsNormalContainer: Container,
     glowTexture: Texture | null,
+    objectSpeculars: ReadonlyMap<Texture, Texture> = new Map(),
   ) {
+    this._objectSpeculars = objectSpeculars;
     this._camera = camera;
     this._groundContainer = groundContainer;
     this._groundNormalContainer = groundNormalContainer;
@@ -226,6 +247,7 @@ export class ShadowSystem {
     this._objectsRT = mkRT();
     this._objectsNormalRT = mkRT();
     this._normalMappedObjectsRT = mkRT();
+    this._objectsSpecularRT = mkRT();
     this._lightmap = mkRT();
     this._perLightRT = mkRT();
     this._blurredRT = mkRT();
@@ -522,6 +544,8 @@ export class ShadowSystem {
     }
 
     this._normalMapFilter.setNormalMap(this._groundNormalRT);
+    // Il filtro è condiviso con gli oggetti: il pavimento ha il suo riflesso (passate 2a-2c), qui va spento.
+    this._normalMapFilter.setSpecular(null);
     this._normalMapFilter.blendMode = "add";
 
     // Ambient-only pass: applied exactly once regardless of how many lights exist.
@@ -578,6 +602,28 @@ export class ShadowSystem {
     renderWithCamSortable(this._objectsNormalContainer, this._objectsNormalRT, false);
 
     // ------------------------------------------------------------------
+    // 5b. Objects specular → _objectsSpecularRT
+    //     Stesso container delle normal, con a ogni sprite la sua specular; chi non ne ha si disegna nero con la
+    //     sua sagoma, così copre il riflesso di ciò che ha dietro. Texture e tinta del momento tornano nel finally.
+    // ------------------------------------------------------------------
+    const objectSpecular = !debug.disableObjectSpecular && this._objectSpeculars.size > 0;
+    if (objectSpecular) {
+      renderer.render({ container: this._emptyContainer, target: this._objectsSpecularRT, clear: true, clearColor: [0, 0, 0, 1] });
+      this._swapToSpecular(this._objectsNormalContainer);
+      try {
+        renderWithCamSortable(this._objectsNormalContainer, this._objectsSpecularRT, false);
+      } finally {
+        this._restoreFromSpecular();
+      }
+      if (debug.showObjectSpecular) {
+        const s = new Sprite(this._objectsSpecularRT);
+        renderer.render({ container: s, target: this._normalMappedObjectsRT, clear: true });
+        s.destroy();
+        return;
+      }
+    }
+
+    // ------------------------------------------------------------------
     // 6. Normal-map objects pass → _normalMappedObjectsRT
     //    C#: clear to Color.Transparent (NOT opaque black) so that non-object pixels
     //    remain transparent and don't cover the ground layer below.
@@ -587,6 +633,7 @@ export class ShadowSystem {
     renderer.render({ container: this._emptyContainer, target: this._normalMappedObjectsRT, clear: true });
 
     this._normalMapFilter.setNormalMap(this._objectsNormalRT);
+    this._normalMapFilter.setSpecular(objectSpecular ? this._objectsSpecularRT : null, VISTA);
     this._normalMapFilter.blendMode = "add";
 
     // Ambient-only pass (same fix as ground pass — ambient once, not per-light).
@@ -787,6 +834,7 @@ export class ShadowSystem {
     this._objectsRT.destroy();
     this._objectsNormalRT.destroy();
     this._normalMappedObjectsRT.destroy();
+    this._objectsSpecularRT.destroy();
     this._lightmap.destroy();
     this._perLightRT.destroy();
     this._blurredRT.destroy();
@@ -815,6 +863,29 @@ export class ShadowSystem {
       sx: (wx - cw.pivot.x) * cw.scale.x + cw.position.x,
       sy: (wy - cw.pivot.y) * cw.scale.y + cw.position.y,
     };
+  }
+
+  /**
+   * Mette a ogni sprite di normal la sua specular; tutto il resto (sprite senza specular, o un figlio che non è uno
+   * sprite) si disegna nero con la sua sagoma, così copre il riflesso di ciò che ha dietro invece di scrivere i colori
+   * della normal come se fossero un materiale lucido. Ricorda cosa aveva ognuno.
+   */
+  private _swapToSpecular(container: Container): void {
+    for (const child of container.children) {
+      const texture = child instanceof Sprite ? child.texture : null;
+      this._specSaved.push({ child, texture, tint: child.tint });
+      const spec = texture ? this._objectSpeculars.get(texture) : undefined;
+      if (spec) (child as Sprite).texture = spec;
+      else child.tint = 0x000000;
+    }
+  }
+
+  private _restoreFromSpecular(): void {
+    for (const { child, texture, tint } of this._specSaved) {
+      if (texture) (child as Sprite).texture = texture;
+      child.tint = tint;
+    }
+    this._specSaved.length = 0;
   }
 
   private _readRenderDebugConfig(): RenderDebugConfig {
@@ -856,6 +927,8 @@ export class ShadowSystem {
       showSpecLightmask: source.showSpecLightmask ?? DEFAULT_RENDER_DEBUG.showSpecLightmask,
       showSpecMasked: source.showSpecMasked ?? DEFAULT_RENDER_DEBUG.showSpecMasked,
       showLightmap: source.showLightmap ?? DEFAULT_RENDER_DEBUG.showLightmap,
+      disableObjectSpecular: source.disableObjectSpecular ?? DEFAULT_RENDER_DEBUG.disableObjectSpecular,
+      showObjectSpecular: source.showObjectSpecular ?? DEFAULT_RENDER_DEBUG.showObjectSpecular,
     };
   }
 

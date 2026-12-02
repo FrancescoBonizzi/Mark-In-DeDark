@@ -7,7 +7,7 @@ import {
   Texture,
   TextureSource,
 } from "pixi.js";
-import { getPackTextures, getTexture, loadAssets } from "../assets/AssetsLoader";
+import { getPackTextures, getTexture, loadAssets, objectSpeculars } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
@@ -312,6 +312,7 @@ export async function initGame(
       grid.objectsContainer,
       grid.objectsNormalContainer,
       glowTexture,
+      objectSpeculars(assets.spriteSheets),
     );
     shadowSystem.ambientColor = levelCustomization.penumbraAmbientColor;
     shadowSystem.ambientAlpha = levelCustomization.penumbraAmbientAlpha;

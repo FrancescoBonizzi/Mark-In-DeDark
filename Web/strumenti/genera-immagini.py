@@ -5,6 +5,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py <id> [quante]
   python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>
   python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
+  python3 strumenti/genera-immagini.py ripetibile-cella <numero della cella> <grezza di pavimento-cellN>
 
 Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/ (esclusa da git) e i token
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.

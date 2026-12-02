@@ -53,7 +53,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista (le decal di muro comprese); una
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
-- [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice.
+- [ ] Ogni strato: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice
+  (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, catene col lucchetto chiuso e aperto,
   lanterne al minimo e accese): sono la costante del gioco, vedi `docs/STRATI.md`.
 - [ ] Rifare le decal venute peggio.
