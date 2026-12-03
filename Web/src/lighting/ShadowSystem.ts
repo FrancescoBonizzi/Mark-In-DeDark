@@ -388,8 +388,7 @@ export class ShadowSystem {
       hull.enabled = wall.hullRects.length > 0;
     }
 
-    // Animate lights
-    for (const light of this.lights) light.update(deltaMS);
+    // NOTE: le luci le anima chi le porta (personaggi, candele): animarle anche qui ne raddoppiava il ritmo.
 
     // Sync playerDeathContainer with camera transform every frame (children use world coords)
     this.playerDeathContainer.position.copyFrom(cw.position);
@@ -685,7 +684,7 @@ export class ShadowSystem {
       const lightSprite = new Sprite(this._lightTexture);
       lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
       lightSprite.anchor.set(0.5);
-      // C#: PenumbraLight uses Position + (-10, +75), not the raw torch point.
+      // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
       lightSprite.x = penumbraPos.x;
       lightSprite.y = penumbraPos.y;
       lightSprite.tint = light.currentColor;

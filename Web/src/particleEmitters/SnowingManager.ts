@@ -92,7 +92,7 @@ function snowLight(light: MarkLight): SnowLight {
     ...color,
     discX: disc.x,
     discY: disc.y,
-    // Il cerchio ha diametro light.radius: pieno fino al 70% del raggio, poi a zero sul bordo, sommato.
+    // Il cerchio ha diametro light.radius: pieno fino a LIGHTMAP_FLAT_EDGE del raggio, poi a zero sul bordo, sommato.
     discRadius: light.castsShadows ? light.radius / 2 : 0,
   };
 }

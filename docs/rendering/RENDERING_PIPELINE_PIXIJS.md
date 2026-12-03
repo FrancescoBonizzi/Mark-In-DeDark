@@ -373,7 +373,7 @@ a) Fill ambient:
 
 b) Per ogni light (enabled=true):
    1. Crea perLightContainer con camera transform clonata
-    2. Calcola `penumbraPos = light.getPenumbraPosition()` (`x-10, y+75`)
+    2. Calcola `penumbraPos = light.getPenumbraPosition()` (x della fiamma, `floorY` = piedi di chi la porta)
    2. lightSprite = Sprite(_lightTexture)
       lightSprite.scale = light.radius / 256
       lightSprite.anchor = (0.5, 0.5)
@@ -581,7 +581,7 @@ _originalColor2:         number            // Backup del color2 originale
 ```typescript
 setTemporaryColor(color: number): void  // Sovrascrive color2 (Skeleton rage, Taurus charge)
 resetColor(): void                      // Ripristina _originalColor2 in color2
-getPenumbraPosition(): { x, y }         // Ritorna { x: position.x - 10, y: position.y + 75 }
+getPenumbraPosition(): { x, y }         // Ritorna { x: position.x, y: floorY ?? position.y }
 ```
 
 **Valori default del costruttore** (usati quando l'opzione non è specificata):

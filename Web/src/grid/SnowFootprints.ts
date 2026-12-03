@@ -2,7 +2,7 @@ import { Renderer, Sprite, Spritesheet, Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
 import type { Character } from "../characters/Character";
 import { CharacterState } from "../characters/CharacterState";
-import { GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
+import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
 import { CELL_SIZE } from "./GameCell";
 import type { GameGrid } from "./GameGrid";
 import { Z_GROUND_FOOTPRINTS } from "./ZIndexCalculator";
@@ -11,8 +11,6 @@ import { Z_GROUND_FOOTPRINTS } from "./ZIndexCalculator";
 const FILL_SECONDS = 120;
 /** Due passi per cella, come il ciclo di camminata di Mark (Player.ts). */
 const STEP_UNITS = CELL_SIZE / 2;
-/** I piedi stanno 24 pixel di gioco sotto il centro della tela del personaggio (CLAUDE.md, Sprite e atlas). */
-const FEET_BELOW_CENTER = 24 * GAME_PIXEL_UNITS;
 /** Mezza distanza fra i due piedi, di traverso al passo, in pixel di gioco. */
 const FOOT_SPREAD = 3;
 

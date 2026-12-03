@@ -12,7 +12,7 @@ export const LIGHT_CALIBRATION_ZOOM = 8 / 15;
 
 /**
  * Frazione del raggio fino a cui il cerchio di luce delle ombre è pieno, poi cala a zero sul bordo. Bassa perché una
- * fiamma è forte vicino e fioca lontano: lo stesso raggio mostra la stessa area, senza il bordo netto di un faro.
+ * fiamma è forte vicino e fioca lontano: la luce arriva fino allo stesso bordo, senza il taglio netto di un faro.
  * WARNING: la neve rifà lo stesso cerchio a codice (SnowingManager), quindi legge questo valore.
  */
 export const LIGHTMAP_FLAT_EDGE = 0.4;
@@ -114,7 +114,7 @@ export class MarkLight {
       // Seni a frequenze non multiple fra loro: un tremolio che non si ripete a vista, come una fiamma nell'aria.
       this._flickerClock += deltaMS / 1000;
       const c = this._flickerClock;
-      const noise = (Math.sin(c * 7.3) + Math.sin(c * 13.1 + 1.7) + Math.sin(c * 2.9 + 4.1)) / 6 + 0.5;
+      const noise = (Math.sin(c * 14.6) + Math.sin(c * 26.2 + 1.7) + Math.sin(c * 5.8 + 4.1)) / 6 + 0.5;
       this.currentColor = lerpColor(this.currentColor, 0x000000, this.flicker * noise);
     }
   }
@@ -145,14 +145,14 @@ export class MarkLight {
   }
 
   /**
-   * Da dove partono le ombre dei muri, rispetto alla fiamma. I muri sono più alti di ogni luce, quindi l'ombra a
-   * terra si proietta dal punto del pavimento sotto la fiamma: chi porta la luce lo aggiorna con la sua posa.
+   * Quota del pavimento sotto la fiamma, che chi porta la luce aggiorna coi suoi piedi. I muri sono più alti di ogni
+   * luce, quindi l'ombra a terra si proietta da quel punto. Null per una luce appoggiata a terra.
    */
-  penumbraOffset: { x: number; y: number } = { x: -10, y: 75 };
+  floorY: number | null = null;
 
   /** Origine delle ombre e centro del cerchio di luce sul pavimento. */
   getPenumbraPosition(): { x: number; y: number } {
-    return { x: this.position.x + this.penumbraOffset.x, y: this.position.y + this.penumbraOffset.y };
+    return { x: this.position.x, y: this.floorY ?? this.position.y };
   }
 }
 
