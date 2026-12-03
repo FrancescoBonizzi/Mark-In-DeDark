@@ -889,6 +889,22 @@ A2_PAVIMENTO = (
 )
 
 
+# La chiave dei livelli (03/12/2026, scelta da Francesco): d'ottone come il lucchetto che apre, con l'impugnatura a
+# forma dei baffi dello stemma della casata (l'eredità dei padri è un'apparenza, docs/STORIA.md). Non è la chiave di
+# piombo del Ventre, che resta il premio finale.
+CHIAVE_LIVELLO = (
+    "Pixel art item sprite for a dark top-down adventure game: one old key standing upright, bow at the top and bit at "
+    "the bottom, seen from the front, about twice as tall as it is wide. It is made of polished golden brass with "
+    "exactly the colors of the padlock in the first image. Its bow is shaped like a pair of big curled handlebar "
+    "moustaches, like the golden moustaches on the coat of arms of the second image, so the moustaches are clearly "
+    "readable even when small. A sturdy round shaft and a simple chunky bit with two teeth. Bright warm highlights "
+    "on the upper left, so it shines in the dark. Chunky pixel art, drawn exactly as if the key were only 40 pixels "
+    "tall, then scaled up: every pixel a perfect square of one flat color. NO black outline: the edges use the "
+    "darkest brass tone. No gradients, no dithering, no anti-aliasing, no blur, no text, no shadow, fully "
+    "transparent background, only the key."
+)
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
@@ -931,6 +947,8 @@ ASSET = {
     **{f"a2-muro-{n}": (prompt_muro_cortile(n), "1024x1024",
                         [siepe_di_oggi(n), rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6")])
        for n in SIEPE_PEZZI},
+    "chiave": (CHIAVE_LIVELLO, "1024x1024", [rifatto("Effects/Lucchetto/lucchetto"),
+                                     rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_3")]),
     "a2-sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + A2_SENTIERO + " in four directions. The "
                              "first image is only a layout guide: the flat grey cross marks where the path goes and "
                              "how wide it is (two thirds of the tile). The snow must be exactly the snow of the second "

@@ -1,4 +1,5 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Spritesheet } from "pixi.js";
+import { getTexture } from "../assets/AssetsLoader";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
@@ -12,7 +13,11 @@ import { GAME_PIXEL_UNITS, GAME_PIXELS_H, GAME_PIXELS_W } from "../world/pixelGr
 interface SnowDepth {
   /** Quota dei fiocchi totali in questo strato. */
   share: number;
-  sizePixels: number;
+  /**
+   * I fiocchi dello strato, a caso fra questi: sprite a grana fine, un pixel dell'immagine per pixel di gioco. Lontani
+   * un pixel solo; vicini disegnati 3×3, a croce e a X (03/12/2026: il quadratino da 2 pixel non si leggeva come neve).
+   */
+  sprites: readonly string[];
   parallax: number;
   fallSpeed: { min: number; max: number };
   /** Quanto il vento sposta lo strato rispetto al valore globale. */
@@ -22,9 +27,9 @@ interface SnowDepth {
 }
 
 const DEPTHS: readonly SnowDepth[] = [
-  { share: 0.55, sizePixels: 1, parallax: 1.0, fallSpeed: { min: 16, max: 24 }, windFactor: 0.8, sway: { min: 1, max: 2.5 } },
-  { share: 0.33, sizePixels: 1, parallax: 1.15, fallSpeed: { min: 26, max: 36 }, windFactor: 1.0, sway: { min: 1.5, max: 3.5 } },
-  { share: 0.12, sizePixels: 2, parallax: 1.35, fallSpeed: { min: 40, max: 54 }, windFactor: 1.2, sway: { min: 2, max: 5 } },
+  { share: 0.55, sprites: ["Effects/snowflake"], parallax: 1.0, fallSpeed: { min: 16, max: 24 }, windFactor: 0.8, sway: { min: 1, max: 2.5 } },
+  { share: 0.33, sprites: ["Effects/snowflake"], parallax: 1.15, fallSpeed: { min: 26, max: 36 }, windFactor: 1.0, sway: { min: 1.5, max: 3.5 } },
+  { share: 0.12, sprites: ["Effects/snowflake_vicino_1", "Effects/snowflake_vicino_2"], parallax: 1.35, fallSpeed: { min: 40, max: 54 }, windFactor: 1.2, sway: { min: 2, max: 5 } },
 ];
 
 /** Fiocchi presenti insieme nella vista di 960×540 pixel di gioco. */
@@ -141,7 +146,7 @@ export class SnowingManager {
   private _lastCameraY: number;
 
   constructor(
-    texture: Texture,
+    sheets: Spritesheet[],
     camera: Camera,
     /** Container nelle coordinate del mondo, sopra luci e ombre: ShadowSystem.worldIndicatorsContainer. */
     parent: Container,
@@ -158,9 +163,7 @@ export class SnowingManager {
     for (const depth of DEPTHS) {
       const count = Math.round(FLAKES * depth.share);
       for (let i = 0; i < count; i++) {
-        const sprite = new Sprite(texture);
-        // La texture è un pixel dell'atlas `pixel` (4 unità): la scala la porta a 1 o 2 pixel di gioco.
-        sprite.scale.set((depth.sizePixels * GAME_PIXEL_UNITS) / texture.width);
+        const sprite = new Sprite(getTexture(sheets, depth.sprites[Math.floor(Math.random() * depth.sprites.length)]!));
         this._container.addChild(sprite);
         this._flakes.push({
           sprite,
