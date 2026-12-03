@@ -6,8 +6,12 @@ export interface LevelConfig {
     ambientazioneId: number;
     /** Le varianti del pavimento (`Pavimento/pavimento_N`): il gioco ne sceglie una dalla posizione. */
     floor: GroundVariant[];
-    /** I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato). */
-    path: Map<string, GroundVariant>;
+    /**
+     * I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato), con le
+     * varianti `sentiero_<NESO>_2`, `_3`, …: il gioco ne sceglie una dalla posizione, così un rettilineo lungo non
+     * ripete la stessa chiazza di neve a ogni cella.
+     */
+    path: Map<string, GroundVariant[]>;
     darkCellTexture: Texture;
     /**
      * Le varianti della massa dei muri vista dall'alto (`Massa/massa_N`): il gioco la disegna nel vuoto che tocca
@@ -177,10 +181,17 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
     }
     if (floor.length === 0) throw new Error(`L'ambientazione ${ambientazioneId} non ha il pavimento (${p}/Pavimento/pavimento_1).`);
 
-    const path = new Map<string, GroundVariant>();
+    const path = new Map<string, GroundVariant[]>();
     for (const mask of PATH_MASKS) {
-        const v = groundVariant(sheets, `${p}/Sentiero/sentiero_${mask}`);
-        if (v) path.set(mask, v);
+        const prima = groundVariant(sheets, `${p}/Sentiero/sentiero_${mask}`);
+        if (!prima) continue;
+        const pezzi = [prima];
+        for (let n = 2; ; n++) {
+            const v = groundVariant(sheets, `${p}/Sentiero/sentiero_${mask}_${n}`);
+            if (!v) break;
+            pezzi.push(v);
+        }
+        path.set(mask, pezzi);
     }
 
     const randomHorizontalWalls: Texture[] = [];

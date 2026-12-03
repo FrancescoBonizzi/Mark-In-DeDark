@@ -325,7 +325,8 @@ export class GameGrid {
           (this._isPath(col + 1, row) ? "E" : "") +
           (this._isPath(col, row + 1) ? "S" : "") +
           (this._isPath(col - 1, row) ? "O" : "");
-        this._setGround(cell, this._config.path.get(mask || "0") ?? this._floorVariant(cell));
+        const pezzi = this._config.path.get(mask || "0");
+        this._setGround(cell, pezzi ? pezzi[variantIndex(pezzi.length, col, row, VariantSalt.Path)]! : this._floorVariant(cell));
         break;
       }
 

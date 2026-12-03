@@ -100,7 +100,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 **La critica.** Lo stemma della casata è un paio di baffi: l'eredità dei padri è un'apparenza. Sopra il portone: «Qui si entra bambini, si esce uomini». Non è disegnata (a questa grana le lettere non stanno sul portone): la legge Mark, come testo del livello davanti all'uscita. Le maschere hanno tutte i baffi.
 
 - **Pavimento**: la neve del giardino, posata piatta sul lastricato del cortile: è la stessa nevicata, cambia ciò che sta sotto. I cumuli stanno ai piedi dei muri, non nel pavimento (in una cella che si ripete diventerebbero pois); le lastre che affiorano dalla neve sono state provate e scartate, si leggevano come pietrisco sparso
-- **Sentiero**: il lastricato spalato, pietra grigia consumata e bagnata, che porta al portone fra due bordi di neve
+- **Sentiero**: il lastricato spalato di una piazza: lastre di pietra grigia quasi quadrate in griglia (i ciottoli irregolari si leggevano come sassi nella neve), largo due terzi di cella, fra due bordi di neve, con chiazze di neve lasciate qua e là dalla spalatura
 - **Muri**: muretti e mura di pietra grigia del cortile, con la neve in cima
 - **Pilastri**: pilastri di pietra con la neve in cima
 - **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata; poi l'edera e la pietra con la neve al piede, già disegnate per il giardino, quando un livello le usa

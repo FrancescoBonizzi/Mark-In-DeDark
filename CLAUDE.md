@@ -81,7 +81,7 @@ Si committano insieme sorgenti e atlas. `npm run dev` e `npm run build` si ferma
 corrisponde più alle sorgenti. Immagini con gli stessi pixel condividono il rettangolo.
 
 Un'ambientazione (`Grounds/ambientazioneN/`) ha solo immagini vere, niente segnaposto: `Pavimento/pavimento_K` (varianti),
-`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
+`Sentiero/sentiero_<NESO>` (il pezzo per le vicine di sentiero, `sentiero_0` se isolato, con varianti `sentiero_<NESO>_K` scelte dalla posizione), `Massa/massa_K` (varianti con la stessa cornice di 4 pixel, così si affiancano in
 qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli comuni
 `Grounds/MassaSfuma/`; dietro i muri di un altro materiale `Massa/<materiale>/massa_K`, vedi `MATERIALE_DEI_MURI` in
 `LevelConfig.ts`), e i sei muri

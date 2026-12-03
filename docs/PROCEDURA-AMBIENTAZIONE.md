@@ -48,6 +48,11 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma. Le porta
    nell'ambientazione `pulisci-immagini.py sentiero` (per un'ambientazione nuova l'incrocio si passa come
    `aN-sentiero-incrocio/<file>`, e si fanno solo le forme che i livelli usano).
+   Un materiale regolare (lastre, assi, piastrelle) generato forma per forma non combacia fra le celle: si generano
+   invece gruppi di 2×2 celle che si ripetono su sé stessi (`genera-immagini.py a2-sentiero-gruppo-<gruppo>`), e
+   `pulisci-immagini.py sentiero … a2-` ne taglia le celle, tiene la neve disegnata e mette la lastra scelta
+   allineata al mondo. Più grezze di un gruppo danno le varianti `sentiero_<NESO>_K`. Un gruppo di soli rettilinei il
+   modello lo disegna come un sentiero solo: le varianti dei rettilinei vengono da più gruppi «croce».
 
 ## 2. Muri, pilastri, muri speciali
 
