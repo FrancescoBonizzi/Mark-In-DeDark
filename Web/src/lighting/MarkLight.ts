@@ -10,6 +10,13 @@
  */
 export const LIGHT_CALIBRATION_ZOOM = 8 / 15;
 
+/**
+ * Frazione del raggio fino a cui il cerchio di luce delle ombre è pieno, poi cala a zero sul bordo. Bassa perché una
+ * fiamma è forte vicino e fioca lontano: lo stesso raggio mostra la stessa area, senza il bordo netto di un faro.
+ * WARNING: la neve rifà lo stesso cerchio a codice (SnowingManager), quindi legge questo valore.
+ */
+export const LIGHTMAP_FLAT_EDGE = 0.4;
+
 /** Un colore 0xRRGGBB come canali 0-1. */
 export function colorChannels(color: number): { r: number; g: number; b: number } {
   return { r: ((color >> 16) & 0xff) / 255, g: ((color >> 8) & 0xff) / 255, b: (color & 0xff) / 255 };
@@ -45,6 +52,10 @@ export class MarkLight {
   wallOpacityFactor = 1;
   /** Scale of the glow sprite for this light (C# _lightMaskDrawingInfos.Scale = 2). */
   lightMaskScale = 2.0;
+  /** Quota di intensità che il tremolio della fiamma toglie al massimo (0 = luce ferma). */
+  flicker = 0;
+
+  private _flickerClock = 0;
 
   private _t = 0;
   private _direction = 1;
@@ -99,6 +110,13 @@ export class MarkLight {
       this.color2,
       this._t / this._period,
     );
+    if (this.flicker > 0) {
+      // Seni a frequenze non multiple fra loro: un tremolio che non si ripete a vista, come una fiamma nell'aria.
+      this._flickerClock += deltaMS / 1000;
+      const c = this._flickerClock;
+      const noise = (Math.sin(c * 7.3) + Math.sin(c * 13.1 + 1.7) + Math.sin(c * 2.9 + 4.1)) / 6 + 0.5;
+      this.currentColor = lerpColor(this.currentColor, 0x000000, this.flicker * noise);
+    }
   }
 
   /** Distance squared for ground normal map pass. */
