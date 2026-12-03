@@ -3,7 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
-  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio> [prefisso, es. a2-]
+  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>   (solo il giardino)
   python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
   python3 strumenti/genera-immagini.py ripetibile-cella <numero della cella> <grezza di pavimento-cellN>
 
@@ -174,15 +174,16 @@ def erba_approvata() -> Image.Image:
 BRACCI = {"N": "the top edge", "E": "the right edge", "S": "the bottom edge", "O": "the left edge"}
 
 
-def sagoma_incrocio(neve=None) -> Image.Image:
-    """La neve scelta con un incrocio piatto grigio-bruno largo un terzo della cella: dà solo forma e larghezza.
-    Con la siepe di oggi come riferimento il modello ridisegnava la siepe (verde, larga), non la ghiaia."""
+def sagoma_incrocio(neve=None, larghezza: float = 1 / 3) -> Image.Image:
+    """La neve scelta con un incrocio piatto grigio-bruno largo `larghezza` della cella (un terzo nel giardino): dà
+    solo forma e larghezza. Con la siepe di oggi come riferimento il modello ridisegnava la siepe (verde, larga), non
+    la ghiaia."""
     tela = (neve or neve_scelta)().resize((1024, 1024), Image.NEAREST)
     from PIL import ImageDraw
     d = ImageDraw.Draw(tela)
-    terzo = 1024 // 3
-    d.rectangle((terzo, 0, 2 * terzo, 1023), fill=(122, 112, 100, 255))
-    d.rectangle((0, terzo, 1023, 2 * terzo), fill=(122, 112, 100, 255))
+    a, b = round(512 - 512 * larghezza), round(512 + 512 * larghezza)
+    d.rectangle((a, 0, b, 1023), fill=(122, 112, 100, 255))
+    d.rectangle((0, a, 1023, b), fill=(122, 112, 100, 255))
     return tela
 
 
@@ -226,6 +227,9 @@ def forma_sentiero(maschera: str, incrocio: str, prefisso: str = "") -> Path:
     """Una forma del sentiero: la sagoma della forma come guida, l'incrocio scelto (grezza in
     .grezze/<prefisso>sentiero-incrocio/) come riferimento di materiale e stile. Il prefisso è quello degli id
     dell'ambientazione («a2-»), vuoto per il giardino."""
+    if prefisso not in SENTIERI:
+        raise SystemExit(f"«{prefisso}» non fa le forme una per una: il suo sentiero viene dai gruppi "
+                         f"«{prefisso}sentiero-gruppo-…» (vedi GRUPPI_SENTIERO)")
     materiale, neve = SENTIERI[prefisso]
     sorgente = GREZZE / f"{prefisso}sentiero-incrocio" / incrocio
     lati = [BRACCI[l] for l in "NESO" if l in maschera]
@@ -690,27 +694,86 @@ def castello_pixel(nome: str):
     return siepe_di_oggi(nome, FACCIATA_OGGI)
 
 
-# Il lastricato spalato del cortile, la materia del sentiero: pietra fitta di dettaglio come la ghiaia del giardino.
-A2_LASTRICATO = (
-    "Pixel art floor tile for a dark top-down adventure game, seen from straight above: the old stone paving of a "
-    "castle courtyard, swept clear of snow, at night. Irregular grey flagstones of different sizes and shapes, "
-    "fitted together like an old cobbled yard, worn smooth in the middle and chipped at the corners, with fine "
-    "cracks, small stains, and dark joints filled with grit, frost and a few crumbs of snow. Cool grey stone with "
-    "the colors of the castle wall in the first image, damp and slightly darker where the snow melted. Level of "
-    "detail and richness like the gravel path of the second image. The tile fills the whole image edge to edge "
-    "evenly, with no border and no center of interest, and repeats seamlessly with itself. VERY FINE pixel art, "
-    "drawn exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled up: every single "
-    "pixel is a perfect square of one flat color about 14 image pixels wide. No outline, no gradients, no "
-    "dithering, no anti-aliasing, no blur, no text."
+# Lastre regolari di piazza al posto dei ciottoli (03/12/2026): i ciottoli irregolari si leggevano come sassi nella
+# neve. Scelte da Francesco fra queste e le file sfalsate di lastre rettangolari: le quasi quadrate in griglia.
+A2_LASTRE = (
+    "Pixel art floor tile for a dark top-down adventure game, seen from straight above: the paving of an old castle "
+    "square, swept clear of snow, at night. {disposizione} Cut grey stone with the colors of the castle wall in the "
+    "first image: each slab flat, worn smooth, slightly different in tone from its neighbours, with a few fine cracks, "
+    "chipped corners and small stains; thin dark joints filled with grit and frost, a few crumbs of snow in them. "
+    "The joints are straight but hand-laid, not a perfect machine grid. The tile fills the whole image edge to edge "
+    "evenly, with no border and no center of interest, and repeats seamlessly with itself: every joint that leaves "
+    "one edge comes back at the same place on the opposite edge. VERY FINE pixel art, drawn exactly as if the whole "
+    "image were only 72 pixels wide and 72 pixels tall, then scaled up: every single pixel is a perfect square of one "
+    "flat color about 14 image pixels wide. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text."
 )
+A2_DISPOSIZIONI = {
+    "quadre": "Large almost-square slabs laid in a regular grid: exactly three slabs across and three down the tile, "
+              "a few of them split in two by an old crack.",
+}
 
 
-# Il sentiero del cortile: il lastricato spalato, coi bordi di neve ammucchiata dalla pala.
+# Il sentiero del cortile: il lastricato spalato, coi bordi di neve ammucchiata dalla pala. Dal 03/12/2026 lastre
+# quasi quadrate in griglia (la variante B2 di a2-lastricato-quadre) al posto dei ciottoli irregolari, che si leggevano
+# come sassi nella neve, e largo due terzi di cella invece di uno: una piazza spalata, non una striscia.
 A2_SENTIERO = (
-    "a path of old grey stone paving swept clear of snow through a snowy castle courtyard, made of the irregular "
-    "worn flagstones of the reference paving, damp and darker near its edges, with the shoveled snow banked up in "
-    "soft low ridges along both sides, so the path blends naturally into the snow"
+    "a wide path of old grey stone paving swept clear of snow through a snowy castle square, made of the large "
+    "almost-square flagstones of the reference paving laid in a regular grid, exactly two slabs across the width of "
+    "the path, damp and darker near its edges, with the shoveled snow banked up in soft low ridges along both sides, "
+    "so the path blends naturally into the snow. The shoveling was uneven: here and there on the slabs lie clearly "
+    "visible irregular patches of leftover trampled snow, each about as big as half a slab, some touching the snowy "
+    "edges and some alone in the middle, and the snowy edges bulge in and out a little"
 )
+A2_LARGHEZZA_SENTIERO = 2 / 3
+A2_LASTRE_SCELTE = "20261203-093246-2.png"  # a2-lastricato-quadre, la B2
+
+
+# Gruppi di celle del sentiero del cortile, generati insieme in un'immagine 2×2 che si ripete su sé stessa: generate una per
+# una, le forme avevano bordi diversi dove si toccano, e con le lastre regolari le tacche si vedevano a ogni cella
+# (03/12/2026). Ogni gruppo è chiuso: ogni braccio arriva a un altro braccio, anche oltre il bordo dell'immagine.
+A2_GRUPPI_SENTIERO = {"croce": [["NESO", "EO"], ["NS", "0"]],
+                      "curve": [["S", "S"], ["NE", "NO"]],
+                      "fine": [["S", "0"], ["N", "0"]]}
+# Le varianti dei rettilinei vengono da altri gruppi «croce»: un gruppo di soli rettilinei (2×2 tutti EO o tutti NS) il
+# modello lo disegnava come un sentiero solo, largo o girato (03/12/2026).
+
+
+def sagoma_gruppo(gruppo: str) -> Image.Image:
+    """La neve del cortile su 2×2 celle da 512 con le forme del gruppo in grigio piatto, larghe A2_LARGHEZZA_SENTIERO."""
+    from PIL import ImageDraw
+    cella = Image.open(QUI.parent / "grafica/fine/Grounds/ambientazione2/Pavimento/pavimento_1.png").convert("RGBA")
+    tela = Image.new("RGBA", (1024, 1024))
+    for gx in range(2):
+        for gy in range(2):
+            tela.paste(cella.resize((512, 512), Image.NEAREST), (gx * 512, gy * 512))
+    d, g = ImageDraw.Draw(tela), (122, 112, 100, 255)
+    for gy, riga in enumerate(A2_GRUPPI_SENTIERO[gruppo]):
+        for gx, maschera in enumerate(riga):
+            if maschera == "0":
+                continue
+            ox, oy, c = gx * 512, gy * 512, 256
+            a, b = round(c - c * A2_LARGHEZZA_SENTIERO), round(c + c * A2_LARGHEZZA_SENTIERO)
+            d.rectangle((ox + a, oy + a, ox + b, oy + b), fill=g)
+            if "N" in maschera: d.rectangle((ox + a, oy, ox + b, oy + c), fill=g)
+            if "S" in maschera: d.rectangle((ox + a, oy + c, ox + b, oy + 511), fill=g)
+            if "O" in maschera: d.rectangle((ox, oy + a, ox + c, oy + b), fill=g)
+            if "E" in maschera: d.rectangle((ox + c, oy + a, ox + 511, oy + b), fill=g)
+    return tela
+
+
+def prompt_gruppo_sentiero() -> str:
+    return ("Pixel art floor for a dark top-down adventure game, seen from straight above: four floor tiles in a 2 by 2 "
+            "grid, drawn as ONE continuous picture that repeats seamlessly with itself (what leaves the right edge comes "
+            "back on the left edge, what leaves the bottom edge comes back on the top edge). It shows " + A2_SENTIERO +
+            ". The first image is only a layout guide: draw the path exactly where its flat grey shape is, with "
+            "irregular soft snowy edges that stay close to the grey shape, never far outside it and nowhere else; "
+            "where the grey shape is cut by the image edge, the path continues on the opposite edge. The snow must be "
+            "exactly the snow of the first image: same colors, same soft blue shadow marks. The second image is the "
+            "stone paving to use: same flagstones, same colors, same size of the slabs relative to the grey shape (two "
+            "slabs across the path). The third image shows the style of the snowy edges and of the leftover patches. "
+            "VERY FINE pixel art, drawn exactly as if the whole image were only 144 pixels wide and 144 pixels tall, then "
+            "scaled up: every single pixel is a perfect square of one flat color about 7 image pixels wide. No outline, "
+            "no gradients, no dithering, no anti-aliasing, no blur, no text, the picture fills the whole image.")
 
 
 def neve_cortile() -> Image.Image:
@@ -870,13 +933,18 @@ ASSET = {
        for n in SIEPE_PEZZI},
     "a2-sentiero-incrocio": (PAVIMENTO + "The tile shows a crossroads: " + A2_SENTIERO + " in four directions. The "
                              "first image is only a layout guide: the flat grey cross marks where the path goes and "
-                             "how wide it is (one third of the tile). The snow must be exactly the snow of the second "
-                             "image: same colors, same wind ripples. The third image is the stone paving to use for "
+                             "how wide it is (two thirds of the tile). The snow must be exactly the snow of the second "
+                             "image: same colors, same soft blue shadow marks. The third image is the stone paving to use for "
                              "the path: same flagstones, same colors, same detail.", "1024x1024",
-                             [lambda: sagoma_incrocio(neve_cortile), neve_cortile,
-                              grezza_scelta("a2-lastricato", "20261202-182608-4.png")]),
-    "a2-lastricato": (A2_LASTRICATO, "1024x1024", [castello_pixel("wall_special_1"),
-                                                     rifatto("Grounds/ambientazione1/Sentiero/sentiero_NESO")]),
+                             [lambda: sagoma_incrocio(neve_cortile, A2_LARGHEZZA_SENTIERO), neve_cortile,
+                              grezza_scelta("a2-lastricato-quadre", A2_LASTRE_SCELTE)]),
+    **{f"a2-sentiero-gruppo-{g}": (prompt_gruppo_sentiero(), "1024x1024",
+                                   [lambda g=g: sagoma_gruppo(g), grezza_scelta("a2-lastricato-quadre", A2_LASTRE_SCELTE),
+                                    grezza_scelta("a2-sentiero-incrocio", "20261203-095110-1.png")])
+       for g in A2_GRUPPI_SENTIERO},
+    **{f"a2-lastricato-{k}": (A2_LASTRE.format(disposizione=v), "1024x1024",
+                              [rifatto("Grounds/ambientazione2/RandomWalls/wall_horizontal_1")])
+       for k, v in A2_DISPOSIZIONI.items()},
     **{f"ghost-concetto-{k}": (GHOST_BASE + v + TAURUS_FINE, "1536x1024", [mark_scheda, colori_ghost])
        for k, v in GHOST_CONCETTI.items()},
     **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
@@ -931,8 +999,14 @@ ASSET = {
 
 
 # Materiale del sentiero e neve su cui sta, per prefisso degli id dell'ambientazione: le forme si fanno con
-# `forma-sentiero <NESO> <incrocio> [prefisso]`.
-SENTIERI = {"": (SENTIERO, neve_scelta), "a2-": (A2_SENTIERO, neve_cortile)}
+# `forma-sentiero <NESO> <incrocio> [prefisso]`. Il cortile no: le sue forme vengono dai gruppi 2×2
+# (`a2-sentiero-gruppo-…`), perché le lastre regolari generate forma per forma non combaciavano.
+SENTIERI = {"": (SENTIERO, neve_scelta)}
+
+# Per prefisso, ciò che pulisci-immagini.py legge per tagliare i gruppi: disposizione, larghezza del sentiero, lastre.
+GRUPPI_SENTIERO = {"a2-": A2_GRUPPI_SENTIERO}
+LARGHEZZA_SENTIERO = {"a2-": A2_LARGHEZZA_SENTIERO}
+LASTRE_SENTIERO = {"a2-": f"a2-lastricato-quadre/{A2_LASTRE_SCELTE}"}
 
 
 def multipart(campi: dict[str, str], file: list[tuple[str, bytes]]) -> tuple[bytes, str]:

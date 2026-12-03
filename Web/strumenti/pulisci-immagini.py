@@ -8,7 +8,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella dell'ambientazione, es. grafica/fine/Grounds/ambientazione1>
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
-  python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio>
+  python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio | prefisso coi gruppi, es. a2->
   python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto>
   python3 strumenti/pulisci-immagini.py uniforma-porta <cancello|portone> <chiuso> <aperto> <uscita>   (aperto con stipiti e arco del chiuso)
   python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
@@ -405,12 +405,129 @@ SOGLIA_BLU_NEVE = {"": 25, "a2-": 45}
 
 # I piedi dei personaggi stanno 24 pixel sotto il centro della cella (riga 60 di 72): la fascia orizzontale del
 # sentiero va lì. Le grezze la disegnano al centro e la si abbassa qui: chiedere al modello forme già in basso
-# (`incrocio-in-basso`) non regge, metà delle forme torna al centro e i pezzi non combaciano (01/12/2026).
-ABBASSA_SENTIERO = 20
+# (`incrocio-in-basso`) non regge, metà delle forme torna al centro e i pezzi non combaciano (01/12/2026). Per prefisso
+# degli id dell'ambientazione: il sentiero del cortile è largo due terzi di cella (righe 12-60 nella grezza) e scendere
+# di 20 lo porterebbe fuori dalla cella, quindi scende di 9 (righe 21-69): i piedi stanno nella sua parte bassa.
+ABBASSA_SENTIERO = {"": 20, "a2-": 9}
 # Allargamento a codice, per lato, copiando la ghiaia poco dentro il bordo. Andava sui sassolini fitti del primo
 # giro; sul sentiero calpestato riempie le chiazze di neve di un marrone piatto: zero, la larghezza la decide il
 # prompt.
 ALLARGA_SENTIERO = 0
+
+
+# Sentieri di lastre regolari (il cortile, dal 03/12/2026): generate forma per forma, le lastre non combaciavano fra
+# le celle (fughe sfalsate, larghezze diverse, gobbe a ogni cella), e con una griglia regolare si vede subito. Dalle
+# grezze si tiene la neve (bordi spalati, cumuli, chiazze rimaste); le lastre sono quelle della grezza scelta, ridotta a
+# una cella e allineata al mondo con le fughe sui bordi del sentiero, e la larghezza resta entro pochi pixel da quella
+# voluta.
+# Le forme vengono da gruppi di 2×2 celle generati insieme (`genera-immagini.py a2-sentiero-gruppo-…`), così bordi di
+# neve e chiazze continuano da una cella all'altra; generate una per una non combaciavano. Per prefisso, le grezze
+# scelte di ogni gruppo: disposizione dei gruppi, larghezza e lastre scelte si leggono da genera-immagini.py, che le
+# ha usate per generarle. Una forma che compare più volte dà più varianti (`sentiero_EO`, `sentiero_EO_2`, …), che il
+# gioco sceglie dalla posizione.
+SENTIERO_A_GRUPPI = {"a2-": {"croce": ["20261203-095901-1.png", "20261203-100255-4.png", "20261203-100301-3.png"],
+                             "curve": ["20261203-095901-1.png"],
+                             "fine": ["20261203-095856-2.png"]}}
+
+
+def generatore():
+    """genera-immagini.py come modulo: lì stanno le scelte con cui le grezze sono state fatte."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("genera_immagini", Path(__file__).resolve().parent / "genera-immagini.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def riquadro_sentiero(larghezza: float, abbassa_di: int):
+    """Il sentiero nella cella (x0, x1, y0, y1): la larghezza chiesta alle sagome, centrata, poi abbassata."""
+    meta = round(CELLA * larghezza / 2)
+    return CELLA // 2 - meta, CELLA // 2 + meta, CELLA // 2 - meta + abbassa_di, CELLA // 2 + meta + abbassa_di
+SBORDO_MAX = 3  # di quanto la pietra può uscire dal riquadro
+NUCLEO = 5  # dentro il riquadro, oltre questa distanza dal bordo è pietra, salvo le chiazze di neve chiuse
+BORDO_DISEGNATO = 2  # pixel di pietra lungo la neve che restano quelli della grezza
+CHIAZZA_MIN = 4  # pixel di neve chiusa nella pietra che fanno una chiazza; sotto, sono briciole e torna pietra
+
+
+def lastre_allineate(grezza: Path, riquadro) -> Image.Image:
+    """La grezza delle lastre (ripetibile, con le fughe sui bordi e ogni 24 pixel) a una cella, con la fuga del bordo
+    tenuta una volta sola (affiancata diventava doppia) e spostata sui bordi del sentiero."""
+    lastre = prevalente_a_blocchi(Image.open(grezza).convert("RGB"), CELLA)
+    for i in range(CELLA):
+        lastre.putpixel((CELLA - 1, i), lastre.getpixel((CELLA - 2, i)))
+    for i in range(CELLA):
+        lastre.putpixel((i, CELLA - 1), lastre.getpixel((i, CELLA - 2)))
+    x0, _, y0, _ = riquadro
+    out = Image.new("RGB", (CELLA, CELLA))
+    for y in range(CELLA):
+        for x in range(CELLA):
+            out.putpixel((x, y), lastre.getpixel(((x - x0) % CELLA, (y - y0) % CELLA)))
+    return out
+
+
+def con_lastre(ghiaia: Image.Image, maschera: str, riquadro, lastre: Image.Image, e_neve) -> Image.Image:
+    """La forma con la pietra sostituita dalle lastre allineate e contenuta fra il riquadro ristretto di NUCLEO e
+    allargato di SBORDO_MAX (margini che si stringono fino a zero verso i bordi della cella); la neve disegnata resta
+    (bordi e chiazze chiuse)."""
+    x0, x1, y0, y1 = riquadro
+
+    def dentro(x, y, m):
+        """(x, y) nel sentiero ideale della maschera, col riquadro allargato di m (negativo: ristretto)."""
+        if x0 - m <= x < x1 + m and y0 - m <= y < y1 + m:
+            return True
+        if x0 - m <= x < x1 + m and (("N" in maschera and y < y1) or ("S" in maschera and y >= y0)):
+            return True
+        if y0 - m <= y < y1 + m and (("O" in maschera and x < x1) or ("E" in maschera and x >= x0)):
+            return True
+        return False
+
+    tutte = [(x, y) for y in range(CELLA) for x in range(CELLA)]
+    pietra = {p for p in tutte if ghiaia.getpixel(p)[3] and not e_neve(ghiaia.getpixel(p))}
+    # chiazze: neve chiusa nella pietra disegnata, che non tocca la neve fuori dal sentiero ideale
+    neve_dentro = {p for p in tutte if p not in pietra and dentro(*p, 0)}
+    chiazze, visti = set(), set()
+    for p in neve_dentro:
+        if p in visti:
+            continue
+        gruppo, coda, aperta = {p}, [p], False
+        visti.add(p)
+        while coda:
+            x, y = coda.pop()
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if not (0 <= q[0] < CELLA and 0 <= q[1] < CELLA):
+                    # sul bordo della cella la vicina in partita è un altro pezzo: la chiazza resterebbe tagliata dritta
+                    aperta = True
+                    continue
+                if q in neve_dentro:
+                    if q not in visti:
+                        visti.add(q)
+                        gruppo.add(q)
+                        coda.append(q)
+                elif q not in pietra:
+                    aperta = True
+        if not aperta and len(gruppo) >= CHIAZZA_MIN:
+            chiazze |= gruppo
+    def margine(x, y, massimo):
+        """Il margine concesso cresce dal bordo della cella verso l'interno: sul bordo il sentiero è il riquadro
+        esatto, così ogni forma combacia con qualunque vicina."""
+        return min(massimo, min(x, y, CELLA - 1 - x, CELLA - 1 - y) // 2)
+
+    finale = {p for p in tutte if dentro(*p, margine(*p, SBORDO_MAX))
+              and (p in pietra or dentro(*p, -margine(*p, NUCLEO))) and p not in chiazze}
+    # Il bordo della pietra resta quello disegnato (pietra bagnata più scura, briciole di neve): con le lastre fin sul
+    # bordo il sentiero sembrava ritagliato con le forbici.
+    bordo = {(x, y) for x, y in finale if (x, y) in pietra and any(
+        (x + dx, y + dy) not in finale and 0 <= x + dx < CELLA and 0 <= y + dy < CELLA
+        for dx in range(-BORDO_DISEGNATO, BORDO_DISEGNATO + 1) for dy in range(-BORDO_DISEGNATO, BORDO_DISEGNATO + 1))}
+    out = Image.new("RGBA", (CELLA, CELLA))
+    for p in tutte:
+        if p in bordo:
+            out.putpixel(p, ghiaia.getpixel(p))
+        elif p in finale:
+            out.putpixel(p, (*lastre.getpixel(p), 255))
+        elif ghiaia.getpixel(p)[3] and e_neve(ghiaia.getpixel(p)):
+            out.putpixel(p, ghiaia.getpixel(p))
+    return out
 
 
 ALONE_NEVE = 4  # pixel di neve disegnata tenuti attorno alla ghiaia
@@ -447,12 +564,46 @@ def brina_fra_le_pietre(ghiaia: Image.Image, sassi: set) -> set:
     return out
 
 
+def scrivi_forma(uscita: Path, nome: str, ghiaia: Image.Image, pavimento, palette_neve, tinte, e_neve, prefisso: str,
+                 intera: bool) -> None:
+    """La forma del sentiero `sentiero_<nome>` sul pavimento: pietra della ghiaia, neve disegnata solo nell'alone, rilievo."""
+    pav, pav_n, pav_s = pavimento
+    cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
+    neve_q = ghiaia.convert("RGB").quantize(palette=palette_neve, dither=Image.Dither.NONE).convert("RGB")
+    # La neve disegnata dal modello resta solo nell'alone attorno alla ghiaia (l'innesto); altrove vale quella
+    # del pavimento, che si ripete senza giunture: tenerla tutta lasciava righe dritte sui bordi delle celle.
+    sassi = {(x, y) for y in range(CELLA) for x in range(CELLA)
+             if ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y)))}
+    brina = brina_fra_le_pietre(ghiaia, sassi) if prefisso else set()
+    alone = {(x + dx, y + dy) for x, y in sassi for dx in range(-ALONE_NEVE, ALONE_NEVE + 1)
+             for dy in range(-ALONE_NEVE, ALONE_NEVE + 1) if dx * dx + dy * dy <= ALONE_NEVE * ALONE_NEVE}
+    for y in range(CELLA):
+        for x in range(CELLA):
+            c = ghiaia.getpixel((x, y))
+            if not c[3]:
+                continue
+            if e_neve(c) and (x, y) not in alone and (x, y) not in brina:
+                continue
+            if e_neve(c) and (x, y) not in brina:
+                cella.putpixel((x, y), neve_q.getpixel((x, y)))  # neve disegnata, colori del pavimento
+            else:
+                cella.putpixel((x, y), c[:3])
+                normal.putpixel((x, y), (128, 128, 255))
+                spec.putpixel((x, y), (0, 0, 0))
+    if intera:
+        cella = senza_puntini(cella, set(tinte))
+    rilievo_ghiaia(cella, normal, lambda x, y: (x, y) in sassi or (x, y) in brina)
+    cella.save(uscita / f"sentiero_{nome}.png")
+    normal.save(uscita / f"sentiero_{nome}_normal.png")
+    spec.save(uscita / f"sentiero_{nome}_spec.png")
+
+
 def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool = False) -> None:
     """Le 16 forme del sentiero (grezze più recenti in .grezze/sentiero-<maschera>, l'incrocio scelto in
     .grezze/sentiero-incrocio) a 72×72. Dalle grezze si prendono **solo i sassi**: la neve è quella del pavimento
     approvato, pixel per pixel, con il suo rilievo, così accanto al sentiero è identica a quella intorno
     (la neve ridisegnata dal modello era diversa e, col rilievo piatto, piatta).
-    - la ghiaia scende di ABBASSA_SENTIERO pixel, dove camminano i piedi; il tratto che resta scoperto in alto,
+    - la ghiaia scende di ABBASSA_SENTIERO pixel (secondo l'ambientazione), dove camminano i piedi; il tratto che resta scoperto in alto,
       se c'è il braccio nord, si prende dal fondo del braccio vero dell'incrocio (ripetere una riga dava strisce);
     - su ogni lato, per BANDA_BORDO pixel, la ghiaia è quella dell'incrocio se il braccio c'è e nessuna se non
       c'è: ogni forma si raccorda con le vicine qualunque sia la sua grezza;
@@ -460,15 +611,21 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     Con `intera` si tiene anche la neve disegnata dal modello accanto al sentiero (riportata ai colori del
     pavimento), come per le celle d'erba approvate: l'innesto nella neve resta quello del disegno.
     L'incrocio si dà come nome del file (giardino) o come `<prefisso>sentiero-incrocio/<file>` per le altre
-    ambientazioni («a2-sentiero-incrocio/…»): le forme si cercano nelle cartelle con lo stesso prefisso, e una forma mai
+    ambientazioni («a2-sentiero-incrocio/…»); per un'ambientazione coi gruppi (SENTIERO_A_GRUPPI) si dà solo il prefisso
+    («a2-»): le forme si cercano nelle cartelle con lo stesso prefisso, e una forma mai
     generata non si scrive (il gioco ripiega sul pavimento; si disegna solo ciò che i livelli usano)."""
     grezze = Path(__file__).resolve().parent / ".grezze"
+    if incrocio_scelto in SENTIERO_A_GRUPPI:
+        return sentiero_da_gruppi(uscita, pavimento, incrocio_scelto, grezze)
     cartella_incrocio, _, incrocio_scelto = incrocio_scelto.rpartition("/")
     cartella_incrocio = cartella_incrocio or "sentiero-incrocio"
     prefisso = cartella_incrocio.removesuffix("sentiero-incrocio")
+    if prefisso in SENTIERO_A_GRUPPI:
+        raise SystemExit(f"il sentiero di «{prefisso}» viene dai gruppi: passa solo il prefisso, «{prefisso}»")
     if prefisso not in SOGLIA_BLU_NEVE:
         raise SystemExit(f"prefisso «{prefisso}» senza soglia di blu: aggiungilo a SOGLIA_BLU_NEVE")
     soglia = SOGLIA_BLU_NEVE[prefisso]
+    abbassa_di = ABBASSA_SENTIERO[prefisso]
 
     def e_neve(c) -> bool:
         return c[2] - c[0] > soglia
@@ -486,7 +643,7 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
         """La ghiaia (pixel non neve) spostata in giù; sopra, il fondo del braccio di `nord` se c'è."""
         out = Image.new("RGBA", (CELLA, CELLA))
         for y in range(CELLA):
-            sy = y - ABBASSA_SENTIERO
+            sy = y - abbassa_di
             fonte = im
             if sy < 0:
                 if nord is None:
@@ -545,35 +702,55 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
             ghiaia.paste((incrocio if lato in m else vuoto).crop(box), box[:2])
         for box in ((0, 0, b, b), (CELLA - b, 0, CELLA, b), (0, CELLA - b, b, CELLA), (CELLA - b, CELLA - b, CELLA, CELLA)):
             ghiaia.paste(vuoto.crop(box), box[:2])
-        cella, normal, spec = pav.copy(), pav_n.copy(), pav_s.copy()
-        neve_q = ghiaia.convert("RGB").quantize(palette=palette_neve, dither=Image.Dither.NONE).convert("RGB")
-        # La neve disegnata dal modello resta solo nell'alone attorno alla ghiaia (l'innesto); altrove vale quella
-        # del pavimento, che si ripete senza giunture: tenerla tutta lasciava righe dritte sui bordi delle celle.
-        sassi = {(x, y) for y in range(CELLA) for x in range(CELLA)
-                 if ghiaia.getpixel((x, y))[3] and not e_neve(ghiaia.getpixel((x, y)))}
-        brina = brina_fra_le_pietre(ghiaia, sassi) if prefisso else set()
-        alone = {(x + dx, y + dy) for x, y in sassi for dx in range(-ALONE_NEVE, ALONE_NEVE + 1)
-                 for dy in range(-ALONE_NEVE, ALONE_NEVE + 1) if dx * dx + dy * dy <= ALONE_NEVE * ALONE_NEVE}
-        for y in range(CELLA):
-            for x in range(CELLA):
-                c = ghiaia.getpixel((x, y))
-                if not c[3]:
-                    continue
-                if e_neve(c) and (x, y) not in alone and (x, y) not in brina:
-                    continue
-                if e_neve(c) and (x, y) not in brina:
-                    cella.putpixel((x, y), neve_q.getpixel((x, y)))  # neve disegnata, colori del pavimento
-                else:
-                    cella.putpixel((x, y), c[:3])
-                    normal.putpixel((x, y), (128, 128, 255))
-                    spec.putpixel((x, y), (0, 0, 0))
-        if intera:
-            cella = senza_puntini(cella, set(tinte))
-        rilievo_ghiaia(cella, normal, lambda x, y: (x, y) in sassi or (x, y) in brina)
-        cella.save(uscita / f"sentiero_{m}.png")
-        normal.save(uscita / f"sentiero_{m}_normal.png")
-        spec.save(uscita / f"sentiero_{m}_spec.png")
+        scrivi_forma(uscita, m, ghiaia, (pav, pav_n, pav_s), palette_neve, tinte, e_neve, prefisso, intera)
     print(f"{fatte} forme in {uscita}")
+
+
+def sentiero_da_gruppi(uscita: Path, pavimento: Path, prefisso: str, grezze: Path) -> None:
+    """Le forme del sentiero da gruppi di 2×2 celle generati insieme (SENTIERO_A_GRUPPI). Ogni gruppo ridotto a 144×144
+    si sposta in giù di ABBASSA_SENTIERO righe girando sul bordo (si ripete su sé stesso, quindi resta continuo) e si
+    taglia nelle sue celle; poi pietra e neve come in `sentiero`. Si scrivono solo le forme dei gruppi."""
+    def e_neve(c) -> bool:
+        return c[2] - c[0] > SOGLIA_BLU_NEVE[prefisso]
+
+    abbassa_di = ABBASSA_SENTIERO[prefisso]
+    g = generatore()
+    disposizioni = g.GRUPPI_SENTIERO[prefisso]
+    riquadro = riquadro_sentiero(g.LARGHEZZA_SENTIERO[prefisso], abbassa_di)
+    lastre = lastre_allineate(grezze / g.LASTRE_SENTIERO[prefisso], riquadro)
+    forme: dict[str, list[Image.Image]] = {}
+    for gruppo, nomi in SENTIERO_A_GRUPPI[prefisso].items():
+        celle = disposizioni[gruppo]
+        for nome in nomi:
+            tela = prevalente_a_blocchi(Image.open(grezze / f"{prefisso}sentiero-gruppo-{gruppo}" / nome).convert("RGB"),
+                                        2 * CELLA)
+            giu = Image.new("RGB", tela.size)
+            giu.paste(tela, (0, abbassa_di))
+            giu.paste(tela.crop((0, 2 * CELLA - abbassa_di, 2 * CELLA, 2 * CELLA)), (0, 0))
+            for gy, riga in enumerate(celle):
+                for gx, m in enumerate(riga):
+                    if m != "0":
+                        forme.setdefault(m, []).append(
+                            giu.crop((gx * CELLA, gy * CELLA, (gx + 1) * CELLA, (gy + 1) * CELLA)).convert("RGBA"))
+    pav = Image.open(pavimento).convert("RGB")
+    base = pavimento.with_suffix("")
+    pav_n = Image.open(f"{base}_normal.png").convert("RGB")
+    pav_s = Image.open(f"{base}_spec.png").convert("RGB")
+    tinte = sorted({pav.getpixel((x, y)) for y in range(CELLA) for x in range(CELLA)})
+    palette_neve = Image.new("P", (1, 1))
+    palette_neve.putpalette([v for t in tinte for v in t] + [0, 0, 0] * (256 - len(tinte)))
+    uscita.mkdir(parents=True, exist_ok=True)
+    import re
+    for vecchio in uscita.glob("sentiero_*.png"):  # anche le varianti in più di un giro precedente
+        if re.fullmatch(r"sentiero_([NESO]+|0)(_\d+)?(_normal|_spec)?", vecchio.stem):
+            vecchio.unlink()
+    for m, celle in forme.items():
+        for k, cella in enumerate(celle, 1):
+            ghiaia = con_lastre(cella, m, riquadro, lastre, e_neve)
+            nome = m if k == 1 else f"{m}_{k}"
+            scrivi_forma(uscita, nome, ghiaia, (pav, pav_n, pav_s), palette_neve, tinte, e_neve, prefisso, False)
+    print(f"{sum(map(len, forme.values()))} pezzi di {len(forme)} forme in {uscita}, "
+          f"dai gruppi {', '.join(SENTIERO_A_GRUPPI[prefisso])}")
 
 
 # Rilievo della neve: dossi e avvallamenti larghi e tondi. Ricavato pixel per pixel dal colore, ogni ombra azzurra
