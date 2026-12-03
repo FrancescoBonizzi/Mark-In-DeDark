@@ -7,7 +7,7 @@ import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
-import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
+import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
 
@@ -98,8 +98,9 @@ export class Player extends Character {
       opacity: 1,
       radius: 1200,
       castsShadows: true,
-      color1: 0xffedd6,
-      color2: 0xffffff,
+      // Fiamma di candela resa leggibile: circa 3500 K e 3200 K invece dei 1900 K veri, che colorerebbero tutto.
+      color1: 0xffc489,
+      color2: 0xffbb78,
       distanceSquared: 9_156, // C# 20_600 × (2/3)²
     });
     // C#: player glow is used for specular, but excluded from additional lightmask composited on Penumbra lightmap.
@@ -109,6 +110,7 @@ export class Player extends Character {
     // cambiano.
     torchLight.deltaForWall = { x: 0, y: 30 };
     torchLight.wallOpacityFactor = 0.5;
+    torchLight.flicker = 0.08;
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
@@ -213,6 +215,7 @@ export class Player extends Character {
     if (this.surroundingLight) {
       this.surroundingLight.position.x = this._x + TORCH_OFFSETS.up.x;
       this.surroundingLight.position.y = this._y + TORCH_OFFSETS.up.y;
+      this.surroundingLight.floorY = this._y + FEET_BELOW_CENTER;
       this.surroundingLight.opacity = newAlpha;
       this.surroundingLight.update(deltaMS);
     }

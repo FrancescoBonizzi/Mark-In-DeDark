@@ -6,6 +6,7 @@ import { GameGrid } from "../grid/GameGrid";
 import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
+import { FEET_BELOW_CENTER } from "../world/pixelGrid";
 import Numbers from "../services/Numbers";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
@@ -789,6 +790,7 @@ export abstract class Character {
     if (this._torchSpriteDeltas) {
       this.surroundingLight.deltaForWall = this._forDirection(this._torchSpriteDeltas);
     }
+    this.surroundingLight.floorY = this._y + FEET_BELOW_CENTER;
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
     this.surroundingLight.position.x = lerp(

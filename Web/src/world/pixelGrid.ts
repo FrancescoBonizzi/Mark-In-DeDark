@@ -9,6 +9,8 @@ export const GAME_PIXELS_W = 960;
 export const GAME_PIXELS_H = 540;
 /** Un pixel di gioco in unità di mondo. */
 export const GAME_PIXEL_UNITS = 8 / 3;
+/** I piedi stanno 24 pixel di gioco sotto il centro della tela di ogni personaggio (CLAUDE.md, Sprite e atlas). */
+export const FEET_BELOW_CENTER = 24 * GAME_PIXEL_UNITS;
 /**
  * Canvas logica e RenderTexture della luce: due pixel per pixel di gioco, così lo zoom della camera resta un
  * rapporto semplice (3/4) e la luce resta liscia anche dove il backing store è piccolo.

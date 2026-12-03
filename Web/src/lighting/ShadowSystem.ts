@@ -12,7 +12,7 @@ import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { Hull } from "./Hull";
-import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "./MarkLight";
+import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
 import { NormalMapFilter } from "./NormalMapFilter";
 
 // Task 1 parity: keep PixiJS render passes aligned with C# while handling web asset gaps.
@@ -388,8 +388,7 @@ export class ShadowSystem {
       hull.enabled = wall.hullRects.length > 0;
     }
 
-    // Animate lights
-    for (const light of this.lights) light.update(deltaMS);
+    // NOTE: le luci le anima chi le porta (personaggi, candele): animarle anche qui ne raddoppiava il ritmo.
 
     // Sync playerDeathContainer with camera transform every frame (children use world coords)
     this.playerDeathContainer.position.copyFrom(cw.position);
@@ -685,7 +684,7 @@ export class ShadowSystem {
       const lightSprite = new Sprite(this._lightTexture);
       lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
       lightSprite.anchor.set(0.5);
-      // C#: PenumbraLight uses Position + (-10, +75), not the raw torch point.
+      // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
       lightSprite.x = penumbraPos.x;
       lightSprite.y = penumbraPos.y;
       lightSprite.tint = light.currentColor;
@@ -965,8 +964,7 @@ export class ShadowSystem {
 
   /**
    * Pre-renders a white flat-top radial gradient circle into a Texture.
-   * Mimics C# Penumbra behaviour: white (1.0) from center to ~70% of radius,
-   * then smooth fade to transparent at the edge.
+   * Bianco pieno fino a LIGHTMAP_FLAT_EDGE del raggio, poi cala fino a trasparente sul bordo.
    */
   private _createLightTexture(size: number): Texture {
     const canvas = document.createElement("canvas");
@@ -977,7 +975,7 @@ export class ShadowSystem {
     const cy = size / 2;
     const r = size / 2;
     // Inner circle radius where the gradient starts fading (flat-top region)
-    const flatEdge = r * 0.70;
+    const flatEdge = r * LIGHTMAP_FLAT_EDGE;
     const gradient = ctx.createRadialGradient(cx, cy, flatEdge, cx, cy, r);
     gradient.addColorStop(0, "rgba(255,255,255,1.0)");
     gradient.addColorStop(1, "rgba(255,255,255,0.0)");

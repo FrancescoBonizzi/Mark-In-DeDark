@@ -1,6 +1,6 @@
 import { Container, Sprite, Spritesheet } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
-import { colorChannels, LIGHT_CALIBRATION_ZOOM, type MarkLight } from "../lighting/MarkLight";
+import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "../lighting/MarkLight";
 import Numbers from "../services/Numbers";
 import Camera from "../world/Camera";
 import { GAME_PIXEL_UNITS, GAME_PIXELS_H, GAME_PIXELS_W } from "../world/pixelGrid";
@@ -92,7 +92,7 @@ function snowLight(light: MarkLight): SnowLight {
     ...color,
     discX: disc.x,
     discY: disc.y,
-    // Il cerchio ha diametro light.radius: pieno fino al 70% del raggio, poi a zero sul bordo, sommato.
+    // Il cerchio ha diametro light.radius: pieno fino a LIGHTMAP_FLAT_EDGE del raggio, poi a zero sul bordo, sommato.
     discRadius: light.castsShadows ? light.radius / 2 : 0,
   };
 }
@@ -107,9 +107,6 @@ const SPAN_H = GAME_PIXELS_H + MARGIN * 2;
  * sotto, accanto e sopra la candela.
  */
 const MAX_FLAKE_HEIGHT = 120;
-
-/** Bordo del tratto pieno del cerchio della lightmap (ShadowSystem._createLightTexture). */
-const LIGHTMAP_FLAT_EDGE = 0.7;
 
 function wrap(value: number, span: number): number {
   return ((value % span) + span) % span;

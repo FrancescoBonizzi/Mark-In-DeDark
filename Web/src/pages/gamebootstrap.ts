@@ -544,6 +544,8 @@ export async function initGame(
       if (mostraUscita && exit) {
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
         exit.update(dt);
+        // Mark è fermo, ma la sua candela continua a tremare.
+        player.surroundingLight?.update(dt);
         camera.updateShake();
         // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
         snowingManager?.update(dt);
