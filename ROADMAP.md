@@ -63,6 +63,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   tutto ha la stessa mano: i pilastri delle ambientazioni 3-4 a grana pixel con la loro ambientazione; pacchi di candele, oggetti non
   attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
+  Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
+  fiocchi di neve, un pixel lontano e 3×3 a croce e a X vicino alla camera (`Effects/snowflake*`).
 - [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 

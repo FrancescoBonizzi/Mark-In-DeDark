@@ -344,7 +344,7 @@ export async function initGame(
 
     if (levelCustomization.isSnowing) {
       snowingManager = new SnowingManager(
-        getTexture(assets.spriteSheets, "Effects/snowflake"),
+        assets.spriteSheets,
         camera,
         shadowSystem.worldIndicatorsContainer,
         shadowSystem.lights,

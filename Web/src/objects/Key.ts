@@ -22,6 +22,13 @@ export class Key {
     private readonly _BOB_SPEED = 0.005;
     private readonly _BOB_PIXELS = 5;
     private readonly _baseY: number;
+    /**
+     * Il bagliore della chiave è una convenzione (l'ottone non brilla da solo: la chiave del rito «chiama»), ma la
+     * geometria è quella vera: la luce sta sulla chiave e la segue mentre galleggia, la pozza cade sul pavimento sotto
+     * di lei, alla riga dei piedi (24 pixel di gioco sotto il centro della cella, 64 unità). Col `deltaForGround` di
+     * `MarkLight`, fatto per la candela in mano a Mark, cadeva 100 unità sotto, oltre il sentiero.
+     */
+    private static readonly _PAVIMENTO_SOTTO = 64;
 
     constructor(
         sheets: Spritesheet[],
@@ -58,6 +65,7 @@ export class Key {
         this.surroundingLight.lightMaskScale = 0.9;
         this.surroundingLight.opacity = 0.3;
         this.surroundingLight.deltaForWall = { x: 0, y: 0 };
+        this.surroundingLight.deltaForGround = { x: 0, y: Key._PAVIMENTO_SOTTO };
     }
 
     get isCollected(): boolean { return this._collected; }
@@ -84,6 +92,8 @@ export class Key {
 
         this._bobTimer += deltaMS * this._BOB_SPEED;
         this._sprite.y = this._baseY + floatOffset(this._bobTimer, this._BOB_PIXELS);
+        this.surroundingLight.position.y = this._sprite.y;
+        this.surroundingLight.deltaForGround.y = this._baseY + Key._PAVIMENTO_SOTTO - this._sprite.y;
         syncNormalTwin(this._sprite, this._normalSprite);
     }
 

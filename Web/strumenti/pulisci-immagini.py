@@ -17,6 +17,8 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
   python3 strumenti/pulisci-immagini.py massa <cartella dell'ambientazione> <grezza 1> <grezza 2[@x,y]> …
   python3 strumenti/pulisci-immagini.py catene grafica/fine/Effects/Catene <cartella delle catene grigie> <foglio RD della caduta> <portone su cui è animata>
+  python3 strumenti/pulisci-immagini.py chiave <grezza> grafica/fine/Objects
+  python3 strumenti/pulisci-immagini.py fiocchi grafica/fine/Effects
   python3 strumenti/pulisci-immagini.py lucchetto grafica/fine/Effects/Lucchetto <catene col lucchetto>
   python3 strumenti/pulisci-immagini.py cancello <cartella dell'ambientazione> <cancello chiuso disegnato> <foglio RD della chiusura>
   python3 strumenti/pulisci-immagini.py luce <cartella dell'ambientazione>   (normal strutturali e specular: sempre per ultimo)
@@ -962,6 +964,38 @@ def lucchetto(uscita: Path, catene_col_lucchetto: Path) -> None:
     spec.save(uscita / "lucchetto_spec.png")
 
 
+# La chiave dei livelli (`genera-immagini.py chiave`): 36 pixel di gioco, al centro di una cella; il gioco la fa
+# galleggiare. La vecchia era alta 54 a schermo, quasi quanto Mark (56): scelto da Francesco il 03/12/2026 di tenerla più
+# piccola, i baffi si leggono già.
+CHIAVE_ALTA = 36
+
+
+def chiave(grezza: Path, cartella: Path) -> None:
+    """`Objects/key` a grana fine, al centro di una tela di una cella, con normal e specular dell'ottone del lucchetto."""
+    uscita = cartella / "key.png"
+    oggetto(grezza, uscita, CHIAVE_ALTA, (CELLA, CELLA), (CELLA + CHIAVE_ALTA) // 2)
+    im = Image.open(uscita).convert("RGBA")
+    normal, spec = luce_pezzo(im, None, "ottone")
+    normal.save(cartella / "key_normal.png")
+    spec.save(cartella / "key_spec.png")
+
+
+# Fiocchi di neve dello strato vicino alla camera, disegnati a mano: 3×3, a croce e a X, centro bianco e punte di un
+# azzurro chiaro. Il resto della neve è un pixel solo (`Effects/snowflake`).
+FIOCCHI_VICINI = {"snowflake_vicino_1": (".a.", "aba", ".a."), "snowflake_vicino_2": ("a.a", ".b.", "a.a")}
+TINTE_FIOCCO = {"b": (255, 255, 255, 255), "a": (205, 225, 245, 255), ".": (0, 0, 0, 0)}
+
+
+def fiocchi(cartella: Path) -> None:
+    cartella.mkdir(parents=True, exist_ok=True)
+    for nome, righe in FIOCCHI_VICINI.items():
+        im = Image.new("RGBA", (3, 3))
+        for y, riga in enumerate(righe):
+            for x, c in enumerate(riga):
+                im.putpixel((x, y), TINTE_FIOCCO[c])
+        im.save(cartella / f"{nome}.png")
+
+
 def catena_in_caduta(fr: Image.Image, porta) -> Image.Image:
     """Le catene di un fotogramma di Retro Diffusion, ricolorate come le catene ferme: i livelli di luminanza divisi in
     parti uguali sulla rampa della ruggine, poi ogni pixel prende il livello più comune fra sé e i vicini e i pixel
@@ -1528,6 +1562,10 @@ if __name__ == "__main__":
         massa(Path(sys.argv[2]), sys.argv[3:])
     elif len(sys.argv) == 6 and sys.argv[1] == "catene":
         catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "chiave":
+        chiave(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "fiocchi":
+        fiocchi(Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "lucchetto":
         lucchetto(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 5 and sys.argv[1] == "cancello":
