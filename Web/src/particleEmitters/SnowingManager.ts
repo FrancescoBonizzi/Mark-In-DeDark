@@ -216,7 +216,8 @@ export class SnowingManager {
       const worldY = (viewTop + Math.round(flake.y)) * GAME_PIXEL_UNITS;
       flake.sprite.x = worldX;
       flake.sprite.y = worldY;
-      flake.sprite.tint = this._lightAt(worldX, worldY, flake.height, lights);
+      // la luce si legge al centro del fiocco (3×3 nello strato vicino), non nell'angolo
+      flake.sprite.tint = this._lightAt(worldX + flake.sprite.width / 2, worldY + flake.sprite.height / 2, flake.height, lights);
     }
   }
 

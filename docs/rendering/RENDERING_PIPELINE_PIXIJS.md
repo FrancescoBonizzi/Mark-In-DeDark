@@ -311,10 +311,9 @@ per wrappare `_objectsContainer` ha `sortableChildren=true` (vedi nota nella sez
 ```
 
 **Colore di clear**: `0x8080FF` = normale (128,128,255) → decodificata come (0,0,1).
-I pixel senza normal map sprite (candele, chiave, candle packs) ricevono la normale
-piatta (0,0,1) = direttamente verso la camera. Questo produce solo luce ambient
-nell'equazione: `nDotL` con direzione verticale è piccolo per luci laterali, come da
-C# spec (comportamento intenzionale: candele e chiave hanno aspetto piatto).
+I pixel senza normal map sprite ricevono la normale piatta (0,0,1) = direttamente verso la camera. Questo produce
+solo luce ambient nell'equazione: `nDotL` con direzione verticale è piccolo per luci laterali, come da C# spec.
+La chiave (`Objects/key`) ha normal strutturale e specular dell'ottone, come il lucchetto.
 
 Le normal dei muri e degli oggetti a grana fine sono **strutturali** (`pulisci-immagini.py luce`): cima e neve
 guardano il cielo, (0,0,1); la faccia guarda chi gioca, inclinata a metà verso l'alto, (0, 0.7, 0.7) in coordinate

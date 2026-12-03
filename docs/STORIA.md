@@ -27,7 +27,8 @@ manda giù, gli stringe la mano troppo forte, racconta la prova come necessaria,
 bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
 
 In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra si richiude alle sue spalle: non si
-torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello;
+torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello, d'ottone come il lucchetto, con
+l'impugnatura a forma dei baffi dello stemma (non è la chiave di piombo del Ventre, che resta il premio finale);
 quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
 
 La discesa comincia fuori. Il livello 1 è il giardino, da cui Mark esce per un cancello di ferro; il livello 2 è il

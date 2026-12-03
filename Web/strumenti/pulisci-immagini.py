@@ -964,8 +964,9 @@ def lucchetto(uscita: Path, catene_col_lucchetto: Path) -> None:
     spec.save(uscita / "lucchetto_spec.png")
 
 
-# La chiave dei livelli (`genera-immagini.py chiave`): alta come la vecchia a schermo si leggeva bene, ma sopra Mark
-# (56 pixel) 36 pixel bastano, al centro di una cella; il gioco la fa galleggiare.
+# La chiave dei livelli (`genera-immagini.py chiave`): 36 pixel di gioco, al centro di una cella; il gioco la fa
+# galleggiare. La vecchia era alta 54 a schermo, quasi quanto Mark (56): scelto da Francesco il 03/12/2026 di tenerla più
+# piccola, i baffi si leggono già.
 CHIAVE_ALTA = 36
 
 
@@ -986,6 +987,7 @@ TINTE_FIOCCO = {"b": (255, 255, 255, 255), "a": (205, 225, 245, 255), ".": (0, 0
 
 
 def fiocchi(cartella: Path) -> None:
+    cartella.mkdir(parents=True, exist_ok=True)
     for nome, righe in FIOCCHI_VICINI.items():
         im = Image.new("RGBA", (3, 3))
         for y, riga in enumerate(righe):
