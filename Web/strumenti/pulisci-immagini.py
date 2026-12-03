@@ -419,17 +419,30 @@ ALLARGA_SENTIERO = 0
 # le celle (fughe sfalsate, larghezze diverse, gobbe a ogni cella), e con una griglia regolare si vede subito. Dalle
 # grezze si tiene la neve (bordi spalati, cumuli, chiazze rimaste); le lastre sono quelle della grezza scelta, ridotta a
 # una cella e allineata al mondo con le fughe sui bordi del sentiero, e la larghezza resta entro pochi pixel da quella
-# voluta. Per prefisso: grezza delle lastre e riquadro del sentiero nella cella (x0, x1, y0, y1), cioè i due terzi
-# chiesti alle sagome (righe 12-60) abbassati di ABBASSA_SENTIERO.
-LASTRE_SENTIERO = {"a2-": ("a2-lastricato-quadre/20261203-093246-2.png", (12, 60, 21, 69))}
-# Le forme del cortile vengono da gruppi di 2×2 celle generati insieme (`genera-immagini.py a2-sentiero-gruppo-…`), così
-# bordi di neve e chiazze continuano da una cella all'altra; generate una per una non combaciavano. Per prefisso: la
-# grezze scelte di ogni gruppo e le forme che contiene, riga per riga (le stesse di A2_GRUPPI_SENTIERO). Una forma che
-# compare più volte dà più varianti (`sentiero_EO`, `sentiero_EO_2`, …), che il gioco sceglie dalla posizione.
-SENTIERO_A_GRUPPI = {"a2-": {"croce": (["20261203-095901-1.png", "20261203-100255-4.png", "20261203-100301-3.png"],
-                                       [["NESO", "EO"], ["NS", "0"]]),
-                             "curve": (["20261203-095901-1.png"], [["S", "S"], ["NE", "NO"]]),
-                             "fine": (["20261203-095856-2.png"], [["S", "0"], ["N", "0"]])}}
+# voluta.
+# Le forme vengono da gruppi di 2×2 celle generati insieme (`genera-immagini.py a2-sentiero-gruppo-…`), così bordi di
+# neve e chiazze continuano da una cella all'altra; generate una per una non combaciavano. Per prefisso, le grezze
+# scelte di ogni gruppo: disposizione dei gruppi, larghezza e lastre scelte si leggono da genera-immagini.py, che le
+# ha usate per generarle. Una forma che compare più volte dà più varianti (`sentiero_EO`, `sentiero_EO_2`, …), che il
+# gioco sceglie dalla posizione.
+SENTIERO_A_GRUPPI = {"a2-": {"croce": ["20261203-095901-1.png", "20261203-100255-4.png", "20261203-100301-3.png"],
+                             "curve": ["20261203-095901-1.png"],
+                             "fine": ["20261203-095856-2.png"]}}
+
+
+def generatore():
+    """genera-immagini.py come modulo: lì stanno le scelte con cui le grezze sono state fatte."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("genera_immagini", Path(__file__).resolve().parent / "genera-immagini.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def riquadro_sentiero(larghezza: float, abbassa_di: int):
+    """Il sentiero nella cella (x0, x1, y0, y1): la larghezza chiesta alle sagome, centrata, poi abbassata."""
+    meta = round(CELLA * larghezza / 2)
+    return CELLA // 2 - meta, CELLA // 2 + meta, CELLA // 2 - meta + abbassa_di, CELLA // 2 + meta + abbassa_di
 SBORDO_MAX = 3  # di quanto la pietra può uscire dal riquadro
 NUCLEO = 5  # dentro il riquadro, oltre questa distanza dal bordo è pietra, salvo le chiazze di neve chiuse
 BORDO_DISEGNATO = 2  # pixel di pietra lungo la neve che restano quelli della grezza
@@ -482,6 +495,8 @@ def con_lastre(ghiaia: Image.Image, maschera: str, riquadro, lastre: Image.Image
             x, y = coda.pop()
             for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                 if not (0 <= q[0] < CELLA and 0 <= q[1] < CELLA):
+                    # sul bordo della cella la vicina in partita è un altro pezzo: la chiazza resterebbe tagliata dritta
+                    aperta = True
                     continue
                 if q in neve_dentro:
                     if q not in visti:
@@ -605,6 +620,8 @@ def sentiero(uscita: Path, pavimento: Path, incrocio_scelto: str, intera: bool =
     cartella_incrocio, _, incrocio_scelto = incrocio_scelto.rpartition("/")
     cartella_incrocio = cartella_incrocio or "sentiero-incrocio"
     prefisso = cartella_incrocio.removesuffix("sentiero-incrocio")
+    if prefisso in SENTIERO_A_GRUPPI:
+        raise SystemExit(f"il sentiero di «{prefisso}» viene dai gruppi: passa solo il prefisso, «{prefisso}»")
     if prefisso not in SOGLIA_BLU_NEVE:
         raise SystemExit(f"prefisso «{prefisso}» senza soglia di blu: aggiungilo a SOGLIA_BLU_NEVE")
     soglia = SOGLIA_BLU_NEVE[prefisso]
@@ -697,10 +714,13 @@ def sentiero_da_gruppi(uscita: Path, pavimento: Path, prefisso: str, grezze: Pat
         return c[2] - c[0] > SOGLIA_BLU_NEVE[prefisso]
 
     abbassa_di = ABBASSA_SENTIERO[prefisso]
-    file_lastre, riquadro = LASTRE_SENTIERO[prefisso]
-    lastre = lastre_allineate(grezze / file_lastre, riquadro)
+    g = generatore()
+    disposizioni = g.GRUPPI_SENTIERO[prefisso]
+    riquadro = riquadro_sentiero(g.LARGHEZZA_SENTIERO[prefisso], abbassa_di)
+    lastre = lastre_allineate(grezze / g.LASTRE_SENTIERO[prefisso], riquadro)
     forme: dict[str, list[Image.Image]] = {}
-    for gruppo, (nomi, celle) in SENTIERO_A_GRUPPI[prefisso].items():
+    for gruppo, nomi in SENTIERO_A_GRUPPI[prefisso].items():
+        celle = disposizioni[gruppo]
         for nome in nomi:
             tela = prevalente_a_blocchi(Image.open(grezze / f"{prefisso}sentiero-gruppo-{gruppo}" / nome).convert("RGB"),
                                         2 * CELLA)

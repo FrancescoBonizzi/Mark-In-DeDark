@@ -3,7 +3,7 @@
 Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/genera-immagini.py elenco
   python3 strumenti/genera-immagini.py <id> [quante]
-  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio> [prefisso, es. a2-]
+  python3 strumenti/genera-immagini.py forma-sentiero <maschera NESO> <grezza di sentiero-incrocio>   (solo il giardino)
   python3 strumenti/genera-immagini.py incrocio-in-basso <grezza di sentiero-incrocio>
   python3 strumenti/genera-immagini.py ripetibile-cella <numero della cella> <grezza di pavimento-cellN>
 
@@ -227,6 +227,9 @@ def forma_sentiero(maschera: str, incrocio: str, prefisso: str = "") -> Path:
     """Una forma del sentiero: la sagoma della forma come guida, l'incrocio scelto (grezza in
     .grezze/<prefisso>sentiero-incrocio/) come riferimento di materiale e stile. Il prefisso è quello degli id
     dell'ambientazione («a2-»), vuoto per il giardino."""
+    if prefisso not in SENTIERI:
+        raise SystemExit(f"«{prefisso}» non fa le forme una per una: il suo sentiero viene dai gruppi "
+                         f"«{prefisso}sentiero-gruppo-…» (vedi GRUPPI_SENTIERO)")
     materiale, neve = SENTIERI[prefisso]
     sorgente = GREZZE / f"{prefisso}sentiero-incrocio" / incrocio
     lati = [BRACCI[l] for l in "NESO" if l in maschera]
@@ -999,6 +1002,11 @@ ASSET = {
 # `forma-sentiero <NESO> <incrocio> [prefisso]`. Il cortile no: le sue forme vengono dai gruppi 2×2
 # (`a2-sentiero-gruppo-…`), perché le lastre regolari generate forma per forma non combaciavano.
 SENTIERI = {"": (SENTIERO, neve_scelta)}
+
+# Per prefisso, ciò che pulisci-immagini.py legge per tagliare i gruppi: disposizione, larghezza del sentiero, lastre.
+GRUPPI_SENTIERO = {"a2-": A2_GRUPPI_SENTIERO}
+LARGHEZZA_SENTIERO = {"a2-": A2_LARGHEZZA_SENTIERO}
+LASTRE_SENTIERO = {"a2-": f"a2-lastricato-quadre/{A2_LASTRE_SCELTE}"}
 
 
 def multipart(campi: dict[str, str], file: list[tuple[str, bytes]]) -> tuple[bytes, str]:
