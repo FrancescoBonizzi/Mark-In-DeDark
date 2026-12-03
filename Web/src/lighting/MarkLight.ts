@@ -126,9 +126,15 @@ export class MarkLight {
     this.color2 = this._originalColor2;
   }
 
-  /** World-space position with the penumbra offset applied (C# getPenumbraPosition). */
+  /**
+   * Da dove partono le ombre dei muri, rispetto alla fiamma. I muri sono più alti di ogni luce, quindi l'ombra a
+   * terra si proietta dal punto del pavimento sotto la fiamma: chi porta la luce lo aggiorna con la sua posa.
+   */
+  penumbraOffset: { x: number; y: number } = { x: -10, y: 75 };
+
+  /** Origine delle ombre e centro del cerchio di luce sul pavimento. */
   getPenumbraPosition(): { x: number; y: number } {
-    return { x: this.position.x - 10, y: this.position.y + 75 };
+    return { x: this.position.x + this.penumbraOffset.x, y: this.position.y + this.penumbraOffset.y };
   }
 }
 

@@ -6,6 +6,7 @@ import { GameGrid } from "../grid/GameGrid";
 import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
+import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import Numbers from "../services/Numbers";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
@@ -789,6 +790,8 @@ export abstract class Character {
     if (this._torchSpriteDeltas) {
       this.surroundingLight.deltaForWall = this._forDirection(this._torchSpriteDeltas);
     }
+    // Il pavimento sotto la fiamma è all'altezza dei piedi, 24 pixel di gioco sotto il centro della tela.
+    this.surroundingLight.penumbraOffset = { x: 0, y: 24 * GAME_PIXEL_UNITS - offset.y };
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
     this.surroundingLight.position.x = lerp(
