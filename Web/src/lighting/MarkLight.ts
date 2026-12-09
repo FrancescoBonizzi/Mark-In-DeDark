@@ -39,7 +39,11 @@ export class MarkLight {
 
   /** World-space position offset applied when computing the light for ground tiles. */
   deltaForGround: { x: number; y: number } = { x: 0, y: 100 };
-  /** World-space position offset applied when computing the light for wall/pillar tiles. */
+  /**
+   * World-space position offset applied when computing the light for wall/pillar tiles.
+   * Vale anche per gli sprite: per illuminare un'altra parte della figura (petto, fiamma) si cambia questo, non
+   * la posizione della luce, che sposterebbe anche le ombre proiettate e il bagliore a terra.
+   */
   deltaForWall: { x: number; y: number } = { x: 0, y: -60 };
   /** Whether this light draws a glow sprite on the specular lightmask and the shadow lightmap (C# IsGlowEnabled). */
   isGlowEnabled = true;
