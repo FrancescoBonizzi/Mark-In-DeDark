@@ -114,8 +114,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
 2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dell'ambientazione, legati al suo numero.
-   L'atlas a grana fine è a 4096×4096 dopo il cortile: è il limite di `impacchetta-sprite.py`, la prossima
-   ambientazione vuole un secondo foglio.
+   L'atlas a grana fine è un foglio di 4096×4096, il limite di `impacchetta-sprite.py`: dopo l'atrio ne usa 2583
+   righe (il `y + h` più alto dei frame nel json). Un secondo foglio serve solo quando non ci sta più.
 3. I livelli dell'ambientazione col suo numero (riga 4 del `.mark`).
 
 ## 7. Verifica e scelta

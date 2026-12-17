@@ -1267,9 +1267,11 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
         raise SystemExit(f"Errore HTTP {e.code}: {errore.get('code')} {errore.get('message')}")
 
 
-# Gli id del pavimento e del sentiero (anche con il prefisso di un'ambientazione, «aN-») sono immagini piene: con lo
-# sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore.
-SFONDO_OPACO = re.compile(r"^(a\d-)?(pavimento|sentiero|lastricato|speciale|porta)")
+# Gli id di pavimento, sentiero e texture di pietra (anche con il prefisso di un'ambientazione, «aN-») sono immagini
+# piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
+# speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
+# («porta-…») vuole lo sfondo trasparente fra le sbarre.
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo))")
 
 
 def chiama(id_asset: str, n: int) -> Path:

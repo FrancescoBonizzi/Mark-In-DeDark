@@ -313,6 +313,19 @@ def guadagno_della_lucina(normal: Image.Image) -> list[list[float]]:
     return righe
 
 
+def colori_della_lucina(im: Image.Image, normal: Image.Image) -> Image.Image:
+    """I colori disegnati di un fotogramma della lucina, prima che `lucina` li dividesse per la sua luce."""
+    guadagno = guadagno_della_lucina(normal)
+    fuori = im.copy()
+    px = fuori.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            g = max(1.0, guadagno[y][x])
+            px[x, y] = tuple(min(255, round(v * g)) for v in c[:3]) + (c[3],)
+    return fuori
+
+
 def lucina(sorgente: Path, cartella: Path) -> None:
     """Dalla lucina pulita (oggetto) i 7 frame del braciere, la sua normal e l'ombra.
 
@@ -2053,9 +2066,10 @@ PEZZI_LUCE = {1: [  # il giardino
     ("Objects/object_unpassable_1", ("colonna", 7), "legno", False, False),
     ("Objects/object_unpassable_2", ("colonna", 3), "legno", False, False),
     ("Objects/object_passable_1", "tutto", "legno", False, False),
-    ("Massa/massa_*", "tutto", "calcare", False, True),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
     ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "calcare", False, True),
-    ("SpecialWalls/wall_special_6", ("righe", CIMA_MURO), "stoffa", False, True),  # la lana dell'arazzo non luccica
+    # la lana dell'arazzo non luccica; la base "stoffa" non distingue la pietra attorno, quindi niente smussi
+    ("SpecialWalls/wall_special_6", ("righe", CIMA_MURO), "stoffa", False, False),
 ]}
 
 
@@ -2130,6 +2144,10 @@ def fughe(im: Image.Image, pietra: list[list[bool]]) -> list[list[bool]]:
              for x in range(w)] for y in range(h)]
 
 
+# Le basi che materiale_luce divide in più materiali: quale dei loro è la pietra dei mattoni.
+MATTONI_DELLA_BASE = {"calcare": "pietra"}
+
+
 def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple[Image.Image, Image.Image]:
     """Normal strutturale e specular di un pezzo; nei muri a mattoni, mattoni smussati verso le fughe."""
     px = im.load()
@@ -2158,7 +2176,8 @@ def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple
 
     faccia = [[bool(mat[y][x]) and y >= fine_cima[x] + SPIGOLO and mat[y][x] != "neve" for x in range(w)]
               for y in range(h)]
-    fuga = (fughe(im, [[faccia[y][x] and mat[y][x] == base for x in range(w)] for y in range(h)]) if mattoni
+    pietra = MATTONI_DELLA_BASE.get(base, base)  # il materiale che materiale_luce dà ai mattoni del pezzo
+    fuga = (fughe(im, [[faccia[y][x] and mat[y][x] == pietra for x in range(w)] for y in range(h)]) if mattoni
             else [[False] * w for _ in range(h)])
     k_f = (FACCIA[0] ** 2 + FACCIA[1] ** 2) ** .5
     fuori = (0.0, FACCIA[0] / k_f, FACCIA[1] / k_f)  # fuori dalla faccia
@@ -2183,7 +2202,7 @@ def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple
                 continue
             intensita, lucentezza, forza = MATERIALI[m]
             # solo la pietra si smussa: edera o metallo sopra un muro a mattoni tengono il loro rilievo
-            bordo = smusso(x, y) if faccia[y][x] and m == base and not fuga[y][x] else None
+            bordo = smusso(x, y) if faccia[y][x] and m == pietra and not fuga[y][x] else None
             if fuga[y][x] or bordo:  # la fuga è incassata e liscia, il bordo del mattone guarda la fuga
                 normal.putpixel((x, y), codifica_normal(*(bordo or fuori)) + (255,))
                 spec.putpixel((x, y), (round(intensita * 255), round((lucentezza - 1) / 63 * 255), 0, 255))
@@ -2228,6 +2247,10 @@ def luce(cartella: Path) -> None:
         for stati, radice in coppie:
             primo = next((p for p in stati if p.stem.endswith(("_accesa", "_lit_1"))), stati[0])
             im = Image.open(primo).convert("RGBA")
+            if radice.name == "brazier":
+                # la lucina ha i colori divisi per la sua luce (`lucina`): il materiale si legge da quelli disegnati,
+                # o fiamma e vetro acceso, scuriti, passerebbero per ferro e rifletterebbero la luce della lucina
+                im = colori_della_lucina(im, Image.open(radice.with_name("brazier_normal.png")).convert("RGBA"))
             normal, spec = luce_pezzo(im, cima, base, mattoni)
             file_spec = radice.with_name(radice.name + "_spec.png")
             if not solo_spec:

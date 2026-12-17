@@ -15,7 +15,7 @@ const CANDLE_COLOR2 = 0xFFF7CF;
 const FRAME_DURATION_MS = 100;
 const LIGHT_OFFSET_Y = -50;
 
-/** Environmental brazier with animated flame, shadow, normal map, glow, and light (port of C# BrazierLit.cs). */
+/** Environmental brazier with animated flame, shadow, normal map and light (port of C# BrazierLit.cs). */
 export class BrazierLit {
     readonly surroundingLight: MarkLight;
 
