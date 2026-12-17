@@ -121,6 +121,8 @@ export abstract class Character {
   private _fallTop = 0;
   /** L'orlo anteriore del buco, in unità di mondo: ciò che scende sotto questa riga è dentro il buco e non si vede. */
   private _fallRimY = 0;
+  /** Se la normal era visibile quando la caduta è cominciata: un'animazione senza normal la tiene spenta. */
+  private _fallNormalVisible = true;
   private _fallTextures: { main: Texture; normal: Texture } | null = null;
   private _fallSunkRows = 0;
   // Dal C#: opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
@@ -387,6 +389,7 @@ export abstract class Character {
     this._fallTextures = { main: this._mainSprite.texture, normal: this._normalSprite.texture };
     this._fallTop = this._y - this._mainSprite.texture.height / 2;
     this._fallRimY = rimY;
+    this._fallNormalVisible = this._normalSprite.visible;
   }
 
   /** Le prime `rows` righe di pixel di gioco del fotogramma di partenza: la parte non ancora nel buco. */
@@ -419,7 +422,7 @@ export abstract class Character {
       for (const [sprite, texture] of [[this._mainSprite, start.main], [this._normalSprite, start.normal]] as const) {
         if (sprite.texture !== texture) sprite.texture.destroy(false);
         sprite.texture = visibleRows >= totalRows ? texture : Character._topRows(texture, visibleRows);
-        sprite.visible = visibleRows > 0;
+        sprite.visible = visibleRows > 0 && (sprite === this._mainSprite || this._fallNormalVisible);
       }
     }
     const visibleHeight = this._mainSprite.texture.height;

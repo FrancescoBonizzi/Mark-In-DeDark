@@ -1795,7 +1795,9 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 # colore come la siepe del giardino: pietra grigia, ferro e legno scuri si confondono, e gli stipiti ridisegnati da Retro
 # Diffusion tremavano. Per ogni porta: (colonna dove finisce lo stipite sinistro, colonna dove comincia il destro,
 # righe dell'arco sopra i battenti).
-FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12)}
+# Le porte strette dell'atrio hanno i battenti fra gli stipiti alle colonne 15-57 (`porta-atrio … stretta`).
+FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
+               "portone-atrio-ingresso": (24, 48, 14), "portone-atrio-uscita": (22, 50, 14)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -2073,6 +2075,8 @@ PEZZI_LUCE = {1: [  # il giardino
     ("Objects/object_unpassable_2", ("colonna", 3), "legno", False, False),
     ("Objects/object_passable_1", "tutto", "legno", False, False),
     ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    # l'arco sta ARCO_SOPRA righe più in basso sulla sua tela: la cima comincia lì (questa riga vince sui glob sopra)
+    ("wall_*_up", ("righe", ARCO_SOPRA + CIMA_MURO), "porta-atrio", False, False),
     ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "calcare", False, True),
     # la lana dell'arazzo non luccica; la base "stoffa" non distingue la pietra attorno, quindi niente smussi
     ("SpecialWalls/wall_special_6", ("righe", CIMA_MURO), "stoffa", False, False),

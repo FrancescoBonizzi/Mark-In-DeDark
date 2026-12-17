@@ -1,14 +1,13 @@
 import { Container, Rectangle, Sprite } from "pixi.js";
 import { GameGrid } from "../grid/GameGrid";
-import type { UscitaLanterna } from "../grid/LevelConfig";
+import type { UscitaLanterna, UscitaLanterne } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
 import { MarkLight } from "../lighting/MarkLight";
 import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
 
-/** Dove si appendono le lanterne sul portone, in pixel di gioco: i bracci sugli stipiti, a questa altezza. */
-const LANTERNA_STIPITE_X = 8;
+/** A che altezza si appendono le lanterne sul portone, in pixel di gioco; la colonna è dell'ambientazione. */
 const LANTERNA_Y = 18;
 /** La luce delle lanterne accese: più forte di quella che l'uscita aveva sempre, perché adesso dice «aperta». */
 const OPACITA_ACCESA = 0.5;
@@ -44,7 +43,7 @@ export class Exit {
     centerY: number,
     exitDoor: WallEsteticDoor | null,
     grid: GameGrid,
-    lanterne: [UscitaLanterna, UscitaLanterna] | null = null,
+    lanterne: UscitaLanterne | null = null,
     container: Container | null = null,
     normalContainer: Container | null = null,
   ) {
@@ -86,10 +85,10 @@ export class Exit {
       // copriva la lanterna di destra. Resta dietro a chi sta nella cella davanti.
       const z = zForWall(exitDoor.centerPosition.y + 96) + 0.0002;
       // La sinistra ha il braccio a destra, che finisce sullo stipite; la destra è il suo specchio.
-      const [sinistra, destra] = lanterne;
+      const { sinistra, destra, stipiteX } = lanterne;
       const posti = [
-        { l: sinistra, x: porta.x + LANTERNA_STIPITE_X * GAME_PIXEL_UNITS - sinistra.minimo.width },
-        { l: destra, x: porta.x + largo - LANTERNA_STIPITE_X * GAME_PIXEL_UNITS },
+        { l: sinistra, x: porta.x + stipiteX * GAME_PIXEL_UNITS - sinistra.minimo.width },
+        { l: destra, x: porta.x + largo - stipiteX * GAME_PIXEL_UNITS },
       ];
       for (const { l, x } of posti) {
         const sprite = new Sprite(l.minimo);
