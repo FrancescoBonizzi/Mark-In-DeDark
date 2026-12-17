@@ -627,6 +627,13 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 > ² **Candle opacity dinamica**: durante l'animazione di morte della candela,
 > `this.surroundingLight.opacity` viene abbassato gradualmente fino a 0 (`Candle.ts:85`).
 > Il valore 1.0 in tabella è il valore iniziale.
+>
+> ³ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (nel C# `DrawOverAllGlow`
+> non lo chiamava nessuno; disegnato fra gli oggetti veniva illuminato come una superficie). La sua luce, a z 45 e
+> 17 px sopra il centro, schiarisce lo sprite fino a 3,7 volte accanto alla fiamma: `pulisci-immagini.py lucina`
+> divide i colori per quel guadagno (`guadagno_della_lucina`, la formula di `NormalMapFilter`), così la lampada
+> esce come è disegnata. Se cambiano z, `distanceSquaredForWall`, `LIGHT_OFFSET_Y` o `deltaForWall` della
+> lucina, vanno cambiate anche le costanti `LUCINA_LUCE_*` e rilanciato `lucina`.
 
 ### Colori luci per entità
 

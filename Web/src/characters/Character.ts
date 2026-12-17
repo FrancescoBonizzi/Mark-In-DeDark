@@ -119,6 +119,10 @@ export abstract class Character {
   private _fallAlpha = 1;
   private _fallStartAlpha = 1;
   private _fallTop = 0;
+  /** L'orlo anteriore del buco, in unità di mondo: ciò che scende sotto questa riga è dentro il buco e non si vede. */
+  private _fallRimY = 0;
+  /** Se la normal era visibile quando la caduta è cominciata: un'animazione senza normal la tiene spenta. */
+  private _fallNormalVisible = true;
   private _fallTextures: { main: Texture; normal: Texture } | null = null;
   private _fallSunkRows = 0;
   // Dal C#: opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
@@ -362,9 +366,10 @@ export abstract class Character {
 
   /**
    * Starts the falling-in-trap animation (port of C# CharacterFallingInTrapAnimation).
-   * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce.
+   * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce. Si taglia
+   * sull'orlo anteriore del buco (`rimY`), non sul fondo della sua tela, che sta sotto i piedi.
    */
-  fallInTrap(trapCenterX: number, trapCenterY: number): void {
+  fallInTrap(trapCenterX: number, trapCenterY: number, rimY: number): void {
     // Già morente (Mark colpito, poi in pezzi) non cade: come nel C#, i pezzi resterebbero fermi a mezz'aria.
     if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
@@ -380,16 +385,18 @@ export abstract class Character {
     this._fallElapsedMs = 0;
     this._fallAlpha = this._mainSprite.alpha;
     this._fallStartAlpha = this._fallAlpha;
-    this._fallSunkRows = 0;
+    this._fallSunkRows = -1; // il primo aggiornamento taglia già sull'orlo
     this._fallTextures = { main: this._mainSprite.texture, normal: this._normalSprite.texture };
     this._fallTop = this._y - this._mainSprite.texture.height / 2;
+    this._fallRimY = rimY;
+    this._fallNormalVisible = this._normalSprite.visible;
   }
 
-  /** Il fotogramma di partenza senza le ultime `rows` righe di pixel di gioco: la parte già nel buco. */
-  private static _withoutBottomRows(texture: Texture, rows: number): Texture {
+  /** Le prime `rows` righe di pixel di gioco del fotogramma di partenza: la parte non ancora nel buco. */
+  private static _topRows(texture: Texture, rows: number): Texture {
     const f = texture.frame;
     const unit = Character._pixelUnits(texture);
-    const h = Math.max(unit, f.height - rows * unit);
+    const h = Math.min(f.height, Math.max(1, rows) * unit);
     return new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y, f.width, h) });
   }
 
@@ -404,18 +411,22 @@ export abstract class Character {
 
     const start = this._fallTextures!;
     const unit = Character._pixelUnits(start.main);
-    const sinkRows = Math.round(start.main.height / unit / 2);
+    const totalRows = Math.round(start.main.height / unit);
+    const sinkRows = Math.round(totalRows / 2);
     const rows = Math.min(sinkRows, Math.floor((this._fallElapsedMs / Character.TRAP_SINK_MS) * sinkRows));
+    // Lo sprite scende di `rows` righe; si vede solo ciò che sta sopra l'orlo del buco.
+    const top = this._fallTop + rows * unit;
+    const visibleRows = Math.max(0, Math.min(totalRows, Math.round((this._fallRimY - top) / unit)));
     if (rows !== this._fallSunkRows) {
       this._fallSunkRows = rows;
       for (const [sprite, texture] of [[this._mainSprite, start.main], [this._normalSprite, start.normal]] as const) {
         if (sprite.texture !== texture) sprite.texture.destroy(false);
-        sprite.texture = Character._withoutBottomRows(texture, rows);
+        sprite.texture = visibleRows >= totalRows ? texture : Character._topRows(texture, visibleRows);
+        sprite.visible = visibleRows > 0 && (sprite === this._mainSprite || this._fallNormalVisible);
       }
     }
-    // L'alto scende di quanto si accorcia lo sprite: il fondo resta fermo sull'orlo del buco.
     const visibleHeight = this._mainSprite.texture.height;
-    const y = this._fallTop + rows * unit + visibleHeight / 2;
+    const y = top + visibleHeight / 2;
     const fadeMs = Math.max(0, this._fallElapsedMs - Character.TRAP_SINK_MS);
     const alpha = Math.min(this._fallAlpha, this._fallStartAlpha * Math.max(0, 1 - fadeMs / Character.TRAP_FADE_MS));
 

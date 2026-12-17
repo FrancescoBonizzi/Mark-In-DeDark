@@ -7,6 +7,11 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 ## 0. Prima di generare
 
+0. **I livelli prima della grafica.** Prima di ogni altro passo si segnala a Francesco di fare, sistemare e allineare i
+   livelli dell'ambientazione (quali livelli le toccano, mostri di casa, pezzi usati, ingresso e uscita non in fondo a un
+   corridoio largo una cella), con ciò che i livelli di oggi hanno di stonato rispetto alla scheda, e si aspetta che
+   siano pronti: i pezzi da disegnare si contano da quei livelli (punto 2), e un livello cambiato dopo lascia pezzi
+   inutili o mancanti.
 1. **La scheda.** In `docs/AMBIENTAZIONI.md` l'ambientazione ha materiali, palette indicativa, elemento firma e critica.
    Se manca, si scrive e la si decide con Francesco prima di spendere una generazione.
 2. **I pezzi che servono.** Si disegna solo ciò che i livelli dell'ambientazione usano: lo dicono i file `.mark`.
@@ -58,8 +63,12 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 1. Muri normali e pilastri (`genera-immagini.py siepe-…` nel giardino), poi `pulisci-immagini.py muro` o
    `striscia` per i fotogrammi in fila.
-2. I muri speciali dei soli slot usati (`facciata-wall_special_K`), interi o appoggiati: vedi `AMBIENTAZIONI.md`, regola
-   dei 6 muri speciali.
+2. I muri speciali dei soli slot usati, interi o appoggiati: vedi `AMBIENTAZIONI.md`, regola dei 6 muri speciali. Il
+   giro approvato è quello dell'atrio: il modello ridisegna l'oggetto sul muro normale già scelto, col volume nel
+   disegno (`genera-immagini.py a3-speciale-…`, tre varianti per pezzo), e `pulisci-immagini.py speciale-atrio` lo
+   riporta alla griglia, rende trasparente il magenta dove si vede oltre e incide le scritte. I pezzi fatti a codice
+   erano piatti. Ciò che deve leggersi sta fra le colonne 15 e 57: dove il muro finisce o fa angolo un pilastro copre
+   i primi e gli ultimi 15 pixel del pezzo.
 3. Si guarda tutto in partita prima di andare avanti.
 
 Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
@@ -79,12 +88,19 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
 4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.
 
-## 4. Massa e lucina
+## 4. Massa, lucina, oggetti e trappola
 
 1. La massa del muro normale e una per ogni altro materiale dei muri: `massa-…`, `massa-mura-…`, poi
-   `pulisci-immagini.py massa` e `massa-mura`. In `MATERIALE_DEI_MURI` (`src/grid/LevelConfig.ts`) va la riga
+   `pulisci-immagini.py massa` e `massa-mura`. Se la cima dei muri è fatta a blocchi, la massa può essere le stesse
+   pietre viste dall'alto (`massa-atrio`). In `MATERIALE_DEI_MURI` (`src/grid/LevelConfig.ts`) va la riga
    dell'ambientazione con i muri di ogni materiale.
-2. La lucina, se i livelli la usano: `lanterna-…`, poi `pulisci-immagini.py lucina`.
+2. La lucina, se i livelli la usano: `lanterna-…` (nell'atrio `a3-oggetto-lucina`), poi `pulisci-immagini.py
+   lucina`, che divide i colori per quanto la luce della lucina schiarisce il suo stesso sprite.
+3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`) e trappola (`Grounds/trap/`,
+   `Grounds/trapHole/1..10`) sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli
+   con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un oggetto in una cella
+   con un muro a sud resta coperto dal muro, come i piedi di Mark. La trappola dell'atrio è a codice
+   (`trappola-atrio`), dalle celle vere del pavimento e del muro.
 
 ## 5. Luce: sempre per ultima
 
@@ -103,8 +119,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
 2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dell'ambientazione, legati al suo numero.
-   L'atlas a grana fine è a 4096×4096 dopo il cortile: è il limite di `impacchetta-sprite.py`, la prossima
-   ambientazione vuole un secondo foglio.
+   L'atlas a grana fine è un foglio di 4096×4096, il limite di `impacchetta-sprite.py`: dopo l'atrio ne usa 2583
+   righe (il `y + h` più alto dei frame nel json). Un secondo foglio serve solo quando non ci sta più.
 3. I livelli dell'ambientazione col suo numero (riga 4 del `.mark`).
 
 ## 7. Verifica e scelta

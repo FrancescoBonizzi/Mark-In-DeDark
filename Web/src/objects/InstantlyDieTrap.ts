@@ -6,6 +6,12 @@ import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { TriggerObject } from "./TriggerObject";
 
 const FRAME_DURATION_MS = 60;
+/**
+ * Righe di pixel fra l'orlo anteriore della bocca del buco e il fondo della sua cella, per grana (risoluzione della
+ * texture): chi cade si taglia lì. Il pozzo dell'atrio ha la bocca nelle righe 5..66 di 72, quello a grana pixel
+ * nelle 6..45 di 48. Un buco ridisegnato con un altro orlo cambia questo numero.
+ */
+const RIGHE_SOTTO_LA_BOCCA: Record<number, number> = { 0.375: 5, 0.25: 2 };
 
 /**
  * Il buco che resta quando la copertura di una trappola temporizzata crolla: uccide subito chi ci cammina sopra.
@@ -17,6 +23,7 @@ export class InstantlyDieTrap extends TriggerObject {
   private readonly _container: Container;
   private readonly _centerX: number;
   private readonly _centerY: number;
+  private readonly _rimY: number;
   private _isPlaying = false;
 
   constructor(
@@ -40,6 +47,9 @@ export class InstantlyDieTrap extends TriggerObject {
     const frames = getAmbientazioneTextures(sheets, ambientazioneId, Array.from({ length: 10 }, (_, i) => `Grounds/trapHole/${i + 1}`));
     this._animation = new SpriteAnimation(frames, [], FRAME_DURATION_MS, false);
 
+    const unitaPixel = 1 / frames[0]!.source.resolution;
+    this._rimY = cellY + cellSize - (RIGHE_SOTTO_LA_BOCCA[frames[0]!.source.resolution] ?? 0) * unitaPixel;
+
     this._sprite = new Sprite(frames[0]!);
     this._sprite.anchor.set(0.5);
     this._sprite.x = cx;
@@ -56,7 +66,7 @@ export class InstantlyDieTrap extends TriggerObject {
     this._isPlaying = true;
     this._animation.reset();
     this._sprite.texture = this._animation.currentFrame;
-    character.fallInTrap(this._centerX, this._centerY);
+    character.fallInTrap(this._centerX, this._centerY, this._rimY);
   }
 
   override update(deltaMS: number): void {

@@ -574,16 +574,28 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   }
   logs.push("[test] Ambientazione 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
 
-  // L'ambientazione 3 ha lo slot 1 intero e il 6 appoggiato.
+  // L'atrio (ambientazione 3) ha il solco, la trappola, la lampada e gli ostacoli: si piazzano.
   const ambientazioneInput = page.locator(".toolbar-ambientazione");
   await ambientazioneInput.fill("3");
+  await ambientazioneInput.dispatchEvent("change");
+  await page.waitForTimeout(100);
+  for (const terreno of [2, 3]) {
+    expect(await page.locator(`input[name="editor-tool-ground"][value="${terreno}"]`).isDisabled()).toBe(false);
+  }
+  for (const oggetto of [12, 13, 14, 15]) {
+    expect(await page.locator(`#obj-radio-${oggetto}`).isDisabled()).toBe(false);
+  }
+  logs.push("[test] Ambientazione 3: solco, trappola, lampada e ostacoli liberi ✓");
+
+  // L'ambientazione 4 ha lo slot 1 intero e il 6 appoggiato.
+  await ambientazioneInput.fill("4");
   await ambientazioneInput.dispatchEvent("change");
   await page.waitForTimeout(100);
   expect(await note1.textContent()).toBe("");
   expect(await page.locator('input[name="editor-tool-wall"][value="11"]').isDisabled()).toBe(false);
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(true);
   expect(await page.locator('label[for="editor-tool-wall-16"] .tool-note').textContent()).toContain("appoggiato");
-  logs.push("[test] Ambientazione 3: Speciale 1 intero, Speciale 6 appoggiato ✓");
+  logs.push("[test] Ambientazione 4: Speciale 1 intero, Speciale 6 appoggiato ✓");
 
   // Uno speciale su un lato si rifiuta con un toast.
   await page.locator('[data-col="5"][data-row="5"]').click();

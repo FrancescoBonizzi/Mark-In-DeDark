@@ -17,6 +17,7 @@ I prompt stanno qui, un solo posto da cui partono le immagini; il processo e le 
 import base64
 import io
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -420,10 +421,13 @@ MASSA_MURA = ("Pixel art texture for a dark top-down adventure game in three-qua
               "gradients, no dithering, no anti-aliasing, no blur, no text.")
 
 
-def rifatto(nome: str):
+MAGENTA = (255, 0, 255, 255)  # il colore che il modello usa per «qui si vede oltre»: lo toglie pulisci-immagini.py
+
+
+def rifatto(nome: str, sfondo: tuple[int, int, int, int] = (0, 0, 0, 0)):
     def f() -> Image.Image:
         pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
-        tela = Image.new("RGBA", (1024, 1024))
+        tela = Image.new("RGBA", (1024, 1024), sfondo)
         tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 80))
         return tela
     return f
@@ -713,6 +717,33 @@ A2_DISPOSIZIONI = {
 }
 
 
+# Ambientazione 3, il corridoio dei passi (scheda in docs/AMBIENTAZIONI.md): il primo interno, subito dopo il portone
+# del cortile, quindi l'atrio di un castello ricco: marmo lucido, non pietra di servizio. Il solo percorso è il solco
+# scavato da generazioni di passi, opaco e consumato in mezzo al lucido. Prefisso «a3-». Niente neve.
+# Il marmo si genera come materiale, una lastra sola che riempie l'immagine; lastre, fughe e varianti le compone
+# `pulisci-immagini.py marmo`, così le fughe combaciano fra le celle. Niente riflessi disegnati: il lucido lo fa la
+# specular del pavimento attorno a ogni luce, mentre un riflesso dipinto si ripete uguale in ogni cella e non segue la
+# candela (17/12/2026).
+A3_MARMO = (
+    "Pixel art texture for a dark top-down adventure game, seen from straight above: one single large slab of {marmo}, "
+    "polished, filling the whole image edge to edge, with no joints, no border, no frame. Evenly and softly lit with "
+    "NO reflections, NO highlights, NO shine spots, NO light gradient: the game adds the light itself. Natural marble "
+    "veins of different thickness crossing the slab in irregular directions, a few small darker spots and clouds of "
+    "tone, as in real marble. Subtle and calm: the slab is a floor, not a centerpiece. VERY FINE pixel art, drawn "
+    "exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled up: every single pixel is "
+    "a perfect square of one flat color about 14 image pixels wide. No outline, no gradients, no dithering, no "
+    "anti-aliasing, no blur, no text."
+)
+A3_MARMI = {
+    "crema": "warm cream-white marble with soft grey and faint gold veins",
+    "vino": "deep wine-red marble, almost oxblood, with thin pale pink and dark veins",
+}
+
+# Il solco dell'atrio non si genera: due prove (17/12/2026), una con la sagoma grigia e una con la maschera a parte, davano
+# una fascia velata col contorno netto o quadrati interi schiariti a sfumature, senza seguire la forma. È usura del marmo
+# vero, a codice: `pulisci-immagini.py solco`.
+
+
 # Il sentiero del cortile: il lastricato spalato, coi bordi di neve ammucchiata dalla pala. Dal 03/12/2026 lastre
 # quasi quadrate in griglia (la variante B2 di a2-lastricato-quadre) al posto dei ciottoli irregolari, che si leggevano
 # come sassi nella neve, e largo due terzi di cella invece di uno: una piazza spalata, non una striscia.
@@ -905,6 +936,143 @@ CHIAVE_LIVELLO = (
 )
 
 
+# Muri dell'atrio (ambientazione 3): come il pavimento, si genera solo la pietra, senza fughe, e i corsi regolari li
+# compone il codice (`pulisci-immagini.py muri-atrio`). Generati interi, i pezzi uscivano più larghi che alti (la sagoma
+# di prima è un quadrato pieno, che non dice niente) e con le fughe larghe come piastrelle (17/12/2026).
+A3_PIETRA = (
+    "Pixel art texture for a dark top-down adventure game: the flat face of one single large block of {pietra}, seen "
+    "straight on, matte, filling the whole image edge to edge, with no joints, no border, no frame. Evenly lit with "
+    "NO highlights and NO light gradient: the game adds the light itself. Fine natural grain, a few tiny pits, faint "
+    "tool marks of the chisel and soft clouds of tone, as in real cut stone. Calm: it is a wall, not a centerpiece. "
+    "VERY FINE pixel art, drawn exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled "
+    "up: every single pixel is a perfect square of one flat color about 14 image pixels wide. No outline, no "
+    "gradients, no dithering, no anti-aliasing, no blur, no text."
+)
+A3_PIETRE = {
+    "calcare": "pale cream limestone, a little warmer and less white than cream marble",
+    "ocra": "warm ochre sandstone, worn by age",
+}
+
+# I muri speciali dell'atrio (scheda 3), ridisegnati dal modello sul muro di calcare già scelto. Fatti a codice uscivano
+# «piattini, un po' arcade e poco tendenti al realistico» (Francesco, 17/12/2026): qui il modello dà il volume nel
+# disegno (incavi in ombra, spigoli scolpiti, occlusione negli angoli), con una luce diffusa dall'alto e senza riflessi,
+# perché la luce vera la mette il gioco. Dove si vede oltre il muro (feritoia, grata) il modello riempie di magenta, che
+# `pulisci-immagini.py speciale-atrio` rende trasparente; la regola sulla lapide la incide il codice, perché a questa
+# grana il modello non scrive lettere leggibili.
+A3_SPECIALI = {
+    "wall_special_1": "a narrow ARROW SLIT: a tall thin vertical opening that goes right THROUGH the thick wall, with "
+                      "deep splayed stone sides that step inward in shadow toward the slit, a carved stone lintel and "
+                      "a stone sill. The slit itself is a hole through the wall: fill the slit with flat pure magenta "
+                      "#FF00FF",
+    "wall_special_2": "a small ARCHED WINDOW with a heavy dark iron GRATE of thick vertical bars and two horizontal "
+                      "bars, set deep in the thickness of the wall, with a carved stone frame and a stone sill. The "
+                      "window is a hole through the wall: fill every gap between the bars with flat pure magenta "
+                      "#FF00FF",
+    "wall_special_3": "a deep ARCHED NICHE carved into the wall, dark inside, with a stone shelf as its floor; on the "
+                      "shelf stand two pairs of CHILDREN'S SHOES, worn brown leather with a strap and a little brass "
+                      "buckle, dusty, neatly lined up side by side and alike. The shoes are BIG and clearly readable: "
+                      "each pair about a quarter of the piece wide, seen from the front-side so the shape of a shoe is "
+                      "obvious",  # tre paia da un sesto, ridotte a 72 pixel, erano macchioline
+    # Larga tre quarti, ai lati finiva sotto i pilastri che il gioco mette dove il muro finisce o fa angolo: 15
+    # pixel per lato (PillarFactory.ts), e la regola restava tagliata.
+    "wall_decal_4": "a rectangular PLAQUE of polished cream marble with a thin moulded carved frame, fixed to the wall "
+                    "at mid height, exactly centered: its left edge at one fifth of the piece width and its right edge at "
+                    "four fifths, so it is three fifths of the piece wide, with plain wall on both sides; about a third "
+                    "of the piece tall. Its face is BLANK and smooth: NO letters, no "
+                    "signs",
+    "wall_decal_5": "a DEEP CRACK that splits the stone blocks from the top band down to the plinth, branching once or "
+                    "twice, with chipped broken block edges along it and a few small fallen stone fragments at the "
+                    "foot of the wall",
+    "wall_decal_6": "a heavy red wool TAPESTRY hanging from a brass rod, with deep soft vertical folds, a gold border, a "
+                    "gold square spiral labyrinth in the middle and gold fringes at the bottom, covering most of the "
+                    "piece",
+}
+
+
+def prompt_speciale_atrio(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of "
+            "the cream limestone wall of the entrance hall of an old castle, with a dark band on top (the top of the "
+            "wall seen from above) and a low dark red marble plinth at the foot. Draw the SAME piece with "
+            + A3_SPECIALI[nome] + ", in the middle of the piece. Rich, realistic pixel art with real volume and "
+            "depth: recesses fall into shadow, carved edges have a lit side and a shaded side, ambient occlusion in "
+            "the corners, several tones for every material. Soft diffuse light from above, no shiny highlights, no "
+            "cast light: the game adds its own light. Keep EXACTLY the dark top band, the plinth, the size and the "
+            "position of the piece, and keep the stone courses unchanged near the left and right edges, so pieces "
+            "join side by side. VERY FINE pixel art, drawn exactly as if this piece were only 72 pixels wide and 72 "
+            "pixels tall, then scaled up 12 times: every pixel a perfect square of one flat color. No outline, no "
+            "gradients, no dithering, no anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
+
+
+# Ingresso e uscita dell'atrio, col giro dei muri speciali. Primo riferimento la sagoma del portone di prima (riporta
+# stipiti e arco dove FERMI_PORTE["portone"] e le lanterne di Exit.ts li aspettano), poi la materia: il calcare dei muri
+# dell'atrio e, per l'ingresso, il portone del cortile, perché è la stessa porta vista da dentro.
+CORRIDOIO_PIXEL = RIFERIMENTI / "corridoio-pixel"
+A3_PORTE = {
+    "wall_ingresso_closed": "between the jambs, the two heavy leaves of the castle's great door, the same door as in the "
+                            "second image but seen from the INSIDE: the plain back of the leaves, massive dark wood "
+                            "planks held by thick horizontal iron bands with big iron studs, CLOSED, meeting in the "
+                            "middle",
+    "wall_uscita_closed": "between the jambs, a tall double door of dark polished oak, CLOSED, meeting in the middle, "
+                          "with deep square carved panels, brass studs and two brass ring handles",
+}
+
+
+def pezzo_pixel_72(nome: str, cartella: Path = CORRIDOIO_PIXEL):
+    """Un pezzo della grana di prima portato a 72 di larghezza e poi ×12 su magenta, impaginato come `rifatto`: è solo
+    la guida della sagoma."""
+    def f() -> Image.Image:
+        pezzo = Image.open(cartella / f"{nome}.png").convert("RGBA")
+        pezzo = pezzo.resize((pezzo.width * 3 // 2, pezzo.height * 3 // 2), Image.NEAREST)
+        tela = Image.new("RGBA", (1024, 1024), MAGENTA)
+        tela.alpha_composite(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 80))
+        return tela
+    return f
+
+
+def prompt_porta_atrio(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the entrance hall of "
+            "an old castle: a great doorway in the cream limestone wall. Keep EXACTLY the silhouette, size and position "
+            "of the first image: the two carved stone jambs, the arch on top, the doorway between them. "
+            + A3_PORTE[nome] + ". The stone like the limestone wall of the last image: cream limestone, carved, with "
+            "the dark red marble plinth at the foot of the jambs. Rich, realistic pixel art with real volume and "
+            "depth: recesses fall into shadow, carved edges have a lit side and a shaded side, ambient occlusion in "
+            "the corners, several tones for every material. Soft diffuse light from above, no shiny highlights, no "
+            "cast light: the game adds its own light. VERY FINE pixel art, drawn exactly as if this piece were only "
+            "72 pixels wide and 72 pixels tall, then scaled up 12 times: every pixel a perfect square of one flat "
+            "color. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, flat pure magenta "
+            "#FF00FF outside the piece.")
+
+
+# Gli oggetti dell'atrio (scelta di Francesco per la varietà, 17/12/2026: «Panche, scarpe, lampade»): la lucina è una
+# lampada a olio a stelo, gli ostacoli sono una panca, una rastrelliera di scarpe di bambino (non passabili) e un paio di
+# scarpe lasciate a terra (passabile). Bronzo scuro e non ottone, per la stessa ragione delle lanterne dell'uscita.
+A3_OGGETTI = {
+    "lucina": ("a tall standing floor OIL LAMP, as tall as a child: a slender stand of dark aged bronze, almost black, on "
+               "three small curled feet, and at the top a round dark bronze oil reservoir with a tall clear glass "
+               "chimney; inside the chimney a small warm orange-yellow flame that makes the glass glow", "a quarter"),
+    "object_unpassable_1": ("a long heavy wooden BENCH of dark oak, plain and severe, where children sit in a row, seen "
+                            "from the front and a little from above: a thick seat plank on four sturdy legs, no backrest",
+                            "two thirds"),
+    "object_unpassable_2": ("a tall wooden SHOE RACK of dark oak with three shelves, as tall as a child; on every shelf a "
+                            "row of small children's shoes of worn brown leather, all alike, neatly lined up", "half"),
+    "object_passable_1": ("a single pair of small CHILDREN'S SHOES of worn LIGHT TAN leather, much lighter than dark oak, "
+                          "with a strap and a little brass buckle, left on the floor side by side, neatly", "a fifth"),
+}
+
+
+def prompt_oggetto_atrio(nome: str) -> str:
+    oggetto, larghezza = A3_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the "
+            "entrance hall of an old castle: " + oggetto + ", standing alone in the middle of the image. Same style, "
+            "palette and level of detail as the reference images (a wall niche with children's shoes and a doorway of "
+            "the same hall). Rich, realistic pixel art with real volume and depth: several tones for every material, "
+            "recesses in shadow, ambient occlusion. Soft diffuse light from above, no shiny highlights, no cast light. "
+            "The object is small in the image, about " + larghezza + " of the image width, centered, with empty space "
+            "all around. Chunky pixel art: every pixel a perfect square of one flat color, about 10 image pixels wide. "
+            "No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, no floor, no shadow, fully "
+            "transparent background.")
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
@@ -963,6 +1131,51 @@ ASSET = {
     **{f"a2-lastricato-{k}": (A2_LASTRE.format(disposizione=v), "1024x1024",
                               [rifatto("Grounds/ambientazione2/RandomWalls/wall_horizontal_1")])
        for k, v in A2_DISPOSIZIONI.items()},
+    **{f"a3-pavimento-marmo-{k}": (A3_MARMO.format(marmo=v), "1024x1024", []) for k, v in A3_MARMI.items()},
+    **{f"a3-pietra-{k}": (A3_PIETRA.format(pietra=v), "1024x1024", []) for k, v in A3_PIETRE.items()},
+    # Lo zoccolo dei muri: un marmo suo, più scuro del vino del pavimento («non identico al pavimento», Francesco).
+    "a3-porta-wall_ingresso_closed": (prompt_porta_atrio("wall_ingresso_closed"), "1024x1024",
+                                      [pezzo_pixel_72("wall_ingresso_closed"),
+                                       rifatto("Grounds/ambientazione2/wall_uscita_closed", sfondo=MAGENTA),
+                                       rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)]),
+    "a3-porta-wall_uscita_closed": (prompt_porta_atrio("wall_uscita_closed"), "1024x1024",
+                                    [pezzo_pixel_72("wall_uscita_closed"),
+                                     rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)]),
+    # Aperte come modifica delle chiuse scelte (17/12/2026), come il cancello del giardino: generate a parte, i battenti
+    # uscivano con un altro disegno.
+    **{f"a3-porta-{n.replace('closed', 'open')}": (
+        "The image shows a doorway with a closed double door between two carved stone jambs. Draw the SAME piece "
+        "with the SAME door, but its two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a "
+        "steep angle so it looks narrow, and through the opening only darkness. Jambs, arch, stone, plinth, colors, "
+        "size, position and pixel size exactly as in the image. No outline, no gradients, no dithering, no "
+        "anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.",
+        "1024x1024", [grezza_scelta(f"a3-porta-{n}", scelta)])
+       for n, scelta in (("wall_ingresso_closed", "20261217-112540-2.png"),
+                         ("wall_uscita_closed", "20261217-112544-2.png"))},
+    # Le lanterne dell'uscita dell'atrio: lampade a olio (scelta di Francesco per le luci dell'atrio, 17/12/2026). Bronzo
+    # scuro e non ottone: `pulisci-immagini.py lanterna-portone` riconosce la fiamma dai caldi chiari, e l'ottone lucido
+    # al minimo diventerebbe vetro spento.
+    "a3-lanterna": (LANTERNA_PORTONE.replace(
+        "a small old iron wall lantern hanging from a short curled wrought-iron bracket, the kind fixed above a castle "
+        "door, with a cap of snow on its little roof. Inside the glass burns one candle with a warm orange-yellow "
+        "flame that makes the glass glow.",
+        "a small old wall OIL LAMP of dark aged bronze, almost black, on a short curled bracket, the kind fixed beside "
+        "a castle door indoors: a round oil reservoir with a tall clear glass chimney on top, and inside the chimney a "
+        "small warm orange-yellow flame that makes the glass glow. No snow.").replace(
+        "Chunky pixel art", "Rich, realistic pixel art with real volume, several tones for every material. Chunky "
+        "pixel art"), "1024x1024",
+        [rifatto("Grounds/ambientazione3/wall_uscita_closed"),
+         rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2")]),
+    **{f"a3-oggetto-{n}": (prompt_oggetto_atrio(n), "1024x1024",
+                           [rifatto("Grounds/ambientazione3/SpecialWalls/wall_special_3"),
+                            rifatto("Grounds/ambientazione3/wall_uscita_closed")])
+       for n in A3_OGGETTI},
+    **{f"a3-speciale-{n}": (prompt_speciale_atrio(n), "1024x1024",
+                            [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A3_SPECIALI},
+    "a3-zoccolo-marmo": (A3_MARMO.format(marmo="dark rosso levanto marble, a deep brownish oxblood red darker than "
+                                               "wine, with fine white and grey-green veins")
+                         .replace("the slab is a floor", "the slab is a low wall plinth"), "1024x1024", []),
     **{f"ghost-concetto-{k}": (GHOST_BASE + v + TAURUS_FINE, "1536x1024", [mark_scheda, colori_ghost])
        for k, v in GHOST_CONCETTI.items()},
     **{f"goblin-concetto-{k}": (GOBLIN_BASE + v + TAURUS_FINE, "1536x1024", [pose_goblin, mark_scheda])
@@ -1054,16 +1267,24 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
         raise SystemExit(f"Errore HTTP {e.code}: {errore.get('code')} {errore.get('message')}")
 
 
+# Gli id di pavimento, sentiero e texture di pietra (anche con il prefisso di un'ambientazione, «aN-») sono immagini
+# piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
+# speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
+# («porta-…») vuole lo sfondo trasparente fra le sbarre.
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo))")
+
+
 def chiama(id_asset: str, n: int) -> Path:
     prompt, formato, riferimenti = ASSET[id_asset]
     campi = {"model": MODELLO, "prompt": prompt, "size": formato, "quality": "high", "n": "1",
-             "background": "opaque" if id_asset.startswith(("pavimento", "sentiero", "a2-pavimento", "a2-sentiero", "a2-lastricato")) else "transparent",
+             "background": "opaque" if SFONDO_OPACO.match(id_asset) else "transparent",
              "output_format": "png"}
     if riferimenti:
         dati, tipo = multipart(campi, [("image[]", png(f())) for f in riferimenti])
         risposta = invia("images/edits", dati, tipo)
     else:
-        risposta = invia("images/generations", json.dumps(campi).encode(), "application/json")
+        # Il JSON vuole `n` intero (il multipart degli edit lo vuole stringa).
+        risposta = invia("images/generations", json.dumps({**campi, "n": 1}).encode(), "application/json")
     cartella = GREZZE / id_asset
     cartella.mkdir(parents=True, exist_ok=True)
     file = cartella / f"{time.strftime('%Y%m%d-%H%M%S')}-{n}.png"

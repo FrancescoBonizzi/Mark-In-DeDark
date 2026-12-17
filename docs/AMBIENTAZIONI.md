@@ -15,8 +15,8 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 |---|---|---|---|---|---|
 | 1 | Il giardino | 1 | nessuno: si impara a muoversi | neve, ghiaia, siepi di bosso, cancello di ferro battuto | `#dfe8f0` `#8fa3b8` `#2f4a3a` `#4a4f57` `#1d2a44` |
 | 2 | Il cortile del castello | 2 | nessuno nuovo | neve, lastricato di pietra grigia, muretti innevati, facciata di pietra del castello, portone di legno scuro | `#dfe8f0` `#a59f8f` `#6b6a66` `#3b2a20` |
-| 3 | Il corridoio dei passi | 3-4 | Zombie: obbedire | pietra consumata, tappeti lisi, panche di legno | `#8a7650` `#5d5547` `#5a2e2a` `#2a2520` |
-| 4 | La galleria degli antenati | 5-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
+| 3 | Il corridoio dei passi | 3-5 | Zombie: obbedire | marmo a scacchiera crema e vino col solco consumato, calcare a corsi, panche e scarpe di bambino | `#beb3a5` `#510914` `#b5a48d` `#554c41` `#371415` |
+| 4 | La galleria degli antenati | 6-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
 | 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
 | 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
 | 7 | Il deposito della cera | 14-16 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
@@ -111,24 +111,32 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Bracieri**: lanterne di ferro appese ai muri
 - **Decal**: impronte di bambini che vanno tutte verso il portone, tracce di ruote nella neve
 
-### 3 · Il corridoio dei passi (livelli 3-4 · Zombie)
+### 3 · Il corridoio dei passi (livelli 3-5 · Zombie)
 
 **Elemento firma.** Il pavimento è scavato in un solco solo, percorso da generazioni; fuori dal solco la pietra è intatta. Lungo i muri, scarpe di bambino allineate.
 
 **La critica.** Le regole incise lungo il solco: «Non voltarti», «Non chiedere», «Non farti comandare da una donna». Obbedire è il primo addestramento.
 
-- **Pavimento**: pietra ocra consumata, col solco al centro dei corridoi
-- **Muri**: pietra a corsi regolari, nicchie tutte uguali a ritmo fisso
-- **Pilastri**: pilastrini identici, sempre alla stessa distanza
-- **Muri speciali**: feritoie in fila, tutte uguali, e grate a ritmo fisso
-- **Muro fragile**: una nicchia murata in fretta, coi mattoni
-- **Porte**: porte basse, identiche e numerate
-- **Trappole**: copertura: la lastra del solco, consumata fino a farsi sottile; buco: un tombino di scolo
-- **Ostacoli**: panche allineate, rastrelliere di scarpe
-- **Bracieri**: lampade a olio tutte uguali, in fila
-- **Decal**: impronte di scarpe sovrapposte nel solco, regole incise («cammina», «non voltarti»)
+È l'atrio del castello: il pavimento è bello e lucido, e il solco è l'unica cosa consumata (Francesco, 17/12/2026).
 
-### 4 · La galleria degli antenati (livelli 5-8 · Scheletro)
+- **Pavimento**: marmo lucido a scacchiera crema e vino; il solco è il marmo stesso consumato dai passi, opaco e
+  velato di polvere (`pulisci-immagini.py marmo` e `solco`, a codice), e lo dipinge chi fa il livello col sentiero
+- **Muri**: calcare a corsi irregolari, con uno zoccolo basso di marmo rosso levanto, diverso dal pavimento
+  (`muri-atrio … calcare zoccolo`); la massa è la cima dei muri vista dall'alto, le stesse pietre di coronamento
+- **Pilastri**: gli stessi corsi del muro, un blocco per corso
+- **Muri speciali**, tutti interi: feritoia, grata, la nicchia con due paia di scarpe di bambino, la lapide «NON
+  VOLTARTI», le crepe, l'arazzo
+- **Muro fragile e porte**: non ancora disegnati, i livelli 3-5 non li usano
+- **Ingresso e uscita**: il portone del cortile visto da dentro; l'uscita di rovere scuro a pannelli, con due lampade a
+  olio di bronzo
+- **Trappole**: copertura: la lastra del solco, consumata e staccata da una fuga scura; buco: un pozzo di calcare che
+  scende nel buio (`trappola-atrio`, a codice)
+- **Ostacoli**: una panca di quercia, una rastrelliera di scarpe di bambino; passabile: un paio di scarpe lasciate a
+  terra
+- **Bracieri**: lampade a olio a stelo di bronzo scuro, col camino di vetro
+- **Decal**: impronte di scarpe sovrapposte nel solco, regole incise («cammina», «non voltarti»): da fare
+
+### 4 · La galleria degli antenati (livelli 6-8 · Scheletro)
 
 **Elemento firma.** I ritratti dei padri hanno tutti la stessa faccia, e gli occhi bucati: dietro, qualcuno guarda.
 

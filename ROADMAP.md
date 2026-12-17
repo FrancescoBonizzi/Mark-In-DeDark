@@ -36,7 +36,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 Fatte e unite su `main`, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
 motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md`, la morte di Mark e la
 sua ombra, calcolata dalla candela frame per frame (fase 3).
-Le conversioni automatiche della fase 1bis (pilastri delle ambientazioni 3-4 a grana pixel, pacchi di candele, oggetti non
+Le conversioni automatiche della fase 1bis (pilastri dell'ambientazione 4 a grana pixel, pacchi di candele, oggetti non
 attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è nella fase 4.
 
 ### 4. Ambienti
@@ -54,19 +54,34 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista (le decal di muro comprese); una
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
+- [ ] **Prima di disegnare un'ambientazione, i livelli**: Claude non parte a disegnarla finché Francesco non ha fatto,
+  sistemato e allineato i suoi livelli (quali livelli le toccano, mostri, pezzi usati, ingresso e uscita non in fondo a
+  un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
+  alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
+  (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3, ma il 5 ha già gli Scheletri, che `docs/STORIA.md`
+  fa arrivare con la galleria) e
+  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
+  - [x] 1 · Il giardino (02/12/2026, PR #10 e #11)
+  - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
+  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-5 (17/12/2026, PR #18): anche ostacoli e lampade a olio
+    dell'ambientazione, piazzabili dall'editor; il solco lo dipinge Francesco coi livelli
+  - [ ] 4 · La galleria degli antenati
+  - [ ] 5 · La forgia
+  - [ ] 6 · Le celle del silenzio
+  - [ ] 7 · Il deposito della cera
+  - [ ] 8 · Il Ventre del Padre
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
-  tutto ha la stessa mano: i pilastri delle ambientazioni 3-4 a grana pixel con la loro ambientazione; pacchi di candele, oggetti non
-  attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
+  tutto ha la stessa mano: i pilastri dell'ambientazione 4 a grana pixel con la sua ambientazione; pacchi di candele, oggetti non
+  attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
   Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
   fiocchi di neve, un pixel lontano e 3×3 a croce e a X vicino alla camera (`Effects/snowflake*`).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
-  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 
 ### 5. Rifinitura finale: far capire la storia
 
