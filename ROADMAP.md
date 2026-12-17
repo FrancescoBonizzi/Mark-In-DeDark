@@ -54,6 +54,14 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista (le decal di muro comprese); una
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
+- [ ] **Prima di disegnare un'ambientazione, i livelli**: Claude non parte a disegnarla finché Francesco non ha fatto,
+  sistemato e allineato i suoi livelli (quali livelli le toccano, mostri, pezzi usati, ingresso e uscita non in fondo a
+  un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
+  alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
+  (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3, ma il 5 ha già gli Scheletri, che `docs/STORIA.md`
+  fa arrivare con la galleria) e
+  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
@@ -74,9 +82,6 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
   Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
   fiocchi di neve, un pixel lontano e 3×3 a croce e a X vicino alla camera (`Effects/snowflake*`).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3, ma il 5 ha già gli Scheletri, che `docs/STORIA.md`
-  fa arrivare con la galleria) e
-  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 
 ### 5. Rifinitura finale: far capire la storia
 

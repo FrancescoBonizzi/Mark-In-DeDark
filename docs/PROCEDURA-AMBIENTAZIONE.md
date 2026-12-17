@@ -7,6 +7,11 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 ## 0. Prima di generare
 
+0. **I livelli prima della grafica.** Prima di ogni altro passo si segnala a Francesco di fare, sistemare e allineare i
+   livelli dell'ambientazione (quali livelli le toccano, mostri di casa, pezzi usati, ingresso e uscita non in fondo a un
+   corridoio largo una cella), con ciò che i livelli di oggi hanno di stonato rispetto alla scheda, e si aspetta che
+   siano pronti: i pezzi da disegnare si contano da quei livelli (punto 2), e un livello cambiato dopo lascia pezzi
+   inutili o mancanti.
 1. **La scheda.** In `docs/AMBIENTAZIONI.md` l'ambientazione ha materiali, palette indicativa, elemento firma e critica.
    Se manca, si scrive e la si decide con Francesco prima di spendere una generazione.
 2. **I pezzi che servono.** Si disegna solo ciò che i livelli dell'ambientazione usano: lo dicono i file `.mark`.
