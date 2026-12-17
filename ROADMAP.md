@@ -58,6 +58,15 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
+  - [x] 1 · Il giardino (02/12/2026, PR #10 e #11)
+  - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
+  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-5 (17/12/2026, PR #18): anche ostacoli e lampade a olio
+    dell'ambientazione, piazzabili dall'editor; il solco lo dipinge Francesco coi livelli
+  - [ ] 4 · La galleria degli antenati
+  - [ ] 5 · La forgia
+  - [ ] 6 · Le celle del silenzio
+  - [ ] 7 · Il deposito della cera
+  - [ ] 8 · Il Ventre del Padre
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dell'ambientazione 4 a grana pixel con la sua ambientazione; pacchi di candele, oggetti non
