@@ -61,7 +61,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 - [ ] Rifare le decal venute peggio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dell'ambientazione 4 a grana pixel con la sua ambientazione; pacchi di candele, oggetti non
-  attraversabili, sangue e alone dei bracieri, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
+  attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
   Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
   fiocchi di neve, un pixel lontano e 3×3 a croce e a X vicino alla camera (`Effects/snowflake*`).
