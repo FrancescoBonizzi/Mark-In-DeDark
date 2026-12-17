@@ -65,7 +65,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
   Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
   fiocchi di neve, un pixel lontano e 3×3 a croce e a X vicino alla camera (`Effects/snowflake*`).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi tre livelli su cinque della campagna usano l'ambientazione 3 a grana pixel) e
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 
 ### 5. Rifinitura finale: far capire la storia

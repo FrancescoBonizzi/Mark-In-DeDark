@@ -14,7 +14,7 @@ Lavoriamo solo sulla versione web.
   un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa. L'ambientazione N ha
   la cartella `grafica/*/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Le cartelle a grana `pixel`
   sono la grafica di prima, provvisoria finché quell'ambientazione non viene rifatta, e il loro numero è solo un
-  nome: i livelli 3-5, per esempio, usano `pixel/Grounds/ambientazione3`, che non è il corridoio dei passi.
+  nome: `pixel/Grounds/ambientazione4`, per esempio, non è la galleria degli antenati.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando.
 - Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
