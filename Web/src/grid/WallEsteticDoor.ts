@@ -2,6 +2,7 @@ import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { LinkDirection } from './enums';
 import type { IWall } from './IWall';
 import type { Fotogrammi, UscitaCatene } from './LevelConfig';
+import { CELL_SIZE } from './GameCell';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
 
 /**
@@ -78,16 +79,21 @@ export class WallEsteticDoor implements IWall {
         this._normalTextureClosed = normalTextureClosed;
         this._normalTextureOpen = normalTextureOpen;
 
+        // Ingresso e uscita stanno davanti ai muri laterali della loro cella e ai pilastri dei suoi angoli: in un angolo
+        // il muro che scende di lato, col centro più in basso della porta, ne copriva lo stipite e la porta sembrava
+        // tagliata (scelta di Francesco, 17/12/2026). Restano dietro a chi sta nella cella, che ha la z del personaggio
+        // a mezza cella sotto il centro della porta.
+        const z = zForWall(y + textureClosed.height / 2 + CELL_SIZE / 2) - 0.0001;
         this._sprite = new Sprite(textureClosed);
         this._sprite.x = x;
         this._sprite.y = y;
-        this._sprite.zIndex = zForWall(y + textureClosed.height / 2);
+        this._sprite.zIndex = z;
 
         if (normalTextureClosed) {
             this._normalSprite = new Sprite(normalTextureClosed);
             this._normalSprite.x = x;
             this._normalSprite.y = y;
-            this._normalSprite.zIndex = zForWall(y + textureClosed.height / 2);
+            this._normalSprite.zIndex = z;
         }
 
         if (arcTexture) {

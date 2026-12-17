@@ -11,11 +11,11 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio | prefisso coi gruppi, es. a2->
   python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto>
   python3 strumenti/pulisci-immagini.py uniforma-porta <cancello|portone> <chiuso> <aperto> <uscita>   (aperto con stipiti e arco del chiuso)
-  python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png> [<da colonna> <a colonna>]
+  python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
   python3 strumenti/pulisci-immagini.py marmo <cartella dell'ambientazione>   (pavimento di marmo: PAVIMENTO_MARMO)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
-  python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita> [stretta]
+  python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py muri-atrio <cartella dell'ambientazione> <calcare|ocra> [zoccolo]   (corsi a codice)
   python3 strumenti/pulisci-immagini.py massa-atrio <cartella dell'ambientazione> <calcare|ocra>   (la cima dei muri vista dall'alto)
   python3 strumenti/pulisci-immagini.py solco <cartella dell'ambientazione>   (il solco consumato nel marmo, dopo marmo)
@@ -1187,9 +1187,9 @@ SOTTO_I_PILASTRI = 15  # le colonne di ogni lato che un pilastro può coprire
 REGOLA_INCISA = ["NON", "VOLTARTI"]
 
 
-def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bool = False, lati: int = 2) -> None:
+def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bool = False) -> None:
     """Un pezzo dell'atrio disegnato dal modello (`genera-immagini.py a3-…`) alla griglia di 72: blocchi fissi, colore
-    prevalente, magenta trasparente. Con `muro`, le `lati` colonne per lato tornano quelle del muro di partenza."""
+    prevalente, magenta trasparente. Con `muro`, le due colonne per lato tornano quelle del muro di partenza."""
     magenta = lambda c: c[0] > 170 and c[2] > 170 and c[1] < 110
     im = Image.open(grezza).convert("RGBA")
     px = im.load()
@@ -1202,7 +1202,7 @@ def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bo
     out = Image.new("RGBA", (CELLA, CELLA))
     for j in range(CELLA):
         for i in range(CELLA):
-            if bordi and (i < lati or i >= CELLA - lati):
+            if bordi and (i < 2 or i >= CELLA - 2):
                 out.putpixel((i, j), bordi.getpixel((i, j)))
                 continue
             box = (int(x0 + i * passo_x) + 2, int(y0 + j * passo_y) + 2,
@@ -1491,16 +1491,11 @@ ARCO_SOPRA = 15  # l'arco si disegna 40 unità (15 pixel di gioco) sopra il port
 ARCO_TELA = (72, 88)  # la tela di wall_uscita_up, come quella del portone di pietra
 
 
-def arco(pezzo: Path, righe: int, uscita: Path, colonne: tuple[int, int] | None = None) -> None:
+def arco(pezzo: Path, righe: int, uscita: Path) -> None:
     """L'arco sopra un varco (`wall_uscita_up`), che il gioco disegna davanti a Mark quando ci passa sotto: le prime
     `righe` righe del pezzo aperto, alzate di ARCO_SOPRA. Ricavato dal pezzo, coincide con lui pixel per pixel; generato
-    a parte, il cancello del giardino usciva con un disegno diverso. Con `colonne` resta solo il vano: il gioco disegna
-    l'arco sopra tutto, anche sopra la massa che copre la cima dei muri, e il muro liscio ai lati di una porta stretta
-    sporgeva sopra quelli accanto."""
+    a parte, il cancello del giardino usciva con un disegno diverso."""
     im = Image.open(pezzo).convert("RGBA").crop((0, 0, Image.open(pezzo).width, righe))
-    if colonne:
-        da, a = colonne
-        im.putdata([c if da <= i % im.width < a else (0, 0, 0, 0) for i, c in enumerate(im.get_flattened_data())])
     # Il buio del vano aperto non è arco: il gioco disegna l'arco anche sopra la porta chiusa, e lì restava una fascia
     # nera sotto l'arco (le porte dell'atrio hanno il vano nero pieno, non trasparente).
     im.putdata([(0, 0, 0, 0) if c[3] and luminanza(c) < 16 else c for c in im.get_flattened_data()])
@@ -1795,9 +1790,7 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 # colore come la siepe del giardino: pietra grigia, ferro e legno scuri si confondono, e gli stipiti ridisegnati da Retro
 # Diffusion tremavano. Per ogni porta: (colonna dove finisce lo stipite sinistro, colonna dove comincia il destro,
 # righe dell'arco sopra i battenti).
-# Le porte strette dell'atrio hanno i battenti fra gli stipiti alle colonne 15-57 (`porta-atrio … stretta`).
-FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
-               "portone-atrio-ingresso": (24, 48, 14), "portone-atrio-uscita": (22, 50, 14)}
+FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -2061,11 +2054,10 @@ PEZZI_LUCE = {1: [  # il giardino
     ("RandomWalls/wall_vertical_*", "tutto", "calcare", False, False),
     ("RandomWalls/wall_horizontal_*", ("righe", CIMA_MURO), "calcare", False, True),
     ("RandomPillars/pillar_*", ("righe", CIMA_MURO), "calcare", False, True),
-    # le porte strette hanno ai lati il muro normale, con la sua cima che guarda il cielo
-    ("wall_ingresso_*", ("righe", CIMA_MURO), "porta-atrio", False, False),
-    ("IngressoChiusura/wall_ingresso_chiusura_*", ("righe", CIMA_MURO), "porta-atrio", False, False),
-    ("wall_uscita_*", ("righe", CIMA_MURO), "porta-atrio", False, False),
-    ("UscitaApertura/wall_uscita_apertura_*", ("righe", CIMA_MURO), "porta-atrio", False, False),
+    ("wall_ingresso_*", None, "porta-atrio", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "porta-atrio", False, False),
+    ("wall_uscita_*", None, "porta-atrio", False, False),
+    ("UscitaApertura/wall_uscita_apertura_*", None, "porta-atrio", False, False),
     ("uscita_lanterna_*", None, "ferro", True, False),
     # il bronzo vecchio della lampada è opaco: col lucido del ferro, la fiamma subito sopra bruciava il collare
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
@@ -2075,8 +2067,6 @@ PEZZI_LUCE = {1: [  # il giardino
     ("Objects/object_unpassable_2", ("colonna", 3), "legno", False, False),
     ("Objects/object_passable_1", "tutto", "legno", False, False),
     ("Massa/massa_*", "tutto", "senza lucido", False, False),
-    # l'arco sta ARCO_SOPRA righe più in basso sulla sua tela: la cima comincia lì (questa riga vince sui glob sopra)
-    ("wall_*_up", ("righe", ARCO_SOPRA + CIMA_MURO), "porta-atrio", False, False),
     ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "calcare", False, True),
     # la lana dell'arazzo non luccica; la base "stoffa" non distingue la pietra attorno, quindi niente smussi
     ("SpecialWalls/wall_special_6", ("righe", CIMA_MURO), "stoffa", False, False),
@@ -2321,9 +2311,8 @@ if __name__ == "__main__":
         porta_animata(sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
     elif len(sys.argv) == 6 and sys.argv[1] == "uniforma-porta" and sys.argv[2] in FERMI_PORTE:
         con_fermo_del_chiuso(sys.argv[2], Image.open(sys.argv[3]).convert("RGBA"), Image.open(sys.argv[4]).convert("RGBA")).save(sys.argv[5])
-    elif len(sys.argv) in (5, 7) and sys.argv[1] == "arco":
-        arco(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]),
-             (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) == 7 else None)
+    elif len(sys.argv) == 5 and sys.argv[1] == "arco":
+        arco(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "solco":
         solco(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "trappola-atrio":
@@ -2331,14 +2320,8 @@ if __name__ == "__main__":
     elif len(sys.argv) in (4, 5) and sys.argv[1] == "speciale-atrio" and sys.argv[4:] in ([], ["regola"]):
         uscita = Path(sys.argv[3])
         pezzo_atrio(Path(sys.argv[2]), uscita, uscita.parent.parent / f"{MURO_DEGLI_SPECIALI}.png", sys.argv[4:] == ["regola"])
-    elif len(sys.argv) in (4, 5) and sys.argv[1] == "porta-atrio" and sys.argv[4:] in ([], ["stretta"]):
-        # stretta: la porta sta fra le colonne 15 e 57 come i muri speciali, e ai lati torna il muro normale, che in un
-        # corridoio i muri laterali e agli angoli i pilastri coprono
-        uscita = Path(sys.argv[3])
-        if sys.argv[4:]:
-            pezzo_atrio(Path(sys.argv[2]), uscita, uscita.parent / f"{MURO_DEGLI_SPECIALI}.png", lati=15)
-        else:
-            pezzo_atrio(Path(sys.argv[2]), uscita)
+    elif len(sys.argv) == 4 and sys.argv[1] == "porta-atrio":
+        pezzo_atrio(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "massa-atrio" and sys.argv[3] in MURI_ATRIO:
         massa_atrio(Path(sys.argv[2]), sys.argv[3])
     elif len(sys.argv) in (4, 5) and sys.argv[1] == "muri-atrio" and sys.argv[4:] in ([], ["zoccolo"]):

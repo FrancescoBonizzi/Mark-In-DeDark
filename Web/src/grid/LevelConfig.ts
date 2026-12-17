@@ -59,8 +59,8 @@ export interface LevelConfig {
     uscitaUpNormal: Texture | null;
     /** Catene e lucchetto sopra il portone d'uscita chiuso, uguali in tutte le ambientazioni. */
     uscitaCatene: UscitaCatene;
-    /** Le lanterne ai lati del portone d'uscita: al minimo finché non si prende la chiave. */
-    uscitaLanterne: UscitaLanterne | null;
+    /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
+    uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
     wallDoor: Texture | null;
     wallDoorNormal: Texture | null;
     wallDoorUp: Texture | null;
@@ -137,21 +137,7 @@ export interface UscitaLanterna {
     normal: Texture | null;
 }
 
-/** Le due lanterne dell'uscita e la colonna dello stipite, in pixel di gioco dal bordo della cella, dove finisce il
- * braccio di quella sinistra (la destra è il suo specchio). */
-export interface UscitaLanterne {
-    sinistra: UscitaLanterna;
-    destra: UscitaLanterna;
-    stipiteX: number;
-}
-
-/**
- * La colonna degli stipiti dell'uscita, per ambientazione: 8 nel portone largo quanto la cella; nell'atrio la porta è
- * stretta (stipiti fra le colonne 15 e 57, come i muri speciali) e il braccio finisce a metà del suo stipite.
- */
-const STIPITE_DELLE_LANTERNE: Record<number, number> = { 3: 18 };
-
-function lanterneUscita(sheets: Spritesheet[], p: string, ambientazioneId: number): UscitaLanterne | null {
+function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, UscitaLanterna] | null {
     const lato = (nome: string): UscitaLanterna | null => {
         const minimo = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_minimo`);
         const accesa = tryGetTexture(sheets, `${p}/uscita_lanterna_${nome}_accesa`);
@@ -159,7 +145,7 @@ function lanterneUscita(sheets: Spritesheet[], p: string, ambientazioneId: numbe
     };
     const sinistra = lato('sinistra');
     const destra = lato('destra');
-    return sinistra && destra ? { sinistra, destra, stipiteX: STIPITE_DELLE_LANTERNE[ambientazioneId] ?? 8 } : null;
+    return sinistra && destra ? [sinistra, destra] : null;
 }
 
 /**
@@ -291,7 +277,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         uscitaUp: tryGetTexture(sheets, `${p}/wall_uscita_up`),
         uscitaUpNormal: tryGetTexture(sheets, `${p}/wall_uscita_up_normal`),
         uscitaCatene: cateneUscita(sheets),
-        uscitaLanterne: lanterneUscita(sheets, p, ambientazioneId),
+        uscitaLanterne: lanterneUscita(sheets, p),
         wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
         wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),
         wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),

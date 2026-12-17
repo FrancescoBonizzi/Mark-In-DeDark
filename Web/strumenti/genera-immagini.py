@@ -1029,49 +1029,6 @@ def pezzo_pixel_72(nome: str, cartella: Path = CORRIDOIO_PIXEL):
     return f
 
 
-# Le porte dell'atrio rifatte strette (Francesco, 17/12/2026): ciò che deve leggersi sta fra le colonne 15 e 57, come
-# nei muri speciali, perché in un corridoio i muri laterali e agli angoli i pilastri coprono i 15 pixel dei lati. La
-# guida è la porta già scelta, stretta in quella fascia sopra il muro di calcare.
-PORTE_ATRIO_SCELTE = {"wall_ingresso_closed": "20261217-112540-2.png", "wall_uscita_closed": "20261217-112544-2.png"}
-PORTA_STRETTA = (15, 57)
-
-
-def porta_stretta_guida(nome: str):
-    def f() -> Image.Image:
-        tela = rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)()
-        grezza = Image.open(GREZZE / f"a3-porta-{nome}" / PORTE_ATRIO_SCELTE[nome]).convert("RGBA")
-        porta = grezza.crop((80, 80, 80 + 72 * 12, 80 + 72 * 12))
-        a, b = PORTA_STRETTA
-        tela.paste(porta.resize(((b - a) * 12, 72 * 12), Image.LANCZOS), (80 + a * 12, 80))
-        return tela
-    return f
-
-
-def prompt_porta_stretta(nome: str) -> str:
-    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the entrance hall of "
-            "an old castle. Keep EXACTLY the silhouette, size and position of the first image: plain limestone wall on "
-            "the left and on the right, and in the middle a NARROW doorway (two carved stone jambs, the arch on top, "
-            "the door between them) that fills only the central part of the piece, from 21% to 79% of its width. The "
-            "doorway is the same as in the second image, with the same door, carving, colors and plinth, only "
-            "narrower: slimmer jambs and a narrower door. The plain wall at the sides exactly like the third image, "
-            "same blocks, same courses, same dark top and the same dark red marble plinth at the foot. Rich, realistic "
-            "pixel art with real volume and depth: recesses fall into shadow, carved edges have a lit side and a "
-            "shaded side, several tones for every material. Soft diffuse light from above, no shiny highlights, no "
-            "cast light. VERY FINE pixel art, drawn exactly as if this piece were only 72 pixels wide and 72 pixels "
-            "tall, then scaled up 12 times: every pixel a perfect square of one flat color. No outline, no gradients, "
-            "no dithering, no anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
-
-
-# Le porte aperte dell'atrio: modifica della chiusa scelta (come il cancello del giardino); generate a parte, i battenti
-# uscivano con un altro disegno.
-ASSET_APERTA = (
-    "The image shows a doorway with a closed double door between two carved stone jambs. Draw the SAME piece "
-    "with the SAME door, but its two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a "
-    "steep angle so it looks narrow, and through the opening only darkness. Jambs, arch, stone, plinth, colors, "
-    "size, position and pixel size exactly as in the image. No outline, no gradients, no dithering, no "
-    "anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
-
-
 def prompt_porta_atrio(nome: str) -> str:
     return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the entrance hall of "
             "an old castle: a great doorway in the cream limestone wall. Keep EXACTLY the silhouette, size and position "
@@ -1184,20 +1141,17 @@ ASSET = {
     "a3-porta-wall_uscita_closed": (prompt_porta_atrio("wall_uscita_closed"), "1024x1024",
                                     [pezzo_pixel_72("wall_uscita_closed"),
                                      rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)]),
-    **{f"a3-porta-stretta-{n}": (prompt_porta_stretta(n), "1024x1024",
-                                 [porta_stretta_guida(n), grezza_scelta(f"a3-porta-{n}", scelta),
-                                  rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
-       for n, scelta in PORTE_ATRIO_SCELTE.items()},
     # Aperte come modifica delle chiuse scelte (17/12/2026), come il cancello del giardino: generate a parte, i battenti
     # uscivano con un altro disegno.
     **{f"a3-porta-{n.replace('closed', 'open')}": (
-        ASSET_APERTA, "1024x1024", [grezza_scelta(f"a3-porta-{n}", scelta)])
+        "The image shows a doorway with a closed double door between two carved stone jambs. Draw the SAME piece "
+        "with the SAME door, but its two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a "
+        "steep angle so it looks narrow, and through the opening only darkness. Jambs, arch, stone, plinth, colors, "
+        "size, position and pixel size exactly as in the image. No outline, no gradients, no dithering, no "
+        "anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.",
+        "1024x1024", [grezza_scelta(f"a3-porta-{n}", scelta)])
        for n, scelta in (("wall_ingresso_closed", "20261217-112540-2.png"),
                          ("wall_uscita_closed", "20261217-112544-2.png"))},
-    **{f"a3-porta-stretta-{n.replace('closed', 'open')}": (
-        ASSET_APERTA, "1024x1024", [grezza_scelta(f"a3-porta-stretta-{n}", scelta)])
-       for n, scelta in (("wall_ingresso_closed", "20261217-143332-2.png"),
-                         ("wall_uscita_closed", "20261217-143332-2.png"))},
     # Le lanterne dell'uscita dell'atrio: lampade a olio (scelta di Francesco per le luci dell'atrio, 17/12/2026). Bronzo
     # scuro e non ottone: `pulisci-immagini.py lanterna-portone` riconosce la fiamma dai caldi chiari, e l'ottone lucido
     # al minimo diventerebbe vetro spento.

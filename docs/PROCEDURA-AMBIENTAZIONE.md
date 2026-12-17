@@ -73,11 +73,7 @@ verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
 
 Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`), nella materia dell'ambientazione:
 
-1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`. Gli
-   stipiti stanno fra le colonne 15 e 57, come ciò che si legge nei muri speciali, e ai lati c'è il muro normale: in
-   fondo a un corridoio i muri laterali entrano di 12 pixel nella cella della porta, e una porta larga quanto la
-   cella restava tagliata. Nell'atrio: `a3-porta-stretta-…`, poi `porta-atrio … stretta` e `arco … 20 … 15 57`
-   (l'arco si disegna sopra tutto, anche sopra la massa: deve tenere solo il vano).
+1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`.
 2. Il cancello che si chiude: `anima-porta.py genera cancello` (Retro Diffusion, 0,25 $), poi
    `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
