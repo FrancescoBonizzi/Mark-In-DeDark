@@ -17,9 +17,9 @@ Gli automi
 5|18|1|||0|0|0|0|
 5|19|1|||1|0|0|1|
 5|20|1|||6|1|0|0|
-6|6|1|||1|1|0|1|Nessuno di loro ha mai trovato la strada fuori perché nessuno ha mai osato guardare altrove
+6|6|1|15||1|1|0|1|Nessuno di loro ha mai trovato la strada fuori perché nessuno ha mai osato guardare altrove
 6|7|1|||0|0|0|0|Mio padre parlava di questo luogo come di una prova di forza necessaria...
-6|8|1|||1|1|0|1|Preferiscono essere automi nel buio che uomini liberi nell'incerto
+6|8|1|15||1|1|0|1|Preferiscono essere automi nel buio che uomini liberi nell'incerto
 6|9|1|||0|0|0|0|
 6|10|1|||0|0|0|0|
 6|11|1|||0|0|0|0|
@@ -67,7 +67,7 @@ Gli automi
 9|10|1|12||0|0|0|0|
 9|11|1|||0|0|0|0|
 9|12|1|||11|0|0|1|
-9|13|1|||13|0|0|0|
+9|13|1|15||13|0|0|0|
 9|14|1|||11|1|0|0|
 9|15|1|||0|0|0|0|
 9|16|1|12||0|0|0|0|
