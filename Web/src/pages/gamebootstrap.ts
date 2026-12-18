@@ -7,7 +7,7 @@ import {
   Texture,
   TextureSource,
 } from "pixi.js";
-import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars } from "../assets/AssetsLoader";
+import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
@@ -28,6 +28,7 @@ import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
 import { UnpassableObject } from "../objects/UnpassableObject";
+import { WallFurniture } from "../objects/WallFurniture";
 import { SnowingManager } from "../particleEmitters/SnowingManager";
 import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSystem";
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
@@ -59,7 +60,7 @@ let candlePacks: CandlePack[] = [];
 let key: Key | null = null;
 let exit: Exit | null = null;
 let traps: TimedBreakableTrap[] = [];
-let environmentObjects: (PassableObject | UnpassableObject)[] = [];
+let environmentObjects: (PassableObject | UnpassableObject | WallFurniture)[] = [];
 let braziers: BrazierLit[] = [];
 let enemies: Enemy[] = [];
 let hud: GameHud | null = null;
@@ -385,7 +386,7 @@ export async function initGame(
     });
 
     environmentObjects = grid.environmentObjectPlacements.flatMap(
-      (placement) => {
+      (placement): (PassableObject | UnpassableObject | WallFurniture)[] => {
         const cell = grid!.getCell(placement.col, placement.row);
         if (!cell) return [];
         // L'oggetto e la sua normal, tutti e due dall'ambientazione o tutti e due comuni.
@@ -422,6 +423,19 @@ export async function initGame(
                 grid!.objectsNormalContainer,
               ),
             ];
+          case ObjectTypes.ArredoAMuro1:
+          case ObjectTypes.ArredoAMuro2: {
+            // Gli arredi esistono solo nelle ambientazioni che li disegnano: altrove (un livello scritto a mano o
+            // salvato col validatore in disaccordo) non nascono, invece di fermare il caricamento del livello.
+            const nome = `Grounds/ambientazione${levelConfig.ambientazioneId}/Objects/arredo_a_muro_${placement.objectType === ObjectTypes.ArredoAMuro1 ? 1 : 2}`;
+            const t = tryGetTexture(assets.spriteSheets, nome);
+            const n = tryGetTexture(assets.spriteSheets, `${nome}_normal`);
+            if (!t || !n) {
+              console.warn(`Arredo a muro in ${placement.col},${placement.row}: l'ambientazione ${levelConfig.ambientazioneId} non lo disegna.`);
+              return [];
+            }
+            return [new WallFurniture(t, n, cell, grid!.objectsContainer, grid!.objectsNormalContainer)];
+          }
           default:
             return [];
         }

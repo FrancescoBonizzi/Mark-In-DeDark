@@ -14,7 +14,8 @@ const SOUTH_WALL_Y = 96;
 
 /**
  * Generates pillars for a cell — faithful port of C# PillarFactory.GeneratePillars().
- * Must be called after _buildGraph() so links and passability flags are final.
+ * Must be called after _buildGraph() so links and passability flags are final, on the graph without obstacles: an
+ * obstacle is not a wall, and its cell must not get pillars (GameGrid._load).
  *
  * Uses cell.links for neighbour access (mirrors C# Links[]) so that unlinked /
  * missing neighbours yield null and skip their rule groups.

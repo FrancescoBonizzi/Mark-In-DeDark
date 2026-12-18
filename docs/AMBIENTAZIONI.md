@@ -58,9 +58,9 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
-- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
+- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
 - **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»).
-- **Diventano dell'ambientazione** gli ostacoli (oggi due, uguali ovunque) e i bracieri. Serve un piccolo cambio di codice: oggi li carica il gioco una volta sola, non l'ambientazione del livello.
+- **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
 
 ## La critica
 
@@ -103,7 +103,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Sentiero**: il lastricato spalato di una piazza: lastre di pietra grigia quasi quadrate in griglia (i ciottoli irregolari si leggevano come sassi nella neve), largo due terzi di cella, fra due bordi di neve, con chiazze di neve lasciate qua e là dalla spalatura
 - **Muri**: muretti e mura di pietra grigia del cortile, con la neve in cima
 - **Pilastri**: pilastri di pietra con la neve in cima
-- **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata; poi l'edera e la pietra con la neve al piede, già disegnate per il giardino, quando un livello le usa
+- **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata. L'edera e la pietra con la neve al piede (5 e 6) sono state tolte perché nessun livello le usava: si ridisegnano quando un livello le chiede
 - **Muro fragile**: un muretto di pietre a secco, crollato a metà
 - **Porte**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
 - **Trappole**: copertura: una grata di scolo coperta di neve; buco: la cisterna del cortile
@@ -131,8 +131,8 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
   olio di bronzo
 - **Trappole**: copertura: la lastra del solco, consumata e staccata da una fuga scura; buco: un pozzo di calcare che
   scende nel buio (`trappola-atrio`, a codice)
-- **Ostacoli**: una panca di quercia, una rastrelliera di scarpe di bambino; passabile: un paio di scarpe lasciate a
-  terra
+- **Ostacoli**: nessuno. Arredi a muro: una panca di quercia col dorso alto (1) e una scarpiera di quercia alta quanto
+  il muro, a caselle, con un paio di scarpe di bambino grandi per casella (2); passabile: un mucchio di scarpe di bambino
 - **Bracieri**: lampade a olio a stelo di bronzo scuro, col camino di vetro
 - **Decal**: impronte di scarpe sovrapposte nel solco, regole incise («cammina», «non voltarti»): da fare
 

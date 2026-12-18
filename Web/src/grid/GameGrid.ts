@@ -79,6 +79,8 @@ export class GameGrid {
 
   /** cells[col][row] */
   private readonly _cells: (GameCell | null)[][];
+  /** Le celle con un ostacolo (oggetto non passabile): escono dal grafo dopo che i pilastri sono decisi. */
+  private readonly _obstacleCells: GameCell[] = [];
   private readonly _bundle: GridBundle;
   private readonly _config: LevelConfig;
   private readonly _customization: LevelCustomization;
@@ -139,8 +141,12 @@ export class GameGrid {
   private _load(): void {
     this._createCells();
     this._fillMass();
+    // I pilastri stanno dove i muri si incontrano o finiscono, e un ostacolo non è un muro: si decidono sul grafo
+    // senza ostacoli. Prima una cella ostacolo chiudeva i suoi quattro lati e ci comparivano pilastri tutt'intorno.
     this._buildGraph();
     this._initializePillars();
+    for (const cell of this._obstacleCells) cell.isUnwalkable = true;
+    this._buildGraph();
     this._cleanDuplicates();
     this._collectWallsAndPillars();
     this._addToContainer();
@@ -186,7 +192,7 @@ export class GameGrid {
             data.objectType === ObjectTypes.OggettoNonPassabile1 ||
             data.objectType === ObjectTypes.OggettoNonPassabile2
           ) {
-            cell.isUnwalkable = true;
+            this._obstacleCells.push(cell); // fuori dal grafo solo dopo i pilastri (_load)
           }
           this._storeObjectPlacement(
             col,
@@ -394,6 +400,8 @@ export class GameGrid {
       case ObjectTypes.OggettoNonPassabile1:
       case ObjectTypes.OggettoNonPassabile2:
       case ObjectTypes.OggettoPassabile1:
+      case ObjectTypes.ArredoAMuro1:
+      case ObjectTypes.ArredoAMuro2:
         this.environmentObjectPlacements.push({
           objectType: objectType as ObjectTypes,
           col,
@@ -790,11 +798,7 @@ export class GameGrid {
     if (!(wall instanceof WallBreakable)) return;
     wall.break();
 
-    cell.links.set(dir, neighbor);
-    neighbor.links.set(opposite, cell);
-    this._setPassability(cell, dir, true);
-    this._setPassability(neighbor, opposite, true);
-
+    this._setOpen(cell, dir, neighbor, true);
     this._pathCache.clear();
   }
 
@@ -827,12 +831,7 @@ export class GameGrid {
       const neighbor = this._cellInDirection(exitCell, dir);
       if (!neighbor) continue;
 
-      const opposite = this._opposite(dir);
-      exitCell.links.set(dir, neighbor);
-      neighbor.links.set(opposite, exitCell);
-      this._setPassability(exitCell, dir, true);
-      this._setPassability(neighbor, opposite, true);
-
+      this._setOpen(exitCell, dir, neighbor, true);
       this._pathCache.clear();
       return;
     }
@@ -942,7 +941,6 @@ export class GameGrid {
   ): void {
     // Find which two cells this door separates
     const dir = door.direction;
-    const opposite = this._opposite(dir);
 
     for (const col of this._cells) {
       for (const cell of col) {
@@ -952,15 +950,24 @@ export class GameGrid {
         const neighbor = this._cellInDirection(cell, dir);
         if (!neighbor) continue;
 
-        // Update graph links and passability flags
-        cell.links.set(dir, passable ? neighbor : null);
-        neighbor.links.set(opposite, passable ? cell : null);
-
-        this._setPassability(cell, dir, passable);
-        this._setPassability(neighbor, opposite, passable);
+        this._setOpen(cell, dir, neighbor, passable);
         return;
       }
     }
+  }
+
+  /**
+   * Apre o chiude il passaggio fra due celle vicine, link e flag dei due lati: l'unico punto da cui passano porte,
+   * muri rotti e uscita. Verso un ostacolo non si apre mai: prima una porta aperta accanto a un ostacolo lo
+   * rimetteva nel grafo, e i percorsi ci passavano attraverso.
+   */
+  private _setOpen(cell: GameCell, dir: LinkDirection, neighbor: GameCell, open: boolean): void {
+    const passable = open && !cell.isUnwalkable && !neighbor.isUnwalkable;
+    const opposite = this._opposite(dir);
+    cell.links.set(dir, passable ? neighbor : null);
+    neighbor.links.set(opposite, passable ? cell : null);
+    this._setPassability(cell, dir, passable);
+    this._setPassability(neighbor, opposite, passable);
   }
 
   private _cellInDirection(

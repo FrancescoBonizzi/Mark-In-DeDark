@@ -41,6 +41,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 
 ### 4. Ambienti
 
+- [ ] **Prossimo passo: la candela posata a terra e il pacco di candele da raccogliere** (`Objects/Candle/candle_N` e `candle_pack_N`), comuni a
+  tutte le ambientazioni e ancora alla grana vecchia: si vedono in ogni livello accanto a quelli rifatti.
 - [x] **Guida di stile della discesa**: `docs/AMBIENTAZIONI.md`. Le ambientazioni sono le tappe del rito, non luoghi
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
   storia: giardino → cortile del castello → corridoio dei passi → galleria degli antenati → forgia → celle
@@ -76,6 +78,9 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [ ] 7 · Il deposito della cera
   - [ ] 8 · Il Ventre del Padre
 - [ ] Rifare le decal venute peggio.
+- [ ] Da provare, non indispensabile: i muri a sud di chi cammina (quelli in primo piano, fra la camera e Mark) sono
+  sempre un po' alti e coprono parte della stanza sotto. Se c'è un modo sensato di abbassarli, o di mostrarne meno, la
+  scena si leggerebbe meglio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: i pilastri dell'ambientazione 4 a grana pixel con la sua ambientazione; pacchi di candele, oggetti non
   attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto

@@ -154,8 +154,7 @@ function lanterneUscita(sheets: Spritesheet[], p: string): [UscitaLanterna, Usci
  * Un materiale nuovo vuole le sue immagini in `Massa/<materiale>/`, e la riga di `docs/AMBIENTAZIONI.md`.
  */
 const MATERIALE_DEI_MURI: Record<number, [WallTypes, string][]> = {
-    2: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'],
-        [WallTypes.Speciale5, 'mura'], [WallTypes.Speciale6, 'mura'], [WallTypes.Uscita, 'mura']],
+    2: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'], [WallTypes.Uscita, 'mura']],
 };
 
 function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {

@@ -4,6 +4,7 @@
  */
 
 import { AMBIENTAZIONE_IDS } from '../generatedAmbientazioni';
+import { WALL_FURNITURE_OBJECTS, wallFurnitureProblem } from './wallFurniture';
 
 // ---------------------------------------------------------------------------
 // Costanti (valori di enums.ts, ricopiati perché i const enum spariscono a runtime)
@@ -16,13 +17,13 @@ const GROUND_TYPE_NAMES: Record<number, string> = {
     0: 'Vuoto', 1: 'Pavimento', 2: 'Sentiero', 3: 'Trappola',
 };
 
-const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]);
+const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17]);
 
 const OBJECT_TYPE_NAMES: Record<number, string> = {
     2: 'Chiave', 4: 'Candele',
     5: 'Zombie', 6: 'Scheletro', 7: 'Goblin', 8: 'Taurus', 10: 'Ghost',
     12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
-    15: 'OggettoPassabile1',
+    15: 'OggettoPassabile1', 16: 'ArredoAMuro1', 17: 'ArredoAMuro2',
 };
 
 const ENEMY_TYPES = new Set([5, 6, 7, 8, 10]);
@@ -428,6 +429,15 @@ export function validateLevel(text: string): ValidationResult {
                 `(${adjRow},${adjCol}): stesso confine fisico definito due volte.`
             );
         }
+    }
+
+    // Arredi a muro: solo sotto un muro (la stessa regola dell'editor e del gioco)
+    const comeCella = (c: CellEntry) => ({ groundType: c.groundType, top: c.wallTop, bottom: c.wallBottom });
+    for (const cell of parsedCells) {
+        if (cell.objectType === null || !WALL_FURNITURE_OBJECTS.has(cell.objectType)) continue;
+        const sopra = cellMap.get(`${cell.col},${cell.row - 1}`);
+        const problema = wallFurnitureProblem(comeCella(cell), sopra ? comeCella(sopra) : null);
+        if (problema) addError(`Riga ${cell.lineNumber}: l'arredo a muro in (${cell.row},${cell.col}) ${problema}.`);
     }
 
     return { errors, warnings };

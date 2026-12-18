@@ -13,6 +13,7 @@ import {
     WP_TOP, WP_RIGHT, WP_LEFT, WP_BOTTOM,
 } from './editorState';
 import { setHoverHighlight, clearHoverHighlight } from './editorGrid';
+import { WALL_FURNITURE_OBJECTS, wallFurnitureProblem } from '../../grid/wallFurniture';
 
 export type CellChangedCallback = (col: number, row: number) => void;
 export type BlockedCallback = (reason: string) => void;
@@ -87,6 +88,16 @@ export function attachInteraction(
         if (SINGLETON_OBJECTS.has(objType) && state.singletonPlaced.has(objType)) {
             onBlocked('Questo oggetto è già stato piazzato (è unico per livello).');
             return;
+        }
+
+        // Arredo a muro: solo sotto un muro
+        if (WALL_FURNITURE_OBJECTS.has(objType)) {
+            const cell = state.grid.grid[col]?.[row];
+            const problema = cell ? wallFurnitureProblem(cell, state.grid.grid[col]?.[row - 1] ?? null) : 'cella vuota';
+            if (problema) {
+                onBlocked(`L'arredo a muro ${problema}.`);
+                return;
+            }
         }
 
         // Candele: chiedi quantità
