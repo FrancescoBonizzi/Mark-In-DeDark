@@ -132,7 +132,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Trappole**: copertura: la lastra del solco, consumata e staccata da una fuga scura; buco: un pozzo di calcare che
   scende nel buio (`trappola-atrio`, a codice)
 - **Ostacoli**: nessuno. Arredi a muro: una panca di quercia col dorso alto (1) e una scarpiera di quercia alta quanto
-  il muro, con le file di scarpe di bambino (2); passabile: un mucchio di scarpe di bambino
+  il muro, a caselle, con un paio di scarpe di bambino grandi per casella (2); passabile: un mucchio di scarpe di bambino
 - **Bracieri**: lampade a olio a stelo di bronzo scuro, col camino di vetro
 - **Decal**: impronte di scarpe sovrapposte nel solco, regole incise («cammina», «non voltarti»): da fare
 

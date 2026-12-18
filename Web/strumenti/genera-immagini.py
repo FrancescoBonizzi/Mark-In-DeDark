@@ -1083,6 +1083,9 @@ def prompt_oggetto_atrio(nome: str) -> str:
 # arredo torna magenta, che `pulisci-immagini.py arredo-atrio` rende trasparente. Il modello però non tiene l'impaginazione
 # (disegna l'arredo grande quanto l'immagine) e senza proporzioni dette le scarpiere uscivano alte 1,4 volte la larghezza,
 # più del muro: la scarpiera chiede 7:6, cioè 72×84.
+# Scelte da Francesco (18/12/2026): scarpiera-caselle 20261218-131448-2, panca-schienale 20261218-131218-1, mucchio di
+# scarpe 20261218-131324-1. Fra le scarpiere ha preferito quelle con le scarpe più grosse: a questa grana, e al buio, si
+# riconoscono.
 ARREDO_TELA = (72, 108)  # il muro (righe 0-71) e il resto della cella sotto (fino alla riga 107)
 ARREDO_BASE = 84  # la riga sotto l'arredo: 48 pixel sotto il bordo alto della cella
 
