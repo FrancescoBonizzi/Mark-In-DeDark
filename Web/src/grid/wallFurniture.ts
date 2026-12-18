@@ -21,20 +21,23 @@ export interface FurnitureCell {
 }
 
 /**
- * Il muro sul lato alto della cella, come lo costruisce il gioco (`GameGrid._withBorderWalls`): quello scritto nella
- * cella, altrimenti quello scritto in basso nella cella sopra; verso il vuoto o fuori dalla griglia, se nessuno dei
- * due lo dice, un muro normale.
+ * I muri sul lato alto della cella, come li costruisce il gioco (`GameGrid._withBorderWalls`): quello scritto nella
+ * cella e quello scritto in basso nella cella sopra (possono esserci tutti e due, e il gioco ne tiene uno: non si sa
+ * quale, quindi contano entrambi); verso il vuoto o fuori dalla griglia, se nessuno dei due lo dice, un muro normale.
  */
-export function wallAbove(cell: FurnitureCell, above: FurnitureCell | null): number {
-    if (cell.top !== NIENTE) return cell.top;
-    if (above && above.bottom !== NIENTE) return above.bottom;
+export function wallsAbove(cell: FurnitureCell, above: FurnitureCell | null): number[] {
+    const scritti = [cell.top, above?.bottom ?? NIENTE].filter((w) => w !== NIENTE);
+    if (scritti.length > 0) return scritti;
     const sopraSiCammina = above !== null && [PAVIMENTO, SENTIERO, TRAPPOLA].includes(above.groundType);
-    return sopraSiCammina ? NIENTE : OCCLUDENTE;
+    return sopraSiCammina ? [] : [OCCLUDENTE];
 }
 
 /** Perché un arredo a muro non sta in questa cella, o null se ci sta. */
 export function wallFurnitureProblem(cell: FurnitureCell, above: FurnitureCell | null): string | null {
     if (cell.groundType !== PAVIMENTO && cell.groundType !== SENTIERO) return 'va su pavimento o sentiero';
-    if (!MURI_PER_ARREDI.has(wallAbove(cell, above))) return 'vuole un muro sopra la cella (non porta, fragile, ingresso o uscita)';
+    const muri = wallsAbove(cell, above);
+    if (muri.length === 0 || !muri.every((w) => MURI_PER_ARREDI.has(w))) {
+        return 'vuole un muro sopra la cella (non porta, fragile, ingresso o uscita)';
+    }
     return null;
 }
