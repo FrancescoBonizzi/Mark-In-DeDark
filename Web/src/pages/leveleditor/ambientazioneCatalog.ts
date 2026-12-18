@@ -48,6 +48,8 @@ export function getAmbientazioneAvailability(ambientazioneId: number): Ambientaz
     if (!a?.ostacolo1) missingObjects.add(13);
     if (!a?.ostacolo2) missingObjects.add(14);
     if (!a?.ostacolo3) missingObjects.add(15);
+    if (!a?.arredo1) missingObjects.add(16);
+    if (!a?.arredo2) missingObjects.add(17);
     return { specialWalls, missingGrounds, missingWalls, missingObjects };
 }
 

@@ -26,6 +26,9 @@ export const enum ObjectTypes {
     OggettoNonPassabile1 = 13,
     OggettoNonPassabile2 = 14,
     OggettoPassabile1 = 15,
+    /** Arredi a muro: appoggiati al muro sopra la cella, ci si passa davanti (`objects/WallFurniture.ts`). */
+    ArredoAMuro1 = 16,
+    ArredoAMuro2 = 17,
 }
 
 export const enum WallTypes {

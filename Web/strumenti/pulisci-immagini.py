@@ -16,6 +16,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py marmo <cartella dell'ambientazione>   (pavimento di marmo: PAVIMENTO_MARMO)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
+  python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
   python3 strumenti/pulisci-immagini.py muri-atrio <cartella dell'ambientazione> <calcare|ocra> [zoccolo]   (corsi a codice)
   python3 strumenti/pulisci-immagini.py massa-atrio <cartella dell'ambientazione> <calcare|ocra>   (la cima dei muri vista dall'alto)
   python3 strumenti/pulisci-immagini.py solco <cartella dell'ambientazione>   (il solco consumato nel marmo, dopo marmo)
@@ -1221,6 +1222,38 @@ def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bo
     print(f"{grezza.name} → {uscita}")
 
 
+ARREDO_LARGO, ARREDO_BASE = 72, 84  # come ARREDO_TELA e ARREDO_BASE di genera-immagini.py
+
+
+def arredo_atrio(grezza: Path, uscita: Path) -> None:
+    """Un arredo a muro dell'atrio (`genera-immagini.py a3-arredo-…`) alla griglia del gioco. Il modello non tiene
+    l'impaginazione del riferimento (disegna l'arredo grande quanto l'immagine), quindi si ritaglia l'arredo, se ne
+    ricostruisce la griglia e lo si porta a 72 di larghezza, a passo regolare come gli oggetti. Esce su una tela
+    72×ARREDO_BASE con la base sull'ultima riga: in gioco la base sta 48 pixel sotto il bordo alto della cella
+    (`WallFurniture.ts`), e un arredo alto ARREDO_BASE arriva alla cima del muro."""
+    im = Image.open(grezza).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            # anche il rosa dei bordi, dove il modello sfuma il magenta nel legno: restava un filo sotto la base
+            if c[0] > 140 and c[2] > 140 and c[1] < min(c[0], c[2]) - 50:
+                px[x, y] = (0, 0, 0, 0)
+    viste = figure(im)
+    v = max(viste, key=lambda f: f.width * f.height)  # schegge di magenta mal tolto restano figure a parte
+    nativa = campiona(v, bordi(profilo(v, False)), bordi(profilo(v, True)))
+    nativa = nativa.crop(nativa.getbbox())
+    # Più alto del muro coprirebbe chi cammina nella fila sopra (le scarpiere impilate del livello 3): si schiaccia
+    # alla cima del muro. Il modello le disegna alte 1,3-1,4 volte la larghezza anche se chiesto 7:6.
+    alto = min(ARREDO_BASE, round(nativa.height * ARREDO_LARGO / nativa.width))
+    figura = nativa.resize((ARREDO_LARGO, alto), Image.NEAREST)
+    out = Image.new("RGBA", (ARREDO_LARGO, ARREDO_BASE))
+    out.paste(figura, (0, ARREDO_BASE - figura.height))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    out.save(uscita)
+    print(f"{grezza.name}: {nativa.width}×{nativa.height} pixel del generatore → 72×{alto}")
+
+
 def incidi_regola(im: Image.Image, muro: Image.Image) -> None:
     """La regola al centro della lapide: la lapide è dove il pezzo si discosta dal muro di partenza in quasi tutta la
     riga e la colonna. Lettere scure con un labbro chiaro sotto, come un solco inciso con la luce dall'alto."""
@@ -2061,10 +2094,9 @@ PEZZI_LUCE = {1: [  # il giardino
     ("uscita_lanterna_*", None, "ferro", True, False),
     # il bronzo vecchio della lampada è opaco: col lucido del ferro, la fiamma subito sopra bruciava il collare
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
-    # la seduta della panca e la cima della rastrelliera guardano il cielo, il resto chi gioca; le scarpe sono basse
-    # e si vedono dall'alto, come il pavimento
-    ("Objects/object_unpassable_1", ("colonna", 7), "legno", False, False),
-    ("Objects/object_unpassable_2", ("colonna", 3), "legno", False, False),
+    # gli arredi a muro guardano chi gioca, solo la cima del dorso e della cornice guarda il cielo; il mucchio di scarpe
+    # è basso e si vede dall'alto, come il pavimento
+    ("Objects/arredo_a_muro_*", ("colonna", 3), "legno", False, False),
     ("Objects/object_passable_1", "tutto", "legno", False, False),
     ("Massa/massa_*", "tutto", "senza lucido", False, False),
     ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "calcare", False, True),
@@ -2320,6 +2352,8 @@ if __name__ == "__main__":
     elif len(sys.argv) in (4, 5) and sys.argv[1] == "speciale-atrio" and sys.argv[4:] in ([], ["regola"]):
         uscita = Path(sys.argv[3])
         pezzo_atrio(Path(sys.argv[2]), uscita, uscita.parent.parent / f"{MURO_DEGLI_SPECIALI}.png", sys.argv[4:] == ["regola"])
+    elif len(sys.argv) == 4 and sys.argv[1] == "arredo-atrio":
+        arredo_atrio(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "porta-atrio":
         pezzo_atrio(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "massa-atrio" and sys.argv[3] in MURI_ATRIO:

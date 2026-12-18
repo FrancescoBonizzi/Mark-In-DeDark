@@ -194,6 +194,9 @@ function disponibili(id: number): Record<string, boolean> {
     ostacolo1: comune("Objects/object_unpassable_1"),
     ostacolo2: comune("Objects/object_unpassable_2"),
     ostacolo3: comune("Objects/object_passable_1"),
+    // solo dell'ambientazione: non c'è una versione comune
+    arredo1: immagineVera(`${p}/Objects/arredo_a_muro_1`),
+    arredo2: immagineVera(`${p}/Objects/arredo_a_muro_2`),
   };
 }
 
@@ -227,7 +230,7 @@ export interface AmbientazioneData {
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
     specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
     /** Pezzi che l'ambientazione ha davvero (l'immagine esiste): l'editor blocca gli altri. */
-    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3", boolean>>;
+    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
 }
 
 /** Ambientazioni disponibili (rilevate dai nomi frame negli spritesheet). */

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import * as fs from "fs";
 
-const LEVEL_EDITOR_URL = "http://localhost:5173/mark-play/#/level-editor";
+const LEVEL_EDITOR_URL = `http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/level-editor`;
 
 // ---------------------------------------------------------------------------
 // Helper: pagina con matchMedia override per desktop
@@ -567,14 +567,15 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   expect(await page.locator('input[name="editor-tool-wall"][value="2"]').isDisabled()).toBe(true);
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(false);
   expect(await page.locator('input[name="editor-tool-ground"][value="3"]').isDisabled()).toBe(true);
-  // Il giardino non disegna porte né ostacoli (nessun livello dell'ambientazione li usa): non si piazzano.
+  // Il giardino non disegna porte, ostacoli né arredi (nessun livello dell'ambientazione li usa): non si piazzano.
   expect(await page.locator('input[name="editor-tool-wall"][value="3"]').isDisabled()).toBe(true);
-  for (const ostacolo of [13, 14, 15]) {
+  for (const ostacolo of [13, 14, 15, 16, 17]) {
     expect(await page.locator(`#obj-radio-${ostacolo}`).isDisabled()).toBe(true);
   }
   logs.push("[test] Ambientazione 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
 
-  // L'atrio (ambientazione 3) ha il solco, la trappola, la lampada e gli ostacoli: si piazzano.
+  // L'atrio (ambientazione 3) ha il solco, la trappola, la lampada, le scarpe e gli arredi a muro: si piazzano. Gli
+  // ostacoli no: scarpiera e panca sono diventate arredi a muro.
   const ambientazioneInput = page.locator(".toolbar-ambientazione");
   await ambientazioneInput.fill("3");
   await ambientazioneInput.dispatchEvent("change");
@@ -582,10 +583,13 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   for (const terreno of [2, 3]) {
     expect(await page.locator(`input[name="editor-tool-ground"][value="${terreno}"]`).isDisabled()).toBe(false);
   }
-  for (const oggetto of [12, 13, 14, 15]) {
+  for (const oggetto of [12, 15, 16, 17]) {
     expect(await page.locator(`#obj-radio-${oggetto}`).isDisabled()).toBe(false);
   }
-  logs.push("[test] Ambientazione 3: solco, trappola, lampada e ostacoli liberi ✓");
+  for (const ostacolo of [13, 14]) {
+    expect(await page.locator(`#obj-radio-${ostacolo}`).isDisabled()).toBe(true);
+  }
+  logs.push("[test] Ambientazione 3: solco, trappola, lampada, scarpe e arredi liberi, ostacoli bloccati ✓");
 
   // L'ambientazione 4 ha lo slot 1 intero e il 6 appoggiato.
   await ambientazioneInput.fill("4");
@@ -607,6 +611,24 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   await page.waitForTimeout(200);
   expect(await page.locator(".editor-toast").textContent()).toContain("solo sopra o sotto");
   logs.push("[test] Speciale sul lato rifiutato ✓");
+
+  // Un arredo a muro si piazza solo sotto un muro: sotto il vuoto (il muro lo mette il gioco) sì, sotto una cella di
+  // pavimento senza muro in mezzo no.
+  await ambientazioneInput.fill("3");
+  await ambientazioneInput.dispatchEvent("change");
+  await page.locator(".editor-tab-btn:nth-child(1)").click();
+  await page.locator('[data-col="9"][data-row="9"]').click();
+  await page.locator('[data-col="9"][data-row="10"]').click();
+  await page.locator(".editor-tab-btn:nth-child(3)").click();
+  await clickToolLabel(page, "obj-radio-17");
+  await page.locator('[data-col="9"][data-row="10"]').click();
+  await page.waitForTimeout(200);
+  expect(await page.locator(".editor-toast").textContent()).toContain("muro sopra");
+  expect(await page.locator('[data-col="9"][data-row="10"] .cell-object').count()).toBe(0);
+  await page.locator('[data-col="9"][data-row="9"]').click();
+  await page.waitForTimeout(100);
+  expect(await page.locator('[data-col="9"][data-row="9"] .cell-object').textContent()).toBe("🗄");
+  logs.push("[test] Arredo a muro solo sotto un muro ✓");
 
   fs.writeFileSync("debug/leveleditor-specialwalls-output.txt", logs.join("\n"));
 });

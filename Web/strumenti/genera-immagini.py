@@ -35,6 +35,9 @@ PIXEL = QUI.parent / "grafica" / "pixel"
 RIFERIMENTI = QUI / "riferimenti"
 # Facciata e portone di pietra del castello della grafica di prima (grana 48): l'unica pietra che c'era.
 CASTELLO_PIXEL = RIFERIMENTI / "castello-pixel"
+# La pietra con la neve al piede, speciale 6 del cortile tolto perché nessun livello lo usava (18/12/2026): resta qui
+# come riferimento della facciata, da cui partono muri e massa del cortile.
+CORTILE_SPECIALI = RIFERIMENTI / "cortile-speciali"
 # Il Mark da 32 pixel, rifatto e quindi uscito da grafica/pixel: resta qui come riferimento delle pose.
 MARK_ORIGINALE = RIFERIMENTI / "mark-originale"
 
@@ -424,9 +427,9 @@ MASSA_MURA = ("Pixel art texture for a dark top-down adventure game in three-qua
 MAGENTA = (255, 0, 255, 255)  # il colore che il modello usa per «qui si vede oltre»: lo toglie pulisci-immagini.py
 
 
-def rifatto(nome: str, sfondo: tuple[int, int, int, int] = (0, 0, 0, 0)):
+def rifatto(nome: str, sfondo: tuple[int, int, int, int] = (0, 0, 0, 0), cartella: Path = QUI.parent / "grafica" / "fine"):
     def f() -> Image.Image:
-        pezzo = Image.open(QUI.parent / "grafica" / "fine" / f"{nome}.png").convert("RGBA")
+        pezzo = Image.open(cartella / f"{nome}.png").convert("RGBA")
         tela = Image.new("RGBA", (1024, 1024), sfondo)
         tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 80))
         return tela
@@ -1050,13 +1053,12 @@ A3_OGGETTI = {
     "lucina": ("a tall standing floor OIL LAMP, as tall as a child: a slender stand of dark aged bronze, almost black, on "
                "three small curled feet, and at the top a round dark bronze oil reservoir with a tall clear glass "
                "chimney; inside the chimney a small warm orange-yellow flame that makes the glass glow", "a quarter"),
-    "object_unpassable_1": ("a long heavy wooden BENCH of dark oak, plain and severe, where children sit in a row, seen "
-                            "from the front and a little from above: a thick seat plank on four sturdy legs, no backrest",
-                            "two thirds"),
-    "object_unpassable_2": ("a tall wooden SHOE RACK of dark oak with three shelves, as tall as a child; on every shelf a "
-                            "row of small children's shoes of worn brown leather, all alike, neatly lined up", "half"),
-    "object_passable_1": ("a single pair of small CHILDREN'S SHOES of worn LIGHT TAN leather, much lighter than dark oak, "
-                          "with a strap and a little brass buckle, left on the floor side by side, neatly", "a fifth"),
+    # Un paio solo, largo un quinto, era «minuscolo e impossibile da vedere, soprattutto nei corridoi» (Francesco,
+    # 18/12/2026): un mucchio.
+    "object_passable_1": ("a HEAP of many small CHILDREN'S SHOES of worn LIGHT TAN and pale brown leather, much lighter "
+                          "than dark oak, with straps and little brass buckles: a dozen shoes thrown together in a low "
+                          "untidy pile on the floor, some on their side, some upside down, a few loose ones around it, "
+                          "seen from above at three-quarter view", "two thirds"),
 }
 
 
@@ -1073,12 +1075,78 @@ def prompt_oggetto_atrio(nome: str) -> str:
             "transparent background.")
 
 
+# Gli arredi a muro dell'atrio (Francesco, 18/12/2026: la scarpiera e la panca da ostacolo «sembrano dei giocattoli»,
+# «sproporzionate rispetto ai muri»; le vuole architettoniche, appoggiate al muro e attraversabili davanti). Il modello
+# le disegna sul pezzo vero del gioco, il muro dell'atrio con sotto il suo pavimento, alla misura in cui stanno in
+# partita: il muro occupa le prime 72 righe, il bordo alto della cella è alla riga 36, la base dell'arredo alla riga 84
+# (`WallFurniture.ts`). Quindi l'arredo è alto quanto il muro e profondo 12 pixel di pavimento. Tutto ciò che non è
+# arredo torna magenta, che `pulisci-immagini.py arredo-atrio` rende trasparente. Il modello però non tiene l'impaginazione
+# (disegna l'arredo grande quanto l'immagine) e senza proporzioni dette le scarpiere uscivano alte 1,4 volte la larghezza,
+# più del muro: la scarpiera chiede 7:6, cioè 72×84.
+ARREDO_TELA = (72, 108)  # il muro (righe 0-71) e il resto della cella sotto (fino alla riga 107)
+ARREDO_BASE = 84  # la riga sotto l'arredo: 48 pixel sotto il bordo alto della cella
+
+
+def muro_e_pavimento() -> Image.Image:
+    """Il muro dell'atrio con il pavimento della cella sotto, ×12 su una tela 1024×1536 di magenta."""
+    fine = QUI.parent / "grafica" / "fine" / "Grounds" / "ambientazione3"
+    pezzo = Image.new("RGBA", ARREDO_TELA, MAGENTA)
+    pezzo.alpha_composite(Image.open(fine / "Pavimento" / "pavimento_1.png").convert("RGBA"), (0, 36))
+    pezzo.alpha_composite(Image.open(fine / "RandomWalls" / "wall_horizontal_2.png").convert("RGBA"), (0, 0))
+    tela = Image.new("RGBA", (1024, 1536), MAGENTA)
+    tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 120))
+    return tela
+
+
+A3_ARREDI = {
+    "scarpiera-cornice": "a TALL built-in SHOE CABINET of dark carved oak, as wide as the whole piece, standing on the "
+                         "floor with its back against the wall and rising up to just below the dark top band of the "
+                         "wall: a heavy moulded cornice on top, two carved pilasters at the sides, a plinth at the "
+                         "bottom, and between them four open shelves; on every shelf a row of small children's shoes "
+                         "of worn tan leather, all alike, neatly lined up, readable as shoes",
+    "scarpiera-caselle": "a TALL wall of wooden PIGEONHOLES of dark oak, as wide as the whole piece, standing on the "
+                         "floor with its back against the wall and rising up to just below the dark top band of the "
+                         "wall: a grid of square cubbies, three across and four high, framed by a thick moulded "
+                         "frame; in most cubbies one pair of small children's shoes of worn tan leather, a few cubbies "
+                         "empty and dark, like a cloakroom of a boarding school",
+    "scarpiera-arco": "a TALL SHOE CABINET of dark oak shaped like a church altar piece, as wide as the whole piece, "
+                      "standing on the floor with its back against the wall and rising up to just below the dark top "
+                      "band of the wall, with a round carved arch on top; inside the arch four shelves, on every "
+                      "shelf a row of small children's shoes of worn tan leather, all alike, neatly lined up",
+    "panca-schienale": "a heavy SETTLE BENCH of dark oak, as wide as the whole piece, standing on the floor with its "
+                       "back against the wall: a thick seat at the height of a child's knee, a TALL panelled backrest "
+                       "that rises to two thirds of the wall height, carved armrests at both ends; the plain wall "
+                       "above the backrest stays visible",
+    "panca-cassapanca": "a long heavy CHEST BENCH of dark oak, as wide as the whole piece, standing on the floor with "
+                        "its back against the wall: a closed carved chest as seat, with iron hinges, and a tall "
+                        "panelled backrest with a row of brass coat hooks, rising to two thirds of the wall height; on "
+                        "two hooks hang small children's coats of dark grey wool; the plain wall above the backrest "
+                        "stays visible",
+}
+
+
+def prompt_arredo_atrio(nome: str) -> str:
+    return ("Pixel art for a dark top-down adventure game in three-quarter view: the image shows a piece of the cream "
+            "limestone wall of the entrance hall of an old castle, with a dark band on top (the top of the wall seen "
+            "from above) and a low dark red marble plinth at the foot, and below it a strip of the marble chessboard "
+            "floor. Draw " + A3_ARREDI[nome] + "." + (" The cabinet is only a little taller than wide: its height is "
+            "exactly 7/6 of its width, as wide as the image." if nome.startswith("scarpiera") else "") + " Its front edge stands on the floor a short step in front of the "
+            "plinth; it covers the plinth. Same width, position and scale as the piece in the image. Rich, realistic "
+            "pixel art with real volume and depth: recesses fall into shadow, carved edges have a lit side and a "
+            "shaded side, ambient occlusion in the corners, several tones for every material. Soft diffuse light from "
+            "above, no shiny highlights, no cast light: the game adds its own light. Then paint EVERYTHING that is "
+            "not the furniture flat pure magenta #FF00FF: the wall, the plinth, the floor and the background all "
+            "become magenta, only the furniture remains. VERY FINE pixel art, drawn exactly as if the image were only "
+            "72 pixels wide, then scaled up 12 times: every pixel a perfect square of one flat color. No outline, no "
+            "gradients, no dithering, no anti-aliasing, no blur, no text, no shadow on the floor.")
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 ASSET = {
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
     **{f"a2-facciata-{n}": (prompt_facciata_cortile(n), "1024x1024",
                             [castello_pixel("wall_special_4"),
-                             siepe_di_oggi("wall_special_6", QUI.parent / "grafica/fine/Grounds/ambientazione2/SpecialWalls")])
+                             siepe_di_oggi("wall_special_6", CORTILE_SPECIALI)])
        for n in A2_FACCIATA},
     **{f"cancello-giardino-{n}": (prompt_cancello(n, "the garden side"), "1024x1024",
                                   [siepe_di_oggi(n, CASTELLO_PIXEL),
@@ -1113,7 +1181,7 @@ ASSET = {
     "a2-massa": (A2_MASSA, "1024x1024", [rifatto("Grounds/ambientazione2/RandomWalls/wall_horizontal_1"),
                                          rifatto("Grounds/ambientazione2/Pavimento/pavimento_1")]),
     **{f"a2-muro-{n}": (prompt_muro_cortile(n), "1024x1024",
-                        [siepe_di_oggi(n), rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6")])
+                        [siepe_di_oggi(n), rifatto("wall_special_6", cartella=CORTILE_SPECIALI)])
        for n in SIEPE_PEZZI},
     "chiave": (CHIAVE_LIVELLO, "1024x1024", [rifatto("Effects/Lucchetto/lucchetto"),
                                      rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_3")]),
@@ -1170,6 +1238,7 @@ ASSET = {
                            [rifatto("Grounds/ambientazione3/SpecialWalls/wall_special_3"),
                             rifatto("Grounds/ambientazione3/wall_uscita_closed")])
        for n in A3_OGGETTI},
+    **{f"a3-arredo-{n}": (prompt_arredo_atrio(n), "1024x1536", [muro_e_pavimento]) for n in A3_ARREDI},
     **{f"a3-speciale-{n}": (prompt_speciale_atrio(n), "1024x1024",
                             [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
        for n in A3_SPECIALI},
@@ -1214,7 +1283,7 @@ ASSET = {
     "porta-cancello-striscia": (CANCELLO_CHE_SI_CHIUDE, "1536x1024", [striscia_cancello]),
     "massa-giardino": (MASSA, "1024x1024", [rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1"),
                                              rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
-    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_6"),
+    "massa-mura-giardino": (MASSA_MURA, "1024x1024", [rifatto("wall_special_6", cartella=CORTILE_SPECIALI),
                                                        rifatto("Grounds/ambientazione1/Pavimento/pavimento_1")]),
     "lanterna-giardino": (LANTERNA, "1024x1024", [rifatto("Grounds/ambientazione2/SpecialWalls/wall_special_4"),
                                                   rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1")]),
@@ -1271,7 +1340,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo))")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo))")
 
 
 def chiama(id_asset: str, n: int) -> Path:

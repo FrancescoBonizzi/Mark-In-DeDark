@@ -43,9 +43,10 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
+  // PORTA: un altro server di sviluppo (un altro worktree) può tenere la 5173, e i test lo riuserebbero.
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:5173/mark-play/",
+    command: `npm run dev -- --port ${process.env.PORTA ?? "5173"} --strictPort`,
+    url: `http://localhost:${process.env.PORTA ?? "5173"}/mark-play/`,
     reuseExistingServer: true,
   },
 });
