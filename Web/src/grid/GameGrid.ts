@@ -1,5 +1,5 @@
 import { Container, Texture, type Rectangle } from "pixi.js";
-import { segnaPiede } from "../lighting/piedi";
+import { segnaPiede, type ComeLaLuce } from "../lighting/piedi";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { CellRelativePosition } from "./CellRelativePosition";
 import { GroundTypes, LinkDirection, ObjectTypes, WallTypes } from "./enums";
@@ -266,6 +266,8 @@ export class GameGrid {
         const z = zForMass(cell.y);
         const v = scelta[variantIndex(scelta.length, col, row, VariantSalt.Mass)]!;
         cell.setGroundSprite(v.texture, z, -48);
+        // La massa è la cima della roccia attorno alle stanze, alta quanto i muri: nessuna fiamma la illumina.
+        if (cell.groundSprite) segnaPiede(cell.groundSprite, cell.centerY, "cima");
         if (v.normal) cell.setGroundNormalSprite(v.normal, z, -48);
         // Un velo per lato sul vuoto; un angolo solo se i due lati accanto sono coperti (altrimenti lo fanno loro).
         const c = (dc: number, dr: number): boolean => covered(col + dc, row + dr, mat);
@@ -587,14 +589,16 @@ export class GameGrid {
     // Muri e pilastri vanno in objectsContainer, ordinati per Y insieme alla massa. Ognuno poggia a metà della sua
     // sagoma d'ombra (`lighting/piedi.ts`): ciò che aggiunge al container prende quel piede. Una porta senza ombra
     // (aperta) poggia sul suo rettangolo di collisione.
-    const conPiede = (aggiungi: () => void, r: Rectangle | undefined): void => {
+    // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
+    const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
       aggiungi();
       if (!r) return;
-      for (const c of this.objectsContainer.children.slice(prima)) segnaPiede(c, r.y + r.height / 2);
+      for (const c of this.objectsContainer.children.slice(prima)) segnaPiede(c, r.y + r.height / 2, luce);
     };
     for (const wall of this.allWalls) {
-      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle);
+      const laterale = wall.direction === LinkDirection.EastLink || wall.direction === LinkDirection.WestLink;
+      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, laterale ? "cima" : "altezza");
       wall.addNormalToContainer(this.objectsNormalContainer);
     }
     for (const pillar of this.allPillars) {

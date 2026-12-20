@@ -13,7 +13,7 @@ import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
-import { FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMapFilter";
+import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMapFilter";
 import { piedeDi } from "./piedi";
 import { sagomaDi } from "./sagome";
 
@@ -32,6 +32,11 @@ const SHADOW_HULL_CULL_RADIUS_MULTIPLIER = 1.75;
  * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
  * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
  */
+/**
+ * Quanto è alta la cima dei muri sopra il pavimento, in unità di mondo: la faccia di un muro a grana fine, 60 pixel di
+ * gioco da 8/3. Più in alto di ogni fiamma, così la cima resta al buio.
+ */
+const ALTEZZA_MURI = 160;
 const SHADOW_MASK_DIVISOR = 4;
 
 interface RenderDebugConfig {
@@ -59,6 +64,8 @@ interface RenderDebugConfig {
   showObjectSpecular: boolean;
   /** Debug: la luce sulle normal map torna ad attraversare i muri (niente maschera delle ombre né mappa dei piedi). */
   disableLightOcclusion: boolean;
+  /** Debug: muri e pilastri tornano a prendere la luce sul piano dello schermo, non in altezza. */
+  disableWallHeight: boolean;
 }
 
 const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
@@ -77,6 +84,7 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
   disableObjectSpecular: false,
   showObjectSpecular: false,
   disableLightOcclusion: false,
+  disableWallHeight: false,
 };
 
 /**
@@ -602,6 +610,7 @@ export class ShadowSystem {
     this._normalMapFilter.setSpecular(null);
     // Il pavimento prende la maschera al suo posto: non ha piedi.
     this._normalMapFilter.setFootMap(null);
+    this._normalMapFilter.setLightFloor(null);
     this._normalMapFilter.setShadowMask(null);
     this._normalMapFilter.blendMode = "add";
 
@@ -709,6 +718,7 @@ export class ShadowSystem {
     this._normalMapFilter.setNormalMap(this._objectsNormalRT);
     this._normalMapFilter.setSpecular(objectSpecular ? this._objectsSpecularRT : null, VISTA);
     this._normalMapFilter.setFootMap(occlusion ? this._footRT : null);
+    this._normalMapFilter.setWallHeight(ALTEZZA_MURI * Math.abs(cw.scale.y));
     this._normalMapFilter.setShadowMask(null);
     this._normalMapFilter.blendMode = "add";
 
@@ -731,10 +741,12 @@ export class ShadowSystem {
       );
       this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
       this._normalMapFilter.setShadowMask(maskFor(i));
+      this._normalMapFilter.setLightFloor(debug.disableWallHeight ? null : this._lightFloor(light, cw, k));
       renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
     }
     this._normalMapFilter.setShadowMask(null);
     this._normalMapFilter.setFootMap(null);
+    this._normalMapFilter.setLightFloor(null);
 
     this._normalMapFilter.blendMode = "normal";
 
@@ -983,7 +995,7 @@ export class ShadowSystem {
 
   /**
    * Mette a ogni sprite con un piede la sua sagoma, tinta della y di schermo del piede (R e G, vedi FOOT_SCALE) con B
-   * pieno; tutto il resto si disegna nero, cioè senza piede. Ricorda cosa aveva ognuno.
+   * che dice come arriva la luce (FOOT_KIND); tutto il resto si disegna nero, cioè senza piede. Ricorda cosa aveva ognuno.
    *
    * La y sta nel colore, che la RT moltiplica per l'alfa: uno sprite in dissolvenza (chi cade, la chiave raccolta) si
    * disegna pieno finché l'alfa arriva a metà, poi sparisce, come fa per lo shader che salta i pixel sotto metà.
@@ -1003,10 +1015,12 @@ export class ShadowSystem {
       const piede = piedeDi(child);
       const sagoma = sprite && piede !== undefined ? sagomaDi(sprite.texture) : null;
       if (sprite && sagoma && piede !== undefined) {
-        const sy = (piede - cw.pivot.y) * cw.scale.y + cw.position.y;
+        const sy = (piede.y - cw.pivot.y) * cw.scale.y + cw.position.y;
         const v = Math.min(0xffff, Math.max(0, Math.round((sy + FOOT_OFFSET) * FOOT_SCALE)));
         sprite.texture = sagoma;
-        sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | 0xff;
+        // B dice come arriva la luce (FOOT_KIND in NormalMapFilter): pieno in altezza, a metà col piede, a un quarto la
+        // cima, che le luci non illuminano.
+        sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | FOOT_KIND[piede.luce];
       } else {
         child.tint = 0x000000;
       }
@@ -1021,6 +1035,19 @@ export class ShadowSystem {
       child.visible = visible;
     }
     this._footSaved.length = 0;
+  }
+
+  /**
+   * Dove sta la fiamma per i muri in altezza, in pixel della RT: il punto del pavimento sotto di lei (quello da cui
+   * partono le sue ombre) e quanto è alta sullo schermo sopra di lui. Chi non ha il pavimento sotto la fiamma (una luce
+   * ferma col bagliore più in su della fiamma, come le lanterne del portone) usa la sua z.
+   */
+  private _lightFloor(light: MarkLight, cw: Container, k: number): { x: number; y: number; height: number } {
+    const p = light.getPenumbraPosition();
+    const floor = this._worldToScreen(p.x, p.y, cw);
+    const fiamma = this._worldToScreen(light.position.x, light.position.y, cw);
+    const height = floor.sy - fiamma.sy;
+    return { x: fiamma.sx, y: floor.sy, height: height >= 1 ? height : light.z * k };
   }
 
   /** Le ombre di una luce (poligoni bianchi) e gli hull che le fanno, o null se la luce non ne fa. */
@@ -1166,6 +1193,7 @@ export class ShadowSystem {
       disableObjectSpecular: source.disableObjectSpecular ?? DEFAULT_RENDER_DEBUG.disableObjectSpecular,
       showObjectSpecular: source.showObjectSpecular ?? DEFAULT_RENDER_DEBUG.showObjectSpecular,
       disableLightOcclusion: source.disableLightOcclusion ?? DEFAULT_RENDER_DEBUG.disableLightOcclusion,
+      disableWallHeight: source.disableWallHeight ?? DEFAULT_RENDER_DEBUG.disableWallHeight,
     };
   }
 

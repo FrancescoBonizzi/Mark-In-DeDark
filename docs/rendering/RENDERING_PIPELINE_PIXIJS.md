@@ -332,15 +332,27 @@ per wrappare `_objectsContainer` ha `sortableChildren=true` (vedi nota nella sez
 1. Clear trasparente → _footRT
 2. A ogni sprite di _objectsContainer con un piede (`lighting/piedi.ts`): texture → la sua sagoma bianca
    (`lighting/sagome.ts`, una tela per fotogramma, fatta la prima volta che serve) e tint = y di schermo del piede,
-   (y + 1024) × 4 in R e G, B pieno. Tutti gli altri: tint nero (senza piede), così coprono il piede di chi hanno dietro.
+   (y + 1024) × 4 in R e G; B dice come arriva la luce (FOOT_KIND): pieno in altezza, a metà col piede, a un quarto
+   cima. Tutti gli altri: tint nero (senza piede), così coprono il piede di chi hanno dietro.
 3. Render con camera e ordinamento → _footRT; texture e tint tornano nel finally
 ```
 
 In tre quarti un pixel della faccia di un muro, o della testa di un personaggio, sta sullo schermo più in alto del
 punto su cui poggia, sopra il pavimento che c'è dietro: la fase 6 legge la maschera al piede. Hanno un piede muri e
 pilastri (a metà della sagoma d'ombra, `GameGrid`), i personaggi (i piedi, `Character`), bracieri, oggetti di
-passaggio, arredi a muro e lanterne dell'uscita. Senza piede (la massa dei muri, gli oggetti bassi) un pixel prende la
-maschera al suo posto, come il pavimento.
+passaggio, arredi a muro e lanterne dell'uscita. Senza piede (gli oggetti bassi) un pixel prende la maschera al suo
+posto, come il pavimento.
+
+Come arriva la luce (`ComeLaLuce` in `lighting/piedi.ts`):
+- **altezza** (muri a nord e a sud, pilastri): la luce si calcola in tre dimensioni. Il pixel sta sul suo piede, alto
+  quanto dista da lui sullo schermo fino a `ALTEZZA_MURI` (160 unità, la faccia a grana fine); la fiamma sta sul
+  pavimento sotto di lei (`getPenumbraPosition`), alta quanto la sua `position` sopra quel punto (le luci col
+  pavimento sopra la fiamma, come le lanterne del portone, usano la loro z). La faccia, che le normal strutturali
+  girano di 45° verso il cielo, torna verticale (`faceUpright`). Così una cima più alta della fiamma resta buia, e una
+  faccia con la fiamma dietro anche. Qui `deltaForWall` non serve.
+- **piede** (personaggi, oggetti): la luce sul piano dello schermo, come sempre, tagliata dalla maschera al piede.
+- **cima** (la massa attorno alle stanze, i muri est e ovest, che si vedono solo dall'alto): stanno all'altezza della
+  cima dei muri, sopra ogni fiamma: nessuna luce, solo quella di fondo.
 
 ---
 
@@ -400,7 +412,8 @@ Identica alla fase 3, con quattro differenze:
 **Sfondo trasparente**: i pixel senza oggetti rimangono alpha=0 e mostrano il pavimento sottostante.
 I pixel di oggetti lontani dalle luci diventano nero opaco (0,0,0,1) — corretto: i muri bloccano il pavimento.
 
-**delta offset muri**: `deltaForWall = { x:0, y:-60 }` (default).
+**delta offset muri**: `deltaForWall = { x:0, y:-60 }` (default). Vale per gli sprite col piede e per chi non ne ha;
+muri a nord e a sud e pilastri prendono la luce in altezza (fase 4b) e non lo usano.
 Simula che la luce stia davanti e sopra per i muri/pilastri verticali. Con le facce strutturali una luce spostata a
 nord della faccia non la illumina: la candela di Mark usa (0, +30), l'uscita con le lanterne (0, −20), cioè il piede
 del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate delle ambientazioni vecchie.
@@ -582,7 +595,8 @@ Nota compatibilita' WebGL:
 
 ```
 output_rgb = diffuse.rgb × (ambientColor + lightColor × nDotL² × (distanceSq / max(|lightVec|², 1)) × opacity × visibilità)
-visibilità = 1 − maschera.r letta a (x del pixel, y del piede o del pixel)
+visibilità = 1 − maschera.r letta a (x del pixel, y del piede o del pixel); 0 per i pixel «cima» della fase 4b
+lightVec  = per i pixel «altezza» della fase 4b: (fiamma.x − x, pavimento della fiamma.y − piede.y, altezza fiamma − altezza pixel)
 ```
 
 Dove:

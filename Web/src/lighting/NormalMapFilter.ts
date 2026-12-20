@@ -10,6 +10,8 @@ import { Filter, GlProgram, GpuProgram, Texture, UniformGroup } from "pixi.js";
  */
 export const FOOT_SCALE = 4;
 export const FOOT_OFFSET = 1024;
+/** Il B della mappa dei piedi: come arriva la luce allo sprite (`lighting/piedi.ts`, ComeLaLuce). */
+export const FOOT_KIND = { cima: 0x40, piede: 0x80, altezza: 0xff } as const;
 
 const wgslSource = /* wgsl */ `
 const FOOT_SCALE: f32 = ${FOOT_SCALE}.0;
@@ -29,7 +31,8 @@ struct NormalMapUniforms {
     uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, zw = unused
     uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused — C#: AmbientColor inside shader
     uSpecParams:    vec4<f32>,   // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
-    uOcclusion:     vec4<f32>,   // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi
+    uOcclusion:     vec4<f32>,   // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
+    uLightFloor:    vec4<f32>,   // xy = pavimento sotto la fiamma (px), z = altezza della fiamma (px), w = 1 se c'è
     uNormalMapSize: vec2<f32>,   // xy = normal map size in pixels
 };
 
@@ -68,6 +71,19 @@ fn mainVertex(@location(0) aPosition: vec2<f32>) -> VSOutput {
     return VSOutput(filterVertexPosition(aPosition), filterTextureCoord(aPosition));
 }
 
+/**
+ * Le normal strutturali (x est, y sud, z cielo) hanno la faccia dei muri girata di 45° verso il cielo, perché lo shader
+ * di schermo la vedesse da una luce davanti (FACCIA in pulisci-immagini.py). In tre dimensioni la faccia è verticale:
+ * l'angolo verso sud (0 la cima, 45° la faccia) raddoppia fino a 45° e poi cresce di 45°: la cima resta com'è, lo
+ * spigolo che la raccorda va a metà, la faccia torna a 90° coi suoi mattoni smussati.
+ */
+fn faceUpright(n: vec3<f32>) -> vec3<f32> {
+    let r = length(n.yz);
+    let a = atan2(n.y, n.z);
+    let t = a + clamp(a, 0.0, 0.78539816);
+    return normalize(vec3<f32>(n.x, r * sin(t), r * cos(t)));
+}
+
 @fragment
 fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let clampedUv = clamp(uv, gfu.uInputClamp.xy, gfu.uInputClamp.zw);
@@ -87,11 +103,14 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // altrimenti al pixel stesso. R e G sono la y del piede in quarti di pixel, spostata di FOOT_OFFSET.
     let foot       = textureSample(uFootMap, uFootMapSampler, normalMapUv);
     let footY      = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
-    let hasFoot    = normalMapUniforms.uOcclusion.y > 0.5 && foot.b > 0.5;
+    // B: 0 senza piede, 1/4 cima (sempre al buio), 1/2 piede, 1 in altezza.
+    let onMap      = normalMapUniforms.uOcclusion.y > 0.5;
+    let hasFoot    = onMap && foot.b > 0.375;
+    let isCima     = onMap && foot.b > 0.125 && foot.b <= 0.375;
     let maskY      = select(pixelPos.y, footY, hasFoot);
     let maskUv     = clamp(vec2<f32>(pixelPos.x, maskY) / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0)), vec2<f32>(0.0), vec2<f32>(1.0));
     let shadow     = textureSample(uShadowMask, uShadowMaskSampler, maskUv).r;
-    let visibility = 1.0 - shadow * normalMapUniforms.uOcclusion.x;
+    let visibility = select(1.0 - shadow * normalMapUniforms.uOcclusion.x, 0.0, isCima);
 
     // Early-out for transparent/semi-transparent pixels.
     // Threshold of 0.5 avoids accumulating black from semi-transparent sprite edges
@@ -104,7 +123,17 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     n = normalize(n);
 
     // Light vector from pixel to light in screen-space (xy in pixels, z = height)
-    let lightVec = vec3<f32>(normalMapUniforms.uLightPosition.xy - pixelPos, normalMapUniforms.uLightPosition.z);
+    var lightVec = vec3<f32>(normalMapUniforms.uLightPosition.xy - pixelPos, normalMapUniforms.uLightPosition.z);
+
+    // In altezza (muri a nord e a sud e pilastri, B pieno nella mappa dei piedi): il pixel sta sul suo piede, alto
+    // quanto dista da lui sullo schermo fino alla cima del muro, che sta alla sua altezza; la fiamma sul pavimento sotto
+    // di lei, alla sua altezza. La faccia torna verticale (vedi FACCIA).
+    let lf = normalMapUniforms.uLightFloor;
+    if (hasFoot && foot.b > 0.75 && lf.w > 0.5) {
+        let altezza = clamp(footY - pixelPos.y, 0.0, normalMapUniforms.uOcclusion.z);
+        lightVec = vec3<f32>(lf.x - pixelPos.x, lf.y - footY, lf.z - altezza);
+        n = faceUpright(n);
+    }
     let lightDir = normalize(lightVec);
 
     // Lambertian diffuse
@@ -187,8 +216,17 @@ uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
 uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
 uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1) — C#: AmbientColor inside shader
 uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
-uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi
+uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
+uniform highp vec4 uLightFloor;     // xy = pavimento sotto la fiamma (px), z = altezza della fiamma (px), w = 1 se c'è
 uniform highp vec2 uNormalMapSize;   // xy = normal map size in pixels
+
+// Come faceUpright nel WGSL.
+vec3 faceUpright(vec3 n) {
+    float r = length(n.yz);
+    float a = atan(n.y, n.z);
+    float t = a + clamp(a, 0.0, 0.78539816);
+    return normalize(vec3(n.x, r * sin(t), r * cos(t)));
+}
 
 void main(void) {
     vec2 uv = clamp(vTextureCoord, uInputClamp.xy, uInputClamp.zw);
@@ -208,15 +246,23 @@ void main(void) {
     // Quanto della luce arriva al pavimento sotto il pixel: come nel WGSL.
     vec4 foot = texture(uFootMap, normalMapUv);
     float maskY = pixelPos.y;
-    if (uOcclusion.y > 0.5 && foot.b > 0.5) maskY = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
+    bool hasFoot = uOcclusion.y > 0.5 && foot.b > 0.375;
+    bool isCima = uOcclusion.y > 0.5 && foot.b > 0.125 && foot.b <= 0.375;
+    if (hasFoot) maskY = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
     vec2 maskUv = clamp(vec2(pixelPos.x, maskY) / max(uNormalMapSize, vec2(1.0)), 0.0, 1.0);
-    float visibility = 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
+    float visibility = isCima ? 0.0 : 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
 
     vec3 n = normalSample.rgb * 2.0 - 1.0;
     n.y = -n.y;
     n = normalize(n);
 
     vec3 lightVec = vec3(uLightPosition.xy - pixelPos, uLightPosition.z);
+    // In altezza: come nel WGSL.
+    if (hasFoot && foot.b > 0.75 && uLightFloor.w > 0.5) {
+        float altezza = clamp(maskY - pixelPos.y, 0.0, uOcclusion.z);
+        lightVec = vec3(uLightFloor.x - pixelPos.x, uLightFloor.y - maskY, uLightFloor.z - altezza);
+        n = faceUpright(n);
+    }
     vec3 lightDir = normalize(lightVec);
 
     float nDotL = max(dot(n, lightDir), 0.0);
@@ -273,6 +319,7 @@ export class NormalMapFilter extends Filter {
       },
       uSpecParams: { value: new Float32Array([0, 0, 0, 1]), type: "vec4<f32>" },
       uOcclusion: { value: new Float32Array([0, 0, 0, 0]), type: "vec4<f32>" },
+      uLightFloor: { value: new Float32Array([0, 0, 0, 0]), type: "vec4<f32>" },
       uNormalMapSize: { value: new Float32Array([1, 1]), type: "vec2<f32>" },
     });
 
@@ -369,6 +416,23 @@ export class NormalMapFilter extends Filter {
     const source = (texture ?? Texture.EMPTY).source;
     this.resources["uFootMap"] = source;
     this.resources["uFootMapSampler"] = source.style;
+  }
+
+  /**
+   * Il pavimento sotto la fiamma (pixel della RT) e la sua altezza sullo schermo, per i pixel in altezza della mappa
+   * dei piedi; null: anche loro prendono la luce sul piano dello schermo. Va impostato a ogni passata.
+   */
+  /** Quanto è alta sullo schermo la cima dei muri, in pixel della RT. */
+  setWallHeight(px: number): void {
+    (this._normalMapUniforms.uniforms as { uOcclusion: Float32Array }).uOcclusion[2] = px;
+  }
+
+  setLightFloor(floor: { x: number; y: number; height: number } | null): void {
+    const u = this._normalMapUniforms.uniforms as { uLightFloor: Float32Array };
+    u.uLightFloor[0] = floor?.x ?? 0;
+    u.uLightFloor[1] = floor?.y ?? 0;
+    u.uLightFloor[2] = floor?.height ?? 0;
+    u.uLightFloor[3] = floor ? 1 : 0;
   }
 
   /** Swap the normal map texture used by the filter. */

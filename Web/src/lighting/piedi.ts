@@ -9,12 +9,29 @@ import type { Container } from "pixi.js";
  * qualunque lato, e quale faccia si accende lo decidono le normal. Uno sprite senza piede (la massa dei muri, gli
  * oggetti bassi) prende la luce del pavimento su cui è disegnato.
  */
-const piedi = new WeakMap<Container, number>();
+const piedi = new WeakMap<Container, Piede>();
 
-export function segnaPiede(sprite: Container, yMondo: number): void {
-  piedi.set(sprite, yMondo);
+/**
+ * Come la luce arriva allo sprite:
+ * - `piede`: sul piano dello schermo, come sempre, tagliata dalle ombre al piede (personaggi, oggetti);
+ * - `altezza`: in tre dimensioni, ogni pixel alla sua altezza sopra il piede e la fiamma alla sua sopra il pavimento.
+ *   Solo per chi ha le normal strutturali (x est, y sud, z cielo: `pulisci-immagini.py luce`), cioè muri e pilastri:
+ *   una cima più alta della fiamma resta buia, e una faccia con la luce dietro anche;
+ * - `cima`: tutto lo sprite sta all'altezza della cima dei muri (la massa attorno alle stanze, i muri est e ovest, che
+ *   si vedono solo dall'alto), più in alto di ogni fiamma: le luci non lo illuminano, resta la luce di fondo.
+ */
+export type ComeLaLuce = "piede" | "altezza" | "cima";
+
+export interface Piede {
+  /** y di mondo del punto del pavimento su cui poggia. */
+  y: number;
+  luce: ComeLaLuce;
 }
 
-export function piedeDi(sprite: Container): number | undefined {
+export function segnaPiede(sprite: Container, yMondo: number, luce: ComeLaLuce = "piede"): void {
+  piedi.set(sprite, { y: yMondo, luce });
+}
+
+export function piedeDi(sprite: Container): Piede | undefined {
   return piedi.get(sprite);
 }
