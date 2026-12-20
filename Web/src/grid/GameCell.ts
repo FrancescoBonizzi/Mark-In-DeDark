@@ -131,12 +131,13 @@ export class GameCell {
   }
 
   /** Aggiunge un velo che fa sfumare la massa nel nero verso un lato o un angolo sul vuoto. */
-  addMassFade(texture: Texture, zIndex: number, yOffset = 0): void {
+  addMassFade(texture: Texture, zIndex: number, yOffset = 0): Sprite {
     const s = new Sprite(texture);
     s.x = this.x;
     s.y = this.y + yOffset;
     s.zIndex = zIndex;
     this._massFadeSprites.push(s);
+    return s;
   }
 
   setGroundNormalSprite(texture: Texture, zIndex: number, yOffset = 0): void {
