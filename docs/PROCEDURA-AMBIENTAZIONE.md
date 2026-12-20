@@ -1,8 +1,8 @@
 # Come si rifà un'ambientazione
 
 La sequenza dei passi con cui è stato rifatto il giardino (ambientazione 1, dicembre 2026), da ripetere per ogni ambientazione
-della discesa. Cosa disegnare lo dice la scheda dell'ambientazione in `docs/AMBIENTAZIONI.md`. Come si generano le immagini, e
-le trappole dei modelli, sta nella skill `asset-pixel-art-generati`. Qui c'è l'ordine, con i comandi e i punti del
+della discesa. Cosa disegnare lo dice la scheda dell'ambientazione in `docs/AMBIENTAZIONI.md`. Le immagini le genera
+`strumenti/genera-immagini.py` e le riporta alla griglia `strumenti/pulisci-immagini.py`. Qui c'è l'ordine, con i comandi e i punti del
 codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`, con Python `strumenti/.venv/bin/python`.
 
 ## 0. Prima di generare
