@@ -4,6 +4,7 @@ import type { UscitaLanterna } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
 import { MarkLight } from "../lighting/MarkLight";
+import { segnaPiede } from "../lighting/piedi";
 import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
 
@@ -96,6 +97,8 @@ export class Exit {
         sprite.x = x;
         sprite.y = porta.y + LANTERNA_Y * GAME_PIXEL_UNITS;
         sprite.zIndex = z;
+        // Appese al portone, poggiano dove poggia lui.
+        segnaPiede(sprite, exitDoor.collisionRectangle.y + exitDoor.collisionRectangle.height / 2);
         container.addChild(sprite);
         if (l.normal) createNormalTwin(sprite, l.normal, normalContainer);
         this._lanterne.push({ sprite, accesa: l.accesa });

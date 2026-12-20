@@ -1,6 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { GameCell } from "../grid/GameCell";
 import { zForCharacter } from "../grid/ZIndexCalculator";
+import { segnaPiede } from "../lighting/piedi";
 import { createNormalTwin } from "./normalTwin";
 
 /** Unità di mondo per pixel di gioco a grana fine. */
@@ -30,6 +31,8 @@ export class WallFurniture {
     this._sprite.x = gameCell.centerX;
     this._sprite.y = gameCell.y + BASE * UNITA_PER_PIXEL;
     this._sprite.zIndex = zForCharacter(this._sprite.y - PIEDI * UNITA_PER_PIXEL);
+    // Ancorato alla base: poggia dove finisce lo sprite.
+    segnaPiede(this._sprite, this._sprite.y);
     container.addChild(this._sprite);
     this._normalSprite = createNormalTwin(this._sprite, normalTexture, normalContainer);
   }

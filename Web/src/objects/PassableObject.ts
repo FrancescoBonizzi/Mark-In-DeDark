@@ -1,6 +1,8 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { GameCell } from "../grid/GameCell";
 import { zForCharacter } from "../grid/ZIndexCalculator";
+import { segnaPiede } from "../lighting/piedi";
+import { FEET_BELOW_CENTER } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
 
 export class PassableObject {
@@ -16,6 +18,7 @@ export class PassableObject {
     this._sprite.y = gameCell.centerY;
     // Un soffio sotto chi sta nella stessa cella: con la stessa z, un mucchio di scarpe copriva Mark fermo sopra.
     this._sprite.zIndex = zForCharacter(gameCell.centerY) - 0.0001;
+    segnaPiede(this._sprite, gameCell.centerY + FEET_BELOW_CENTER);
     container.addChild(this._sprite);
     this._normalSprite = createNormalTwin(this._sprite, normalTexture, normalContainer);
   }

@@ -6,6 +6,7 @@ import { GameGrid } from "../grid/GameGrid";
 import { zForCharacter } from "../grid/ZIndexCalculator";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
+import { segnaPiede } from "../lighting/piedi";
 import { FEET_BELOW_CENTER } from "../world/pixelGrid";
 import Numbers from "../services/Numbers";
 import { CharacterState } from "./CharacterState";
@@ -749,6 +750,7 @@ export abstract class Character {
     this._mainSprite.texture = tex;
     this._mainSprite.x = this._x;
     this._mainSprite.y = this._y;
+    segnaPiede(this._mainSprite, this._y + FEET_BELOW_CENTER);
 
     const normalTex = this._animations.currentNormalFrameTexture;
     if (normalTex) {

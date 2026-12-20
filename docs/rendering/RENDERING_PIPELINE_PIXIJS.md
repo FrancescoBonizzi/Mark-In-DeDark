@@ -14,7 +14,7 @@ La pipeline produce tre layer sovrapposti:
 2. **Lightmap Layer** — Lightmap ombre morbide (blend multiply), scurisce il pavimento
 3. **Objects Layer** — Muri, pilastri, personaggi illuminati con normal mapping diffuso
 
-Il tutto è gestito da **12 RenderTexture** (`1920×1080` ciascuna) e **1 filter custom** (`NormalMapFilter`) con dual shader WGSL/GLSL.
+Il tutto è gestito da **14 RenderTexture** (`1920×1080` ciascuna), più le maschere delle ombre a un quarto (`480×270`, una per luce), e **1 filter custom** (`NormalMapFilter`) con dual shader WGSL/GLSL.
 La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`) usata per triage del Task 1.
 
 ---
@@ -75,7 +75,7 @@ esattamente e può comparire una riga o colonna doppia.
 | Parametro              | Valore           | Note                              |
 | ---------------------- | ---------------- | --------------------------------- |
 | Canvas logica          | 1920×1080 px     | `RENDER_W/H` in `pixelGrid.ts`; backing store 960n×540n, vedi «Dalla RT allo schermo» |
-| Tutte le RenderTexture | 1920×1080 px     | Risoluzione 1, a prescindere dallo schermo |
+| Tutte le RenderTexture | 1920×1080 px     | Risoluzione 1, a prescindere dallo schermo; le maschere delle ombre 480×270 |
 | Camera zoom            | 3/4 fisso        | `ZOOM` in `Camera.ts`: 1 pixel di gioco = 8/3 di unità di mondo = 2 px di RT |
 | Area visibile          | 960×540 px di gioco | 2560×1440 unità di mondo       |
 | Camera pivot           | (0, 0)           |                                   |
@@ -99,6 +99,9 @@ _normalMappedObjectsRT 1920×1080 Objects base + illuminazione diffusa e rifless
 _lightmap              1920×1080 Lightmap ombre (ambient fill + luce radiale - ombre + glow mask additivi)
 _perLightRT            1920×1080 Buffer temporaneo riusato per-luce (NM + lightmap)
 _blurredRT             1920×1080 Buffer per il blur pass della lightmap
+_footRT                1920×1080 Piedi degli oggetti: y di schermo del punto su cui poggia ogni pixel (vedi fase 4b)
+_maskScratchRT         480×270   Ombre di una luce prima della sfocatura (fase 2d)
+_shadowMaskRTs[i]      480×270   Maschera delle ombre della luce i, sfocata: R = quanto il pavimento è in ombra
 _lightTexture          256×256   Gradient radiale bianco pre-renderizzato (statico)
 ```
 
@@ -128,7 +131,8 @@ Non riceve le ombre dei muri.
 
 > **Critico**: il lightmap in posizione [1] usa `multiply` quindi scurisce SOLO il ground ([0]).
 > Gli objects ([2]) sono sopra il lightmap e **non** vengono scuriti dalle ombre.
-> Questo è comportamento intenzionale: i muri/personaggi emergono sempre nel buio.
+> Questo è comportamento intenzionale: i muri/personaggi emergono sempre nel buio. Le ombre dei muri li tagliano
+> già nella fase 6, luce per luce, con la maschera letta al loro piede (fasi 2d e 4b).
 
 ---
 
@@ -259,6 +263,24 @@ Il risultato contiene specularità solo nelle aree illuminate dalle sorgenti di 
 
 ---
 
+### Fase 2d — Maschere delle ombre → `_shadowMaskRTs[i]`
+
+Senza, la luce delle passate 3 e 6 dipende solo dalla distanza: passa i muri e accende muri, massa, personaggi e
+(dove il buio di fondo non è nero, ambientazioni 1 e 2) pavimento dall'altra parte.
+
+```
+Per ogni luce i (enabled, castsShadows, con la portata × 1.75 che tocca lo schermo):
+  ombre = _shadowsOf(light): gli stessi hull e poligoni della fase 7, riempiti di bianco, in un Graphics
+  Render ombre con la camera ridotta a un quarto → _maskScratchRT (clear trasparente)
+  Blur (strength = max(1, sourceRadius × 0.15 × k / 4)) → _shadowMaskRTs[i]
+```
+
+Gli hull pieni della fase 7 qui non ci sono: l'interno di un muro lo vede ogni luce che arriva al muro, da qualunque
+lato, ed è lì che poggiano i muri (fase 4b). Quale faccia si accende lo decidono le normal. Una luce fuori schermo non
+ha maschera e la fase 7 si calcola le ombre da sé. Debug: `disableLightOcclusion` toglie le maschere.
+
+---
+
 ### Fase 3 — Normal-map ground → `_normalMappedGroundRT`
 
 ```
@@ -273,6 +295,7 @@ c) Per ogni light (enabled=true):
 
    _normalMapFilter.setLight(sx, sy, z, light.colorNormalVec3,
                               light.distanceSquaredForGround, light.opacity)
+   _normalMapFilter.setShadowMask(_shadowMaskRTs[i] o null)   ← il pavimento la legge al suo posto (niente piedi)
 
    filterContainer = Container con:
      - filters = [_normalMapFilter]
@@ -300,6 +323,24 @@ Render _objectsContainer con camera transform → _objectsRT (clear=true)
 Pattern identico alla fase 1 ma per il layer oggetti. Il Container temporaneo usato
 per wrappare `_objectsContainer` ha `sortableChildren=true` (vedi nota nella sezione
 "Container interni").
+
+---
+
+### Fase 4b — Piedi degli oggetti → `_footRT`
+
+```
+1. Clear trasparente → _footRT
+2. A ogni sprite di _objectsContainer con un piede (`lighting/piedi.ts`): texture → la sua sagoma bianca
+   (`lighting/sagome.ts`, una tela per fotogramma, fatta la prima volta che serve) e tint = y di schermo del piede,
+   (y + 1024) × 4 in R e G, B pieno. Tutti gli altri: tint nero (senza piede), così coprono il piede di chi hanno dietro.
+3. Render con camera e ordinamento → _footRT; texture e tint tornano nel finally
+```
+
+In tre quarti un pixel della faccia di un muro, o della testa di un personaggio, sta sullo schermo più in alto del
+punto su cui poggia, sopra il pavimento che c'è dietro: la fase 6 legge la maschera al piede. Hanno un piede muri e
+pilastri (a metà della sagoma d'ombra, `GameGrid`), i personaggi (i piedi, `Character`), bracieri, oggetti di
+passaggio, arredi a muro e lanterne dell'uscita. Senza piede (la massa dei muri, gli oggetti bassi) un pixel prende la
+maschera al suo posto, come il pavimento.
 
 ---
 
@@ -349,6 +390,8 @@ Identica alla fase 3, con quattro differenze:
 - setNormalMap: _objectsNormalRT (invece di _groundNormalRT) — chiamato UNA VOLTA prima del loop
 - setSpecular: _objectsSpecularRT e la direzione di vista (sud e alto); la fase 3 la spegne (setSpecular(null)),
   perché il filtro è lo stesso e il pavimento ha il suo riflesso (fasi 2a-2c)
+- setFootMap(_footRT) e, per ogni luce, setShadowMask(_shadowMaskRTs[i] o null): la luce arriva a un pixel quanto
+  arriva al pavimento sotto il suo piede
 - light offset: light.deltaForWall (invece di light.deltaForGround)
 - distance: light.distanceSquaredForWall (invece di distanceSquaredForGround)
 - filterContainer child: Sprite(_objectsRT) (invece di Sprite(_groundRT))
@@ -382,13 +425,14 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne
         tint = colore della luce MENO il buio di fondo, alpha = opacity. Sommato al buio di fondo dà il colore della
         luce al centro e lascia il buio di fondo nelle sue ombre.
 
-   3. Se light.castsShadows && hulls.length > 0:
+   3. Se light.castsShadows && hulls.length > 0 (le ombre le ha già calcolate la fase 2d; per una luce fuori schermo
+      le calcola `_shadowsOf` qui):
          - Culling hull per-luce: seleziona hull entro 1.75 × la portata (radius, o mezzo bagliore)
             e limita a max `180` hull piu' vicini; per una luce ferma (floorY null) salta l'hull che contiene penumbraPos
             (le lanterne appese al portone d'uscita: da dentro, il muro oscurerebbe tutto)
          - Per ogni hull selezionato:
             polys = hull.computeShadowPolygons(penumbraPos.x, penumbraPos.y)
-        Disegna trapezoid neri in shadowGfx
+        Trapezoid bianchi in shadowGfx, disegnati neri (tint 0x000000)
          - Disegna bounds neri degli hull selezionati in hullFillGfx (anti self-shadow)
 
    4. Render perLightContainer → _perLightRT (clear=true)
@@ -449,6 +493,8 @@ struct NormalMapUniforms {
     uLightColor:    vec4<f32>,  // rgb=[0-1], a=unused
     uLightParams:   vec4<f32>,  // x=distanceSq, y=opacity, zw=unused
    uAmbientColor:  vec4<f32>,  // rgb ambient
+   uSpecParams:    vec4<f32>,  // x = specular accesa, yzw = direzione di vista
+   uOcclusion:     vec4<f32>,  // x = c'è la maschera delle ombre, y = c'è la mappa dei piedi
    uNormalMapSize: vec2<f32>,  // normal map size in pixels
 }
 ```
@@ -461,6 +507,9 @@ struct NormalMapUniforms {
 - `@group(1) @binding(0)` — NormalMapUniforms
 - `@group(1) @binding(1)` — uNormalMap (RT del layer normal map)
 - `@group(1) @binding(2)` — uNormalMapSampler
+- `@group(1) @binding(3..4)` — uSpecMap e sampler
+- `@group(1) @binding(5..6)` — uShadowMask e sampler (maschera della luce, a qualunque risoluzione)
+- `@group(1) @binding(7..8)` — uFootMap e sampler (stessa misura della normal map)
 
 **Vertex shader**: trasforma posizione → clip space, calcola UV per il filter.
 
@@ -532,7 +581,8 @@ Nota compatibilita' WebGL:
 ## Formula di illuminazione (critica)
 
 ```
-output_rgb = diffuse.rgb × (ambientColor + lightColor × nDotL² × (distanceSq / max(|lightVec|², 1)) × opacity)
+output_rgb = diffuse.rgb × (ambientColor + lightColor × nDotL² × (distanceSq / max(|lightVec|², 1)) × opacity × visibilità)
+visibilità = 1 − maschera.r letta a (x del pixel, y del piede o del pixel)
 ```
 
 Dove:
@@ -544,7 +594,7 @@ Dove:
 Con la specular accesa (solo oggetti) si somma il riflesso, che non passa dal colore del pixel:
 
 ```
-riflesso = lightColor × R × (n·h)^(1 + G × 63) × (distanceSq / max(|lightVec|², 1)) × opacity,  h = normalize(lightDir + vista)
+riflesso = lightColor × R × (n·h)^(1 + G × 63) × (distanceSq / max(|lightVec|², 1)) × opacity × visibilità,  h = normalize(lightDir + vista)
 ```
 
 Saltato dove R = 0 o nDotL = 0. In WGSL tutte le texture si campionano prima dell'uscita anticipata sui pixel

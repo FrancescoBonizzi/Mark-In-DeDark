@@ -3,7 +3,17 @@ import { Filter, GlProgram, GpuProgram, Texture, UniformGroup } from "pixi.js";
 // ---------------------------------------------------------------------------
 // WGSL shader (WebGPU) — vertex + fragment in one source
 // ---------------------------------------------------------------------------
+/**
+ * Mappa dei piedi: la y del piede (pixel della RT) si scrive in R e G come (y + FOOT_OFFSET) × FOOT_SCALE, 16 bit
+ * in quarti di pixel, e B pieno dice che il piede c'è. Copre da −1024 a 15359: un piede fuori dallo schermo resta
+ * leggibile, e la maschera lo prende al bordo.
+ */
+export const FOOT_SCALE = 4;
+export const FOOT_OFFSET = 1024;
+
 const wgslSource = /* wgsl */ `
+const FOOT_SCALE: f32 = ${FOOT_SCALE}.0;
+const FOOT_OFFSET: f32 = ${FOOT_OFFSET}.0;
 struct GlobalFilterUniforms {
     uInputSize:    vec4<f32>,
     uInputPixel:   vec4<f32>,
@@ -19,6 +29,7 @@ struct NormalMapUniforms {
     uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, zw = unused
     uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused — C#: AmbientColor inside shader
     uSpecParams:    vec4<f32>,   // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
+    uOcclusion:     vec4<f32>,   // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi
     uNormalMapSize: vec2<f32>,   // xy = normal map size in pixels
 };
 
@@ -31,6 +42,10 @@ struct NormalMapUniforms {
 @group(1) @binding(2) var uNormalMapSampler: sampler;
 @group(1) @binding(3) var uSpecMap:          texture_2d<f32>;
 @group(1) @binding(4) var uSpecMapSampler:   sampler;
+@group(1) @binding(5) var uShadowMask:        texture_2d<f32>;
+@group(1) @binding(6) var uShadowMaskSampler: sampler;
+@group(1) @binding(7) var uFootMap:           texture_2d<f32>;
+@group(1) @binding(8) var uFootMapSampler:    sampler;
 
 struct VSOutput {
     @builtin(position) position: vec4<f32>,
@@ -68,6 +83,16 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let normalSample  = textureSample(uNormalMap, uNormalMapSampler, normalMapUv);
     let specSample    = textureSample(uSpecMap, uSpecMapSampler, normalMapUv);
 
+    // Quanto della luce arriva al pavimento sotto il pixel: al suo piede se la mappa dei piedi ce l'ha (B pieno),
+    // altrimenti al pixel stesso. R e G sono la y del piede in quarti di pixel, spostata di FOOT_OFFSET.
+    let foot       = textureSample(uFootMap, uFootMapSampler, normalMapUv);
+    let footY      = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
+    let hasFoot    = normalMapUniforms.uOcclusion.y > 0.5 && foot.b > 0.5;
+    let maskY      = select(pixelPos.y, footY, hasFoot);
+    let maskUv     = clamp(vec2<f32>(pixelPos.x, maskY) / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0)), vec2<f32>(0.0), vec2<f32>(1.0));
+    let shadow     = textureSample(uShadowMask, uShadowMaskSampler, maskUv).r;
+    let visibility = 1.0 - shadow * normalMapUniforms.uOcclusion.x;
+
     // Early-out for transparent/semi-transparent pixels.
     // Threshold of 0.5 avoids accumulating black from semi-transparent sprite edges
     // that, with additive blending over multiple light passes, create a "black halo".
@@ -90,14 +115,14 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
     // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
-    var lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
+    var lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y * visibility);
 
     // Riflesso (Blinn-Phong) dalla specular degli oggetti: R = intensità, G = lucentezza 1..64. Non passa dal colore
     // del pixel: è la luce che rimbalza. Saltato senza specular (R = 0), così pow(0, 0) non entra mai.
     if (normalMapUniforms.uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
         let h = normalize(lightDir + normalMapUniforms.uSpecParams.yzw);
         let shininess = 1.0 + specSample.g * 63.0;
-        let spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * normalMapUniforms.uLightParams.y;
+        let spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * normalMapUniforms.uLightParams.y * visibility;
         lit = lit + normalMapUniforms.uLightColor.rgb * spec;
     }
     return vec4<f32>(lit, diffuse.a);
@@ -145,9 +170,14 @@ precision highp int;
 in vec2 vTextureCoord;
 out vec4 finalColor;
 
+const float FOOT_SCALE = ${FOOT_SCALE}.0;
+const float FOOT_OFFSET = ${FOOT_OFFSET}.0;
+
 uniform sampler2D uTexture;
 uniform sampler2D uNormalMap;
 uniform sampler2D uSpecMap;
+uniform sampler2D uShadowMask;
+uniform sampler2D uFootMap;
 
 uniform highp vec4 uInputSize;
 uniform highp vec4 uInputClamp;
@@ -157,6 +187,7 @@ uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
 uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
 uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1) — C#: AmbientColor inside shader
 uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
+uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi
 uniform highp vec2 uNormalMapSize;   // xy = normal map size in pixels
 
 void main(void) {
@@ -174,6 +205,13 @@ void main(void) {
     vec4 normalSample  = texture(uNormalMap, normalMapUv);
     vec4 specSample    = texture(uSpecMap, normalMapUv);
 
+    // Quanto della luce arriva al pavimento sotto il pixel: come nel WGSL.
+    vec4 foot = texture(uFootMap, normalMapUv);
+    float maskY = pixelPos.y;
+    if (uOcclusion.y > 0.5 && foot.b > 0.5) maskY = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
+    vec2 maskUv = clamp(vec2(pixelPos.x, maskY) / max(uNormalMapSize, vec2(1.0)), 0.0, 1.0);
+    float visibility = 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
+
     vec3 n = normalSample.rgb * 2.0 - 1.0;
     n.y = -n.y;
     n = normalize(n);
@@ -187,13 +225,13 @@ void main(void) {
     float attenuation  = max(uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
     // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
-    vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y);
+    vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y * visibility);
 
     // Riflesso (Blinn-Phong): come nel WGSL.
     if (uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
         vec3 h = normalize(lightDir + uSpecParams.yzw);
         float shininess = 1.0 + specSample.g * 63.0;
-        float spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * uLightParams.y;
+        float spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * uLightParams.y * visibility;
         lit += uLightColor.rgb * spec;
     }
     finalColor = vec4(lit, diffuse.a);
@@ -234,6 +272,7 @@ export class NormalMapFilter extends Filter {
         type: "vec4<f32>",
       },
       uSpecParams: { value: new Float32Array([0, 0, 0, 1]), type: "vec4<f32>" },
+      uOcclusion: { value: new Float32Array([0, 0, 0, 0]), type: "vec4<f32>" },
       uNormalMapSize: { value: new Float32Array([1, 1]), type: "vec2<f32>" },
     });
 
@@ -248,6 +287,10 @@ export class NormalMapFilter extends Filter {
         uNormalMapSampler: emptySource.style,
         uSpecMap: emptySource,
         uSpecMapSampler: emptySource.style,
+        uShadowMask: emptySource,
+        uShadowMaskSampler: emptySource.style,
+        uFootMap: emptySource,
+        uFootMapSampler: emptySource.style,
       },
     });
 
@@ -302,6 +345,30 @@ export class NormalMapFilter extends Filter {
     const source = (texture ?? Texture.EMPTY).source;
     this.resources["uSpecMap"] = source;
     this.resources["uSpecMapSampler"] = source.style;
+  }
+
+  /**
+   * Maschera delle ombre della luce della passata (R = quanto è in ombra, alla stessa inquadratura della normal map,
+   * a qualunque risoluzione), oppure null: la luce arriva ovunque. Va impostata a ogni passata.
+   */
+  setShadowMask(texture: Texture | null): void {
+    const u = this._normalMapUniforms.uniforms as { uOcclusion: Float32Array };
+    u.uOcclusion[0] = texture ? 1 : 0;
+    const source = (texture ?? Texture.EMPTY).source;
+    this.resources["uShadowMask"] = source;
+    this.resources["uShadowMaskSampler"] = source.style;
+  }
+
+  /**
+   * Mappa dei piedi (stessa misura della normal map, vedi FOOT_SCALE), oppure null: ogni pixel prende la maschera al
+   * suo posto, come il pavimento.
+   */
+  setFootMap(texture: Texture | null): void {
+    const u = this._normalMapUniforms.uniforms as { uOcclusion: Float32Array };
+    u.uOcclusion[1] = texture ? 1 : 0;
+    const source = (texture ?? Texture.EMPTY).source;
+    this.resources["uFootMap"] = source;
+    this.resources["uFootMapSampler"] = source.style;
   }
 
   /** Swap the normal map texture used by the filter. */
