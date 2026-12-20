@@ -248,10 +248,17 @@ export class SnowingManager {
         const distance = Math.hypot(x - light.discX, y - light.discY) / light.discRadius;
         const disc = distance <= LIGHTMAP_FLAT_EDGE ? 1 : Math.max(0, (1 - distance) / (1 - LIGHTMAP_FLAT_EDGE));
         const weight = disc * light.opacity;
-        // Come sulla lightmap: il cerchio porta solo quanto la luce supera l'ambiente.
-        mapR += Math.max(0, light.r - this._lightmapAmbient.r) * weight;
-        mapG += Math.max(0, light.g - this._lightmapAmbient.g) * weight;
-        mapB += Math.max(0, light.b - this._lightmapAmbient.b) * weight;
+        // Come sulla lightmap il cerchio porta solo quanto la luce supera l'ambiente, ma senza il suo colore: il fiocco
+        // lo prende già sopra, e il bianco tinto due volte dalla candela diventava rosso.
+        const sopra = Math.max(
+          light.r - this._lightmapAmbient.r,
+          light.g - this._lightmapAmbient.g,
+          light.b - this._lightmapAmbient.b,
+          0,
+        ) * weight;
+        mapR += sopra;
+        mapG += sopra;
+        mapB += sopra;
       }
     }
 
