@@ -111,14 +111,14 @@ export class CandlesManager {
             const targetCell = grid.getCellAtPixel(cx, cy);
             if (!targetCell) continue;
 
+            // Senza strada (dietro un muro) la candela non si prende; zero passi vuol dire che è sulla cella del nemico.
             const actions = grid.findActionsToPath(fromCell, targetCell);
-            // actions.length === 0 means same cell — valid when within range (C# fix: don't skip zero-length paths)
-            if (actions.length > maxCellRange) continue;
+            if (actions === null || actions.length > maxCellRange) continue;
 
             if (actions.length < bestLen) {
                 bestLen = actions.length;
                 best = { candle, actions };
-                if (bestLen === 1) break;
+                if (bestLen === 0) break;
             }
         }
 

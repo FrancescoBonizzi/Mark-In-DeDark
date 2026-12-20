@@ -45,7 +45,7 @@ export class PatrolAI implements IEnemyAI {
         this._actions = [];
         const cell = enemy.currentCell;
         if (!cell || this._waypoints.length === 0) return;
-        const index = resumeWaypointIndex(this._waypoints, cell, (a, b) => this._grid.findActionsToPath(a, b).length);
+        const index = resumeWaypointIndex(this._waypoints, cell, (a, b) => this._grid.findActionsToPath(a, b)?.length ?? 0);
         if (index !== null) this._waypointIndex = index;
     }
 
@@ -75,12 +75,12 @@ export class PatrolAI implements IEnemyAI {
         const destWaypoint = this._waypoints[this._waypointIndex]!;
         const fromCell = enemy.currentCell;
         if (fromCell) {
-            this._actions = this._grid.findActionsToPath(fromCell, destWaypoint);
+            this._actions = this._grid.findActionsToPath(fromCell, destWaypoint) ?? [];
         }
         this._waypointIndex = (this._waypointIndex + 1) % this._waypoints.length;
 
         if (this._actions.length === 0) {
-            // Pathfinding failed — fallback
+            // Nessuna strada, o già sulla tappa (chi ha una tappa sola): si gira a caso
             return enemy.setNewAI(new RandomMovementAI(this));
         }
 

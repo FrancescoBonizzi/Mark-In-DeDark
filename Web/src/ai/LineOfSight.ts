@@ -49,7 +49,7 @@ export function checkLineOfSight(
 
     // 3. Path must be a straight line (all actions the same direction)
     const actions = grid.findActionsToPath(enemyCell, targetCell);
-    if (actions.length === 0) return null;
+    if (actions === null || actions.length === 0) return null;
 
     const first = actions[0];
     if (actions.every(a => a === first)) return actions;

@@ -752,9 +752,13 @@ export class GameGrid {
     return actions;
   }
 
-  /** BFS path respecting walls, converted to CharacterActions[]. */
-  findActionsToPath(from: GameCell, to: GameCell): CharacterActions[] {
-    return this.pathToActions(this.findPath(from, to));
+  /**
+   * I passi da `from` a `to` rispettando i muri: vuoto se sono la stessa cella, null se non c'è strada. Restituiva
+   * vuoto in entrambi i casi, e una candela dietro un muro passava per «sulla cella del nemico».
+   */
+  findActionsToPath(from: GameCell, to: GameCell): CharacterActions[] | null {
+    const path = this.findPath(from, to);
+    return path.length === 0 ? null : this.pathToActions(path);
   }
 
   /** BFS path ignoring walls (Ghost), converted to CharacterActions[]. */
