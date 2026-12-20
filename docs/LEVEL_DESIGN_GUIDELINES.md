@@ -41,6 +41,8 @@ Non dare mai troppe candele al player, altrimenti ne piazza 10 e passa dove vuol
 
 Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano esclusivamente per distrarre i nemici: piazzarle in un corridoio vuoto non ha senso dal punto di vista del gameplay.
 
+I pacchi di candele non hanno una luce loro: al buio si vedono solo se qualcosa li illumina. Mettili vicino a una fonte di luce (un braciere, una lanterna) quando devono farsi trovare; lontano dalle luci, se trovarli fa parte della sfida.
+
 ## Ogni livello è autonomo — nessun carry-over
 
 **L'inventario del giocatore si azzera a ogni livello.** Le candele raccolte in un livello non vengono portate in quello successivo: ogni livello inizia sempre con inventario vuoto. Di conseguenza, ogni livello deve essere progettato come un sistema chiuso: le candele presenti nella mappa sono esattamente quelle disponibili per quel livello, né di più né di meno. Non ha senso lasciare candele "di riserva per dopo" — o servono in quel livello, o non devono esserci.
