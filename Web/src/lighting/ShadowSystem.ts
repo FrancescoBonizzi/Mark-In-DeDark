@@ -704,7 +704,8 @@ export class ShadowSystem {
         // della luce si arriva al suo colore, nelle sue ombre resta il buio di fondo (non il nero).
         lightSprite.tint = this._lightOverAmbient(light.currentColor);
       }
-      lightSprite.alpha = light.opacity;
+      // Il bagliore va sempre pieno, come nel C#; l'opacità vale per il cerchio.
+      lightSprite.alpha = usaBagliore ? 1 : light.opacity;
       perLightContainer.addChild(lightSprite);
 
       if (light.castsShadows && this.hulls.length > 0) {
@@ -713,6 +714,7 @@ export class ShadowSystem {
           penumbraPos.y,
           this._reach(light) * SHADOW_HULL_CULL_RADIUS_MULTIPLIER,
           MAX_SHADOW_HULLS_PER_LIGHT,
+          light.floorY === null,
         );
 
         const shadowGfx = new Graphics();
@@ -768,7 +770,6 @@ export class ShadowSystem {
         glow.x = light.position.x + light.deltaForGround.x;
         glow.y = light.position.y + light.deltaForGround.y;
         glow.scale.set(light.lightMaskScale);
-        glow.alpha = light.opacity;
         glow.blendMode = "add";
         glowContainer.addChild(glow);
       }
@@ -970,6 +971,7 @@ export class ShadowSystem {
     y: number,
     radius: number,
     maxCount: number,
+    saltaQuellaCheLaContiene: boolean,
   ): Hull[] {
     const radiusSq = radius * radius;
     const scored: Array<{ hull: Hull; distSq: number }> = [];
@@ -977,9 +979,10 @@ export class ShadowSystem {
     for (const hull of this.hulls) {
       if (!hull.enabled) continue;
       const d2 = this._pointToRectDistanceSq(x, y, hull.bounds);
-      // Una luce che nasce dentro un muro (le lanterne dell'uscita, appese al portone) non ne prende l'ombra: da
-      // dentro, ogni lato le darebbe le spalle e il muro oscurerebbe tutto attorno.
-      if (d2 === 0) continue;
+      // Una luce ferma che nasce dentro un muro (le lanterne dell'uscita, appese al portone) non ne prende l'ombra: da
+      // dentro, ogni lato le darebbe le spalle e il muro oscurerebbe tutto attorno. Chi cammina no: i suoi piedi
+      // possono entrare nella sagoma di un muro a sud, e quel muro deve continuare a fermarne la luce.
+      if (saltaQuellaCheLaContiene && d2 === 0) continue;
       if (d2 <= radiusSq) scored.push({ hull, distSq: d2 });
     }
 

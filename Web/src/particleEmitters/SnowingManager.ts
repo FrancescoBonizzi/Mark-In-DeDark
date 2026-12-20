@@ -74,7 +74,7 @@ interface SnowLight {
   r: number;
   g: number;
   b: number;
-  /** Cerchio della lightmap, solo per le luci che fanno ombra: raggio 0 per le altre. */
+  /** Cerchio colorato della lightmap (Mark, candela posata): raggio 0 per le luci col bagliore. */
   discX: number;
   discY: number;
   discRadius: number;
@@ -82,7 +82,9 @@ interface SnowLight {
 
 function snowLight(light: MarkLight): SnowLight {
   const color = colorChannels(light.currentColor);
-  const disc = light.castsShadows ? light.getPenumbraPosition() : { x: 0, y: 0 };
+  // Sulla lightmap il cerchio colorato ce l'hanno solo le luci senza bagliore (ShadowSystem._usesGlow).
+  const conCerchio = light.castsShadows && !(light.isGlowEnabled && light.drawInAdditionalLightMask);
+  const disc = conCerchio ? light.getPenumbraPosition() : { x: 0, y: 0 };
   return {
     x: light.position.x + light.deltaForGround.x,
     y: light.position.y + light.deltaForGround.y,
@@ -93,7 +95,7 @@ function snowLight(light: MarkLight): SnowLight {
     discX: disc.x,
     discY: disc.y,
     // Il cerchio ha diametro light.radius: pieno fino a LIGHTMAP_FLAT_EDGE del raggio, poi a zero sul bordo, sommato.
-    discRadius: light.castsShadows ? light.radius / 2 : 0,
+    discRadius: conCerchio ? light.radius / 2 : 0,
   };
 }
 
@@ -121,15 +123,15 @@ function wrap(value: number, span: number): number {
  *
  * Luce: un fiocco è neve, quindi si illumina come la neve sul pavimento, con lo stesso modello di
  * NormalMapFilter e della lightmap: ambiente del livello più ogni luce a quadrato inverso, moltiplicati per la
- * lightmap (ambiente più i cerchi delle luci che fanno ombra). Lontano dalle luci si vede appena, come la neve a
+ * lightmap (ambiente più i cerchi colorati, ciascuno per quanto la sua luce supera l'ambiente). Lontano dalle luci si vede appena, come la neve a
  * terra; vicino alla candela si accende del suo colore, e più di un punto del pavimento perché ha una quota e può
  * passare all'altezza della fiamma. Lontano dalla candela resta più chiaro del pavimento: la riceve di fronte, il
  * pavimento di sbieco (il termine di Lambert del filtro). Una luce lunare che li renda visibili ovunque è stata scartata: sarebbero più
  * chiari del terreno su cui cadono.
  *
  * Approssimazioni: il fiocco è trattato come rivolto alla luce (niente termine di Lambert), si disegna senza
- * spostarlo in alto per la quota, non riceve le ombre dei muri e non prende l'alone aggiuntivo di bracieri e
- * candele (ShadowSystem, passo 7b), che la lightmap calcola solo per il pavimento.
+ * spostarlo in alto per la quota, non riceve le ombre dei muri e non prende il bagliore di nemici, bracieri, chiave e
+ * uscita sulla lightmap, che vale solo per il pavimento.
  */
 export class SnowingManager {
   private readonly _camera: Camera;
@@ -246,9 +248,10 @@ export class SnowingManager {
         const distance = Math.hypot(x - light.discX, y - light.discY) / light.discRadius;
         const disc = distance <= LIGHTMAP_FLAT_EDGE ? 1 : Math.max(0, (1 - distance) / (1 - LIGHTMAP_FLAT_EDGE));
         const weight = disc * light.opacity;
-        mapR += light.r * weight;
-        mapG += light.g * weight;
-        mapB += light.b * weight;
+        // Come sulla lightmap: il cerchio porta solo quanto la luce supera l'ambiente.
+        mapR += Math.max(0, light.r - this._lightmapAmbient.r) * weight;
+        mapG += Math.max(0, light.g - this._lightmapAmbient.g) * weight;
+        mapB += Math.max(0, light.b - this._lightmapAmbient.b) * weight;
       }
     }
 

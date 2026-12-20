@@ -371,21 +371,21 @@ a) Fill ambient:
    Graphics.rect(0, 0, 1920, 1080).fill({ color: ambientColor, alpha: ambientAlpha })
    Render → _lightmap (clear=true)
 
-b) Per ogni light (enabled=true, castsShadows=true: tutte, dal 20/12/2026):
+b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne il fantasma che vola sopra i muri):
    1. Crea perLightContainer con camera transform clonata
    2. Calcola `penumbraPos = light.getPenumbraPosition()`: x della fiamma e `floorY` (i piedi di chi la porta), o
       per una luce ferma il punto del suo bagliore (position + deltaForGround)
    3. Quanto la luce schiarisce il pavimento:
       - col bagliore (isGlowEnabled && drawInAdditionalLightMask: nemici, bracieri, chiave, uscita):
-        Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, alpha=opacity, bianco
+        Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, alpha 1, bianco
       - altrimenti (Mark e la candela posata): Sprite(_lightTexture) a penumbraPos, scale = radius / 256,
         tint = colore della luce MENO il buio di fondo, alpha = opacity. Sommato al buio di fondo dà il colore della
         luce al centro e lascia il buio di fondo nelle sue ombre.
 
    3. Se light.castsShadows && hulls.length > 0:
          - Culling hull per-luce: seleziona hull entro 1.75 × la portata (radius, o mezzo bagliore)
-            e limita a max `180` hull piu' vicini; salta l'hull che contiene penumbraPos (le lanterne appese al
-            portone d'uscita: da dentro, il muro oscurerebbe tutto)
+            e limita a max `180` hull piu' vicini; per una luce ferma (floorY null) salta l'hull che contiene penumbraPos
+            (le lanterne appese al portone d'uscita: da dentro, il muro oscurerebbe tutto)
          - Per ogni hull selezionato:
             polys = hull.computeShadowPolygons(penumbraPos.x, penumbraPos.y)
         Disegna trapezoid neri in shadowGfx
@@ -402,7 +402,7 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte, dal 20/12/2026):
       Render → _lightmap (clear=false)   ← accumulo additivo
 
 c) Glow mask additivi sulla lightmap [C#: enemy/brazier/candle DrawLightMask() additivi su Penumbra.LightMap]:
-   Solo per le luci col bagliore che NON fanno ombre (oggi nessuna):
+   Solo per le luci col bagliore che NON fanno ombre (oggi il fantasma):
    - Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, blendMode='add'
    Render glowContainer con camera transform → _lightmap (clear=false)
 ```
@@ -619,7 +619,7 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 | **Zombie**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
 | **Goblin**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
 | **Taurus**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
-| **Ghost**      | 46  | 300    | 4950       | 4950           | true         | 1.0     | **(0,-30)**  |
+| **Ghost**      | 46  | 300    | 4950       | 4950           | false (vola sopra i muri) | 1.0     | **(0,-30)**  |
 | **Candle**³    | 66  | 1200   | 20600      | 20600          | true         | 1.0     | **(0,0)**    |
 | **BrazierLit** | 67  | 150    | 7280       | **17000**      | true         | 1.0     | **(0,+4)**   |
 
