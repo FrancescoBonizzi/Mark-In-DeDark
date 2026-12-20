@@ -11,7 +11,7 @@ import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
-import { Hull } from "./Hull";
+import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
 import { FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMapFilter";
 import { piedeDi } from "./piedi";
@@ -168,8 +168,14 @@ export class ShadowSystem {
   private readonly _shadowMaskRTs: RenderTexture[] = [];
   /** Per ogni luce del fotogramma: le sue ombre (bianche) e gli hull che le fanno, o null se non ne fa. */
   private _shadowsForLight: ({ gfx: Graphics; hulls: Hull[] } | null)[] = [];
-  /** Texture e tinte degli oggetti durante la passata dei piedi, ripristinate subito dopo. */
-  private readonly _footSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
+  /** Texture, tinte, alfa e visibilità degli oggetti durante la passata dei piedi, ripristinate subito dopo. */
+  private readonly _footSaved: {
+    child: Container;
+    texture: Texture | null;
+    tint: number;
+    alpha: number;
+    visible: boolean;
+  }[] = [];
 
   // Display-list sprites
   private readonly _normalMappedGroundSprite: Sprite;
@@ -282,7 +288,7 @@ export class ShadowSystem {
     this._perLightRT = mkRT();
     this._blurredRT = mkRT();
     this._footRT = mkRT();
-    this._maskScratchRT = RenderTexture.create({ width: GAME_W / SHADOW_MASK_DIVISOR, height: GAME_H / SHADOW_MASK_DIVISOR });
+    this._maskScratchRT = this._createMaskRT();
     this._maskContainer = new Container();
     this._maskBlurSprite = new Sprite(this._maskScratchRT);
     this._maskBlurContainer = new Container();
@@ -659,7 +665,7 @@ export class ShadowSystem {
       try {
         renderWithCamSortable(this._objectsContainer, this._footRT, false);
       } finally {
-        this._restoreFromSwap(this._footSaved);
+        this._restoreFromFoot();
       }
     }
 
@@ -978,11 +984,22 @@ export class ShadowSystem {
   /**
    * Mette a ogni sprite con un piede la sua sagoma, tinta della y di schermo del piede (R e G, vedi FOOT_SCALE) con B
    * pieno; tutto il resto si disegna nero, cioè senza piede. Ricorda cosa aveva ognuno.
+   *
+   * La y sta nel colore, che la RT moltiplica per l'alfa: uno sprite in dissolvenza (chi cade, la chiave raccolta) si
+   * disegna pieno finché l'alfa arriva a metà, poi sparisce, come fa per lo shader che salta i pixel sotto metà.
    */
   private _swapToFoot(container: Container, cw: Container): void {
     for (const child of container.children) {
       const sprite = child instanceof Sprite ? child : null;
-      this._footSaved.push({ child, texture: sprite?.texture ?? null, tint: child.tint });
+      this._footSaved.push({
+        child,
+        texture: sprite?.texture ?? null,
+        tint: child.tint,
+        alpha: child.alpha,
+        visible: child.visible,
+      });
+      if (child.alpha < 0.5) child.visible = false;
+      child.alpha = 1;
       const piede = piedeDi(child);
       const sagoma = sprite && piede !== undefined ? sagomaDi(sprite.texture) : null;
       if (sprite && sagoma && piede !== undefined) {
@@ -996,6 +1013,16 @@ export class ShadowSystem {
     }
   }
 
+  private _restoreFromFoot(): void {
+    for (const { child, texture, tint, alpha, visible } of this._footSaved) {
+      if (texture) (child as Sprite).texture = texture;
+      child.tint = tint;
+      child.alpha = alpha;
+      child.visible = visible;
+    }
+    this._footSaved.length = 0;
+  }
+
   /** Le ombre di una luce (poligoni bianchi) e gli hull che le fanno, o null se la luce non ne fa. */
   private _shadowsOf(light: MarkLight): { gfx: Graphics; hulls: Hull[] } | null {
     if (!light.castsShadows || this.hulls.length === 0) return null;
@@ -1007,10 +1034,29 @@ export class ShadowSystem {
       MAX_SHADOW_HULLS_PER_LIGHT,
       light.floorY === null,
     );
+    // I lati che due hull hanno in comune (una fila di muri) non fanno ombra: vedi Hull.computeShadowPolygons.
+    // Due hull identici (lo stesso muro registrato due volte) contano una volta: altrimenti ogni loro lato sarebbe
+    // «in comune» e il muro non farebbe più ombra.
+    const sagomeViste = new Set<string>();
+    const visti = new Set<string>();
+    const latiInterni = new Set<string>();
+    for (const hull of hulls) {
+      if (!hull.enabled) continue;
+      const { x, y, width, height } = hull.bounds;
+      const chiaveHull = `${x},${y},${width},${height}`;
+      if (sagomeViste.has(chiaveHull)) continue;
+      sagomeViste.add(chiaveHull);
+      const v = hull.vertices;
+      for (let j = 0; j < v.length; j++) {
+        const chiave = chiaveLato(v[j]!, v[(j + 1) % v.length]!);
+        if (visti.has(chiave)) latiInterni.add(chiave);
+        else visti.add(chiave);
+      }
+    }
     const gfx = new Graphics();
     for (const hull of hulls) {
       if (!hull.enabled) continue;
-      for (const poly of hull.computeShadowPolygons(p.x, p.y)) gfx.poly(poly).fill(0xffffff);
+      for (const poly of hull.computeShadowPolygons(p.x, p.y, latiInterni)) gfx.poly(poly).fill(0xffffff);
     }
     return { gfx, hulls };
   }
@@ -1050,9 +1096,7 @@ export class ShadowSystem {
       if (!ombre || debug.disableLightOcclusion) continue;
 
       while (this._shadowMaskRTs.length <= i) {
-        this._shadowMaskRTs.push(
-          RenderTexture.create({ width: GAME_W / SHADOW_MASK_DIVISOR, height: GAME_H / SHADOW_MASK_DIVISOR }),
-        );
+        this._shadowMaskRTs.push(this._createMaskRT());
       }
       mc.addChild(ombre.gfx);
       renderer.render({ container: mc, target: this._maskScratchRT, clear: true, clearColor: [0, 0, 0, 0] });
@@ -1060,6 +1104,18 @@ export class ShadowSystem {
       this._blurFilter.strength = Math.max(1, (light.sourceRadius * 0.15 * k) / SHADOW_MASK_DIVISOR);
       renderer.render({ container: this._maskBlurContainer, target: this._shadowMaskRTs[i]!, clear: true });
     }
+  }
+
+  /**
+   * Una RT a un quarto, letta col filtro lineare: le RT nascono `nearest` (gamebootstrap lo imposta per la pixel art),
+   * e la maschera ingrandita quattro volte mostrerebbe il bordo d'ombra a blocchi. Il buio non è pixel art.
+   */
+  private _createMaskRT(): RenderTexture {
+    return RenderTexture.create({
+      width: GAME_W / SHADOW_MASK_DIVISOR,
+      height: GAME_H / SHADOW_MASK_DIVISOR,
+      scaleMode: "linear",
+    });
   }
 
   /** Le ombre di un fotogramma che nessuno ha disegnato (un'uscita anticipata di debug): via prima di rifarle. */

@@ -2,6 +2,11 @@ import { Rectangle } from 'pixi.js';
 
 const FAR = 5000;
 
+/** Chiave di un lato, uguale nei due versi: due hull affiancati danno la stessa al lato che hanno in comune. */
+export function chiaveLato(a: { x: number; y: number }, b: { x: number; y: number }): string {
+    return a.x < b.x || (a.x === b.x && a.y <= b.y) ? `${a.x},${a.y},${b.x},${b.y}` : `${b.x},${b.y},${a.x},${a.y}`;
+}
+
 /**
  * A rectangular occluder that casts shadows away from a light source.
  * Vertices are in world-space pixel coordinates (y increases downward).
@@ -41,8 +46,12 @@ export class Hull {
      *   normalX = -(p2.y - p1.y)
      *   normalY =  (p2.x - p1.x)
      * A back-facing edge has dot(normal, midpoint - light) > 0.
+     *
+     * I lati in `latiInterni` (chiaveLato) stanno fra due hull affiancati, dentro una fila di muri: non fanno ombra,
+     * altrimenti la proietterebbero nell'interno del vicino, dove poggiano i muri (lighting/piedi.ts). L'ombra della fila
+     * la fanno i suoi lati esterni.
      */
-    computeShadowPolygons(lightX: number, lightY: number): number[][] {
+    computeShadowPolygons(lightX: number, lightY: number, latiInterni?: ReadonlySet<string>): number[][] {
         const verts = this.vertices;
         const n = verts.length;
         const result: number[][] = [];
@@ -64,6 +73,7 @@ export class Hull {
 
             // Back-facing: normal points away from light → dot > 0
             if (normalX * midX + normalY * midY <= 0) continue;
+            if (latiInterni?.has(chiaveLato(p1, p2))) continue;
 
             // Project p1 and p2 away from the light by FAR units
             const dir1X = p1.x - lightX;
