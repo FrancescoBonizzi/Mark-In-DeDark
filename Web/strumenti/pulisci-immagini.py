@@ -7,6 +7,8 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py striscia <grezza> <originale 1..N> <uscita 1..N>   (fotogrammi in fila)
   python3 strumenti/pulisci-immagini.py lucina <lucina pulita> <cartella dell'ambientazione, es. grafica/fine/Grounds/ambientazione1>
   python3 strumenti/pulisci-immagini.py lanterna-portone <lanterna pulita> <cartella dell'ambientazione> [lampada]   (`lampada`: la lampada a olio, vetro solo sopra la fiamma)
+  python3 strumenti/pulisci-immagini.py candela <grezza> <cartella> <alto>
+  python3 strumenti/pulisci-immagini.py pacchi <grezza> <cartella> <alto del pacco da 3>
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio | prefisso coi gruppi, es. a2->
   python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto>
@@ -202,6 +204,88 @@ def oggetto(grezza: Path, uscita: Path, alto: int, tela: tuple[int, int], base: 
     uscita.parent.mkdir(parents=True, exist_ok=True)
     t.save(uscita)
     print(f"{nativa.width}×{nativa.height} pixel del generatore → {figura.width}×{figura.height}")
+
+
+# La fiammella della candela di Mark (scheda di fronte, fermo): i suoi colori e quelli del filo di fumo. La candela posata
+# la prende da lì, fotogramma per fotogramma, così le due fiamme sono la stessa.
+FIAMMA_DI_MARK = {(229, 149, 54), (243, 184, 56), (237, 228, 193), (139, 84, 87), (164, 113, 113)}
+STOPPINO_DI_MARK = (93, 74, 69)
+FIAMMA_FONDO = (128, 128, 255, 255)  # la fiamma è luce: normal verso chi guarda, non prende rilievo
+
+
+def _ridotta(vista: Image.Image) -> Image.Image:
+    nativa = campiona(vista, bordi(profilo(vista, False)), bordi(profilo(vista, True)))
+    return nativa.crop(nativa.getbbox())
+
+
+def _salva_con_normal(im: Image.Image, normal: Image.Image, cartella: Path, nome: str) -> None:
+    cartella.mkdir(parents=True, exist_ok=True)
+    im.save(cartella / f"{nome}.png")
+    normal.save(cartella / f"{nome}_normal.png")
+
+
+def candela(grezza: Path, cartella: Path, alto: int) -> None:
+    """La candela posata a terra: il corpo (senza fiamma) dalla grezza, alto `alto`, su una tela 48×48 con la base
+    sull'ultima riga, cioè 24 righe sotto il centro come i piedi; sopra lo stoppino, in ognuno degli 8 fotogrammi, la
+    fiamma del fotogramma fermo di Mark con lo stesso numero, allineata sul suo stoppino. Stampa dove sta la fiamma,
+    per la luce di `Candle.ts`."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != 1:
+        raise SystemExit(f"{grezza.name}: attesa una figura, trovate {len(viste)}")
+    nativa = _ridotta(viste[0])
+    corpo = nativa.resize((max(1, round(nativa.width * alto / nativa.height)), alto), Image.NEAREST)
+    tela = Image.new("RGBA", (48, 48))
+    tela.paste(corpo, ((48 - corpo.width) // 2, 48 - corpo.height))
+    pc = tela.load()
+    # Lo stoppino: il pixel più scuro delle prime due righe piene del corpo.
+    cima = 48 - corpo.height
+    sx, sy = min(((x, y) for y in (cima, cima + 1) for x in range(48) if pc[x, y][3] >= 128),
+                 key=lambda q: sum(pc[q][:3]))
+    normal_corpo = normal_dalla_sagoma(tela)
+    centri = []
+    for i in range(1, 9):
+        mark = Image.open(Path(__file__).resolve().parent.parent / "grafica" / "fine" / "Player" / f"player_front_iddle_{i}.png").convert("RGBA")
+        pm = mark.load()
+        # Lo stoppino è il pixel di quel colore che ha sotto la cera (lo stesso colore c'è anche nei capelli, sopra il bordo giallo del cappuccio).
+        stoppino = [(x, y) for y in range(mark.height - 1) for x in range(40, 56) if pm[x, y][:3] == STOPPINO_DI_MARK
+                    and pm[x, y][3] > 0 and pm[x, y + 1][3] > 0 and pm[x, y + 1][0] > 170 and pm[x, y + 1][2] > 140]
+        my = min(y for _, y in stoppino)
+        mx = min(x for x, y in stoppino if y == my)
+        im, normal = tela.copy(), normal_corpo.copy()
+        pi, pn = im.load(), normal.load()
+        fiamma = []
+        for y in range(my):
+            for x in range(38, 58):
+                if pm[x, y][3] > 0 and pm[x, y][:3] in FIAMMA_DI_MARK:
+                    dx, dy = x - mx + sx, y - my + sy
+                    if 0 <= dx < 48 and 0 <= dy < 48:
+                        pi[dx, dy] = pm[x, y]
+                        pn[dx, dy] = FIAMMA_FONDO
+                        if pm[x, y][:3] in {(229, 149, 54), (243, 184, 56), (237, 228, 193)}:
+                            fiamma.append((dx, dy))
+        centri.append((sum(x for x, _ in fiamma) / len(fiamma), sum(y for _, y in fiamma) / len(fiamma)))
+        _salva_con_normal(im, normal, cartella, f"candle_{i}")
+    cx = sum(c[0] for c in centri) / 8 - 24 + 0.5
+    cy = sum(c[1] for c in centri) / 8 - 24 + 0.5
+    print(f"corpo {corpo.width}×{corpo.height}; fiamma al centro in media a ({cx:+.1f}, {cy:+.1f}) pixel dal centro "
+          f"della tela = ({cx * 8 / 3:+.0f}, {cy * 8 / 3:+.0f}) unità")
+
+
+def pacchi(grezza: Path, cartella: Path, alto: int) -> None:
+    """I pacchi da 1, 2 e 3 candele da un foglio con le tre figure da sinistra a destra, ridotti con la stessa scala
+    (il pacco da 3 alto `alto`), su tele 72×72 con la base 24 righe sotto il centro."""
+    viste = figure(Image.open(grezza).convert("RGBA"))
+    if len(viste) != 3:
+        raise SystemExit(f"{grezza.name}: attese tre figure, trovate {len(viste)}")
+    native = [_ridotta(v) for v in viste]
+    scala = alto / native[2].height
+    for n, nativa in enumerate(native, 1):
+        figura = nativa.resize((max(1, round(nativa.width * scala)), max(1, round(nativa.height * scala))),
+                               Image.NEAREST)
+        t = Image.new("RGBA", (72, 72))
+        t.paste(figura, ((72 - figura.width) // 2, 60 - figura.height))
+        _salva_con_normal(t, normal_dalla_sagoma(t), cartella, f"candle_pack_{n}")
+        print(f"candle_pack_{n}: {nativa.width}×{nativa.height} → {figura.width}×{figura.height}")
 
 
 def normal_dalla_sagoma(im: Image.Image) -> Image.Image:
@@ -2314,6 +2398,10 @@ if __name__ == "__main__":
         lanterna_portone(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:] == ["lampada"])
     elif len(sys.argv) == 4 and sys.argv[1] == "lucina":
         lucina(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "candela":
+        candela(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "pacchi":
+        pacchi(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]))
     elif len(sys.argv) == 8 and sys.argv[1] == "oggetto":
         oggetto(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]), (int(sys.argv[5]), int(sys.argv[6])), int(sys.argv[7]))
     elif len(sys.argv) >= 6 and sys.argv[1] == "striscia" and len(sys.argv) % 2 == 1:

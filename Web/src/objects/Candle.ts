@@ -4,13 +4,16 @@ import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
+import { CANDLE_FLAME } from '../lighting/candleFlame';
+import { FEET_BELOW_CENTER } from '../world/pixelGrid';
 
-// Candle light colors from GameConfig: RGB(255,195,163) and RGB(255,247,207)
-const CANDLE_COLOR1 = 0xFFC3A3;
-const CANDLE_COLOR2 = 0xFFF7CF;
 
-const FRAME_DURATION_MS = 120;
-const LIGHT_OFFSET_Y = -55;
+// La fiamma è quella della candela di Mark, fotogramma per fotogramma (`pulisci-immagini.py candela`): stessi 8
+// fotogrammi e stessa durata del suo fermo, così le due fiamme tremano allo stesso modo.
+const FRAME_COUNT = 8;
+const FRAME_DURATION_MS = 150;
+// Il centro della fiamma, misurato dallo strumento: 7 pixel di gioco sopra il centro della tela.
+const LIGHT_OFFSET_Y = -18;
 
 /** A placed candle with light (port of C# Candle.cs). */
 export class Candle {
@@ -36,11 +39,10 @@ export class Candle {
         container: Container,
         normalContainer: Container,
     ) {
-        // Build 9-frame animation
-        this._frames = Array.from({ length: 9 }, (_, i) =>
+        this._frames = Array.from({ length: FRAME_COUNT }, (_, i) =>
             getTexture(sheets, `Objects/Candle/candle_${i + 1}`),
         );
-        this._normalFrames = Array.from({ length: 9 }, (_, i) =>
+        this._normalFrames = Array.from({ length: FRAME_COUNT }, (_, i) =>
             getTexture(sheets, `Objects/Candle/candle_${i + 1}_normal`),
         );
         this._animation = new SpriteAnimation(this._frames, [], FRAME_DURATION_MS, true);
@@ -53,18 +55,28 @@ export class Candle {
         container.addChild(this._sprite);
         this._normalSprite = createNormalTwin(this._sprite, this._normalFrames[0]!, normalContainer);
 
-        // Candle light: z=67, distanceSquared=7280, radius=150
+        // La stessa fiamma della candela di Mark, quindi la stessa luce: colore, tremolio e intensità (prima, dal C#,
+        // era un bagliore rosato e fermo, un terzo più debole). Più bassa: la fiamma sta 82 unità sopra il pavimento,
+        // quella in mano a Mark 111, e z scala con l'altezza (60 × 82/111).
+        // Niente ombre: la lightmap ne regge una luce sola, quella di Mark (vedi il WARNING in ShadowSystem). Il
+        // pavimento attorno lo schiarisce la passata delle normal più il bagliore.
         this.surroundingLight = new MarkLight({
             x,
             y: y + LIGHT_OFFSET_Y,
-            z: 45, // C# 67 × (2/3) = 44.7 ≈ 45
+            z: 44,
             opacity: 1,
-            radius: 150,
+            radius: CANDLE_FLAME.radius,
             castsShadows: false,
-            color1: CANDLE_COLOR1,
-            color2: CANDLE_COLOR2,
-            distanceSquared: 3_236, // C# 7_280 × (2/3)²
+            color1: CANDLE_FLAME.color1,
+            color2: CANDLE_FLAME.color2,
+            distanceSquared: CANDLE_FLAME.distanceSquared,
         });
+        this.surroundingLight.flicker = CANDLE_FLAME.flicker;
+        this.surroundingLight.wallOpacityFactor = CANDLE_FLAME.wallOpacityFactor;
+        // Il bagliore a terra sta sotto la fiamma, cioè alla base della candela.
+        this.surroundingLight.deltaForGround = { x: 0, y: FEET_BELOW_CENTER - LIGHT_OFFSET_Y };
+        // Sprite e muri li illumina dalla fiamma stessa (il valore di base la alzerebbe di 60 unità).
+        this.surroundingLight.deltaForWall = { x: 0, y: 0 };
 
         this.collisionRectangle = new Rectangle(x - 24, y - 24, 48, 48);
     }

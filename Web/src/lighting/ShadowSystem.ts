@@ -671,6 +671,10 @@ export class ShadowSystem {
       if (!light.enabled) continue;
       // C#: solo le luci con castsShadows=true (player) entrano nel lightmap Penumbra.
       // Brazier/candles non hanno Penumbra.Enabled e appaiono solo via NM-pass e glow sprites (Phase 7b).
+      // WARNING: regge una luce sola con ombre. Provato il 20/12/2026 dando le ombre alla candela posata: con due, la
+      // lightmap tiene solo l'ultima e la luce di Mark sparisce (una per una, col debug singleLightIndex, si vedono
+      // entrambe); e una luce che nasce a ridosso di un muro proietta ombre che coprono quasi tutto attorno a lei.
+      // Da correggere prima di dare le ombre a un'altra luce.
       if (!light.castsShadows) continue;
       if (debug.singleLightIndex !== undefined && i !== debug.singleLightIndex) continue;
 

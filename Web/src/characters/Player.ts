@@ -8,6 +8,7 @@ import { CandlesManager } from "../objects/CandlesManager";
 import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
+import { CANDLE_FLAME } from "../lighting/candleFlame";
 
 const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
 
@@ -96,21 +97,19 @@ export class Player extends Character {
       // To preserve attenuation, distSq scales by (2/3)² → 20_600 × 4/9 = 9156.
       z: 60, // C# 90 × (2/3)
       opacity: 1,
-      radius: 1200,
+      radius: CANDLE_FLAME.radius,
       castsShadows: true,
-      // Fiamma di candela resa leggibile: circa 3500 K e 3200 K invece dei 1900 K veri, che colorerebbero tutto.
-      color1: 0xffc489,
-      color2: 0xffbb78,
-      distanceSquared: 9_156, // C# 20_600 × (2/3)²
+      color1: CANDLE_FLAME.color1,
+      color2: CANDLE_FLAME.color2,
+      distanceSquared: CANDLE_FLAME.distanceSquared,
     });
     // C#: player glow is used for specular, but excluded from additional lightmask composited on Penumbra lightmap.
     torchLight.drawInAdditionalLightMask = false;
-    // Su sprite e muri la candela illumina dal petto (30 unità sotto la fiamma) e a metà intensità: col valore di
-    // base (60 sopra) e piena intensità bruciava il viso e lasciava gambe e stivali al buio. Ombre e pavimento non
-    // cambiano.
+    // Su sprite e muri la candela illumina dal petto (30 unità sotto la fiamma): col valore di base (60 sopra)
+    // bruciava il viso e lasciava gambe e stivali al buio. Ombre e pavimento non cambiano.
     torchLight.deltaForWall = { x: 0, y: 30 };
-    torchLight.wallOpacityFactor = 0.5;
-    torchLight.flicker = 0.08;
+    torchLight.wallOpacityFactor = CANDLE_FLAME.wallOpacityFactor;
+    torchLight.flicker = CANDLE_FLAME.flicker;
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
