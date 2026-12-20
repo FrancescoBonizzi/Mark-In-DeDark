@@ -111,17 +111,14 @@ export class CandlesManager {
             const targetCell = grid.getCellAtPixel(cx, cy);
             if (!targetCell) continue;
 
-            // Senza strada (dietro un muro) il percorso è vuoto, e la candela non va presa: con zero passi il nemico la
-            // spegnerebbe da dove si trova, a distanza. Un percorso di una sola cella è la candela sulla cella del nemico.
-            const path = grid.findPath(fromCell, targetCell);
-            if (path.length === 0) continue;
-            const actions = grid.pathToActions(path);
-            if (actions.length > maxCellRange) continue;
+            // Senza strada (dietro un muro) la candela non si prende; zero passi vuol dire che è sulla cella del nemico.
+            const actions = grid.findActionsToPath(fromCell, targetCell);
+            if (actions === null || actions.length > maxCellRange) continue;
 
             if (actions.length < bestLen) {
                 bestLen = actions.length;
                 best = { candle, actions };
-                if (bestLen === 1) break;
+                if (bestLen === 0) break;
             }
         }
 

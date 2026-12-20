@@ -49,7 +49,7 @@ export class PlayerHunterAI implements IEnemyAI {
         if (destCell !== this._lastPlayerCell || this._actions.length === 0) {
             this._lastPlayerCell = destCell;
             const fromCell = enemy.currentCell;
-            this._actions = fromCell ? this._grid.findActionsToPath(fromCell, destCell) : [];
+            this._actions = (fromCell ? this._grid.findActionsToPath(fromCell, destCell) : null) ?? [];
         }
 
         if (this._actions.length > 0) {
