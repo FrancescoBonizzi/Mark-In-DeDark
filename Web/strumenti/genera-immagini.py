@@ -11,8 +11,7 @@ Le chiamate partono in parallelo; le grezze finiscono in strumenti/.grezze/<id>/
 consumati in strumenti/.grezze/consumi.jsonl. Le riporta alla griglia del gioco strumenti/pulisci-immagini.py.
 La chiave si legge da ~/.config/ciufciuf/openai.key, la stessa di CiufCiufGame, e non si stampa mai.
 
-I prompt stanno qui, un solo posto da cui partono le immagini; il processo e le trappole nella skill
-`asset-pixel-art-generati`.
+I prompt stanno qui, un solo posto da cui partono le immagini.
 """
 import base64
 import io
