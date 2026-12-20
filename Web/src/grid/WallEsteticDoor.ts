@@ -130,8 +130,11 @@ export class WallEsteticDoor implements IWall {
         };
 
         this.collisionRectangle = new Rectangle(x, y + 100, textureClosed.width, 40);
-        this.shadowRects = [this.collisionRectangle];
-        this.hullRects = [this.collisionRectangle];
+        // L'ombra scende 4 unità più della collisione, fin dove comincia il muro verticale accanto (y + 144): con la
+        // fessura in mezzo la luce passava fra i due come una riga sottile.
+        const ombra = new Rectangle(x, y + 100, textureClosed.width, 44);
+        this.shadowRects = [ombra];
+        this.hullRects = [ombra];
     }
 
     get isOpen(): boolean { return this._isOpen; }
