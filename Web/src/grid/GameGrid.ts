@@ -1,4 +1,5 @@
-import { Container, Texture } from "pixi.js";
+import { Container, Texture, type Rectangle } from "pixi.js";
+import { segnaPiede } from "../lighting/piedi";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { CellRelativePosition } from "./CellRelativePosition";
 import { GroundTypes, LinkDirection, ObjectTypes, WallTypes } from "./enums";
@@ -583,13 +584,21 @@ export class GameGrid {
       }
     }
 
-    // Muri e pilastri vanno in objectsContainer, ordinati per Y insieme alla massa
+    // Muri e pilastri vanno in objectsContainer, ordinati per Y insieme alla massa. Ognuno poggia a metà della sua
+    // sagoma d'ombra (`lighting/piedi.ts`): ciò che aggiunge al container prende quel piede. Una porta senza ombra
+    // (aperta) poggia sul suo rettangolo di collisione.
+    const conPiede = (aggiungi: () => void, r: Rectangle | undefined): void => {
+      const prima = this.objectsContainer.children.length;
+      aggiungi();
+      if (!r) return;
+      for (const c of this.objectsContainer.children.slice(prima)) segnaPiede(c, r.y + r.height / 2);
+    };
     for (const wall of this.allWalls) {
-      wall.addToContainer(this.objectsContainer);
+      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle);
       wall.addNormalToContainer(this.objectsNormalContainer);
     }
     for (const pillar of this.allPillars) {
-      pillar.addToContainer(this.objectsContainer);
+      conPiede(() => pillar.addToContainer(this.objectsContainer), pillar.hullRects[0]);
       pillar.addNormalToContainer(this.objectsNormalContainer);
     }
   }

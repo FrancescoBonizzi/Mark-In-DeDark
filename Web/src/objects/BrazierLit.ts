@@ -6,6 +6,8 @@ import { Container, Sprite, Spritesheet } from 'pixi.js';
 import { SpriteAnimation } from '../animation/SpriteAnimation';
 import { getAmbientazioneTextures } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
+import { segnaPiede } from '../lighting/piedi';
+import { FEET_BELOW_CENTER } from '../world/pixelGrid';
 import { zForCharacter, Z_SHADOWS } from '../grid/ZIndexCalculator';
 import { createNormalTwin } from './normalTwin';
 
@@ -51,6 +53,7 @@ export class BrazierLit {
         this._sprite.x = x;
         this._sprite.y = y;
         this._sprite.zIndex = zForCharacter(y);
+        segnaPiede(this._sprite, y + FEET_BELOW_CENTER);
         container.addChild(this._sprite);
 
         // Shadow — drawn on the ground layer (shadowContainer → _normalMappedGroundRT), matching C# Passo 1G.

@@ -11,9 +11,11 @@ import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
-import { Hull } from "./Hull";
+import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
-import { NormalMapFilter } from "./NormalMapFilter";
+import { FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMapFilter";
+import { piedeDi } from "./piedi";
+import { sagomaDi } from "./sagome";
 
 // Task 1 parity: keep PixiJS render passes aligned with C# while handling web asset gaps.
 // C# had full ground normal maps; web spritesheets have partial ground normal coverage,
@@ -26,6 +28,11 @@ const LIGHT_TEX_SIZE = 256;
 /** Limit per-light shadow work to nearby hulls (reduces black crush and frame spikes). */
 const MAX_SHADOW_HULLS_PER_LIGHT = 180;
 const SHADOW_HULL_CULL_RADIUS_MULTIPLIER = 1.75;
+/**
+ * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
+ * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
+ */
+const SHADOW_MASK_DIVISOR = 4;
 
 interface RenderDebugConfig {
   enabled: boolean;
@@ -50,6 +57,8 @@ interface RenderDebugConfig {
   disableObjectSpecular: boolean;
   /** Debug: mostra _objectsSpecularRT al posto degli oggetti illuminati. */
   showObjectSpecular: boolean;
+  /** Debug: la luce sulle normal map torna ad attraversare i muri (niente maschera delle ombre né mappa dei piedi). */
+  disableLightOcclusion: boolean;
 }
 
 const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
@@ -67,6 +76,7 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
   showLightmap: false,
   disableObjectSpecular: false,
   showObjectSpecular: false,
+  disableLightOcclusion: false,
 };
 
 /**
@@ -147,6 +157,25 @@ export class ShadowSystem {
   private readonly _perLightRT: RenderTexture;
   private readonly _blurredRT: RenderTexture;
   private readonly _lightTexture: Texture;
+  /**
+   * Mappa dei piedi degli oggetti: per ogni pixel di uno sprite con un piede (`piedi.ts`), la y di schermo del punto
+   * del pavimento su cui poggia (vedi FOOT_SCALE); trasparente o nero dove il pixel prende la luce al suo posto.
+   */
+  private readonly _footRT: RenderTexture;
+  /** Ombre di una luce, a un quarto di risoluzione, prima della sfocatura. */
+  private readonly _maskScratchRT: RenderTexture;
+  /** Maschera delle ombre di ogni luce (indice di `lights`), sfocata: R = quanto il pavimento è in ombra. */
+  private readonly _shadowMaskRTs: RenderTexture[] = [];
+  /** Per ogni luce del fotogramma: le sue ombre (bianche) e gli hull che le fanno, o null se non ne fa. */
+  private _shadowsForLight: ({ gfx: Graphics; hulls: Hull[] } | null)[] = [];
+  /** Texture, tinte, alfa e visibilità degli oggetti durante la passata dei piedi, ripristinate subito dopo. */
+  private readonly _footSaved: {
+    child: Container;
+    texture: Texture | null;
+    tint: number;
+    alpha: number;
+    visible: boolean;
+  }[] = [];
 
   // Display-list sprites
   private readonly _normalMappedGroundSprite: Sprite;
@@ -211,6 +240,11 @@ export class ShadowSystem {
   private readonly _specMultiplySprite!: Sprite;
   /** Wrapper container for _specMultiplySprite; required so blend mode applies against existing RT content. */
   private readonly _specMultiplyContainer!: Container;
+  /** Inquadratura della camera ridotta a un quarto, per disegnare le ombre nella maschera. */
+  private readonly _maskContainer: Container;
+  /** Sprite di _maskScratchRT dentro _maskBlurContainer, che lo sfoca nella maschera della luce. */
+  private readonly _maskBlurSprite: Sprite;
+  private readonly _maskBlurContainer: Container;
 
   constructor(
     app: Application,
@@ -253,6 +287,13 @@ export class ShadowSystem {
     this._lightmap = mkRT();
     this._perLightRT = mkRT();
     this._blurredRT = mkRT();
+    this._footRT = mkRT();
+    this._maskScratchRT = this._createMaskRT();
+    this._maskContainer = new Container();
+    this._maskBlurSprite = new Sprite(this._maskScratchRT);
+    this._maskBlurContainer = new Container();
+    this._maskBlurContainer.filters = [this._blurFilter];
+    this._maskBlurContainer.addChild(this._maskBlurSprite);
     this._lightTexture = this._createLightTexture(LIGHT_TEX_SIZE);
 
     // Pre-allocate reusable objects (avoids per-frame allocation — Task Bonus: memory)
@@ -548,9 +589,20 @@ export class ShadowSystem {
       renderer.render({ container: this._specMaskedCompositeSprite, target: this._normalMappedGroundRT, clear: false });
     }
 
+    // 2d. Ombre di ogni luce → _shadowMaskRTs: tagliano la sua luce su pavimento e oggetti (passate 3 e 6), che
+    //     altrimenti attraverserebbe i muri. La passata 7 riusa le stesse ombre per la lightmap.
+    // Con disableLightOcclusion (debug) le passate 3 e 6 restano senza maschere; la 7 usa le ombre lo stesso.
+    const occlusion = !debug.disableLightOcclusion;
+    this._buildShadowMasks(renderer, cw, k, debug);
+    const maskFor = (i: number): Texture | null =>
+      occlusion && this._shadowsForLight[i] ? this._shadowMaskRTs[i]! : null;
+
     this._normalMapFilter.setNormalMap(this._groundNormalRT);
     // Il filtro è condiviso con gli oggetti: il pavimento ha il suo riflesso (passate 2a-2c), qui va spento.
     this._normalMapFilter.setSpecular(null);
+    // Il pavimento prende la maschera al suo posto: non ha piedi.
+    this._normalMapFilter.setFootMap(null);
+    this._normalMapFilter.setShadowMask(null);
     this._normalMapFilter.blendMode = "add";
 
     // Ambient-only pass: applied exactly once regardless of how many lights exist.
@@ -582,8 +634,10 @@ export class ShadowSystem {
         console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${(light.z * k).toFixed(1)} distSq=${(light.distanceSquaredForGround * k * k).toFixed(0)} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
       }
       this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
+      this._normalMapFilter.setShadowMask(maskFor(i));
       renderer.render({ container: this._groundNMFilterContainer, target: this._normalMappedGroundRT, clear: false });
     }
+    this._normalMapFilter.setShadowMask(null);
 
     this._normalMapFilter.blendMode = "normal";
 
@@ -599,6 +653,21 @@ export class ShadowSystem {
     // 4. Objects base → _objectsRT
     // ------------------------------------------------------------------
     renderWithCamSortable(this._objectsContainer, this._objectsRT, true);
+
+    // ------------------------------------------------------------------
+    // 4b. Piedi degli oggetti → _footRT
+    //     Stesso container, con a ogni sprite che ha un piede la sua sagoma tinta della y di schermo del piede; gli
+    //     altri si disegnano neri con la loro sagoma, così coprono il piede di ciò che hanno dietro.
+    // ------------------------------------------------------------------
+    if (occlusion) {
+      renderer.render({ container: this._emptyContainer, target: this._footRT, clear: true, clearColor: [0, 0, 0, 0] });
+      this._swapToFoot(this._objectsContainer, cw);
+      try {
+        renderWithCamSortable(this._objectsContainer, this._footRT, false);
+      } finally {
+        this._restoreFromFoot();
+      }
+    }
 
     // ------------------------------------------------------------------
     // 5. Objects normals → _objectsNormalRT (neutral normal = 0x8080FF)
@@ -639,6 +708,8 @@ export class ShadowSystem {
 
     this._normalMapFilter.setNormalMap(this._objectsNormalRT);
     this._normalMapFilter.setSpecular(objectSpecular ? this._objectsSpecularRT : null, VISTA);
+    this._normalMapFilter.setFootMap(occlusion ? this._footRT : null);
+    this._normalMapFilter.setShadowMask(null);
     this._normalMapFilter.blendMode = "add";
 
     // Ambient-only pass (same fix as ground pass — ambient once, not per-light).
@@ -659,8 +730,11 @@ export class ShadowSystem {
         cw,
       );
       this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
+      this._normalMapFilter.setShadowMask(maskFor(i));
       renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
     }
+    this._normalMapFilter.setShadowMask(null);
+    this._normalMapFilter.setFootMap(null);
 
     this._normalMapFilter.blendMode = "normal";
 
@@ -708,21 +782,12 @@ export class ShadowSystem {
       lightSprite.alpha = usaBagliore ? 1 : light.opacity;
       perLightContainer.addChild(lightSprite);
 
-      if (light.castsShadows && this.hulls.length > 0) {
-        const hullsForLight = this._collectRelevantHulls(
-          penumbraPos.x,
-          penumbraPos.y,
-          this._reach(light) * SHADOW_HULL_CULL_RADIUS_MULTIPLIER,
-          MAX_SHADOW_HULLS_PER_LIGHT,
-          light.floorY === null,
-        );
-
-        const shadowGfx = new Graphics();
-        for (const hull of hullsForLight) {
-          if (!hull.enabled) continue;
-          const polys = hull.computeShadowPolygons(penumbraPos.x, penumbraPos.y);
-          for (const poly of polys) shadowGfx.poly(poly).fill(0x000000);
-        }
+      // Le ombre le ha calcolate la passata 2d (bianche, per la maschera): qui si disegnano nere.
+      const ombre = this._shadowsForLight[i] ?? this._shadowsOf(light);
+      this._shadowsForLight[i] = null;
+      if (ombre) {
+        const { gfx: shadowGfx, hulls: hullsForLight } = ombre;
+        shadowGfx.tint = 0x000000;
         perLightContainer.addChild(shadowGfx);
 
         const hullFillGfx = new Graphics();
@@ -853,6 +918,15 @@ export class ShadowSystem {
     this._lightmap.destroy();
     this._perLightRT.destroy();
     this._blurredRT.destroy();
+    this._footRT.destroy();
+    this._destroyShadowsForLight();
+    this._maskBlurContainer.filters = [];
+    this._maskBlurContainer.removeChildren();
+    this._maskBlurContainer.destroy();
+    this._maskBlurSprite.destroy();
+    this._maskContainer.destroy();
+    this._maskScratchRT.destroy();
+    for (const rt of this._shadowMaskRTs) rt.destroy();
     this._lightTexture.destroy();
     this._normalMappedGroundSprite.destroy();
     this._lightmapSprite.destroy();
@@ -896,11 +970,158 @@ export class ShadowSystem {
   }
 
   private _restoreFromSpecular(): void {
-    for (const { child, texture, tint } of this._specSaved) {
+    this._restoreFromSwap(this._specSaved);
+  }
+
+  private _restoreFromSwap(saved: { child: Container; texture: Texture | null; tint: number }[]): void {
+    for (const { child, texture, tint } of saved) {
       if (texture) (child as Sprite).texture = texture;
       child.tint = tint;
     }
-    this._specSaved.length = 0;
+    saved.length = 0;
+  }
+
+  /**
+   * Mette a ogni sprite con un piede la sua sagoma, tinta della y di schermo del piede (R e G, vedi FOOT_SCALE) con B
+   * pieno; tutto il resto si disegna nero, cioè senza piede. Ricorda cosa aveva ognuno.
+   *
+   * La y sta nel colore, che la RT moltiplica per l'alfa: uno sprite in dissolvenza (chi cade, la chiave raccolta) si
+   * disegna pieno finché l'alfa arriva a metà, poi sparisce, come fa per lo shader che salta i pixel sotto metà.
+   */
+  private _swapToFoot(container: Container, cw: Container): void {
+    for (const child of container.children) {
+      const sprite = child instanceof Sprite ? child : null;
+      this._footSaved.push({
+        child,
+        texture: sprite?.texture ?? null,
+        tint: child.tint,
+        alpha: child.alpha,
+        visible: child.visible,
+      });
+      if (child.alpha < 0.5) child.visible = false;
+      child.alpha = 1;
+      const piede = piedeDi(child);
+      const sagoma = sprite && piede !== undefined ? sagomaDi(sprite.texture) : null;
+      if (sprite && sagoma && piede !== undefined) {
+        const sy = (piede - cw.pivot.y) * cw.scale.y + cw.position.y;
+        const v = Math.min(0xffff, Math.max(0, Math.round((sy + FOOT_OFFSET) * FOOT_SCALE)));
+        sprite.texture = sagoma;
+        sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | 0xff;
+      } else {
+        child.tint = 0x000000;
+      }
+    }
+  }
+
+  private _restoreFromFoot(): void {
+    for (const { child, texture, tint, alpha, visible } of this._footSaved) {
+      if (texture) (child as Sprite).texture = texture;
+      child.tint = tint;
+      child.alpha = alpha;
+      child.visible = visible;
+    }
+    this._footSaved.length = 0;
+  }
+
+  /** Le ombre di una luce (poligoni bianchi) e gli hull che le fanno, o null se la luce non ne fa. */
+  private _shadowsOf(light: MarkLight): { gfx: Graphics; hulls: Hull[] } | null {
+    if (!light.castsShadows || this.hulls.length === 0) return null;
+    const p = light.getPenumbraPosition();
+    const hulls = this._collectRelevantHulls(
+      p.x,
+      p.y,
+      this._reach(light) * SHADOW_HULL_CULL_RADIUS_MULTIPLIER,
+      MAX_SHADOW_HULLS_PER_LIGHT,
+      light.floorY === null,
+    );
+    // I lati che due hull hanno in comune (una fila di muri) non fanno ombra: vedi Hull.computeShadowPolygons.
+    // Due hull identici (lo stesso muro registrato due volte) contano una volta: altrimenti ogni loro lato sarebbe
+    // «in comune» e il muro non farebbe più ombra.
+    const sagomeViste = new Set<string>();
+    const visti = new Set<string>();
+    const latiInterni = new Set<string>();
+    for (const hull of hulls) {
+      if (!hull.enabled) continue;
+      const { x, y, width, height } = hull.bounds;
+      const chiaveHull = `${x},${y},${width},${height}`;
+      if (sagomeViste.has(chiaveHull)) continue;
+      sagomeViste.add(chiaveHull);
+      const v = hull.vertices;
+      for (let j = 0; j < v.length; j++) {
+        const chiave = chiaveLato(v[j]!, v[(j + 1) % v.length]!);
+        if (visti.has(chiave)) latiInterni.add(chiave);
+        else visti.add(chiave);
+      }
+    }
+    const gfx = new Graphics();
+    for (const hull of hulls) {
+      if (!hull.enabled) continue;
+      for (const poly of hull.computeShadowPolygons(p.x, p.y, latiInterni)) gfx.poly(poly).fill(0xffffff);
+    }
+    return { gfx, hulls };
+  }
+
+  /**
+   * Calcola le ombre di ogni luce e le disegna, sfocate, nella sua maschera a un quarto di risoluzione. Senza gli hull
+   * pieni della lightmap: l'interno di un muro lo vede ogni luce che arriva al muro, ed è lì che stanno i piedi dei muri.
+   */
+  private _buildShadowMasks(
+    renderer: Application["renderer"],
+    cw: Container,
+    k: number,
+    debug: RenderDebugConfig,
+  ): void {
+    this._destroyShadowsForLight();
+    const mc = this._maskContainer;
+    mc.position.set(cw.position.x / SHADOW_MASK_DIVISOR, cw.position.y / SHADOW_MASK_DIVISOR);
+    mc.scale.set(cw.scale.x / SHADOW_MASK_DIVISOR, cw.scale.y / SHADOW_MASK_DIVISOR);
+    mc.pivot.copyFrom(cw.pivot);
+
+    // Lo schermo in unità di mondo: una luce la cui portata non lo tocca non ha bisogno di maschera (la passata 7 le
+    // ombre le calcola da sé, se le servono).
+    const x0 = cw.pivot.x - cw.position.x / cw.scale.x;
+    const y0 = cw.pivot.y - cw.position.y / cw.scale.y;
+    const schermo = { x: x0, y: y0, width: GAME_W / cw.scale.x, height: GAME_H / cw.scale.y };
+
+    for (let i = 0; i < this.lights.length; i++) {
+      const light = this.lights[i]!;
+      const p = light.getPenumbraPosition();
+      const portata = this._reach(light) * SHADOW_HULL_CULL_RADIUS_MULTIPLIER;
+      const conta =
+        light.enabled &&
+        (debug.singleLightIndex === undefined || i === debug.singleLightIndex) &&
+        this._pointToRectDistanceSq(p.x, p.y, schermo) <= portata * portata;
+      const ombre = conta ? this._shadowsOf(light) : null;
+      this._shadowsForLight.push(ombre);
+      if (!ombre || debug.disableLightOcclusion) continue;
+
+      while (this._shadowMaskRTs.length <= i) {
+        this._shadowMaskRTs.push(this._createMaskRT());
+      }
+      mc.addChild(ombre.gfx);
+      renderer.render({ container: mc, target: this._maskScratchRT, clear: true, clearColor: [0, 0, 0, 0] });
+      mc.removeChild(ombre.gfx);
+      this._blurFilter.strength = Math.max(1, (light.sourceRadius * 0.15 * k) / SHADOW_MASK_DIVISOR);
+      renderer.render({ container: this._maskBlurContainer, target: this._shadowMaskRTs[i]!, clear: true });
+    }
+  }
+
+  /**
+   * Una RT a un quarto, letta col filtro lineare: le RT nascono `nearest` (gamebootstrap lo imposta per la pixel art),
+   * e la maschera ingrandita quattro volte mostrerebbe il bordo d'ombra a blocchi. Il buio non è pixel art.
+   */
+  private _createMaskRT(): RenderTexture {
+    return RenderTexture.create({
+      width: GAME_W / SHADOW_MASK_DIVISOR,
+      height: GAME_H / SHADOW_MASK_DIVISOR,
+      scaleMode: "linear",
+    });
+  }
+
+  /** Le ombre di un fotogramma che nessuno ha disegnato (un'uscita anticipata di debug): via prima di rifarle. */
+  private _destroyShadowsForLight(): void {
+    for (const o of this._shadowsForLight) if (o && !o.gfx.destroyed) o.gfx.destroy();
+    this._shadowsForLight = [];
   }
 
   private _readRenderDebugConfig(): RenderDebugConfig {
@@ -944,6 +1165,7 @@ export class ShadowSystem {
       showLightmap: source.showLightmap ?? DEFAULT_RENDER_DEBUG.showLightmap,
       disableObjectSpecular: source.disableObjectSpecular ?? DEFAULT_RENDER_DEBUG.disableObjectSpecular,
       showObjectSpecular: source.showObjectSpecular ?? DEFAULT_RENDER_DEBUG.showObjectSpecular,
+      disableLightOcclusion: source.disableLightOcclusion ?? DEFAULT_RENDER_DEBUG.disableLightOcclusion,
     };
   }
 
