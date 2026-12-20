@@ -277,7 +277,8 @@ export class GameGrid {
         ];
         for (const [k] of veli) {
           const t = this._config.massFade.get(k);
-          if (t) cell.addMassFade(t, z + 0.00001, -48);
+          // Il velo sta sulla massa: è cima come lei, altrimenti nella mappa dei piedi la coprirebbe di «senza piede».
+          if (t) segnaPiede(cell.addMassFade(t, z + 0.00001, -48), cell.centerY, "cima");
         }
       }
     }
@@ -590,6 +591,9 @@ export class GameGrid {
     // sagoma d'ombra (`lighting/piedi.ts`): ciò che aggiunge al container prende quel piede. Una porta senza ombra
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
+    // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
+    // 1-3). Le ambientazioni a grana pixel (4-8, solo nei livelli demo, da rifare) li prendono lo stesso e si
+    // illuminano male finché non vengono rifatte.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
       aggiungi();

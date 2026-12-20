@@ -101,7 +101,9 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
     // Quanto della luce arriva al pavimento sotto il pixel: al suo piede se la mappa dei piedi ce l'ha (B pieno),
     // altrimenti al pixel stesso. R e G sono la y del piede in quarti di pixel, spostata di FOOT_OFFSET.
-    let foot       = textureSample(uFootMap, uFootMapSampler, normalMapUv);
+    // La RT moltiplica il colore per l'alfa: il bordo semitrasparente di uno sprite torna al suo colore pieno.
+    let footRaw    = textureSample(uFootMap, uFootMapSampler, normalMapUv);
+    let foot       = vec4<f32>(footRaw.rgb / max(footRaw.a, 0.0001), footRaw.a);
     let footY      = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
     // B: 0 senza piede, 1/4 cima (sempre al buio), 1/2 piede, 1 in altezza.
     let onMap      = normalMapUniforms.uOcclusion.y > 0.5;
@@ -124,6 +126,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
     // Light vector from pixel to light in screen-space (xy in pixels, z = height)
     var lightVec = vec3<f32>(normalMapUniforms.uLightPosition.xy - pixelPos, normalMapUniforms.uLightPosition.z);
+    var view = normalMapUniforms.uSpecParams.yzw;
 
     // In altezza (muri a nord e a sud e pilastri, B pieno nella mappa dei piedi): il pixel sta sul suo piede, alto
     // quanto dista da lui sullo schermo fino alla cima del muro, che sta alla sua altezza; la fiamma sul pavimento sotto
@@ -133,6 +136,8 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
         let altezza = clamp(footY - pixelPos.y, 0.0, normalMapUniforms.uOcclusion.z);
         lightVec = vec3<f32>(lf.x - pixelPos.x, lf.y - footY, lf.z - altezza);
         n = faceUpright(n);
+        // Anche chi guarda torna nel mondo vero: la VISTA è girata verso il cielo come le facce.
+        view = faceUpright(view);
     }
     let lightDir = normalize(lightVec);
 
@@ -149,7 +154,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // Riflesso (Blinn-Phong) dalla specular degli oggetti: R = intensità, G = lucentezza 1..64. Non passa dal colore
     // del pixel: è la luce che rimbalza. Saltato senza specular (R = 0), così pow(0, 0) non entra mai.
     if (normalMapUniforms.uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
-        let h = normalize(lightDir + normalMapUniforms.uSpecParams.yzw);
+        let h = normalize(lightDir + view);
         let shininess = 1.0 + specSample.g * 63.0;
         let spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * normalMapUniforms.uLightParams.y * visibility;
         lit = lit + normalMapUniforms.uLightColor.rgb * spec;
@@ -244,7 +249,8 @@ void main(void) {
     vec4 specSample    = texture(uSpecMap, normalMapUv);
 
     // Quanto della luce arriva al pavimento sotto il pixel: come nel WGSL.
-    vec4 foot = texture(uFootMap, normalMapUv);
+    vec4 footRaw = texture(uFootMap, normalMapUv);
+    vec4 foot = vec4(footRaw.rgb / max(footRaw.a, 0.0001), footRaw.a);
     float maskY = pixelPos.y;
     bool hasFoot = uOcclusion.y > 0.5 && foot.b > 0.375;
     bool isCima = uOcclusion.y > 0.5 && foot.b > 0.125 && foot.b <= 0.375;
@@ -257,11 +263,13 @@ void main(void) {
     n = normalize(n);
 
     vec3 lightVec = vec3(uLightPosition.xy - pixelPos, uLightPosition.z);
+    vec3 view = uSpecParams.yzw;
     // In altezza: come nel WGSL.
     if (hasFoot && foot.b > 0.75 && uLightFloor.w > 0.5) {
         float altezza = clamp(maskY - pixelPos.y, 0.0, uOcclusion.z);
         lightVec = vec3(uLightFloor.x - pixelPos.x, uLightFloor.y - maskY, uLightFloor.z - altezza);
         n = faceUpright(n);
+        view = faceUpright(view);
     }
     vec3 lightDir = normalize(lightVec);
 
@@ -275,7 +283,7 @@ void main(void) {
 
     // Riflesso (Blinn-Phong): come nel WGSL.
     if (uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
-        vec3 h = normalize(lightDir + uSpecParams.yzw);
+        vec3 h = normalize(lightDir + view);
         float shininess = 1.0 + specSample.g * 63.0;
         float spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * uLightParams.y * visibility;
         lit += uLightColor.rgb * spec;
