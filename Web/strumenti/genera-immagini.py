@@ -939,6 +939,53 @@ CHIAVE_LIVELLO = (
 )
 
 
+# La candela posata a terra e i pacchi di candele da raccogliere (20/12/2026), comuni a tutte le ambientazioni: le
+# stesse candele di cera chiara che Mark tiene in mano (primo riferimento, la sua scheda di fronte). Senza fiamma: quella
+# posata prende a codice la fiammella animata della candela di Mark (`pulisci-immagini.py candela`), così le due fiamme
+# sono identiche. Dettagli pochi e grandi (Francesco: a questa grana, e al buio, si riconoscono).
+# Scelte da Francesco (20/12/2026): candela-pozza 20261220-172423-1 (`candela … 28`), pacchi-nastro 20261220-172419-2
+# (`pacchi … 42`, alti come i vecchi).
+CANDELE = {
+    "pozza": "ONE single tall wax candle standing upright in a small round puddle of melted wax on the floor, with a few "
+             "thick drips running down its side; the wick is short, black and NOT lit",
+    "piattino": "ONE single tall wax candle standing upright on a small round dish of dark wrought iron with a ring "
+                "handle on one side, a few thick drips of wax on the candle and in the dish; the wick is short, black "
+                "and NOT lit",
+}
+PACCHI = {
+    "nastro": "tied together with a wide bright RED ribbon wound twice around the middle, with a bow",
+    "spago": "tied together with thick rough hemp string wound around the middle, with a knot and two loose ends, "
+             "standing on a small square of folded brown paper",
+}
+CERA = ("made of smooth pale cream-white wax with exactly the colors of the candle Mark holds in the first image "
+        "(cream, warm ivory and a soft peach shade), thick and chunky, about a quarter as wide as tall")
+PIXEL_OGGETTO = ("Rich pixel art with real volume: several tones for the wax, the lit side on the upper left and the "
+                 "shaded side on the right. Soft diffuse light from above, no shiny highlights. Chunky pixel art: every "
+                 "pixel a perfect square of one flat color, about 16 image pixels wide. NO black outline: the edges use "
+                 "the darkest tone of each material. No gradients, no dithering, no anti-aliasing, no blur, no text, no "
+                 "flame, no light halo, no floor, no shadow, fully transparent background.")
+
+
+def prompt_candela(nome: str) -> str:
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view: "
+            + CANDELE[nome] + ". The candle is " + CERA + ". It stands alone in the middle of the image, about HALF "
+            "of the image height, centered, with empty space all around. " + PIXEL_OGGETTO)
+
+
+def prompt_pacchi(nome: str) -> str:
+    return ("Pixel art game items for a dark top-down adventure game in three-quarter top-down view: three separate "
+            "bundles of unlit wax candles, side by side in a row with wide empty space between them, all the same "
+            "style: on the left ONE single candle, in the middle TWO candles, on the right THREE candles; each bundle "
+            "stands upright, " + PACCHI[nome] + ". The candles are " + CERA + ", with short black unlit wicks. Few big "
+            "details, readable when small: the bundles are pickups the player must spot in the dark. Each bundle is "
+            "about a third of the image height. " + PIXEL_OGGETTO)
+
+
+def scheda_mark() -> Image.Image:
+    """Mark fermo di fronte ×12: la candela che ha in mano è il riferimento di cera e misura."""
+    return rifatto("Player/player_front_iddle_1")()
+
+
 # Muri dell'atrio (ambientazione 3): come il pavimento, si genera solo la pietra, senza fughe, e i corsi regolari li
 # compone il codice (`pulisci-immagini.py muri-atrio`). Generati interi, i pezzi uscivano più larghi che alti (la sagoma
 # di prima è un quadrato pieno, che non dice niente) e con le fughe larghe come piastrelle (17/12/2026).
@@ -1237,6 +1284,8 @@ ASSET = {
         "pixel art"), "1024x1024",
         [rifatto("Grounds/ambientazione3/wall_uscita_closed"),
          rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2")]),
+    **{f"candela-{n}": (prompt_candela(n), "1024x1024", [scheda_mark]) for n in CANDELE},
+    **{f"pacchi-{n}": (prompt_pacchi(n), "1536x1024", [scheda_mark]) for n in PACCHI},
     **{f"a3-oggetto-{n}": (prompt_oggetto_atrio(n), "1024x1024",
                            [rifatto("Grounds/ambientazione3/SpecialWalls/wall_special_3"),
                             rifatto("Grounds/ambientazione3/wall_uscita_closed")])

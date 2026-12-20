@@ -617,7 +617,7 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 | **Goblin**     | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
 | **Taurus**     | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
 | **Ghost**      | 46  | 300    | 4950       | 4950           | false        | 1.0     | **(0,-30)**  |
-| **Candle**     | 67  | 150    | 7280       | 7280           | false        | 1.0     | (0,-60)      |
+| **Candle**³    | 66  | 1200   | 20600      | 20600          | false        | 1.0     | **(0,0)**    |
 | **BrazierLit** | 67  | 150    | 7280       | **17000**      | false        | 1.0     | **(0,+4)**   |
 
 > ¹ **Additional lightmask**: il player imposta `drawInAdditionalLightMask=false`,
@@ -627,6 +627,10 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 > ² **Candle opacity dinamica**: durante l'animazione di morte della candela,
 > `this.surroundingLight.opacity` viene abbassato gradualmente fino a 0 (`Candle.ts:85`).
 > Il valore 1.0 in tabella è il valore iniziale.
+>
+> ³ **Candle**: non più i valori del C#. È la stessa fiamma della candela di Mark (`lighting/candleFlame.ts`: colore,
+> tremolio, attenuazione, metà intensità su sprite e muri), più bassa (z scalato con l'altezza della fiamma), illumina
+> sprite e muri dalla fiamma stessa e mette il bagliore alla base. Senza ombre: la lightmap ne regge una luce sola.
 >
 > ³ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (nel C# `DrawOverAllGlow`
 > non lo chiamava nessuno; disegnato fra gli oggetti veniva illuminato come una superficie). La sua luce, a z 45 e
