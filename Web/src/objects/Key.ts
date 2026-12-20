@@ -56,7 +56,6 @@ export class Key {
             z: 31,
             opacity: 0.5,
             radius: 80,
-            castsShadows: false,
             color1: 0xffdd44,
             color2: 0xffaa00,
             distanceSquared: 2_200,

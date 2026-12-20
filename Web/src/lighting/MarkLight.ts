@@ -150,13 +150,17 @@ export class MarkLight {
 
   /**
    * Quota del pavimento sotto la fiamma, che chi porta la luce aggiorna coi suoi piedi. I muri sono più alti di ogni
-   * luce, quindi l'ombra a terra si proietta da quel punto. Null per una luce appoggiata a terra.
+   * luce, quindi l'ombra a terra si proietta da quel punto. Null per una luce ferma: vale il suo bagliore.
    */
   floorY: number | null = null;
 
-  /** Origine delle ombre e centro del cerchio di luce sul pavimento. */
+  /**
+   * Origine delle ombre e centro del cerchio di luce sul pavimento: sotto la fiamma, alla quota `floorY` se chi la
+   * porta la dà, altrimenti dove cade il suo bagliore (`deltaForGround`).
+   */
   getPenumbraPosition(): { x: number; y: number } {
-    return { x: this.position.x, y: this.floorY ?? this.position.y };
+    if (this.floorY !== null) return { x: this.position.x, y: this.floorY };
+    return { x: this.position.x + this.deltaForGround.x, y: this.position.y + this.deltaForGround.y };
   }
 }
 

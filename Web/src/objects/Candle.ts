@@ -58,22 +58,21 @@ export class Candle {
         // La stessa fiamma della candela di Mark, quindi la stessa luce: colore, tremolio e intensità (prima, dal C#,
         // era un bagliore rosato e fermo, un terzo più debole). Più bassa: la fiamma sta 82 unità sopra il pavimento,
         // quella in mano a Mark 111, e z scala con l'altezza (60 × 82/111).
-        // Niente ombre: la lightmap ne regge una luce sola, quella di Mark (vedi il WARNING in ShadowSystem). Il
-        // pavimento attorno lo schiarisce la passata delle normal più il bagliore.
         this.surroundingLight = new MarkLight({
             x,
             y: y + LIGHT_OFFSET_Y,
             z: 44,
             opacity: 1,
             radius: CANDLE_FLAME.radius,
-            castsShadows: false,
             color1: CANDLE_FLAME.color1,
             color2: CANDLE_FLAME.color2,
             distanceSquared: CANDLE_FLAME.distanceSquared,
         });
         this.surroundingLight.flicker = CANDLE_FLAME.flicker;
         this.surroundingLight.wallOpacityFactor = CANDLE_FLAME.wallOpacityFactor;
-        // Il bagliore a terra sta sotto la fiamma, cioè alla base della candela.
+        // Sul pavimento il cerchio colorato della fiamma, come la candela di Mark, non il bagliore bianco delle altre luci.
+        this.surroundingLight.drawInAdditionalLightMask = false;
+        // Il bagliore a terra, e l'origine delle sue ombre, stanno sotto la fiamma, cioè alla base della candela.
         this.surroundingLight.deltaForGround = { x: 0, y: FEET_BELOW_CENTER - LIGHT_OFFSET_Y };
         // Sprite e muri li illumina dalla fiamma stessa (il valore di base la alzerebbe di 60 unità).
         this.surroundingLight.deltaForWall = { x: 0, y: 0 };

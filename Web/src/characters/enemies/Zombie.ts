@@ -47,7 +47,6 @@ export class Zombie extends Enemy {
       z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
       opacity: 0.5,
       radius: 300,
-      castsShadows: false,
       color1: 0x8bef5a,
       color2: 0x6dbc45,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²

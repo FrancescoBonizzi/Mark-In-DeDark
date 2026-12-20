@@ -54,12 +54,14 @@ export class GhostEnemy extends Enemy {
       z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
       opacity: 1.0,
       radius: 300,
-      castsShadows: false,
       color1: LIGHT_COLOR,
       color2: 0xefc0e3,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²
       // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
       distanceSquaredForWall: 5_000,
+      // Unica luce senza ombre: il fantasma vola sopra i muri, che quindi non gli fanno ombra (e da sopra un muro le
+      // celle vicine taglierebbero il suo alone a trapezi a ogni passo).
+      castsShadows: false,
     });
     torch.deltaForWall = { x: 0, y: -30 };
 

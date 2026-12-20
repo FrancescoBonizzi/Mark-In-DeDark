@@ -43,9 +43,10 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 
 - [x] La candela posata a terra e i pacchi di candele (20/12/2026): la candela in una pozza di cera con la fiamma di
   Mark, e la sua stessa luce; i pacchi legati con un fiocco rosso, che al buio stacca.
-- [ ] Dare le ombre anche alla candela posata, come alla luce di Mark: oggi la lightmap ne regge una luce sola (con due,
-  quella di Mark sparisce) e una luce a ridosso di un muro proietta ombre sbagliate. Vedi il WARNING in
-  `ShadowSystem.ts`; prima si corregge il motore, poi si accendono le ombre.
+- [x] Ombre per tutte le luci (20/12/2026): corretto il motore, che con più luci con ombre teneva solo l'ultima; nelle
+  ombre resta il buio di fondo del livello, non il nero (scelta di Francesco).
+- [ ] Prestazioni delle ombre, come problema a sé (Francesco): nei livelli 3-5 il fotogramma passa da 5-6,5 a 10-12 ms
+  su un Mac recente in Chrome (20/12/2026). Prima idea: non disegnare le luci fuori dallo schermo.
 - [x] **Guida di stile della discesa**: `docs/AMBIENTAZIONI.md`. Le ambientazioni sono le tappe del rito, non luoghi
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
   storia: giardino → cortile del castello → corridoio dei passi → galleria degli antenati → forgia → celle

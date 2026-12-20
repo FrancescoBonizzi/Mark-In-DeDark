@@ -66,7 +66,6 @@ export class Exit {
       z: 31,
       opacity: 0.3,
       radius: 80,
-      castsShadows: false,
       color1: 0xffaa44,
       color2: 0xff8800,
       distanceSquared: 2_200,
