@@ -752,7 +752,10 @@ export class GameGrid {
     return actions;
   }
 
-  /** BFS path respecting walls, converted to CharacterActions[]. */
+  /**
+   * BFS path respecting walls, converted to CharacterActions[].
+   * WARNING: vuoto sia se `from` è `to` sia se non c'è strada; per distinguerli serve `findPath` (vuoto solo senza strada).
+   */
   findActionsToPath(from: GameCell, to: GameCell): CharacterActions[] {
     return this.pathToActions(this.findPath(from, to));
   }
