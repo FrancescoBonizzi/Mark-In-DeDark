@@ -41,6 +41,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 
 ### 4. Ambienti
 
+- [ ] **Prossima cosa** (Francesco, 20/12/2026): la trappola non si distingue abbastanza dal pavimento. Rivederne la
+  texture, o trovare un altro modo per renderla più evidente.
 - [x] La candela posata a terra e i pacchi di candele (20/12/2026): la candela in una pozza di cera con la fiamma di
   Mark, e la sua stessa luce; i pacchi legati con un fiocco rosso, che al buio stacca.
 - [x] Ombre per tutte le luci (20/12/2026): corretto il motore, che con più luci con ombre teneva solo l'ultima; nelle
