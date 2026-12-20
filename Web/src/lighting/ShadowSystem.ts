@@ -201,6 +201,8 @@ export class ShadowSystem {
   private readonly _blurPassContainer!: Container;
   /** Sprite wrapping _blurredRT with additive blend; reused for lightmap composite. */
   private readonly _blurredCompositeSprite!: Sprite;
+  /** Contenitore di _blurredCompositeSprite, perché il suo blend additivo valga. */
+  private readonly _blurredCompositeContainer: Container;
   /** Sprite wrapping _specularMaskedRT with additive blend; reused for NM ground composite. */
   private readonly _specMaskedCompositeSprite!: Sprite;
   /** Sprite wrapping _specularLightmaskRT; reused for specular masked step. */
@@ -276,6 +278,10 @@ export class ShadowSystem {
 
     this._blurredCompositeSprite = new Sprite(this._blurredRT);
     this._blurredCompositeSprite.blendMode = 'add';
+    // Lo sprite va dentro un contenitore: PixiJS ignora il blendMode del contenitore radice di render(), e da radice
+    // ogni luce copriva la precedente invece di sommarsi (con due luci con ombre restava solo l'ultima).
+    this._blurredCompositeContainer = new Container();
+    this._blurredCompositeContainer.addChild(this._blurredCompositeSprite);
 
     this._specMaskedCompositeSprite = new Sprite(this._specularMaskedRT);
     this._specMaskedCompositeSprite.blendMode = 'add';
@@ -669,12 +675,7 @@ export class ShadowSystem {
     for (let i = 0; i < this.lights.length; i++) {
       const light = this.lights[i]!;
       if (!light.enabled) continue;
-      // C#: solo le luci con castsShadows=true (player) entrano nel lightmap Penumbra.
-      // Brazier/candles non hanno Penumbra.Enabled e appaiono solo via NM-pass e glow sprites (Phase 7b).
-      // WARNING: regge una luce sola con ombre. Provato il 20/12/2026 dando le ombre alla candela posata: con due, la
-      // lightmap tiene solo l'ultima e la luce di Mark sparisce (una per una, col debug singleLightIndex, si vedono
-      // entrambe); e una luce che nasce a ridosso di un muro proietta ombre che coprono quasi tutto attorno a lei.
-      // Da correggere prima di dare le ombre a un'altra luce.
+      // Nel C# faceva ombre solo Mark; qui tutte le luci (Francesco, 20/12/2026), salvo chi le spegne.
       if (!light.castsShadows) continue;
       if (debug.singleLightIndex !== undefined && i !== debug.singleLightIndex) continue;
 
@@ -685,13 +686,24 @@ export class ShadowSystem {
 
       const penumbraPos = light.getPenumbraPosition();
 
-      const lightSprite = new Sprite(this._lightTexture);
-      lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
+      // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark, com'era nel C#), il
+      // cerchio colorato per Mark. Qui dentro, così le ombre dei muri lo tagliano.
+      const usaBagliore = this._usesGlow(light);
+      const lightSprite = new Sprite(usaBagliore ? this._glowTexture! : this._lightTexture);
       lightSprite.anchor.set(0.5);
-      // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
-      lightSprite.x = penumbraPos.x;
-      lightSprite.y = penumbraPos.y;
-      lightSprite.tint = light.currentColor;
+      if (usaBagliore) {
+        lightSprite.scale.set(light.lightMaskScale);
+        lightSprite.x = light.position.x + light.deltaForGround.x;
+        lightSprite.y = light.position.y + light.deltaForGround.y;
+      } else {
+        lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
+        // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
+        lightSprite.x = penumbraPos.x;
+        lightSprite.y = penumbraPos.y;
+        // Sulla lightmap le luci si sommano al buio di fondo, quindi ognuna porta solo quanto lo supera: al centro
+        // della luce si arriva al suo colore, nelle sue ombre resta il buio di fondo (non il nero).
+        lightSprite.tint = this._lightOverAmbient(light.currentColor);
+      }
       lightSprite.alpha = light.opacity;
       perLightContainer.addChild(lightSprite);
 
@@ -699,7 +711,7 @@ export class ShadowSystem {
         const hullsForLight = this._collectRelevantHulls(
           penumbraPos.x,
           penumbraPos.y,
-          light.radius * SHADOW_HULL_CULL_RADIUS_MULTIPLIER,
+          this._reach(light) * SHADOW_HULL_CULL_RADIUS_MULTIPLIER,
           MAX_SHADOW_HULLS_PER_LIGHT,
         );
 
@@ -728,7 +740,7 @@ export class ShadowSystem {
       renderer.render({ container: this._blurPassContainer, target: this._blurredRT, clear: true });
 
       // Additive composite → lightmap (pre-created sprite)
-      renderer.render({ container: this._blurredCompositeSprite, target: this._lightmap, clear: false });
+      renderer.render({ container: this._blurredCompositeContainer, target: this._lightmap, clear: false });
     }
 
     // ------------------------------------------------------------------
@@ -744,12 +756,8 @@ export class ShadowSystem {
 
       for (let i = 0; i < this.lights.length; i++) {
         const light = this.lights[i]!;
-        if (
-          !light.enabled ||
-          !light.isGlowEnabled ||
-          !light.drawInAdditionalLightMask
-        )
-          continue;
+        // Chi fa ombre ha già messo il suo bagliore, tagliato dai muri, nella passata delle ombre.
+        if (!light.enabled || !this._usesGlow(light) || light.castsShadows) continue;
         if (
           debug.singleLightIndex !== undefined &&
           i !== debug.singleLightIndex
@@ -760,6 +768,7 @@ export class ShadowSystem {
         glow.x = light.position.x + light.deltaForGround.x;
         glow.y = light.position.y + light.deltaForGround.y;
         glow.scale.set(light.lightMaskScale);
+        glow.alpha = light.opacity;
         glow.blendMode = "add";
         glowContainer.addChild(glow);
       }
@@ -823,6 +832,8 @@ export class ShadowSystem {
     this._blurPassContainer.destroy();
     this._perLightReuseSprite.destroy();
 
+    this._blurredCompositeContainer.removeChildren();
+    this._blurredCompositeContainer.destroy();
     this._blurredCompositeSprite.destroy();
     this._specMaskedCompositeSprite.destroy();
     this._specLightmaskCopySprite.destroy();
@@ -935,6 +946,25 @@ export class ShadowSystem {
     };
   }
 
+  /** Se la luce schiarisce il pavimento col bagliore (Effects/glow) invece che col cerchio colorato di Mark. */
+  private _usesGlow(light: MarkLight): boolean {
+    return this._glowTexture !== null && light.isGlowEnabled && light.drawInAdditionalLightMask;
+  }
+
+  /** Fin dove arriva la luce sul pavimento: il raggio del cerchio, o mezzo bagliore. */
+  private _reach(light: MarkLight): number {
+    if (!this._usesGlow(light)) return light.radius;
+    return (this._glowTexture!.width / 2) * light.lightMaskScale;
+  }
+
+  /** Il colore di una luce meno il buio di fondo, canale per canale, mai sotto zero. */
+  private _lightOverAmbient(color: number): number {
+    const l = colorChannels(color);
+    const a = colorChannels(this.ambientColor);
+    const c = (x: number, y: number) => Math.round(Math.max(0, x - y) * 255);
+    return (c(l.r, a.r) << 16) | (c(l.g, a.g) << 8) | c(l.b, a.b);
+  }
+
   private _collectRelevantHulls(
     x: number,
     y: number,
@@ -947,6 +977,9 @@ export class ShadowSystem {
     for (const hull of this.hulls) {
       if (!hull.enabled) continue;
       const d2 = this._pointToRectDistanceSq(x, y, hull.bounds);
+      // Una luce che nasce dentro un muro (le lanterne dell'uscita, appese al portone) non ne prende l'ombra: da
+      // dentro, ogni lato le darebbe le spalle e il muro oscurerebbe tutto attorno.
+      if (d2 === 0) continue;
       if (d2 <= radiusSq) scored.push({ hull, distSq: d2 });
     }
 

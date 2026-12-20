@@ -47,7 +47,6 @@ export class Goblin extends Enemy {
       z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
       opacity: 0.5,
       radius: 300,
-      castsShadows: false,
       color1: 0xcaf076,
       color2: 0xc3e27c,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²

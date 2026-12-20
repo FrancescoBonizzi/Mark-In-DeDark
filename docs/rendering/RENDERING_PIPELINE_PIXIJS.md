@@ -371,19 +371,21 @@ a) Fill ambient:
    Graphics.rect(0, 0, 1920, 1080).fill({ color: ambientColor, alpha: ambientAlpha })
    Render → _lightmap (clear=true)
 
-b) Per ogni light (enabled=true):
+b) Per ogni light (enabled=true, castsShadows=true: tutte, dal 20/12/2026):
    1. Crea perLightContainer con camera transform clonata
-    2. Calcola `penumbraPos = light.getPenumbraPosition()` (x della fiamma, `floorY` = piedi di chi la porta)
-   2. lightSprite = Sprite(_lightTexture)
-      lightSprite.scale = light.radius / 256
-      lightSprite.anchor = (0.5, 0.5)
-         lightSprite.position = penumbraPos (world-space)
-      lightSprite.tint = light.currentColor
-      lightSprite.alpha = light.opacity
+   2. Calcola `penumbraPos = light.getPenumbraPosition()`: x della fiamma e `floorY` (i piedi di chi la porta), o
+      per una luce ferma il punto del suo bagliore (position + deltaForGround)
+   3. Quanto la luce schiarisce il pavimento:
+      - col bagliore (isGlowEnabled && drawInAdditionalLightMask: nemici, bracieri, chiave, uscita):
+        Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, alpha=opacity, bianco
+      - altrimenti (Mark e la candela posata): Sprite(_lightTexture) a penumbraPos, scale = radius / 256,
+        tint = colore della luce MENO il buio di fondo, alpha = opacity. Sommato al buio di fondo dà il colore della
+        luce al centro e lascia il buio di fondo nelle sue ombre.
 
    3. Se light.castsShadows && hulls.length > 0:
-         - Culling hull per-luce: seleziona hull entro `light.radius * 1.75`
-            e limita a max `180` hull piu' vicini
+         - Culling hull per-luce: seleziona hull entro 1.75 × la portata (radius, o mezzo bagliore)
+            e limita a max `180` hull piu' vicini; salta l'hull che contiene penumbraPos (le lanterne appese al
+            portone d'uscita: da dentro, il muro oscurerebbe tutto)
          - Per ogni hull selezionato:
             polys = hull.computeShadowPolygons(penumbraPos.x, penumbraPos.y)
         Disegna trapezoid neri in shadowGfx
@@ -395,11 +397,12 @@ b) Per ogni light (enabled=true):
       _blurFilter.strength = light.sourceRadius * 0.15   (quality fisso a 2)
       Render filterContainer con BlurFilter → _blurredRT (clear=true)
 
-   6. Sprite(_blurredRT).blendMode='add'
+   6. Sprite(_blurredRT).blendMode='add', DENTRO un Container: PixiJS ignora il blendMode del contenitore
+      radice di render(), e da radice ogni luce copriva la precedente (corretto il 20/12/2026)
       Render → _lightmap (clear=false)   ← accumulo additivo
 
 c) Glow mask additivi sulla lightmap [C#: enemy/brazier/candle DrawLightMask() additivi su Penumbra.LightMap]:
-   Per ogni light con isGlowEnabled=true e drawInAdditionalLightMask=true:
+   Solo per le luci col bagliore che NON fanno ombre (oggi nessuna):
    - Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, blendMode='add'
    Render glowContainer con camera transform → _lightmap (clear=false)
 ```
@@ -581,7 +584,7 @@ _originalColor2:         number            // Backup del color2 originale
 ```typescript
 setTemporaryColor(color: number): void  // Sovrascrive color2 (Skeleton rage, Taurus charge)
 resetColor(): void                      // Ripristina _originalColor2 in color2
-getPenumbraPosition(): { x, y }         // Ritorna { x: position.x, y: floorY ?? position.y }
+getPenumbraPosition(): { x, y }         // { position.x, floorY } o, senza floorY, position + deltaForGround
 ```
 
 **Valori default del costruttore** (usati quando l'opzione non è specificata):
@@ -612,13 +615,13 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 | Entità         | z   | radius | distanceSq | distanceSqWall | castsShadows | opacity | deltaForWall |
 | -------------- | --- | ------ | ---------- | -------------- | ------------ | ------- | ------------ |
 | **Player**     | 90  | 1200   | 20600      | 20600          | true         | 1.0     | (0,-60)      |
-| **Skeleton**   | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
-| **Zombie**     | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
-| **Goblin**     | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
-| **Taurus**     | 46  | 300    | 4950       | 4950           | false        | 0.5     | (0,-60)      |
-| **Ghost**      | 46  | 300    | 4950       | 4950           | false        | 1.0     | **(0,-30)**  |
-| **Candle**³    | 66  | 1200   | 20600      | 20600          | false        | 1.0     | **(0,0)**    |
-| **BrazierLit** | 67  | 150    | 7280       | **17000**      | false        | 1.0     | **(0,+4)**   |
+| **Skeleton**   | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
+| **Zombie**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
+| **Goblin**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
+| **Taurus**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
+| **Ghost**      | 46  | 300    | 4950       | 4950           | true         | 1.0     | **(0,-30)**  |
+| **Candle**³    | 66  | 1200   | 20600      | 20600          | true         | 1.0     | **(0,0)**    |
+| **BrazierLit** | 67  | 150    | 7280       | **17000**      | true         | 1.0     | **(0,+4)**   |
 
 > ¹ **Additional lightmask**: il player imposta `drawInAdditionalLightMask=false`,
 > quindi non contribuisce alla fase 7c (coerente con C#: la mask additiva include
@@ -630,7 +633,7 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 >
 > ³ **Candle**: non più i valori del C#. È la stessa fiamma della candela di Mark (`lighting/candleFlame.ts`: colore,
 > tremolio, attenuazione, metà intensità su sprite e muri), più bassa (z scalato con l'altezza della fiamma), illumina
-> sprite e muri dalla fiamma stessa e mette il bagliore alla base. Senza ombre: la lightmap ne regge una luce sola.
+> sprite e muri dalla fiamma stessa; sul pavimento il cerchio colorato di Mark, con le ombre che partono dalla base.
 >
 > ³ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (nel C# `DrawOverAllGlow`
 > non lo chiamava nessuno; disegnato fra gli oggetti veniva illuminato come una superficie). La sua luce, a z 45 e
@@ -801,8 +804,8 @@ update()
     ├── fill(ambientColor, ambientAlpha) → _lightmap  (clear)
     └── for each enabled light:
       ├── penumbraPos = getPenumbraPosition()
-      ├── lightSprite(radius, color, opacity) in world-space at penumbraPos
-      ├── [if castsShadows] cull hulls vicini + shadow trapezoids + hull fills
+      ├── bagliore (o cerchio colore − buio di fondo per Mark e candela)
+      ├── [if castsShadows] cull hulls vicini (non quello che contiene la luce) + shadow trapezoids + hull fills
         ├── render perLightContainer → _perLightRT  (clear)
         ├── blur(sourceRadius × 0.15) → _blurredRT
         └── additive Sprite(_blurredRT) → _lightmap  (no clear)

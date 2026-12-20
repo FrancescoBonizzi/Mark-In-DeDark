@@ -54,7 +54,6 @@ export class GhostEnemy extends Enemy {
       z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
       opacity: 1.0,
       radius: 300,
-      castsShadows: false,
       color1: LIGHT_COLOR,
       color2: 0xefc0e3,
       distanceSquared: 2_200, // C# 4_950 × (2/3)²

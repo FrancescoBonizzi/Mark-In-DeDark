@@ -71,7 +71,7 @@ export class Taurus extends Enemy {
             x: startX + TORCH_OFFSETS.down.x,
             y: startY + TORCH_OFFSETS.down.y,
             z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
-            opacity: 0.5, radius: 300, castsShadows: false,
+            opacity: 0.5, radius: 300,
             color1: 0xFF8C5A, color2: 0xE07050, distanceSquared: 2_200, // C# 4_950 × (2/3)²
             // Raggio sugli sprite allargato per la figura larga 96 e alta 80; il pavimento resta a 2 200.
             distanceSquaredForWall: 8_000,

@@ -84,7 +84,6 @@ export class BrazierLit {
             z: 45, // C# 67 × (2/3) = 44.7 ≈ 45
             opacity: 1,
             radius: 150,
-            castsShadows: false,
             color1: CANDLE_COLOR1,
             color2: CANDLE_COLOR2,
             distanceSquared: 3_236, // C# 7_280 × (2/3)²
