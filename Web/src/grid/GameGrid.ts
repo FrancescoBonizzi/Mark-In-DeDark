@@ -342,7 +342,7 @@ export class GameGrid {
 
       case GroundTypes.Trappola:
         // Sotto la copertura c'è il pavimento dell'ambientazione; la trappola si disegna sopra.
-        cell.setGroundSprite(this._floorVariant(cell).texture, Z_GROUND);
+        this._setGround(cell, this._floorVariant(cell));
         cell.noDecals = true;
         break;
 

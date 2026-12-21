@@ -13,7 +13,7 @@ export const loadAssets = async (): Promise<MarkInDeDarkAssets> => {
 };
 
 /** Pezzi da terra: la loro `_spec` è quella del pavimento (grigia, per la maschera dell'alone), non un materiale. */
-const PEZZO_DA_TERRA = /(^|\/)(Pavimento|Sentiero)\/|^Effects\/footprint_/;
+const PEZZO_DA_TERRA = /(^|\/)(Pavimento|Sentiero)\/|^Effects\/footprint_|^Grounds\/trap\//;
 
 /**
  * Specular degli oggetti: per ogni normal dell'atlas a grana fine, la sua `_spec` (R = intensità, G = lucentezza),

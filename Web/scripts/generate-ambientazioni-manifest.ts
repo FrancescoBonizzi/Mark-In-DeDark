@@ -170,7 +170,7 @@ function coordStr(c: FrameCoord): string {
 
 // ---------------------------------------------------------------------------
 // Pezzi disponibili per ambientazione: l'editor blocca ciò che l'ambientazione non ha (si disegna solo ciò che i livelli usano).
-// Un pezzo c'è se la sua immagine esiste. Ostacoli, braciere e trappola hanno una
+// Un pezzo c'è se la sua immagine esiste. Ostacoli e braciere hanno una
 // versione comune: vale per le ambientazioni ancora alla grana vecchia; un'ambientazione rifatta (pavimento in `fine`) deve
 // avere la sua, sotto la sua cartella (vedi getAmbientazioneTextures).
 // ---------------------------------------------------------------------------
@@ -189,7 +189,6 @@ function disponibili(id: number): Record<string, boolean> {
     fragile: ["wall_horizontal_breakable", "wall_horizontal_broken", "wall_vertical_breakable", "wall_vertical_broken_A"]
       .every((n) => immagineVera(`${p}/${n}`)),
     porta: immagineVera(`${p}/wall_door`),
-    trappola: comune("Grounds/trap/trap_1"),
     lucina: comune("Objects/Brazier/brazier_lit_1"),
     ostacolo1: comune("Objects/object_unpassable_1"),
     ostacolo2: comune("Objects/object_unpassable_2"),
@@ -230,7 +229,7 @@ export interface AmbientazioneData {
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
     specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
     /** Pezzi che l'ambientazione ha davvero (l'immagine esiste): l'editor blocca gli altri. */
-    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "trappola" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
+    available: Readonly<Record<"sentiero" | "fragile" | "porta" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
 }
 
 /** Ambientazioni disponibili (rilevate dai nomi frame negli spritesheet). */

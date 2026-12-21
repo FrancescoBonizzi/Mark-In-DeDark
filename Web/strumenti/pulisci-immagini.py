@@ -22,7 +22,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py muri-atrio <cartella dell'ambientazione> <calcare|ocra> [zoccolo]   (corsi a codice)
   python3 strumenti/pulisci-immagini.py massa-atrio <cartella dell'ambientazione> <calcare|ocra>   (la cima dei muri vista dall'alto)
   python3 strumenti/pulisci-immagini.py solco <cartella dell'ambientazione>   (il solco consumato nel marmo, dopo marmo)
-  python3 strumenti/pulisci-immagini.py trappola-atrio <cartella dell'ambientazione>   (lastra, crollo e pozzo, dopo muri e marmo)
+  python3 strumenti/pulisci-immagini.py trappola <grezza di trappola-lastra> <grezza di trappola-pozzo> grafica/fine/Grounds
   python3 strumenti/pulisci-immagini.py massa-mura <cartella di uscita> <grezza> <x del ritaglio> …
   python3 strumenti/pulisci-immagini.py sfuma-massa grafica/fine/Grounds/MassaSfuma
   python3 strumenti/pulisci-immagini.py massa <cartella dell'ambientazione> <grezza 1> <grezza 2[@x,y]> …
@@ -1482,126 +1482,87 @@ def solco(cartella: Path) -> None:
             spec.save(uscita / f"sentiero_{nome}_spec.png")
     print(f"{len(forme)} forme × {SOLCO_VARIANTI} varianti in {uscita}")
 
-# La trappola dell'atrio (scelta di Francesco, 17/12/2026: «La trappola è la lastra del solco»): una lastra del pavimento
-# consumata come il solco, così il solco che la attraversa non si interrompe, staccata dal resto da una fuga scura che la
-# rende riconoscibile alla luce della candela. Crolla a pezzi dentro un pozzo di calcare, che scende nel buio. Tutto a
-# codice dalle celle vere del pavimento e del muro, così combacia pixel per pixel.
-TRAPPOLA_FUGA = 4  # riga e colonna della fuga attorno alla lastra; la bocca del pozzo va da qui+1 a CELLA-1-qui
-TRAPPOLA_USURA = 1.0  # la lastra è consumata come il centro del solco
-TRAPPOLA_PARETE = 26  # righe della parete nord del pozzo, visibile da chi guarda da sud
-TRAPPOLA_FIANCO = 12  # quanto le pareti laterali stringono il pozzo verso il fondo
-TRAPPOLA_PEZZI = 7  # frammenti in cui la lastra si rompe
+# La trappola, una sola per tutte le ambientazioni (scelta di Francesco, 21/12/2026: uccide, e il giocatore la impara una
+# volta sola). Lastra e pozzo li disegna il modello (`genera-immagini.py trappola-lastra` e `trappola-pozzo`); qui si
+# riducono alla griglia e si ricavano a codice i fotogrammi. Fuori dal bordo di pietra è trasparente: si vede il pavimento.
+TRAPPOLA_BORDO = (6, 6, 66, 68)  # il bordo di pietra nella cella: x0, y0, x1, y1 esclusi
+TRAPPOLA_BOCCA = (8, 10, 64, 67)  # dentro il bordo e la sua riga d'ombra; l'ultima riga la conosce anche InstantlyDieTrap.ts, che ci taglia chi cade
+TRAPPOLA_CREPA = 12  # sotto questa luminosità è la crepa, che divide la lastra nei pezzi che cadono
 TRAPPOLA_BUIO_PER_FOTOGRAMMA = .07  # il pozzo si scurisce mentre qualcuno ci cade (Grounds/trapHole/1..10)
 
 
-def trappola_atrio(cartella: Path) -> None:
-    """`Grounds/trap/` (lastra ferma e che affonda, 7 fotogrammi di crollo, bordo rotto) e `Grounds/trapHole/1..10`
-    (il pozzo) dell'atrio, da `Pavimento/pavimento_1` e dalla faccia di `RandomWalls/wall_horizontal_1`."""
-    import random
-    pav = Image.open(cartella / "Pavimento" / "pavimento_1.png").convert("RGBA")
-    muro = Image.open(cartella / "RandomWalls" / "wall_horizontal_1.png").convert("RGBA")
-    faccia = muro.crop((0, CIMA_MURO, CELLA, CELLA - ZOCCOLO_ALTO))
-    fuga = min(pav.convert("RGB").get_flattened_data(), key=sum)
-    a, b = TRAPPOLA_FUGA + 1, CELLA - 1 - TRAPPOLA_FUGA  # la bocca: a <= x, y < b
-    dentro = lambda x, y: a <= x < b and a <= y < b
+def griglia_fissa(grezza: Path, dentro: tuple[int, int, int, int]) -> Image.Image:
+    """Una grezza nata da un riferimento ×12 posato a (80, 80): blocchi fissi, colore prevalente; fuori da `dentro` niente."""
+    im = Image.open(grezza).convert("RGB")
+    out = Image.new("RGBA", (CELLA, CELLA))
+    for y in range(dentro[1], dentro[3]):
+        for x in range(dentro[0], dentro[2]):
+            x0, y0 = 80 + x * 12, 80 + y * 12
+            blocco_ = im.crop((x0 + 2, y0 + 2, x0 + 10, y0 + 10)).quantize(4, dither=Image.Dither.NONE).convert("RGB")
+            out.putpixel((x, y), Counter(blocco_.get_flattened_data()).most_common(1)[0][0] + (255,))
+    return out
 
-    def mescola(c, d, t: float):
-        return tuple(round(p + (q - p) * t) for p, q in zip(c[:3], d[:3])) + (255,)
+
+def trappola(grezza_lastra: Path, grezza_pozzo: Path, grounds: Path) -> None:
+    """`trap/` (lastra ferma e che affonda, 7 fotogrammi di crollo, bordo rimasto) e `trapHole/1..10` (il pozzo)."""
+    x0, y0, x1, y1 = TRAPPOLA_BOCCA
+    lastra, fondo = griglia_fissa(grezza_lastra, TRAPPOLA_BORDO), griglia_fissa(grezza_pozzo, TRAPPOLA_BOCCA)
 
     def scurisci(c, k: float):
         return tuple(round(v * k) for v in c[:3]) + (c[3],)
 
-    # la lastra: il marmo consumato come nel solco, opaco e velato di polvere; la fuga attorno più scura delle altre
-    lastra = pav.copy()
-    for y in range(CELLA):
-        for x in range(CELLA):
-            c = pav.getpixel((x, y))
-            if dentro(x, y):
-                if sum(abs(p - q) for p, q in zip(c[:3], fuga)) < 30:
-                    c = mescola(c, SOLCO_POLVERE, .75 * TRAPPOLA_USURA)
-                else:
-                    g = sum(c[:3]) / 3
-                    c = mescola(c, mescola(mescola(c, (g, g, g), SOLCO_SPENTO), SOLCO_FOSCHIA, SOLCO_POLVERE_SOPRA),
-                                TRAPPOLA_USURA)
-            elif TRAPPOLA_FUGA <= x <= b and TRAPPOLA_FUGA <= y <= b:
-                c = mescola(fuga, SOLCO_SPORCO, .6)
-            lastra.putpixel((x, y), c)
-    for i in range(9):  # un capello di crepa da un angolo: la lastra è sottile
-        x, y = a + 3 + i, a + 2 + i // 2 + (i % 3 == 0)
-        lastra.putpixel((x, y), scurisci(lastra.getpixel((x, y)), .78))
-    affonda = lastra.copy()  # il secondo fotogramma: la lastra scende di un pixel e sopra si apre il buio
-    for y in range(a, b):
-        for x in range(a, b):
-            affonda.putpixel((x, y), lastra.getpixel((x, y - 1)) if y > a else (12, 10, 9, 255))
-
-    # il bordo rotto: il pavimento attorno alla bocca, col taglio in ombra
-    bordo = pav.copy()
-    for y in range(CELLA):
-        for x in range(CELLA):
-            if dentro(x, y):
-                bordo.putpixel((x, y), (0, 0, 0, 0))
-            elif TRAPPOLA_FUGA <= x <= b and TRAPPOLA_FUGA <= y <= b:
-                bordo.putpixel((x, y), scurisci(pav.getpixel((x, y)), .45))
-
-    # il pozzo: la parete nord di calcare si vede intera e sfuma nel buio, i fianchi stringono, il fondo è nero; in cima
-    # lo spessore della lastra tagliata
-    pozzo = Image.new("RGBA", (CELLA, CELLA))
-    for y in range(a, b):
-        for x in range(a, b):
-            t = y - a
-            s = TRAPPOLA_FIANCO * min(t, TRAPPOLA_PARETE) / TRAPPOLA_PARETE
-            luce = max(0.0, 1 - t / TRAPPOLA_PARETE) ** 1.5
-            if t < 2:
-                c = scurisci(lastra.getpixel((x, a + 4)), .8 - .25 * t)
-            elif t < TRAPPOLA_PARETE and a + s <= x < b - s:
-                u = (x - a - s) / (b - a - 2 * s)
-                c = scurisci(faccia.getpixel((min(CELLA - 1, int(u * CELLA)), min(faccia.height - 1, t * faccia.height // TRAPPOLA_PARETE))), .8 * luce)
-            elif x < a + s or x >= b - s:
-                lato = (x - a) if x < a + s else (b - 1 - x)
-                v = lato / max(1.0, s)
-                c = scurisci(faccia.getpixel(((t * 3) % CELLA, min(faccia.height - 1, int(v * faccia.height)))), .45 * luce)
-            else:
-                c = (0, 0, 0, 255)
-            pozzo.putpixel((x, y), c[:3] + (255,))
-    buchi = cartella / "Grounds" / "trapHole"
+    trap, buchi = grounds / "trap", grounds / "trapHole"
+    trap.mkdir(parents=True, exist_ok=True)
     buchi.mkdir(parents=True, exist_ok=True)
+    lastra.save(trap / "trap_1.png")
+    # normal e specular neutre, comuni a tutti i fotogrammi: coprono quelle del pavimento, che si vede solo fuori dal bordo
+    for mappa, colore in (("normal", (128, 128, 255, 255)), ("spec", (0, 0, 0, 255))):
+        im = Image.new("RGBA", (CELLA, CELLA))
+        im.paste(colore, TRAPPOLA_BORDO)
+        im.save(trap / f"trap_{mappa}.png")
+    affonda = lastra.copy()  # la lastra scende di un pixel sotto il piede: in cima si apre il buio
+    affonda.paste(lastra.crop((x0, y0, x1, y1 - 1)), (x0, y0 + 1))
+    affonda.paste((0, 0, 0, 255), (x0, y0, x1, y0 + 1))
+    affonda.save(trap / "trap_2.png")
+    bordo = lastra.copy()
+    bordo.paste((0, 0, 0, 0), TRAPPOLA_BOCCA)
+    bordo.save(trap / "trap_broken.png")
     for k in range(1, 11):
-        f = Image.new("RGBA", pozzo.size)
-        for y in range(CELLA):
-            for x in range(CELLA):
-                c = pozzo.getpixel((x, y))
-                f.putpixel((x, y), scurisci(c, 1 - TRAPPOLA_BUIO_PER_FOTOGRAMMA * (k - 1)) if c[3] else c)
+        f = Image.new("RGBA", fondo.size)
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                f.putpixel((x, y), scurisci(fondo.getpixel((x, y)), 1 - TRAPPOLA_BUIO_PER_FOTOGRAMMA * (k - 1)))
         f.save(buchi / f"{k}.png")
 
-    # il crollo: la lastra si spacca in frammenti (Voronoi), che cadono uno dopo l'altro nel pozzo scurendosi; quel che
-    # scende oltre il bordo sud della bocca finisce dietro al bordo
-    caso = random.Random("trappola-atrio")
-    semi = [(caso.uniform(a + 4, b - 4), caso.uniform(a + 4, b - 4)) for _ in range(TRAPPOLA_PEZZI)]
-    pezzo, crepa = {}, set()
-    for y in range(a, b):
-        for x in range(a, b):
-            d = sorted((math.hypot(x + .5 - sx, y + .5 - sy), i) for i, (sx, sy) in enumerate(semi))
-            pezzo[(x, y)] = d[0][1]
-            if d[1][0] - d[0][0] < 1.1:
-                crepa.add((x, y))
-    parte = {i: 1 + (i * 3) % 4 for i in range(TRAPPOLA_PEZZI)}  # fotogramma in cui il frammento comincia a cadere
-    trap = cartella / "Grounds" / "trap"
-    trap.mkdir(parents=True, exist_ok=True)
+    # il crollo: i pezzi sono quelli che la crepa disegnata separa; cadono uno dopo l'altro scurendosi, e quel che scende
+    # oltre il bordo sud della bocca finisce dietro al bordo
+    da_vedere = {(x, y) for y in range(y0, y1) for x in range(x0, x1)
+                 if max(lastra.getpixel((x, y))[:3]) > TRAPPOLA_CREPA}
+    pezzi: list[list[tuple[int, int]]] = []
+    while da_vedere:
+        pila, pezzo = [min(da_vedere)], []
+        da_vedere.discard(pila[0])
+        while pila:
+            x, y = pila.pop()
+            pezzo.append((x, y))
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if q in da_vedere:
+                    da_vedere.discard(q)
+                    pila.append(q)
+        pezzi.append(pezzo)
+    pezzi.sort(key=len, reverse=True)
     for f in range(1, 8):
         im = Image.new("RGBA", (CELLA, CELLA))
-        for i in sorted(range(TRAPPOLA_PEZZI), key=lambda i: semi[i][1]):
-            dt = max(0, f - parte[i])
-            dy, k = round(1.2 * dt * dt), max(0.0, 1 - .16 * dt)
-            for (x, y), j in pezzo.items():
-                if j != i or (x, y) in crepa or not k:
-                    continue
-                if y + dy < b:
+        if f <= 2:  # sotto la lastra ancora intera è buio: la parete del pozzo si scopre quando i pezzi scendono
+            im.paste((0, 0, 0, 255), TRAPPOLA_BOCCA)
+        for i, pezzo in enumerate(pezzi):
+            dt = max(0, f - 1 - (i * 2) % 3)  # il primo pezzo parte subito, gli altri entro il terzo fotogramma
+            dy, k = round(2.2 * dt * dt), max(0.0, 1 - .2 * dt)
+            for x, y in pezzo:
+                if y + dy < y1:
                     im.putpixel((x, y + dy), scurisci(lastra.getpixel((x, y)), k))
         im.save(trap / f"trap_breaking_{f}.png")
-    lastra.save(trap / "trap_1.png")
-    affonda.save(trap / "trap_2.png")
-    bordo.save(trap / "trap_broken.png")
-    print(f"trappola in {trap} e pozzo in {buchi}")
+    print(f"trappola in {trap} ({len(pezzi)} pezzi: {[len(p) for p in pezzi]}) e pozzo in {buchi}")
 
 
 ARCO_SOPRA = 15  # l'arco si disegna 40 unità (15 pixel di gioco) sopra il portone: WallEsteticDoor
@@ -2435,8 +2396,8 @@ if __name__ == "__main__":
         arco(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
     elif len(sys.argv) == 3 and sys.argv[1] == "solco":
         solco(Path(sys.argv[2]))
-    elif len(sys.argv) == 3 and sys.argv[1] == "trappola-atrio":
-        trappola_atrio(Path(sys.argv[2]))
+    elif len(sys.argv) == 5 and sys.argv[1] == "trappola":
+        trappola(*map(Path, sys.argv[2:5]))
     elif len(sys.argv) in (4, 5) and sys.argv[1] == "speciale-atrio" and sys.argv[4:] in ([], ["regola"]):
         uscita = Path(sys.argv[3])
         pezzo_atrio(Path(sys.argv[2]), uscita, uscita.parent.parent / f"{MURO_DEGLI_SPECIALI}.png", sys.argv[4:] == ["regola"])

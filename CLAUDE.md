@@ -89,10 +89,11 @@ speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su 
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
 `wall_uscita_{closed,open,up}` coi fotogrammi `UscitaApertura/wall_uscita_apertura_N` e le lanterne
 `uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Catene (con la caduta) e lucchetto sopra ogni uscita sono
-gli stessi in tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`): l'ambientazione non li ridisegna. Il
+gli stessi in tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`), e così la trappola col suo buco (`Grounds/trap/`, `Grounds/trapHole/`, trasparente
+fuori dal bordo di pietra; la fa `pulisci-immagini.py trappola`): l'ambientazione non li ridisegna. Il
 cancello che si chiude e il portone che si apre li fa `pulisci-immagini.py porta-animata` a codice dai pezzi fermi.
 Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'editor ne blocca il pulsante. Un'ambientazione può anche sostituire uno sprite
-comune (ostacoli, braciere e sua ombra, trappola, buco) mettendolo allo stesso percorso sotto la sua cartella (gli arredi
+comune (ostacoli, braciere e sua ombra) mettendolo allo stesso percorso sotto la sua cartella (gli arredi
 a muro, `Objects/arredo_a_muro_N`, esistono solo così), es.
 `Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
 

@@ -30,6 +30,7 @@ In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra s
 torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello, d'ottone come il lucchetto, con
 l'impugnatura a forma dei baffi dello stemma (non è la chiave di piombo del Ventre, che resta il premio finale);
 quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
+Le trappole sono botole della prova, messe dalla stessa mano dal giardino al Ventre: per questo sono tutte uguali.
 
 La discesa comincia fuori. Il livello 1 è il giardino, da cui Mark esce per un cancello di ferro; il livello 2 è il
 cortile del castello, ancora nella neve, che finisce al portone. Sulla facciata, attorno al portone, sono appese

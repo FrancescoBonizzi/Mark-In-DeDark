@@ -41,8 +41,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 
 ### 4. Ambienti
 
-- [ ] **Prossima cosa** (Francesco, 20/12/2026): la trappola non si distingue abbastanza dal pavimento. Rivederne la
-  texture, o trovare un altro modo per renderla più evidente.
+- [x] La trappola riconoscibile (21/12/2026): una sola per tutte le ambientazioni, una lastra di granito sprofondata con la
+  crepa nera a stella, al posto di quella dell'atrio con la stessa scacchiera del pavimento.
 - [x] La candela posata a terra e i pacchi di candele (20/12/2026): la candela in una pozza di cera con la fiamma di
   Mark, e la sua stessa luce; i pacchi legati con un fiocco rosso, che al buio stacca.
 - [x] Ombre per tutte le luci (20/12/2026): corretto il motore, che con più luci con ombre teneva solo l'ultima; nelle
@@ -70,7 +70,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 - [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3, ma il 5 ha già gli Scheletri, che `docs/STORIA.md`
   fa arrivare con la galleria) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
-- [ ] Ogni ambientazione: celle, muri, muri speciali, porte, trappole e decal; normal e specular map ricavate a codice
+- [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.

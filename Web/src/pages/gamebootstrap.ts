@@ -475,11 +475,12 @@ export async function initGame(
       const cy = t.row * CELL_SIZE;
       return new TimedBreakableTrap(
         assets.spriteSheets,
-        levelConfig.ambientazioneId,
         cx,
         cy,
         CELL_SIZE,
         grid!.groundContainer,
+        grid!.groundNormalContainer,
+        grid!.groundSpecularContainer,
         () => camera?.startShake(1),
         player ? [player] : [],
       );
