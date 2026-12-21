@@ -39,8 +39,11 @@ const WALL_TYPE_NAMES: Record<number, string> = {
     11: 'Speciale1', 12: 'Speciale2', 13: 'Speciale3', 14: 'Speciale4', 15: 'Speciale5', 16: 'Speciale6',
 };
 
-/** Niente, muro fragile e porta. */
-const OPENABLE_WALLS = new Set([0, 2, 3]);
+/** Niente e porta. */
+const OPENABLE_WALLS = new Set([0, 3]);
+/** Con un Taurus nel livello anche il muro fragile: lo sfonda solo la sua carica. */
+const OPENABLE_WALLS_WITH_TAURUS = new Set([0, 2, 3]);
+const OBJECT_TAURUS = 8;
 const OBJECT_GHOST = 10;
 const UNPASSABLE_OBJECTS = new Set([13, 14]);
 
@@ -82,7 +85,7 @@ function manhattanDistance(r1: number, c1: number, r2: number, c2: number): numb
 }
 
 /** Le celle a cui si arriva camminando da `da`: fra due celle non ci deve essere un muro pieno, da nessuna delle due parti. */
-function celleRaggiungibili(da: CellEntry, celle: ReadonlyMap<string, CellEntry>): Set<CellEntry> {
+function celleRaggiungibili(da: CellEntry, celle: ReadonlyMap<string, CellEntry>, passaggi: ReadonlySet<number>): Set<CellEntry> {
     const viste = new Set([da]);
     const coda = [da];
     for (let c = coda.pop(); c; c = coda.pop()) {
@@ -94,7 +97,7 @@ function celleRaggiungibili(da: CellEntry, celle: ReadonlyMap<string, CellEntry>
         ] as const;
         for (const [muro, vicina, muroVicina] of vicine) {
             if (!vicina || viste.has(vicina) || !WALKABLE_GROUND_TYPES.has(vicina.groundType)) continue;
-            if (!OPENABLE_WALLS.has(muro) || !OPENABLE_WALLS.has(vicina[muroVicina])) continue;
+            if (!passaggi.has(muro) || !passaggi.has(vicina[muroVicina])) continue;
             if (vicina.objectType !== null && UNPASSABLE_OBJECTS.has(vicina.objectType)) continue;
             viste.add(vicina);
             coda.push(vicina);
@@ -458,9 +461,10 @@ export function validateLevel(text: string): ValidationResult {
         }
     }
 
-    // Raggiungibilità: le porte si aprono e i muri fragili si sfondano, quindi contano come passaggi.
+    // Raggiungibilità: le porte si aprono, quindi contano come passaggi.
+    const passaggi = enemies.some(c => c.objectType === OBJECT_TAURUS) ? OPENABLE_WALLS_WITH_TAURUS : OPENABLE_WALLS;
     if (players.length === 1) {
-        const raggiungibili = celleRaggiungibili(players[0]!, cellMap);
+        const raggiungibili = celleRaggiungibili(players[0]!, cellMap, passaggi);
         for (const [celle, nome] of [[keys, 'La chiave'], [exits, 'L\'uscita']] as const) {
             for (const c of celle) {
                 if (!raggiungibili.has(c)) addError(`${nome} (${c.row},${c.col}) non si raggiunge dall'ingresso: il livello non si può finire.`);
@@ -479,7 +483,7 @@ export function validateLevel(text: string): ValidationResult {
         giri.set(giro, [...(giri.get(giro) ?? []), c]);
     }
     for (const [giro, tappe] of giri) {
-        const raggiungibili = celleRaggiungibili(tappe[0]!, cellMap);
+        const raggiungibili = celleRaggiungibili(tappe[0]!, cellMap, passaggi);
         for (const c of tappe) {
             if (!raggiungibili.has(c)) addError(`Giro "${giro}": la tappa (${c.row},${c.col}) non si raggiunge dalla tappa (${tappe[0]!.row},${tappe[0]!.col}).`);
         }
