@@ -26,14 +26,14 @@ const LIGHT_TEX_SIZE = 256;
 const MAX_SHADOW_HULLS_PER_LIGHT = 180;
 const SHADOW_HULL_CULL_RADIUS_MULTIPLIER = 1.75;
 /**
- * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
- * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
- */
-/**
  * Quanto è alta la cima dei muri sopra il pavimento, in unità di mondo: la faccia di un muro a grana fine, 60 pixel di
  * gioco da 8/3. Più in alto di ogni fiamma, così la cima resta al buio.
  */
 const ALTEZZA_MURI = 160;
+/**
+ * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
+ * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
+ */
 const SHADOW_MASK_DIVISOR = 4;
 
 interface RenderDebugConfig {

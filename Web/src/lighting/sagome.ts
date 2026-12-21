@@ -6,9 +6,10 @@ import { CanvasSource, Rectangle, Texture } from "pixi.js";
  * moltiplica). Servono alla mappa dei piedi di ShadowSystem.
  *
  * Ogni sagoma è una tela piccola, fatta la prima volta che il fotogramma compare e poi riusata. Un fotogramma ruotato
- * nell'atlas, o la cui immagine non si può disegnare su una tela, non ha sagoma (null).
+ * nell'atlas, o la cui immagine non si può disegnare su una tela, non ha sagoma (null). Le chiavi sono deboli perché la
+ * caduta in trappola crea un ritaglio per ogni riga che affonda, e le loro tele resterebbero in memoria per sempre.
  */
-const sagome = new Map<Texture, Texture | null>();
+const sagome = new WeakMap<Texture, Texture | null>();
 
 type Disegnabile = CanvasImageSource & { width: number; height: number };
 
