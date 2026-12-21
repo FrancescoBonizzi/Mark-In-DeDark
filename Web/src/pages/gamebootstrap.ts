@@ -329,7 +329,7 @@ export async function initGame(
       shadowSystem.addLight(player.surroundingLight);
     }
 
-    // CandlesManager: start with 0 — candles come from CandlePacks placed in the level (C# behavior)
+    // CandlesManager: start with 0 — candles come from CandlePacks placed in the level
     candlesManager = new CandlesManager(
       assets.spriteSheets,
       grid.objectsContainer,
@@ -340,7 +340,7 @@ export async function initGame(
     player.setCandlesManager(candlesManager);
     player.onMessage = (text, color) => hud?.showMessage(text, color);
 
-    // Torch fire particle effect (port of C# CandleFireParticleSystem on player)
+    // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
 
     if (levelCustomization.isSnowing) {
@@ -758,7 +758,7 @@ export async function initGame(
       camera.y = Numbers.lerp(camera.y, targetY, 0.1);
       camera.updateShake();
 
-      // Torch fire particles (C# CandleFireParticleSystem)
+      // Torch fire particles
       if (torchFireParticles) {
         // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
         if (!player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.surroundingLight) {

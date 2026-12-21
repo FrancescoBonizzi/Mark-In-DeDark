@@ -4,7 +4,7 @@ import { zForCharacter } from '../grid/ZIndexCalculator';
 import { floatOffset } from '../world/pixelGrid';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
 
-/** Collectable candle pack on the ground (port of C# CandlePack.cs). */
+/** Collectable candle pack on the ground. */
 export class CandlePack {
     readonly count: number;
     readonly collisionRectangle: Rectangle;
@@ -41,7 +41,6 @@ export class CandlePack {
         this._baseY = y;
         this._sprite.zIndex = zForCharacter(y);
 
-        // HitBoxTolerance(50, 50, 100, 100) from C#
         this.collisionRectangle = new Rectangle(
             x - 50, y - 50, 100, 100,
         );

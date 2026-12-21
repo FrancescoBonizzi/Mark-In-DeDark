@@ -2,7 +2,7 @@ import Camera from "../world/Camera.ts";
 import ParticleSystem from "./ParticleSystem.ts";
 
 /**
- * Small fire-crackle particle system for the player torch (port of C# CandleFireParticleSystem).
+ * Small fire-crackle particle system for the player torch.
  * Spawns 2–3 upward-moving flame particles per call, blended additively for a glow effect.
  */
 export class TorchFireParticleSystem extends ParticleSystem {

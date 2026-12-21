@@ -79,7 +79,7 @@ export function createWall(
     const vert = isVertical(direction);
     const offset = vert ? customization.wallFixedVerticalOffset : customization.wallFixedHorizontalOffset;
 
-    // Come nel C#, ogni muro est/ovest (tranne il fragile) è un muro verticale a caso: i muri speciali stanno solo
+    // Ogni muro est/ovest (tranne il fragile) è un muro verticale a caso: i muri speciali stanno solo
     // sopra e sotto, e l'editor non li offre sui lati.
     if (vert && wallType !== WallTypes.Fragile) {
         const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);

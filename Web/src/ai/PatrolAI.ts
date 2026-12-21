@@ -10,7 +10,7 @@ import { RandomMovementAI } from './RandomMovementAI';
 import { resumeWaypointIndex } from './patrolRoute';
 
 /**
- * Cyclic waypoint patrol AI (port of C# PatrolAI).
+ * Cyclic waypoint patrol AI.
  * Optionally searches for nearby candles before patrolling.
  */
 export class PatrolAI implements IEnemyAI {
@@ -57,7 +57,7 @@ export class PatrolAI implements IEnemyAI {
                 const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange ?? 3, this._grid);
                 if (result) {
                     const killAI = new KillCandleAI(result.candle, result.actions, this, this._killDurationMS);
-                    // C#: immediately invoke the new AI on the same frame (no one-tick delay)
+                    // Subito, nello stesso fotogramma: aspettare il prossimo lascerebbe il nemico fermo per un fotogramma.
                     enemy.setNewAI(killAI);
                     return enemy.currentAI.update(enemy, deltaMS);
                 }

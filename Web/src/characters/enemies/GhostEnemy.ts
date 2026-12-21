@@ -42,7 +42,7 @@ export class GhostEnemy extends Enemy {
       "Ghost/ghost",
       { front: 9, back: 8, side: 9 },
       { front: 8, back: 8, side: 8 },
-      // Un ciclo di volo per cella; l'attacco dura quanto quello del Ghost originale (8 frame da 150 ms). Fluttua
+      // Un ciclo di volo per cella; l'attacco dura quanto 8 frame da 150 ms. Fluttua
       // anche da fermo: sul primo frame del volo sembrerebbe appeso.
       { walkCycleMs: SPEED_S * 1000, attackMs: 1200, idleMoves: true },
     );
@@ -51,12 +51,12 @@ export class GhostEnemy extends Enemy {
     const torch = new MarkLight({
       x: startX,
       y: startY,
-      z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
+      z: 31,
       opacity: 1.0,
       radius: 300,
       color1: LIGHT_COLOR,
       color2: 0xefc0e3,
-      distanceSquared: 2_200, // C# 4_950 × (2/3)²
+      distanceSquared: 2_200,
       // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
       distanceSquaredForWall: 5_000,
       // Unica luce senza ombre: il fantasma vola sopra i muri, che quindi non gli fanno ombra (e da sopra un muro le
@@ -117,7 +117,7 @@ export class GhostEnemy extends Enemy {
     return this._player.isWalking;
   }
 
-  /** Ghost instantly kills candle (250ms) without walking. C#: Ghost.KillCandleLogic calls possibleCandle.Die directly. */
+  /** Ghost instantly kills candle (250ms) without walking. */
   protected override killCandleLogic(candle: Candle): void {
     candle.die(250);
   }

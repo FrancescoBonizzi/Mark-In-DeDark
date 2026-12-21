@@ -124,7 +124,7 @@ export function setGroundType(
 ): void {
   const cell = ensureCell(state.grid, col, row);
   cell.groundType = type;
-  // Il vuoto non porta oggetti né testi: si cancellano (come il riempimento nel C#)
+  // Il vuoto non porta oggetti né testi: si cancellano
   if (type === 0) {
     if (cell.objectType !== null && SINGLETON_OBJECTS.has(cell.objectType)) {
       state.singletonPlaced.delete(cell.objectType);

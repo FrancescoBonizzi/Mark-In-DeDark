@@ -13,8 +13,7 @@ import { checkLineOfSight } from './LineOfSight';
 const HURRY_STEP_MS = 150;
 
 /**
- * Taurus AI — patrols then charges when it sees the player or a candle in LoS
- * (port of C# PatrolChargeAI).
+ * Taurus AI — patrols then charges when it sees the player or a candle in LoS.
  */
 export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
     private readonly _playerRef: Player;

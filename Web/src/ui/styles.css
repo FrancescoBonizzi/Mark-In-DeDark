@@ -128,7 +128,7 @@ main,
   max-width: 300px;
 }
 
-/* Level select 4-column grid (mirrors the C# LevelsPage 4-column layout) */
+/* Level select 4-column grid */
 .level-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

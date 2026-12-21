@@ -81,6 +81,6 @@ I pacchi di candele non hanno una luce loro: al buio si vedono solo se qualcosa 
 
 ### Goblin
 
-- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. Nell'originale accelerava a ogni candela usata; nel web no, perché diventava troppo punitivo.
+- **Personalità:** conosce sempre la posizione del giocatore e lo insegue. La sua velocità è fissa di proposito: farlo accelerare a ogni candela usata diventava troppo punitivo.
 - **Spegne candele:** sì, le cerca attivamente
 - **Luce propria:** sì

@@ -3,7 +3,6 @@ import { Character } from "../characters/Character";
 
 /**
  * Base class for all trigger-based ground objects (traps, goblin triggers).
- * Port of C# TriggerObject.cs.
  */
 export abstract class TriggerObject {
   protected readonly _triggerArea: Rectangle;

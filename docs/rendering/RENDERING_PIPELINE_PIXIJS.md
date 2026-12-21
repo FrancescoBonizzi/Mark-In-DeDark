@@ -2,7 +2,6 @@
 
 Documento di riferimento aggiornato per la pipeline di rendering TypeScript/PixiJS 8.
 Descrive ogni passo, ogni RenderTexture, ogni shader e ogni blend state della pipeline attuale.
-Da leggere in parallelo con `RENDERING_PIPELINE_CSHARP.md` per confronto diretto.
 
 ---
 
@@ -88,9 +87,9 @@ esattamente e può comparire una riga o colonna doppia.
 ```
 _groundRT              1920×1080 Ground sprites base (opaque black BG)
 _groundNormalRT        1920×1080 Normal map sprites del pavimento (BG nero)
-_groundSpecularRT      1920×1080 Specular map sprites del pavimento (BG nero) [C#: specularMapRenderTarget]
-_specularLightmaskRT   1920×1080 Glow sprites da tutte le luci (BG nero)     [C#: specularMapLightmaskRenderTarget]
-_specularMaskedRT      1920×1080 specular × lightmask (pixel multiply)       [C#: specularmap.fx output]
+_groundSpecularRT      1920×1080 Specular map sprites del pavimento (BG nero)
+_specularLightmaskRT   1920×1080 Glow sprites da tutte le luci (BG nero)
+_specularMaskedRT      1920×1080 specular × lightmask (pixel multiply)
 _normalMappedGroundRT  1920×1080 Ground NM accumulato + specular masked (additive)
 _objectsRT             1920×1080 Muri/pilastri/personaggi base
 _objectsNormalRT       1920×1080 Normal map muri/pilastri/personaggi (BG neutro 0x8080FF)
@@ -141,7 +140,7 @@ Non riceve le ombre dei muri.
 ```
 _groundContainer          Sprites pavimento (aggiunto da GameGrid)
 _groundNormalContainer    Sprites normal map pavimento (aggiunto da GameGrid)
-_groundSpecularContainer  Sprites specular map pavimento (aggiunto da GameGrid) [C#: specularMapRenderTarget]
+_groundSpecularContainer  Sprites specular map pavimento (aggiunto da GameGrid)
 
 _objectsContainer         Sprites muri, pilastri, personaggi
 _objectsNormalContainer   Sprites normal map muri, pilastri
@@ -221,7 +220,7 @@ producono illuminazione nello shader (early-out su alpha < 0.01 nel fragment).
 
 ---
 
-### Fase 2a — Ground specular → `_groundSpecularRT` (C#: `specularMapRenderTarget`)
+### Fase 2a — Ground specular → `_groundSpecularRT`
 
 ```
 1. Fill nero (0x000000) → _groundSpecularRT (clear=true)
@@ -234,7 +233,7 @@ posizioni dei tile diffuse (`Z_GROUND`).
 
 ---
 
-### Fase 2b — Specular lightmask → `_specularLightmaskRT` (C#: `specularMapLightmaskRenderTarget`)
+### Fase 2b — Specular lightmask → `_specularLightmaskRT`
 
 ```
 1. Fill nero (0x000000) → _specularLightmaskRT (clear=true)
@@ -244,13 +243,12 @@ posizioni dei tile diffuse (`Z_GROUND`).
    - Render con camera transform → _specularLightmaskRT (clear=false)
 ```
 
-**C#**: `DrawGlowForSpecular()` → `_specularGlowDrawingInfos` con `Scale=GlowScale`, `NonPremultiplied` blend.
 Produce una maschera luminosa attorno alle sorgenti di luce, usata per controllare
 dove appare la specularità del pavimento.
 
 ---
 
-### Fase 2c — Specular masked → `_specularMaskedRT` (C#: `specularmap.fx`)
+### Fase 2c — Specular masked → `_specularMaskedRT`
 
 ```
 1. Render _specularLightmaskRT → _specularMaskedRT (clear=true, normal blend) ← lightmask come base
@@ -258,7 +256,6 @@ dove appare la specularità del pavimento.
    → risultato = specular * lightmask (pixel per pixel)
 ```
 
-**C# `specularmap.fx`**: `return color * lightColor` — identico moltiplicazione pixel.
 Il risultato contiene specularità solo nelle aree illuminate dalle sorgenti di luce.
 
 ---
@@ -304,7 +301,7 @@ c) Per ogni light (enabled=true):
    Sprite(_perLightRT).blendMode='add'
    Render → _normalMappedGroundRT (clear=false)           ← accumulo additivo
 
-d) Composite finale specular [C#: BlendState.Additive su appliedNormalMap + specularWithLightmask]:
+d) Composite finale specular:
    Sprite(_specularMaskedRT).blendMode='add'
    Render → _normalMappedGroundRT (clear=false)           ← aggiunge specularità illuminata
 ```
@@ -365,7 +362,7 @@ Come arriva la luce (`ComeLaLuce` in `lighting/piedi.ts`):
 
 **Colore di clear**: `0x8080FF` = normale (128,128,255) → decodificata come (0,0,1).
 I pixel senza normal map sprite ricevono la normale piatta (0,0,1) = direttamente verso la camera. Questo produce
-solo luce ambient nell'equazione: `nDotL` con direzione verticale è piccolo per luci laterali, come da C# spec.
+solo luce ambient nell'equazione: `nDotL` con direzione verticale è piccolo per luci laterali.
 La chiave (`Objects/key`) ha normal strutturale e specular dell'ottone, come il lucchetto.
 
 Le normal dei muri e degli oggetti a grana fine sono **strutturali** (`pulisci-immagini.py luce`): cima e neve
@@ -398,7 +395,7 @@ Identica alla fase 3, con quattro differenze:
 
 ```
 - clear iniziale: Container vuoto con clear=true → sfondo TRASPARENTE (NON nero opaco)
-  ⚠️ CRITICO (Task 1 fix): C# usava Color.Transparent. Il nero opaco copriva il pavimento.
+  ⚠️ CRITICO: il nero opaco coprirebbe il pavimento.
 - setNormalMap: _objectsNormalRT (invece di _groundNormalRT) — chiamato UNA VOLTA prima del loop
 - setSpecular: _objectsSpecularRT e la direzione di vista (sud e alto); la fase 3 la spegne (setSpecular(null)),
   perché il filtro è lo stesso e il pavimento ha il suo riflesso (fasi 2a-2c)
@@ -458,14 +455,14 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne
       radice di render(), e da radice ogni luce copriva la precedente (corretto il 20/12/2026)
       Render → _lightmap (clear=false)   ← accumulo additivo
 
-c) Glow mask additivi sulla lightmap [C#: enemy/brazier/candle DrawLightMask() additivi su Penumbra.LightMap]:
+c) Glow mask additivi sulla lightmap:
    Solo per le luci col bagliore che NON fanno ombre (oggi il fantasma):
    - Sprite(Effects/glow) a position + deltaForGround, scale=lightMaskScale, blendMode='add'
    Render glowContainer con camera transform → _lightmap (clear=false)
 ```
 
 Questa fase 7c aggiunge una zona di luce brillante vicino a ogni sorgente di luce
-sul lightmap, esattamente come C# disegna le `DrawLightMask()` additive su Penumbra.
+sul lightmap.
 
 ---
 
@@ -546,7 +543,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
     // Decode: [0,1] → [-1,1], flip Y per convenzione screen-space
     var n = normalSample.rgb * 2.0 - 1.0;
-    n.y = -n.y;   // ← CRITICO: flip Y perché MonoGame usa Y verso il basso
+    n.y = -n.y;   // ← CRITICO: flip Y: nella normal map il verde va verso l'alto, sullo schermo Y va verso il basso
     n = normalize(n);
 
     // Vettore luce: da pixel a luce in screen-space (xy in pixel, z = altezza)
@@ -556,7 +553,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // Lambertian
     let nDotL = max(dot(n, lightDir), 0.0);
 
-    // Attenuazione inverse-square (non clamped — replica comportamento C#)
+    // Attenuazione inverse-square (non clamped)
     let actualDistSq = dot(lightVec, lightVec);
     let attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
@@ -674,33 +671,32 @@ distanceSquaredForWall: = distanceSquared (se non specificato)
 
 ### Parametri per entità
 
-Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)², tarati a zoom 8/15.
+I valori del codice, tarati a zoom 8/15.
 
 | Entità         | z   | radius | distanceSq | distanceSqWall | castsShadows | opacity | deltaForWall |
 | -------------- | --- | ------ | ---------- | -------------- | ------------ | ------- | ------------ |
-| **Player**     | 90  | 1200   | 20600      | 20600          | true         | 1.0     | (0,-60)      |
-| **Skeleton**   | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
-| **Zombie**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
-| **Goblin**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
-| **Taurus**     | 46  | 300    | 4950       | 4950           | true         | 0.5     | (0,-60)      |
-| **Ghost**      | 46  | 300    | 4950       | 4950           | false (vola sopra i muri) | 1.0     | **(0,-30)**  |
-| **Candle**³    | 66  | 1200   | 20600      | 20600          | true         | 1.0     | **(0,0)**    |
-| **BrazierLit** | 67  | 150    | 7280       | **17000**      | true         | 1.0     | **(0,+4)**   |
+| **Player**¹    | 60  | 1200   | 9156       | 9156           | true         | 1.0     | **(0,+30)**  |
+| **Skeleton**   | 31  | 300    | 2200       | **5000**       | true         | 0.5     | **(0,0)**    |
+| **Zombie**     | 31  | 300    | 2200       | **5000**       | true         | 0.5     | **(0,-25)**  |
+| **Goblin**     | 31  | 300    | 2200       | **5000**       | true         | 0.5     | **(0,0)**    |
+| **Taurus**     | 31  | 300    | 2200       | **8000**       | true         | 0.5     | (0,-60)      |
+| **Ghost**      | 31  | 300    | 2200       | **5000**       | false (vola sopra i muri) | 1.0     | **(0,-30)**  |
+| **Candle**² ³  | 44  | 1200   | 9156       | 9156           | true         | 1.0     | **(0,0)**    |
+| **BrazierLit**⁴ | 45 | 150    | 3236       | **7556**       | true         | 1.0     | **(0,+4)**   |
 
 > ¹ **Additional lightmask**: il player imposta `drawInAdditionalLightMask=false`,
-> quindi non contribuisce alla fase 7c (coerente con C#: la mask additiva include
-> nemici/bracieri/candele).
+> quindi non contribuisce alla fase 7c.
 >
 > ² **Candle opacity dinamica**: durante l'animazione di morte della candela,
 > `this.surroundingLight.opacity` viene abbassato gradualmente fino a 0 (`Candle.ts:85`).
 > Il valore 1.0 in tabella è il valore iniziale.
 >
-> ³ **Candle**: non più i valori del C#. È la stessa fiamma della candela di Mark (`lighting/candleFlame.ts`: colore,
+> ³ **Candle**: è la stessa fiamma della candela di Mark (`lighting/candleFlame.ts`: colore,
 > tremolio, attenuazione, metà intensità su sprite e muri), più bassa (z scalato con l'altezza della fiamma), illumina
 > sprite e muri dalla fiamma stessa; sul pavimento il cerchio colorato di Mark, con le ombre che partono dalla base.
 >
-> ³ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (nel C# `DrawOverAllGlow`
-> non lo chiamava nessuno; disegnato fra gli oggetti veniva illuminato come una superficie). La sua luce, a z 45 e
+> ⁴ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (disegnato fra gli oggetti
+> verrebbe illuminato come una superficie). La sua luce, a z 45 e
 > 17 px sopra il centro, schiarisce lo sprite fino a 3,7 volte accanto alla fiamma: `pulisci-immagini.py lucina`
 > divide i colori per quel guadagno (`guadagno_della_lucina`, la formula di `NormalMapFilter`), così la lampada
 > esce come è disegnata. Se cambiano z, `distanceSquaredForWall`, `LIGHT_OFFSET_Y` o `deltaForWall` della
@@ -710,13 +706,13 @@ Valori C# originali; nel codice Web `z` vale C# × 2/3 e le distanze C# × (2/3)
 
 | Entità         | color1                   | color2                        |
 | -------------- | ------------------------ | ----------------------------- |
-| Player         | 0xFFEDD6 (giallo caldo)  | 0xFFFFFF (bianco)             |
+| Player, Candle | 0xFFC489 (fiamma, ~3500 K) | 0xFFBB78 (fiamma, ~3200 K)  |
 | Skeleton       | 0xC476F0 (viola)         | 0x9159B2 (viola scuro)        |
 | Zombie         | 0x8BEF5A (verde)         | 0x6DBC45 (verde scuro)        |
 | Goblin         | 0xCAF076 (giallo-verde)  | 0xC3E27C (giallo-verde scuro) |
-| Taurus         | 0xFF2600 (rosso)         | 0xC9341A (rosso scuro)        |
+| Taurus         | 0xFF8C5A (rosso-arancio tenue) | 0xE07050 (rosso-arancio scuro) |
 | Ghost          | 0x9CEEC0 (verde menta)   | 0xEFC0E3 (rosa)               |
-| Candle/Brazier | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
+| BrazierLit     | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
 
 ---
 
@@ -885,14 +881,14 @@ Stage compositing (automatico PixiJS):
 
 ## Dettagli non ovvi e critici
 
-1. **Y-flip in normal map shader**: `n.y = -n.y` compensa la convenzione Y-down del sistema
-   di coordinate schermo (e di come le normal map vengono create per MonoGame/DirectX).
+1. **Y-flip in normal map shader**: `n.y = -n.y` serve perché le due convenzioni sono opposte: nelle normal map
+   il verde alto guarda verso l'alto (`codifica_normal` in `pulisci-immagini.py`), sullo schermo la Y va verso il basso.
 
 2. **Luci tarate a uno zoom fisso**: `z`, distanze² e blur sono in pixel di RT a zoom 8/15 e
    `ShadowSystem.update` li riporta allo zoom attuale (k, k², k). Cambiando lo zoom non si ritoccano le luci.
 
-3. **Coseno al quadrato** (`nDotL * nDotL`): non è un'ottimizzazione, è scelta di design
-   visiva ereditata dal C#. Produce una caduta di luce più brusca all'aumentare
+3. **Coseno al quadrato** (`nDotL * nDotL`): non è un'ottimizzazione, è una scelta di design
+   visiva. Produce una caduta di luce più brusca all'aumentare
    dell'angolo di incidenza rispetto a Lambertian puro.
 
 4. **Normal map UV ricalcolati**: il filter pool di PixiJS potrebbe usare atlas texture

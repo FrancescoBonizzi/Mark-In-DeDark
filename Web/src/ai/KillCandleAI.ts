@@ -6,8 +6,7 @@ import type { Candle } from '../objects/Candle';
 const enum KillCandleStatus { WalkingToCandle, Smashing, Ended }
 
 /**
- * Walks toward a target candle, extinguishes it, then returns to the previous AI
- * (port of C# KillCandleAI).
+ * Walks toward a target candle, extinguishes it, then returns to the previous AI.
  */
 export class KillCandleAI implements IEnemyAI {
     private readonly _candle: Candle;

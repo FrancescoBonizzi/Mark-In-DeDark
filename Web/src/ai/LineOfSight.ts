@@ -5,7 +5,7 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameCell } from '../grid/GameCell';
 
 /**
- * Shared line-of-sight algorithm (port of C# PatrolHunterLineOfSightAI.PathToPositionIfFacingAndSameDirection).
+ * Shared line-of-sight algorithm.
  *
  * Returns the CharacterActions[] path if the enemy has a clear straight-line view of the target,
  * or null if the target is out of sight.

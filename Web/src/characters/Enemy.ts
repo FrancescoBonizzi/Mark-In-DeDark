@@ -34,7 +34,7 @@ function intersects(a: Rectangle, b: Rectangle): boolean {
 }
 
 /**
- * Abstract base for all enemy characters (port of C# Enemy.cs).
+ * Abstract base for all enemy characters.
  * Handles player collision, candle collision, and AI-driven movement.
  */
 export abstract class Enemy extends Character {
@@ -152,7 +152,7 @@ export abstract class Enemy extends Character {
 
     /**
      * Default candle kill logic: switch to KillCandleAI with the candle already in hand.
-     * C# Enemy.KillCandleLogic passes the candle directly — no extra pathfinding needed
+     * No extra pathfinding needed,
      * since collision detection already confirmed the enemy is on the candle's cell.
      */
     protected killCandleLogic(candle: Candle): void {
@@ -209,7 +209,7 @@ export abstract class Enemy extends Character {
         }
 
         // 3. Wait for attack animation to finish, then return to idle.
-        //    C#: AI keeps running during Attacking (e.g. KillCandleAI.Smashing polls candle.isAlive).
+        //    The AI keeps running during Attacking (e.g. KillCandleAI.Smashing polls candle.isAlive).
         if (this._state === CharacterState.Attacking) {
             if (this._animations.currentAnimation?.isFinished) {
                 this.stopAttacking();

@@ -10,7 +10,7 @@ import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Characte
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CANDLE_FLAME } from "../lighting/candleFlame";
 
-const PLAYER_SPEED = 0.6; // seconds per cell (from C# GameConfig.PlayerSpeed)
+const PLAYER_SPEED = 0.6; // seconds per cell
 
 // Sulla fiamma della candela nei frame di Mark (tela 64×80, grana 960×540): misurata sulla scheda.
 const TORCH_OFFSETS: TorchOffsets = {
@@ -56,7 +56,7 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   return mgr;
 }
 
-/** Concrete Player class (port of C# Player.cs). */
+/** Concrete Player class. */
 export class Player extends Character {
   // Spenta a fine animazione, la candela toglieva di colpo il chiaro a terra mentre il buio era a metà.
   protected override keepsLightWhenDead = true;
@@ -72,8 +72,7 @@ export class Player extends Character {
   private _winWaitMs = 0;
   /** Da quanti ms Mark non è a metà di un passo: 0 mentre cammina. */
   private _msSinceStep = Infinity;
-  // C# PlayerWinAnimation: 2px / 10ms = 0.2 px/ms upward; adapt to PixiJS scale
-  private static readonly WIN_MOVE_RATE = 0.2; // px/ms
+  private static readonly WIN_MOVE_RATE = 0.2; // px/ms, verso l'alto
   // Fade from alpha 1 to 0 over ~1200ms (matches setTimeout(navigate, 1200))
   private static readonly WIN_FADE_RATE = 1 / 1200;
 
@@ -91,11 +90,7 @@ export class Player extends Character {
     const torchLight = new MarkLight({
       x: startX + TORCH_OFFSETS.down.x,
       y: startY + TORCH_OFFSETS.down.y,
-      // C# z=90 is NOT scaled by C# camera zoom (0.8) — it stays as world-space z.
-      // PixiJS XY screen-space deltas scale by zoom_pixi/zoom_c# = (8/15)/0.8 = 2/3.
-      // To preserve nDotL (light direction), z must scale by the same 2/3 → 90 × 2/3 = 60.
-      // To preserve attenuation, distSq scales by (2/3)² → 20_600 × 4/9 = 9156.
-      z: 60, // C# 90 × (2/3)
+      z: 60,
       opacity: 1,
       radius: CANDLE_FLAME.radius,
       castsShadows: true,
@@ -103,7 +98,7 @@ export class Player extends Character {
       color2: CANDLE_FLAME.color2,
       distanceSquared: CANDLE_FLAME.distanceSquared,
     });
-    // C#: player glow is used for specular, but excluded from additional lightmask composited on Penumbra lightmap.
+    // Player glow is used for specular, but excluded from the additional glow mask on the lightmap.
     torchLight.drawInAdditionalLightMask = false;
     // Su sprite e muri la candela illumina dal petto (30 unità sotto la fiamma): col valore di base (60 sopra)
     // bruciava il viso e lasciava gambe e stivali al buio. Ombre e pavimento non cambiano.
@@ -158,14 +153,14 @@ export class Player extends Character {
     return this._isExiting;
   }
 
-  /** Avvia l'animazione di vittoria (port of C# Player.Win).
+  /** Avvia l'animazione di vittoria.
    *  exitCenterX: coordinata X del centro della porta — il player viene snappato
-   *  prima di iniziare l'animazione (come fa il C# con exit.Position). */
+   *  prima di iniziare l'animazione. */
   win(exitCenterX: number, exitCenterY: number, waitMs = 0): void {
     if (this._isExiting) return;
     this._isExiting = true;
     this._winWaitMs = waitMs;
-    // C#: MainFigureDrawingInfos.Position = exit.Position — snap al centro porta
+    // Snap al centro della porta
     this._x = exitCenterX;
     this._y = exitCenterY;
     this._animations.play(waitMs > 0 ? 'IdleUp' : 'WalkUp');

@@ -7,7 +7,7 @@ import {
     OBJECT_LABEL_MAP,
 } from './editorTypes';
 
-// Dimensione cella in px (identica al C#)
+// Dimensione cella in px
 export const CELL_SIZE = 30;
 
 // ---------------------------------------------------------------------------

@@ -71,7 +71,7 @@ export class GameGrid {
   readonly groundContainer: Container;
   /** Normal map sprites for ground tiles — used by ShadowSystem normal map pass. */
   readonly groundNormalContainer: Container;
-  /** Specular map sprites for ground tiles — used by ShadowSystem specular pass (C# specularmap.fx). */
+  /** Specular map sprites for ground tiles — used by ShadowSystem specular pass. */
   readonly groundSpecularContainer: Container;
   /** Muri, pilastri e massa dei muri, ordinati per Y: li disegna ShadowSystem fuori schermo. */
   readonly objectsContainer: Container;
@@ -262,7 +262,7 @@ export class GameGrid {
         cell.isUnLinked = true;
         const mat = material(col, row);
         const scelta = mat ? this._config.massByMaterial.get(mat)! : mass;
-        // Spostata in su di 48 come il riempimento di prima (C# Origin.Y += 48), z dalla posizione verticale.
+        // Spostata in su di 48, z dalla posizione verticale.
         const z = zForMass(cell.y);
         const v = scelta[variantIndex(scelta.length, col, row, VariantSalt.Mass)]!;
         cell.setGroundSprite(v.texture, z, -48);
@@ -511,7 +511,7 @@ export class GameGrid {
         cell.links.set(LinkDirection.EastLink, eastLinked ? east : null);
         cell.links.set(LinkDirection.WestLink, westLinked ? west : null);
 
-        // Correct passability flags (match C# GridAsGraph behavior):
+        // Correct passability flags:
         // If cell thinks it's passable but no valid link was established,
         // mark it as impassable so PillarFactory rules fire correctly.
         if (cell.northPassable && !northLinked) cell.northPassable = false;
@@ -616,7 +616,7 @@ export class GameGrid {
     this._bloodTextures = textures;
   }
 
-  /** Port of C# GameGrid.ApplyBloodDecal — sparge sangue sulla cella e le 8 adiacenti. */
+  /** Sparge sangue sulla cella e le 8 adiacenti. */
   applyBloodDecal(worldX: number, worldY: number): void {
     if (this._bloodTextures.length === 0) return;
     const cell = this.getCellAtPixel(worldX, worldY);
@@ -840,7 +840,7 @@ export class GameGrid {
 
   /**
    * Opens the exit passage by restoring graph links and passability for the
-   * WallEsteticDoor in the exit cell (port of C# behavior after key pickup).
+   * WallEsteticDoor in the exit cell (after key pickup).
    */
   openExitPassage(): void {
     const exitCell = this.getCell(this.exitCol, this.exitRow);
@@ -868,7 +868,7 @@ export class GameGrid {
   }
 
   /**
-   * Closes all interactive doors after grid initialization (port of C# CloseAllDoors).
+   * Closes all interactive doors after grid initialization.
    * Called once after the grid is built.
    */
   closeAllDoors(): void {
@@ -885,8 +885,7 @@ export class GameGrid {
   }
 
   /**
-   * Toggles the interactive door(s) adjacent to the given cell
-   * (port of C# GameGrid.SwitchDoorIfAny).
+   * Toggles the interactive door(s) adjacent to the given cell.
    */
   switchDoorIfAny(cell: GameCell | null): void {
     if (!cell) return;
