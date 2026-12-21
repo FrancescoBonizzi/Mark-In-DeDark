@@ -53,6 +53,9 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    forma. Uno stemma è una figura sola a tinte piatte, un volto occupa almeno metà dell'altezza del pezzo, e di un oggetto
    che ne contiene altri vince la variante coi dettagli più grossi: tre paia di scarpe erano macchioline, due si leggono.
 
+8. **Oggetti animati** (catene, cancello fra le siepi): Retro Diffusion. I frame di OpenAI e lo sprite spostato a codice
+   sembravano artigianali; a codice si fanno solo i battenti fra stipiti (§3).
+
 ## 1. Pavimento e sentiero
 
 1. Celle del pavimento: `genera-immagini.py pavimento-cellK`, poi `pulisci-immagini.py ambientazione` (giardino), o
@@ -63,10 +66,11 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 2. Celle ripetibili: `genera-immagini.py ripetibile-cella <K> <grezza>` sposta la cella di mezza misura e chiede di
    togliere la giuntura, lungo i soli assi su cui la cella si ripete (la neve su entrambi, il sentiero lungo il suo verso,
    l'incrocio mai). L'edit è senza maschera: con la maschera la fascia resta nera o trasparente.
-3. Sentiero in autotile: `genera-immagini.py sentiero-incrocio`. Poi `incrocio-in-basso <grezza>` porta il braccio
-   orizzontale alla riga dei piedi, e da lì si ricavano le 16 forme con
-   `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma (con il solo incrocio come riferimento circa una su tre esce sbagliata). Le porta
-   nell'ambientazione `pulisci-immagini.py sentiero` (per un'ambientazione nuova l'incrocio si passa come
+3. Sentiero in autotile: `genera-immagini.py sentiero-incrocio`, e da lì le 16 forme con
+   `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma: col solo incrocio come riferimento una
+   su tre esce sbagliata, e incollarne i bracci a codice dà angoli squadrati. Si scartano quelle con la ghiaia dove la
+   sagoma non ne ha. Restano centrate: alla riga dei piedi le abbassa `pulisci-immagini.py sentiero`
+   (`ABBASSA_SENTIERO`), che le porta anche nell'ambientazione (con `intera` tiene la neve disegnata accanto; per un'ambientazione nuova l'incrocio si passa come
    `aN-sentiero-incrocio/<file>`, e si fanno solo le forme che i livelli usano).
    Un materiale regolare (lastre, assi, piastrelle) generato forma per forma non combacia fra le celle: si generano
    invece gruppi di 2×2 celle che si ripetono su sé stessi (`genera-immagini.py a2-sentiero-gruppo-<gruppo>`), e
@@ -115,7 +119,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un
    oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di
-   larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga.
+   larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga. Si giudicano in una scena finta col muro e Mark accanto.
 4. La trappola non si disegna: è la stessa in tutte le ambientazioni (`pulisci-immagini.py trappola`). Si controlla in
    gioco che stacchi dal pavimento nuovo alla luce della candela.
 

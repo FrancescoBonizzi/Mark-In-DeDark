@@ -36,15 +36,16 @@ fallire in modo visibile (alone opaco, gambe che non passano sotto il busto): si
 - **Fermo di Mark**: `subtle_motion` con «almost still», solo petto e fiamma, uguale per le tre viste. Lo stile `idle` fa
   ondeggiare capelli e corpo.
 - **Fermo dei nemici**: è il primo frame della camminata. `monta … ruota` fa partire il ciclo dal frame più simile alla
-  scheda, altrimenti il nemico fermo resta a metà passo.
-- **Attacco**: 8 frame da 75 ms. Il prompt descrive il colpo dell'originale, altrimenti il mostro alza le mani a caso: un
+  scheda, altrimenti il nemico fermo resta a metà passo. Il Ghost invece fluttua anche da fermo (`idleMoves`).
+- **Attacco**: 8 frame da 75 ms (150 il Ghost). Il prompt descrive il colpo dell'originale, altrimenti il mostro alza le mani a caso: un
   braccio caricato dietro, un fendente solo, un arco bianco e spesso che parte dalla mano e la segue; di schiena l'arco sta
   oltre il corpo e se ne vedono le punte. **Senza scia un attacco non si legge**, nemmeno la cornata del Taurus. Un arco del
   colore sbagliato si riporta al bianco con `RICOLORA`, se quel colore non compare altrove nella figura. Le parti dure vanno
   dette («the horns are solid hard bone and never bend»), o si piegano.
 - **Morte**: `custom_action`, 16 frame da 150 ms, una sola di fronte per tutte le direzioni, col prompt che ne descrive la
   fine. La morte in piedi e i pezzi della scheda fatti volare dal codice non sono piaciuti.
-- **Azioni** (carica del Taurus, volo del Ghost): `custom_action`, una per vista.
+- **Azioni** (il Taurus che si prepara alla carica, il volo del Ghost): `custom_action`, una per vista. La corsa del
+  Taurus è una camminata al galoppo (`walking`).
 - **Quadrupedi**: di schiena escono gambe umane e zampe in fuori; «bull legs with hooves, the hind legs bend backward at
   the hock», «the legs never splay outward».
 
@@ -67,8 +68,8 @@ risposta»; dal secondo giro solo le scelte rimaste. Gli errori li segnala Franc
 Ciò che si rompe quando la figura cambia misura (numeri e perché nei commenti di `Character.ts`, `MarkLight.ts` e dei nemici in
 `src/characters/enemies/`):
 
-- **Un ciclo di camminata per cella**: durata del frame = tempo per cella / frame del ciclo (Mark: 600 ms / 12 di lato, / 8 su
-  e giù). Un ciclo che copre due celle fa pattinare i piedi, e un tocco singolo ne mostra metà.
+- **Un ciclo di camminata per cella**: durata del frame = tempo per cella / frame del ciclo (Mark: 12 di lato, 10 su,
+  8 giù). Un ciclo che copre due celle fa pattinare i piedi, e un tocco singolo ne mostra metà.
 - **La camminata non passa per il fermo fra una cella e l'altra**: il fermo parte all'update dopo l'arrivo, solo se non è
   ripartita una mossa; altrimenti ogni mossa riparte dal frame 0.
 - **Chi accelera (inseguimento) fa pattinare i piedi**: il ciclo scorre in proporzione alla velocità, tranne quando l'IA ha
