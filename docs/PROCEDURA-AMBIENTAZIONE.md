@@ -39,6 +39,20 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    stesso modo (`siepe_di_oggi`): il modello segue la seconda, e un pezzo impaginato più piccolo esce più stretto del
    muro (fessure nere fra i pezzi). Per un pezzo già scelto: `pulisci-immagini.py muro … ingombro`.
 
+6. **Come disegna il modello.** Vale per ogni voce nuova di `genera-immagini.py`:
+   - il riferimento riempie tutta la tela, perché un bordo vuoto diventa una cornice scura; la grana si chiede con «as if
+     the whole image were only 72 pixels wide»;
+   - un materiale nuovo su una forma vecchia ha come guida una **sagoma neutra** (la neve scelta con la forma piatta
+     grigia): col pezzo di oggi torna il pezzo di oggi;
+   - le celle col sentiero ricevono la neve già scelta come secondo riferimento, o ognuna ha un bianco suo;
+   - lastre o sassi che «affiorano» in una cella ripetuta diventano pietrisco a pois: un materiale composito si fa con due
+     materiali puri e il passaggio nel sentiero;
+   - per una ghiaia troppo regolare non si chiedono «toni piatti, niente rumore», che toglie il dettaglio: si dà come
+     riferimento una cella già approvata.
+7. **Leggibilità a 72 pixel, e al buio**: pochi elementi e grandi, che staccano dal fondo per luminosità e tinta e non per
+   forma. Uno stemma è una figura sola a tinte piatte, un volto occupa almeno metà dell'altezza del pezzo, e di un oggetto
+   che ne contiene altri vince la variante coi dettagli più grossi: tre paia di scarpe erano macchioline, due si leggono.
+
 ## 1. Pavimento e sentiero
 
 1. Celle del pavimento: `genera-immagini.py pavimento-cellK`, poi `pulisci-immagini.py ambientazione` (giardino), o
@@ -47,10 +61,11 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    che sta sotto e ciò che l'uomo ci fa (spalata, ammucchiata ai muri), non il tipo di neve. Le celle
    condividono una palette di 16 colori, e le varianti vengono scelte dal gioco in base alla posizione.
 2. Celle ripetibili: `genera-immagini.py ripetibile-cella <K> <grezza>` sposta la cella di mezza misura e chiede di
-   togliere la giuntura (skill, punto 4).
+   togliere la giuntura, lungo i soli assi su cui la cella si ripete (la neve su entrambi, il sentiero lungo il suo verso,
+   l'incrocio mai). L'edit è senza maschera: con la maschera la fascia resta nera o trasparente.
 3. Sentiero in autotile: `genera-immagini.py sentiero-incrocio`. Poi `incrocio-in-basso <grezza>` porta il braccio
    orizzontale alla riga dei piedi, e da lì si ricavano le 16 forme con
-   `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma. Le porta
+   `genera-immagini.py forma-sentiero <NESO> <incrocio>`, ognuna dalla sua sagoma (con il solo incrocio come riferimento circa una su tre esce sbagliata). Le porta
    nell'ambientazione `pulisci-immagini.py sentiero` (per un'ambientazione nuova l'incrocio si passa come
    `aN-sentiero-incrocio/<file>`, e si fanno solo le forme che i livelli usano).
    Un materiale regolare (lastre, assi, piastrelle) generato forma per forma non combacia fra le celle: si generano
