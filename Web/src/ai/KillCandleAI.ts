@@ -18,6 +18,7 @@ export class KillCandleAI implements IEnemyAI {
     private readonly _killDurationMS: number;
 
     constructor(
+        enemy: Enemy,
         candle: Candle,
         actions: CharacterActions[],
         nextAI: IEnemyAI,
@@ -27,12 +28,12 @@ export class KillCandleAI implements IEnemyAI {
         this._actions = [...actions];
         this._nextAI = nextAI;
         this._killDurationMS = killDurationMS;
+        candle.isStillFollowed = () => enemy.currentAI === this && !enemy.isDying && !enemy.isDead;
     }
 
     update(enemy: Enemy, _deltaMS: number): CharacterActions {
         switch (this._status) {
             case KillCandleStatus.WalkingToCandle: {
-                this._candle.isStillFollowed = () => enemy.currentAI === this && !enemy.isDying && !enemy.isDead;
                 // If candle already died (killed by another enemy) abort
                 if (!this._candle.isAlive) {
                     return enemy.setNewAI(this._nextAI);

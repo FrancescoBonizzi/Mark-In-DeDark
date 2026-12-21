@@ -47,6 +47,8 @@ export class RandomMovementAI implements IEnemyAI {
         const prevAction = this._previousAI.update(enemy, deltaMS);
         if (prevAction !== CharacterActions.Idle) return prevAction;
         if (enemy.currentAI === this._previousAI) enemy.setNewAI(this);
+        // Ha visto Mark o una candela ed è passato a un'altra IA: un passo a caso lo porterebbe fuori dalla sua strada.
+        else if (!(enemy.currentAI instanceof RandomMovementAI)) return CharacterActions.Idle;
 
         const dir = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)]!;
         this._elapsed = 0;

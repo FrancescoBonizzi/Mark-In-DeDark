@@ -156,7 +156,7 @@ export abstract class Enemy extends Character {
      * since collision detection already confirmed the enemy is on the candle's cell.
      */
     protected killCandleLogic(candle: Candle): void {
-        this.setNewAI(new KillCandleAI(candle, [], this.currentAI, this._killCandleDurationMS));
+        this.setNewAI(new KillCandleAI(this, candle, [], this.currentAI, this._killCandleDurationMS));
     }
 
     // -------------------------------------------------------------------------
