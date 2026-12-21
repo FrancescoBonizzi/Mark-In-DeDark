@@ -62,6 +62,11 @@ class Controller {
         else this._pressed.delete(e.code);
     };
 
+    /** Dimentica candela e porta premute mentre il gioco non leggeva i tasti: scatterebbero tutte alla ripresa. */
+    discardOneShots(): void {
+        this._pendingOneShots = [];
+    }
+
     private reset = () => {
         this._pressed.clear();
         this._pendingOneShots = [];

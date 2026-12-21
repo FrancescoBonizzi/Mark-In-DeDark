@@ -568,6 +568,7 @@ export async function initGame(
       }
 
       if (mostraUscita && exit) {
+        controller.discardOneShots();
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
         exit.update(dt);
         // Mark è fermo, ma la sua candela continua a tremare.
