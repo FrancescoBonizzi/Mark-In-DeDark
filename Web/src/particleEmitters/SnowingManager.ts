@@ -63,7 +63,7 @@ interface Snowflake {
 
 /** Una luce accesa, coi valori che servono ai fiocchi calcolati una volta per frame. */
 interface SnowLight {
-  /** Punto che illumina il pavimento (NormalMapFilter), in unità di mondo. */
+  /** Punto che illumina il pavimento (NormalMapMesh), in unità di mondo. */
   x: number;
   y: number;
   /** Quota della luce, in pixel della canvas a LIGHT_CALIBRATION_ZOOM come le distanze. */
@@ -122,7 +122,7 @@ function wrap(value: number, span: number): number {
  * rientrano dal lato opposto quando escono. Ognuno ondeggia per conto suo, il vento cambia piano e a raffiche.
  *
  * Luce: un fiocco è neve, quindi si illumina come la neve sul pavimento, con lo stesso modello di
- * NormalMapFilter e della lightmap: ambiente del livello più ogni luce a quadrato inverso, moltiplicati per la
+ * NormalMapMesh e della lightmap: ambiente del livello più ogni luce a quadrato inverso, moltiplicati per la
  * lightmap (ambiente più i cerchi colorati, ciascuno per quanto la sua luce supera l'ambiente). Lontano dalle luci si vede appena, come la neve a
  * terra; vicino alla candela si accende del suo colore, e più di un punto del pavimento perché ha una quota e può
  * passare all'altezza della fiamma. Lontano dalla candela resta più chiaro del pavimento: la riceve di fronte, il

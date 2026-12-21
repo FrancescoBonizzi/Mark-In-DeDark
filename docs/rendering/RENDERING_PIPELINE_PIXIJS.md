@@ -13,7 +13,7 @@ La pipeline produce tre layer sovrapposti:
 2. **Lightmap Layer** — Lightmap ombre morbide (blend multiply), scurisce il pavimento
 3. **Objects Layer** — Muri, pilastri, personaggi illuminati con normal mapping diffuso
 
-Il tutto è gestito da **14 RenderTexture** (`1920×1080` ciascuna), più le maschere delle ombre a un quarto (`480×270`, una per luce), e **1 filter custom** (`NormalMapFilter`) con dual shader WGSL/GLSL.
+Il tutto è gestito da **12 RenderTexture** (`1920×1080` ciascuna), più le maschere delle ombre a un quarto (`480×270`, una per luce), e **1 mesh con shader proprio** (`NormalMapMesh`, una per luce) con dual shader WGSL/GLSL.
 La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`) usata per triage del Task 1.
 
 ---
@@ -23,7 +23,7 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | File                                  | Responsabilità                                                    |
 | ------------------------------------- | ----------------------------------------------------------------- |
 | `Web/src/lighting/ShadowSystem.ts`    | Orchestratore pipeline — gestisce tutte le RT e il loop per-frame |
-| `Web/src/lighting/NormalMapFilter.ts` | Filter PixiJS con shader WGSL (WebGPU) + GLSL (WebGL2)            |
+| `Web/src/lighting/NormalMapMesh.ts`   | La luce di una sorgente: mesh con shader WGSL (WebGPU) + GLSL (WebGL2) |
 | `Web/src/lighting/MarkLight.ts`       | Sorgente luminosa — posizione, colore animato, parametri shader   |
 | `Web/src/lighting/Hull.ts`            | Occluder rettangolare — calcola poligoni shadow per la lightmap   |
 | `Web/src/grid/LevelCustomization.ts`  | Configurazione per-livello dei colori ambient                     |
@@ -96,8 +96,6 @@ _objectsNormalRT       1920×1080 Normal map muri/pilastri/personaggi (BG neutro
 _objectsSpecularRT     1920×1080 Specular di muri e oggetti (R intensità, G lucentezza; nero = non riflette)
 _normalMappedObjectsRT 1920×1080 Objects base + illuminazione diffusa e riflesso accumulati
 _lightmap              1920×1080 Lightmap ombre (ambient fill + luce radiale - ombre + glow mask additivi)
-_perLightRT            1920×1080 Buffer temporaneo riusato per-luce (NM + lightmap)
-_blurredRT             1920×1080 Buffer per il blur pass della lightmap
 _footRT                1920×1080 Piedi degli oggetti: y di schermo del punto su cui poggia ogni pixel (vedi fase 4b)
 _maskScratchRT         480×270   Ombre di una luce prima della sfocatura (fase 2d)
 _shadowMaskRTs[i]      480×270   Maschera delle ombre della luce i, sfocata: R = quanto il pavimento è in ombra
@@ -283,23 +281,17 @@ ha maschera e la fase 7 si calcola le ombre da sé. Debug: `disableLightOcclusio
 ```
 a) Fill nero (0x000000) → _normalMappedGroundRT (clear=true)
 
-b) _normalMapFilter.setNormalMap(_groundNormalRT)   ← UNA VOLTA prima del loop
-   _normalMapFilter.setAmbientColor(normalMapAmbienceColor)
+b) _groundLights.next() → mesh dell'ambiente (setAmbientColor(normalMapAmbienceColor), luce spenta): una volta sola
 
 c) Per ogni light (enabled=true):
    sx, sy = _worldToScreen(light.position + light.deltaForGround, cameraWorld)
    z = light.z × k   (k = zoom / LIGHT_CALIBRATION_ZOOM; distanze² × k², blur × k)
 
-   _normalMapFilter.setLight(sx, sy, z, light.colorNormalVec3,
-                              light.distanceSquaredForGround, light.opacity)
-   _normalMapFilter.setShadowMask(_shadowMaskRTs[i] o null)   ← il pavimento la legge al suo posto (niente piedi)
+   mesh = _groundLights.next()                   ← legge _groundRT e _groundNormalRT, blendMode='add'
+   mesh.setLight(sx, sy, z, light.colorNormalVec3, light.distanceSquaredForGround, light.opacity)
+   mesh.setShadowMask(_shadowMaskRTs[i] o null)  ← il pavimento la legge al suo posto (niente piedi)
 
-   filterContainer = Container con:
-     - filters = [_normalMapFilter]
-     - child: Sprite(_groundRT)
-   Render filterContainer → _perLightRT (clear=true)     ← per-light buffer
-   Sprite(_perLightRT).blendMode='add'
-   Render → _normalMappedGroundRT (clear=false)           ← accumulo additivo
+   Render _groundLights.container → _normalMappedGroundRT (clear=false)   ← tutte le luci in una passata sola
 
 d) Composite finale specular:
    Sprite(_specularMaskedRT).blendMode='add'
@@ -396,14 +388,12 @@ Identica alla fase 3, con quattro differenze:
 ```
 - clear iniziale: Container vuoto con clear=true → sfondo TRASPARENTE (NON nero opaco)
   ⚠️ CRITICO: il nero opaco coprirebbe il pavimento.
-- setNormalMap: _objectsNormalRT (invece di _groundNormalRT) — chiamato UNA VOLTA prima del loop
-- setSpecular: _objectsSpecularRT e la direzione di vista (sud e alto); la fase 3 la spegne (setSpecular(null)),
-  perché il filtro è lo stesso e il pavimento ha il suo riflesso (fasi 2a-2c)
+- le mesh sono quelle di _objectsLights: leggono _objectsRT e _objectsNormalRT
+- setSpecular: _objectsSpecularRT e la direzione di vista (sud e alto); il pavimento ha il suo riflesso (fasi 2a-2c)
 - setFootMap(_footRT) e, per ogni luce, setShadowMask(_shadowMaskRTs[i] o null): la luce arriva a un pixel quanto
   arriva al pavimento sotto il suo piede
 - light offset: light.deltaForWall (invece di light.deltaForGround)
 - distance: light.distanceSquaredForWall (invece di distanceSquaredForGround)
-- filterContainer child: Sprite(_objectsRT) (invece di Sprite(_groundRT))
 ```
 
 **Sfondo trasparente**: i pixel senza oggetti rimangono alpha=0 e mostrano il pavimento sottostante.
@@ -425,7 +415,10 @@ a) Fill ambient:
    Render → _lightmap (clear=true)
 
 b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne il fantasma che vola sopra i muri):
-   1. Crea perLightContainer con camera transform clonata
+   1. `_lightmapFrame`: il riquadro della luce sulla RT, sfocatura compresa. Se non tocca lo schermo la luce si salta;
+      altrimenti si disegna solo lì (512×512 un braciere, 1024×1024 la candela), non su tutto lo schermo.
+      ⚠️ Col margine del filtro il lato è una potenza di 2: è la misura delle texture che PixiJS riusa fra un filtro e
+      l'altro senza pulirle, e un riquadro più piccolo sfocherebbe nel bordo i resti di un'altra luce.
    2. Calcola `penumbraPos = light.getPenumbraPosition()`: x della fiamma e `floorY` (i piedi di chi la porta), o
       per una luce ferma il punto del suo bagliore (position + deltaForGround)
    3. Quanto la luce schiarisce il pavimento:
@@ -435,8 +428,8 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne
         tint = colore della luce MENO il buio di fondo, alpha = opacity. Sommato al buio di fondo dà il colore della
         luce al centro e lascia il buio di fondo nelle sue ombre.
 
-   3. Se light.castsShadows && hulls.length > 0 (le ombre le ha già calcolate la fase 2d; per una luce fuori schermo
-      le calcola `_shadowsOf` qui):
+   3. Se light.castsShadows && hulls.length > 0 (le ombre le ha già calcolate la fase 2d; se per quella luce non
+      l'ha fatto, le calcola `_shadowsOf` qui):
          - Culling hull per-luce: seleziona hull entro 1.75 × la portata (radius, o mezzo bagliore)
             e limita a max `180` hull piu' vicini; per una luce ferma (floorY null) salta l'hull che contiene penumbraPos
             (le lanterne appese al portone d'uscita: da dentro, il muro oscurerebbe tutto)
@@ -445,15 +438,9 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne
         Trapezoid bianchi in shadowGfx, disegnati neri (tint 0x000000)
          - Disegna bounds neri degli hull selezionati in hullFillGfx (anti self-shadow)
 
-   4. Render perLightContainer → _perLightRT (clear=true)
-
-   5. Blur pass:
-      _blurFilter.strength = light.sourceRadius * 0.15   (quality fisso a 2)
-      Render filterContainer con BlurFilter → _blurredRT (clear=true)
-
-   6. Sprite(_blurredRT).blendMode='add', DENTRO un Container: PixiJS ignora il blendMode del contenitore
-      radice di render(), e da radice ogni luce copriva la precedente (corretto il 20/12/2026)
-      Render → _lightmap (clear=false)   ← accumulo additivo
+   4. Render perLightContainer dentro _lightmapBlurContainer → _lightmap (clear=false)
+      _lightmapBlurFilter: strength = light.sourceRadius * 0.15 × k, quality 2, blendMode='add' (accumulo additivo),
+      clipToViewport=false: ritagliato allo schermo, il riquadro perderebbe la sua misura.
 
 c) Glow mask additivi sulla lightmap:
    Solo per le luci col bagliore che NON fanno ombre (oggi il fantasma):
@@ -466,11 +453,13 @@ sul lightmap.
 
 ---
 
-## Shader: NormalMapFilter
+## Shader: NormalMapMesh
 
-**File**: `NormalMapFilter.ts`
+**File**: `NormalMapMesh.ts`
 
-Unico filter — riusato per tutti i pass NM (cambia solo la normal map texture tramite `setNormalMap()`).
+Una mesh per luce e per layer, grande quanto la RT, riusata da un fotogramma all'altro da `NormalMapPass` (`begin`,
+`next` per ogni luce, `end`, poi un render solo). Non è un filtro: un filtro di PixiJS ricopia prima tutta la scena in
+una texture sua, a ogni luce.
 
 **Valori default degli uniform alla costruzione**:
 
@@ -480,24 +469,18 @@ uLightColor: [1, 1, 1, 0]; // bianco
 uLightParams: [640000, 1, 0, 0]; // distanceSq=640000, opacity=1
 ```
 
-Questi vengono sovrascritti ad ogni frame da `setLight()` prima di ogni render per-luce.
+Questi vengono sovrascritti ad ogni frame da `setLight()`.
 
 ### WGSL (WebGPU)
 
 **Uniform groups**:
 
 ```wgsl
-// Group 0: Standard PixiJS filter uniforms
-struct GlobalFilterUniforms {
-    uInputSize:    vec4<f32>,   // xy=texture size, zw=inverse size
-    uInputPixel:   vec4<f32>,
-    uInputClamp:   vec4<f32>,   // xy=min UV, zw=max UV
-    uOutputFrame:  vec4<f32>,   // xy=screen offset, zw=size in pixels
-    uGlobalFrame:  vec4<f32>,
-    uOutputTexture:vec4<f32>,   // xy=texture size, z=flipY flag
-}
+// Group 0: uniform globali di PixiJS (proiezione); group 1: uniform locali della mesh (la sua trasformazione)
+struct GlobalUniforms { uProjectionMatrix, uWorldTransformMatrix, uWorldColorAlpha, uResolution }
+struct LocalUniforms  { uTransformMatrix, uColor, uRound }
 
-// Group 1: Custom per-light uniforms
+// Group 2: Custom per-light uniforms
 struct NormalMapUniforms {
     uLightPosition: vec4<f32>,  // xy=screen pos (pixels), z=height, w=unused
     uLightColor:    vec4<f32>,  // rgb=[0-1], a=unused
@@ -511,35 +494,31 @@ struct NormalMapUniforms {
 
 **Bindings**:
 
-- `@group(0) @binding(0)` — GlobalFilterUniforms
-- `@group(0) @binding(1)` — uTexture (diffuse — la RT del layer)
-- `@group(0) @binding(2)` — uSampler
-- `@group(1) @binding(0)` — NormalMapUniforms
-- `@group(1) @binding(1)` — uNormalMap (RT del layer normal map)
-- `@group(1) @binding(2)` — uNormalMapSampler
-- `@group(1) @binding(3..4)` — uSpecMap e sampler
-- `@group(1) @binding(5..6)` — uShadowMask e sampler (maschera della luce, a qualunque risoluzione)
-- `@group(1) @binding(7..8)` — uFootMap e sampler (stessa misura della normal map)
+- `@group(0) @binding(0)` — globalUniforms
+- `@group(1) @binding(0)` — localUniforms
+- `@group(2) @binding(0)` — NormalMapUniforms
+- `@group(2) @binding(1)` — uNormalMap (RT del layer normal map)
+- `@group(2) @binding(2)` — uNormalMapSampler
+- `@group(2) @binding(3..4)` — uSpecMap e sampler
+- `@group(2) @binding(5..6)` — uShadowMask e sampler (maschera della luce, a qualunque risoluzione)
+- `@group(2) @binding(7..8)` — uFootMap e sampler (stessa misura della normal map)
+- `@group(2) @binding(9..10)` — uTexture e sampler (diffuse — la RT del layer)
 
-**Vertex shader**: trasforma posizione → clip space, calcola UV per il filter.
+**Vertex shader**: trasforma posizione → clip space con le matrici di PixiJS e passa le UV.
 
 **Fragment shader**:
 
 ```wgsl
 @fragment
 fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    let clampedUv = clamp(uv, gfu.uInputClamp.xy, gfu.uInputClamp.zw);
-    let diffuse = textureSample(uTexture, uSampler, clampedUv);
+    let diffuse = textureSample(uTexture, uSampler, uv);
 
     // Early-out per pixel trasparenti
     if (diffuse.a < 0.01) { return vec4<f32>(0.0); }
 
-    // Posizione pixel in screen-space (corretta indipendentemente dalla pool texture)
-    let pixelPos = clampedUv * gfu.uInputSize.xy;
-
-   // Sample normal map con UV ricalcolati sulla RT separata
-   let normalMapUv   = pixelPos / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0));
-    let normalSample  = textureSample(uNormalMap, uNormalMapSampler, normalMapUv);
+    // Posizione pixel in screen-space: la mesh copre tutta la RT
+    let pixelPos = uv * normalMapUniforms.uNormalMapSize;
+    let normalSample  = textureSample(uNormalMap, uNormalMapSampler, uv);
 
     // Decode: [0,1] → [-1,1], flip Y per convenzione screen-space
     var n = normalSample.rgb * 2.0 - 1.0;
@@ -572,8 +551,6 @@ Uniforms flat (nessun UBO struct):
 ```glsl
 uniform sampler2D uTexture;
 uniform sampler2D uNormalMap;
-uniform highp vec4 uInputSize;
-uniform highp vec4 uInputClamp;
 uniform highp vec4 uLightPosition;   // xy=screen pos, z=height
 uniform highp vec4 uLightColor;      // rgb=[0-1]
 uniform highp vec4 uLightParams;     // x=distanceSq, y=opacity
@@ -698,7 +675,7 @@ I valori del codice, tarati a zoom 8/15.
 > ⁴ **La lucina e il suo sprite**: `BrazierLit` non disegna un alone sopra la fiamma (disegnato fra gli oggetti
 > verrebbe illuminato come una superficie). La sua luce, a z 45 e
 > 17 px sopra il centro, schiarisce lo sprite fino a 3,7 volte accanto alla fiamma: `pulisci-immagini.py lucina`
-> divide i colori per quel guadagno (`guadagno_della_lucina`, la formula di `NormalMapFilter`), così la lampada
+> divide i colori per quel guadagno (`guadagno_della_lucina`, la formula di `NormalMapMesh`), così la lampada
 > esce come è disegnata. Se cambiano z, `distanceSquaredForWall`, `LIGHT_OFFSET_Y` o `deltaForWall` della
 > lucina, vanno cambiate anche le costanti `LUCINA_LUCE_*` e rilanciato `lucina`.
 
@@ -839,12 +816,9 @@ update()
 │
 ├── Fase 3: normal-map ground → _normalMappedGroundRT
 │   ├── clear nero → _normalMappedGroundRT
-│   ├── setNormalMap(_groundNormalRT)  ← UNA VOLTA prima del loop
-│   ├── setAmbientColor(normalMapAmbienceColor)
-│   └── for each enabled light:
-│       ├── setLight(screenX+deltaGround, screenY+deltaGround, z, color, distSqGround, opacity)
-│       ├── filter(_groundRT) → _perLightRT  (clear)
-│       └── additive Sprite(_perLightRT) → _normalMappedGroundRT  (no clear)
+│   ├── mesh dell'ambiente (normalMapAmbienceColor)
+│   ├── for each enabled light: mesh con setLight(screen+deltaGround, z, color, distSqGround, opacity) e maschera
+│   ├── render _groundLights.container → _normalMappedGroundRT  (no clear, tutte insieme, additive)
 │   └── additive Sprite(_specularMaskedRT) → _normalMappedGroundRT
 │
 ├── Fase 4: render _objectsContainer → _objectsRT  (clear)
@@ -853,12 +827,9 @@ update()
 │
 ├── Fase 6: normal-map objects → _normalMappedObjectsRT
 │   ├── clear nero → _normalMappedObjectsRT
-│   ├── setNormalMap(_objectsNormalRT)  ← UNA VOLTA prima del loop
-│   ├── setAmbientColor(normalMapAmbienceColor)
-│   └── for each enabled light:
-│       ├── setLight(screenX+deltaWall, screenY+deltaWall, z, color, distSqWall, opacity)
-│       ├── filter(_objectsRT) → _perLightRT  (clear)
-│       └── additive Sprite(_perLightRT) → _normalMappedObjectsRT  (no clear)
+│   ├── mesh dell'ambiente (normalMapAmbienceColor)
+│   ├── for each enabled light: mesh con setLight(screen+deltaWall, z, color, distSqWall, opacity), maschera e piedi
+│   └── render _objectsLights.container → _normalMappedObjectsRT  (no clear, tutte insieme, additive)
 │
 └── Fase 7: shadow lightmap → _lightmap
     ├── fill(ambientColor, ambientAlpha) → _lightmap  (clear)
@@ -866,9 +837,7 @@ update()
       ├── penumbraPos = getPenumbraPosition()
       ├── bagliore (o cerchio colore − buio di fondo per Mark e candela)
       ├── [if castsShadows] cull hulls vicini (non quello che contiene la luce) + shadow trapezoids + hull fills
-        ├── render perLightContainer → _perLightRT  (clear)
-        ├── blur(sourceRadius × 0.15) → _blurredRT
-        └── additive Sprite(_blurredRT) → _lightmap  (no clear)
+      └── blur(sourceRadius × 0.15) additivo → _lightmap, nel solo riquadro della luce (saltata se è fuori schermo)
 
 Stage compositing (automatico PixiJS):
   [0] _normalMappedGroundSprite   (normal blend)
@@ -891,10 +860,9 @@ Stage compositing (automatico PixiJS):
    visiva. Produce una caduta di luce più brusca all'aumentare
    dell'angolo di incidenza rispetto a Lambertian puro.
 
-4. **Normal map UV ricalcolati**: il filter pool di PixiJS potrebbe usare atlas texture
-   di dimensioni diverse. Il codice ricalcola l'UV dalla posizione pixel assoluta:
-   `normalMapUv = pixelPos / normalMapSize`. Questo garantisce correttezza indipendente
-   dal resize del filter pool.
+4. **Le luci fuori schermo contano ancora** nelle fasi 3 e 6: la caduta a quadrato inverso non ha un limite, e un
+   braciere appena fuori campo schiarisce i muri in vista. Saltarle cambiava fino all'8% dei pixel (21/12/2026). Nella
+   fase 7 invece la luce ha un bordo, e fuori da quello si salta senza differenze.
 
 5. **Delta offset differenziati**: stessa luce ha offset diversi per ground vs wall.
    Questo simula la parallasse 2.5D del gioco isometrico — la luce "vede" il pavimento
@@ -908,8 +876,7 @@ Stage compositing (automatico PixiJS):
    Garantisce che le sprite senza normal map ricevano solo una piccola contribuzione
    di luce (proporzionale al cosine con la direzione della luce), ma non zero.
 
-8. **`_perLightRT` riusato**: stesso buffer usato sia per il NM pass che per la lightmap.
-   Non sono mai usati contemporaneamente — safe.
+8. **Una RT per scopo**: nessuna RT è riusata fra passate diverse; i buffer della sfocatura li tiene PixiJS.
 
 9. **Container temporaneo per camera transform** (`renderWithCameraTransform`):
    PixiJS non permette di passare una transform matrix direttamente a `renderer.render()`.

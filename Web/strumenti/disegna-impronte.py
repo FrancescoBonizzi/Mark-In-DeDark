@@ -13,7 +13,7 @@ ruotando una normal map le sue pareti guarderebbero dalla parte sbagliata.
   l'impronta si legge anche dove la illumina solo l'ambiente, che non ha direzione.
 - Normal map: dalla forma come buca profonda un pixel. Le pareti interne guardano verso il centro, così la
   candela ne illumina il lato opposto a sé e lascia in ombra quello vicino; il fondo è piatto. Convenzione di
-  NormalMapFilter: rosso verso destra, verde verso l'alto dello schermo, blu verso la camera.
+  NormalMapMesh: rosso verso destra, verde verso l'alto dello schermo, blu verso la camera.
 - Specular: spenta. La neve fresca luccica (`cell1_spec` arriva a 187), quella pressata no: senza, nella buca
   brillerebbe ancora la neve sotto.
 """

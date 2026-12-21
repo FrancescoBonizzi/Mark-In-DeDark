@@ -110,7 +110,7 @@ def luminanza(c) -> float:
 
 def codifica_normal(nx: float, ny: float, nz: float) -> tuple[int, int, int]:
     """Una normale in coordinate di schermo (y verso il basso, verso chi gioca; z verso l'alto) nei colori che lo
-    shader (NormalMapFilter) decodifica: n = rgb*2-1 con la y girata, quindi g = (1-ny)/2. Unico punto di codifica:
+    shader (NormalMapMesh) decodifica: n = rgb*2-1 con la y girata, quindi g = (1-ny)/2. Unico punto di codifica:
     g < 128 vuol dire che la superficie guarda a sud."""
     k = (nx * nx + ny * ny + nz * nz) ** .5
     return round((nx / k + 1) * 127.5), round((1 - ny / k) * 127.5), round((nz / k + 1) * 127.5)
@@ -376,7 +376,7 @@ LUCINA_LUCE_D2 = 7556 / (8 / 15) ** 2 * (3 / 8) ** 2
 
 def guadagno_della_lucina(normal: Image.Image) -> list[list[float]]:
     """Quanto la luce della lucina schiarisce ogni pixel del suo sprite: nDotL² × distanceSquared / distanza², come
-    `NormalMapFilter.ts` senza la luce d'ambiente (nera nell'atrio, appena blu nel giardino). Accanto alla fiamma vale fino a 3,7, e uno sprite disegnato
+    `NormalMapMesh.ts` senza la luce d'ambiente (nera nell'atrio, appena blu nel giardino). Accanto alla fiamma vale fino a 3,7, e uno sprite disegnato
     coi colori che deve avere usciva bianco; misurato a schermo coi grigi uniformi, combacia entro il 4%."""
     pn = normal.load()
     lx, ly = normal.width / 2, normal.height / 2 - LUCINA_LUCE_SU
@@ -2063,7 +2063,7 @@ def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
 
 
 # --- Luce: normal strutturali e specular per materiale ------------------------------------------------------------
-# Lo shader (NormalMapFilter) decodifica n = rgb*2-1 e gira la y: in coordinate di schermo (y verso il basso = verso
+# Lo shader (NormalMapMesh) decodifica n = rgb*2-1 e gira la y: in coordinate di schermo (y verso il basso = verso
 # chi gioca, z verso l'alto) il piano guarda il cielo, n = (0, 0, 1), e la faccia di un muro guarda chi gioca,
 # n = (0, 1, 0): la illumina solo una luce che le sta davanti. Codifica: r = (nx+1)/2, g = (1-ny)/2, b = (nz+1)/2.
 # La specular: R = intensità, G = lucentezza (1 + G/255 × 63, esponente di Blinn-Phong).

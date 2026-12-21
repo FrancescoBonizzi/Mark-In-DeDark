@@ -3,6 +3,7 @@ import {
   BlurFilter,
   Container,
   Graphics,
+  Rectangle,
   RenderTexture,
   Sprite,
   Texture,
@@ -13,7 +14,7 @@ import type Camera from "../world/Camera";
 import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
 import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
-import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMapFilter";
+import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
 import { piedeDi } from "./piedi";
 import { sagomaDi } from "./sagome";
 
@@ -158,8 +159,6 @@ export class ShadowSystem {
   private readonly _objectsNormalRT: RenderTexture;
   private readonly _normalMappedObjectsRT: RenderTexture;
   private readonly _lightmap: RenderTexture;
-  private readonly _perLightRT: RenderTexture;
-  private readonly _blurredRT: RenderTexture;
   private readonly _lightTexture: Texture;
   /**
    * Mappa dei piedi degli oggetti: per ogni pixel di uno sprite con un piede (`piedi.ts`), la y di schermo del punto
@@ -206,10 +205,16 @@ export class ShadowSystem {
    */
   readonly shadowContainer = new Container();
 
-  /** Reused blur filter for the shadow lightmap pass. */
+  /** Sfocatura delle maschere delle ombre (passata 2d). */
   private readonly _blurFilter = new BlurFilter({ strength: 3, quality: 2 });
-  /** Reused normal-map filter (blendMode = 'add' always). */
-  private readonly _normalMapFilter = new NormalMapFilter();
+  /**
+   * Sfocatura di una luce sulla lightmap (passata 7), che la somma alle altre. Il suo riquadro può uscire dallo schermo:
+   * ritagliato, non avrebbe più la misura che serve a `_lightmapFrame`.
+   */
+  private readonly _lightmapBlurFilter = new BlurFilter({ strength: 3, quality: 2, clipToViewport: false });
+  /** Le luci sul pavimento (passata 3) e sugli oggetti (passata 6). */
+  private readonly _groundLights: NormalMapPass;
+  private readonly _objectsLights: NormalMapPass;
 
   // --- Pre-allocated objects to reduce per-frame garbage (Task Bonus: memory) ---
   /** Empty container used for clearColor renders instead of allocating Graphics each frame. */
@@ -220,22 +225,10 @@ export class ShadowSystem {
   private readonly _camContainer!: Container;
   /** Reusable sortable camera-transform container for objects pass. */
   private readonly _camSortableContainer!: Container;
-  /** Sprite wrapping _groundRT; child of _groundNMFilterContainer. */
-  private readonly _groundNMSprite!: Sprite;
-  /** Container with NM filter; reused for per-light NM ground pass. */
-  private readonly _groundNMFilterContainer!: Container;
-  /** Sprite wrapping _objectsRT; child of _objectsNMFilterContainer. */
-  private readonly _objectsNMSprite!: Sprite;
-  /** Container with NM filter; reused for per-light NM objects pass. */
-  private readonly _objectsNMFilterContainer!: Container;
-  /** Sprite wrapping _perLightRT; child of _blurPassContainer. */
-  private readonly _perLightReuseSprite!: Sprite;
-  /** Container with blur filter; reused each frame for blur pass. */
-  private readonly _blurPassContainer!: Container;
-  /** Sprite wrapping _blurredRT with additive blend; reused for lightmap composite. */
-  private readonly _blurredCompositeSprite!: Sprite;
-  /** Contenitore di _blurredCompositeSprite, perché il suo blend additivo valga. */
-  private readonly _blurredCompositeContainer: Container;
+  /** Contenitore con `_lightmapBlurFilter`: ci passa una luce alla volta, disegnata solo nel suo riquadro. */
+  private readonly _lightmapBlurContainer: Container;
+  /** Riquadro della luce in corso, senza il margine che il filtro aggiunge da sé (vedi `_lightmapFrame`). */
+  private readonly _lightmapFilterArea = new Rectangle();
   /** Sprite wrapping _specularMaskedRT with additive blend; reused for NM ground composite. */
   private readonly _specMaskedCompositeSprite!: Sprite;
   /** Sprite wrapping _specularLightmaskRT; reused for specular masked step. */
@@ -289,8 +282,6 @@ export class ShadowSystem {
     this._normalMappedObjectsRT = mkRT();
     this._objectsSpecularRT = mkRT();
     this._lightmap = mkRT();
-    this._perLightRT = mkRT();
-    this._blurredRT = mkRT();
     this._footRT = mkRT();
     this._maskScratchRT = this._createMaskRT();
     this._maskContainer = new Container();
@@ -306,27 +297,13 @@ export class ShadowSystem {
     this._camSortableContainer = new Container();
     this._camSortableContainer.sortableChildren = true;
 
-    this._groundNMSprite = new Sprite(this._groundRT);
-    this._groundNMFilterContainer = new Container();
-    this._groundNMFilterContainer.filters = [this._normalMapFilter];
-    this._groundNMFilterContainer.addChild(this._groundNMSprite);
+    this._groundLights = new NormalMapPass(this._groundRT, this._groundNormalRT);
+    this._objectsLights = new NormalMapPass(this._objectsRT, this._objectsNormalRT);
 
-    this._objectsNMSprite = new Sprite(this._objectsRT);
-    this._objectsNMFilterContainer = new Container();
-    this._objectsNMFilterContainer.filters = [this._normalMapFilter];
-    this._objectsNMFilterContainer.addChild(this._objectsNMSprite);
-
-    this._perLightReuseSprite = new Sprite(this._perLightRT);
-    this._blurPassContainer = new Container();
-    this._blurPassContainer.filters = [this._blurFilter];
-    this._blurPassContainer.addChild(this._perLightReuseSprite);
-
-    this._blurredCompositeSprite = new Sprite(this._blurredRT);
-    this._blurredCompositeSprite.blendMode = 'add';
-    // Lo sprite va dentro un contenitore: PixiJS ignora il blendMode del contenitore radice di render(), e da radice
-    // ogni luce copriva la precedente invece di sommarsi (con due luci con ombre restava solo l'ultima).
-    this._blurredCompositeContainer = new Container();
-    this._blurredCompositeContainer.addChild(this._blurredCompositeSprite);
+    this._lightmapBlurFilter.blendMode = "add";
+    this._lightmapBlurContainer = new Container();
+    this._lightmapBlurContainer.filters = [this._lightmapBlurFilter];
+    this._lightmapBlurContainer.filterArea = this._lightmapFilterArea;
 
     this._specMaskedCompositeSprite = new Sprite(this._specularMaskedRT);
     this._specMaskedCompositeSprite.blendMode = 'add';
@@ -599,24 +576,16 @@ export class ShadowSystem {
     const maskFor = (i: number): Texture | null =>
       occlusion && this._shadowsForLight[i] ? this._shadowMaskRTs[i]! : null;
 
-    this._normalMapFilter.setNormalMap(this._groundNormalRT);
-    // Il filtro è condiviso con gli oggetti: il pavimento ha il suo riflesso (passate 2a-2c), qui va spento.
-    this._normalMapFilter.setSpecular(null);
-    // Il pavimento prende la maschera al suo posto: non ha piedi.
-    this._normalMapFilter.setFootMap(null);
-    this._normalMapFilter.setLightFloor(null);
-    this._normalMapFilter.setShadowMask(null);
-    this._normalMapFilter.blendMode = "add";
+    // Il pavimento non usa specular (ha il suo riflesso, passate 2a-2c), mappa dei piedi né altezza dei muri.
+    this._groundLights.begin();
 
     // Ambient-only pass: applied exactly once regardless of how many lights exist.
     // Keeping ambient separate from per-light passes prevents it from accumulating
     // N times (once per light), which would brighten the whole scene globally.
-    this._normalMapFilter.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
-    this._normalMapFilter.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
-    renderer.render({ container: this._groundNMFilterContainer, target: this._normalMappedGroundRT, clear: false });
-
-    // Per-light passes: ambient=0, only directional light contribution.
-    this._normalMapFilter.setAmbientColor({ r: 0, g: 0, b: 0 });
+    const groundAmbient = this._groundLights.next();
+    groundAmbient.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
+    groundAmbient.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
+    groundAmbient.setShadowMask(null);
 
     if (debug.enabled) {
       console.log(`[NM-ground] cw.pos=(${cw.position.x.toFixed(1)},${cw.position.y.toFixed(1)}) scale=(${cw.scale.x.toFixed(3)}) pivot=(${cw.pivot.x.toFixed(1)},${cw.pivot.y.toFixed(1)})`);
@@ -636,13 +605,13 @@ export class ShadowSystem {
         const c = light.colorNormalVec3;
         console.log(`[NM-ground] light[${i}] world=(${(light.position.x+light.deltaForGround.x).toFixed(0)},${(light.position.y+light.deltaForGround.y).toFixed(0)}) screen=(${sx.toFixed(1)},${sy.toFixed(1)}) z=${(light.z * k).toFixed(1)} distSq=${(light.distanceSquaredForGround * k * k).toFixed(0)} opacity=${light.opacity} rgb=(${c.r.toFixed(2)},${c.g.toFixed(2)},${c.b.toFixed(2)})`);
       }
-      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
-      this._normalMapFilter.setShadowMask(maskFor(i));
-      renderer.render({ container: this._groundNMFilterContainer, target: this._normalMappedGroundRT, clear: false });
+      const mesh = this._groundLights.next();
+      mesh.setAmbientColor({ r: 0, g: 0, b: 0 });
+      mesh.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
+      mesh.setShadowMask(maskFor(i));
     }
-    this._normalMapFilter.setShadowMask(null);
-
-    this._normalMapFilter.blendMode = "normal";
+    this._groundLights.end();
+    renderer.render({ container: this._groundLights.container, target: this._normalMappedGroundRT, clear: false });
 
     // ------------------------------------------------------------------
     // 3b. Shadow sprites → _normalMappedGroundRT
@@ -709,19 +678,21 @@ export class ShadowSystem {
     // Clear to transparent — non-object pixels stay alpha=0, showing ground through.
     renderer.render({ container: this._emptyContainer, target: this._normalMappedObjectsRT, clear: true });
 
-    this._normalMapFilter.setNormalMap(this._objectsNormalRT);
-    this._normalMapFilter.setSpecular(objectSpecular ? this._objectsSpecularRT : null, VISTA);
-    this._normalMapFilter.setFootMap(occlusion ? this._footRT : null);
-    this._normalMapFilter.setWallHeight(ALTEZZA_MURI * Math.abs(cw.scale.y));
-    this._normalMapFilter.setShadowMask(null);
-    this._normalMapFilter.blendMode = "add";
+    this._objectsLights.begin();
+    const nextObjectsMesh = () => {
+      const mesh = this._objectsLights.next();
+      mesh.setSpecular(objectSpecular ? this._objectsSpecularRT : null, VISTA);
+      mesh.setFootMap(occlusion ? this._footRT : null);
+      mesh.setWallHeight(ALTEZZA_MURI * Math.abs(cw.scale.y));
+      return mesh;
+    };
 
     // Ambient-only pass (same fix as ground pass — ambient once, not per-light).
-    this._normalMapFilter.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
-    this._normalMapFilter.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
-    renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
-
-    this._normalMapFilter.setAmbientColor({ r: 0, g: 0, b: 0 });
+    const objectsAmbient = nextObjectsMesh();
+    objectsAmbient.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
+    objectsAmbient.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
+    objectsAmbient.setShadowMask(null);
+    objectsAmbient.setLightFloor(null);
 
     for (let i = 0; i < this.lights.length; i++) {
       const light = this.lights[i]!;
@@ -733,16 +704,14 @@ export class ShadowSystem {
         light.position.y + light.deltaForWall.y,
         cw,
       );
-      this._normalMapFilter.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
-      this._normalMapFilter.setShadowMask(maskFor(i));
-      this._normalMapFilter.setLightFloor(debug.disableWallHeight ? null : this._lightFloor(light, cw, k));
-      renderer.render({ container: this._objectsNMFilterContainer, target: this._normalMappedObjectsRT, clear: false });
+      const mesh = nextObjectsMesh();
+      mesh.setAmbientColor({ r: 0, g: 0, b: 0 });
+      mesh.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
+      mesh.setShadowMask(maskFor(i));
+      mesh.setLightFloor(debug.disableWallHeight ? null : this._lightFloor(light, cw, k));
     }
-    this._normalMapFilter.setShadowMask(null);
-    this._normalMapFilter.setFootMap(null);
-    this._normalMapFilter.setLightFloor(null);
-
-    this._normalMapFilter.blendMode = "normal";
+    this._objectsLights.end();
+    renderer.render({ container: this._objectsLights.container, target: this._normalMappedObjectsRT, clear: false });
 
     // ------------------------------------------------------------------
     // 7. Shadow lightmap
@@ -759,27 +728,30 @@ export class ShadowSystem {
       if (!light.castsShadows) continue;
       if (debug.singleLightIndex !== undefined && i !== debug.singleLightIndex) continue;
 
+      // Il bagliore, o il cerchio sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
+      const usaBagliore = this._usesGlow(light);
+      const centro = usaBagliore
+        ? { x: light.position.x + light.deltaForGround.x, y: light.position.y + light.deltaForGround.y }
+        : light.getPenumbraPosition();
+      this._lightmapBlurFilter.strength = light.sourceRadius * 0.15 * k;
+      // NOTE: `radius` è il lato della texture del cerchio, quindi il doppio del raggio che si vede.
+      const raggio = usaBagliore ? this._reach(light) : light.radius / 2;
+      if (!this._lightmapFrame(centro, raggio, cw)) continue;
+
       const perLightContainer = new Container();
       perLightContainer.position.copyFrom(cw.position);
       perLightContainer.scale.copyFrom(cw.scale);
       perLightContainer.pivot.copyFrom(cw.pivot);
 
-      const penumbraPos = light.getPenumbraPosition();
-
       // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark e la candela posata), il
       // cerchio colorato per loro due. Qui dentro, così le ombre dei muri lo tagliano.
-      const usaBagliore = this._usesGlow(light);
       const lightSprite = new Sprite(usaBagliore ? this._glowTexture! : this._lightTexture);
       lightSprite.anchor.set(0.5);
+      lightSprite.position.copyFrom(centro);
       if (usaBagliore) {
         lightSprite.scale.set(light.lightMaskScale);
-        lightSprite.x = light.position.x + light.deltaForGround.x;
-        lightSprite.y = light.position.y + light.deltaForGround.y;
       } else {
         lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
-        // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
-        lightSprite.x = penumbraPos.x;
-        lightSprite.y = penumbraPos.y;
         // Sulla lightmap le luci si sommano al buio di fondo, quindi ognuna porta solo quanto lo supera: al centro
         // della luce si arriva al suo colore, nelle sue ombre resta il buio di fondo (non il nero).
         lightSprite.tint = this._lightOverAmbient(light.currentColor);
@@ -805,15 +777,10 @@ export class ShadowSystem {
         perLightContainer.addChild(hullFillGfx);
       }
 
-      renderer.render({ container: perLightContainer, target: this._perLightRT, clear: true });
+      // Sfocata e sommata alla lightmap dal filtro, nel solo riquadro della luce.
+      this._lightmapBlurContainer.addChild(perLightContainer);
+      renderer.render({ container: this._lightmapBlurContainer, target: this._lightmap, clear: false });
       perLightContainer.destroy({ children: true });
-
-      // Blur pass — use pre-created container (no allocation)
-      this._blurFilter.strength = light.sourceRadius * 0.15 * k;
-      renderer.render({ container: this._blurPassContainer, target: this._blurredRT, clear: true });
-
-      // Additive composite → lightmap (pre-created sprite)
-      renderer.render({ container: this._blurredCompositeContainer, target: this._lightmap, clear: false });
     }
 
     // ------------------------------------------------------------------
@@ -888,24 +855,12 @@ export class ShadowSystem {
     this._camContainer.destroy();
     this._camSortableContainer.destroy();
 
-    this._groundNMFilterContainer.filters = [];
-    this._groundNMFilterContainer.removeChildren();
-    this._groundNMFilterContainer.destroy();
-    this._groundNMSprite.destroy();
+    this._groundLights.destroy();
+    this._objectsLights.destroy();
 
-    this._objectsNMFilterContainer.filters = [];
-    this._objectsNMFilterContainer.removeChildren();
-    this._objectsNMFilterContainer.destroy();
-    this._objectsNMSprite.destroy();
+    this._lightmapBlurContainer.filters = [];
+    this._lightmapBlurContainer.destroy();
 
-    this._blurPassContainer.filters = [];
-    this._blurPassContainer.removeChildren();
-    this._blurPassContainer.destroy();
-    this._perLightReuseSprite.destroy();
-
-    this._blurredCompositeContainer.removeChildren();
-    this._blurredCompositeContainer.destroy();
-    this._blurredCompositeSprite.destroy();
     this._specMaskedCompositeSprite.destroy();
     this._specLightmaskCopySprite.destroy();
     this._specMultiplySprite.destroy();
@@ -921,8 +876,6 @@ export class ShadowSystem {
     this._normalMappedObjectsRT.destroy();
     this._objectsSpecularRT.destroy();
     this._lightmap.destroy();
-    this._perLightRT.destroy();
-    this._blurredRT.destroy();
     this._footRT.destroy();
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
@@ -937,7 +890,7 @@ export class ShadowSystem {
     this._lightmapSprite.destroy();
     this._normalMappedObjectsSprite.destroy();
     this._blurFilter.destroy();
-    this._normalMapFilter.destroy();
+    this._lightmapBlurFilter.destroy();
     this.playerDeathContainer.destroy({ children: true });
     // La neve la crea e la distrugge gamebootstrap: qui si toglie solo il contenitore.
     this.worldIndicatorsContainer.destroy();
@@ -1011,7 +964,7 @@ export class ShadowSystem {
         const sy = (piede.y - cw.pivot.y) * cw.scale.y + cw.position.y;
         const v = Math.min(0xffff, Math.max(0, Math.round((sy + FOOT_OFFSET) * FOOT_SCALE)));
         sprite.texture = sagoma;
-        // B dice come arriva la luce (FOOT_KIND in NormalMapFilter): pieno in altezza, a metà col piede, a un quarto la
+        // B dice come arriva la luce (FOOT_KIND in NormalMapMesh): pieno in altezza, a metà col piede, a un quarto la
         // cima, che le luci non illuminano.
         sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | FOOT_KIND[piede.luce];
       } else {
@@ -1138,7 +1091,7 @@ export class ShadowSystem {
     });
   }
 
-  /** Le ombre di un fotogramma che nessuno ha disegnato (un'uscita anticipata di debug): via prima di rifarle. */
+  /** Le ombre che la passata 7 non ha disegnato (luce saltata, o un'uscita anticipata di debug): via prima di rifarle. */
   private _destroyShadowsForLight(): void {
     for (const o of this._shadowsForLight) if (o && !o.gfx.destroyed) o.gfx.destroy();
     this._shadowsForLight = [];
@@ -1199,6 +1152,28 @@ export class ShadowSystem {
   private _reach(light: MarkLight): number {
     if (!this._usesGlow(light)) return light.radius;
     return (this._glowTexture!.width / 2) * light.lightMaskScale;
+  }
+
+  /**
+   * Mette in `_lightmapFilterArea` il riquadro della RT in cui la luce schiarisce il pavimento, sfocatura compresa.
+   * False se non tocca lo schermo: la luce sulla lightmap non si vede.
+   *
+   * WARNING: col margine del filtro il lato è una potenza di 2, la misura delle texture che PixiJS riusa fra un filtro
+   * e l'altro senza pulirle. Un riquadro più piccolo della sua texture sfocherebbe nel bordo i resti di un'altra luce.
+   */
+  private _lightmapFrame(centro: { x: number; y: number }, raggio: number, cw: Container): boolean {
+    const { sx, sy } = this._worldToScreen(centro.x, centro.y, cw);
+    const { strength, padding } = this._lightmapBlurFilter;
+    // Le due passate di BlurFilter leggono in tutto fino a 2,7 volte la sua forza.
+    const mezzo = raggio * cw.scale.x + 3 * strength + 1;
+    const lato = 2 ** Math.ceil(Math.log2(2 * mezzo));
+    const x = Math.round(sx) - lato / 2;
+    const y = Math.round(sy) - lato / 2;
+    const margine = Math.trunc(padding);
+    this._lightmapFilterArea.x = x + margine;
+    this._lightmapFilterArea.y = y + margine;
+    this._lightmapFilterArea.width = this._lightmapFilterArea.height = lato - 2 * margine;
+    return x < GAME_W && y < GAME_H && x + lato > 0 && y + lato > 0;
   }
 
   /** Il colore di una luce meno il buio di fondo, canale per canale, mai sotto zero. */
