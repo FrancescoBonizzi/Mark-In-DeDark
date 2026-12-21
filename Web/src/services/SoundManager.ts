@@ -35,8 +35,10 @@ class SoundManager {
 
     pauseAll(): void {
         for (const key in this.sounds) {
-            if (!this.sounds[key]?.playing()) continue;
-            this.sounds[key]?.pause();
+            const sound = this.sounds[key]!;
+            // Uno ancora in caricamento non risulta in esecuzione, ma partirebbe appena pronto, a scheda nascosta.
+            if (!sound.playing() && sound.state() !== 'loading') continue;
+            sound.pause();
             this.pausedNames.push(key);
         }
     }
