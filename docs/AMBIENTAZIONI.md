@@ -7,7 +7,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 
 - **Ogni mostro ha un'ambientazione di casa**: nasce nella tappa in cui quel modo di fallire avviene, così luogo e
   mostro si imparano insieme. Non è esclusivo: dopo continua a scendere con Mark e si mescola agli altri.
-- **Ogni ambientazione ha le sue trappole**, disegnate con i suoi materiali, come celle, muri e porte.
+- **La trappola è la stessa ovunque**: è una botola della prova, di una pietra che non è di nessuna ambientazione.
 - Le palette sono indicative: i colori veri escono dalle prime generazioni. Scendendo la luce cala e i colori
   si spengono; la forgia e il Ventre del Padre virano al rosso, quindi «cupo» sì, «freddo» non alla lettera.
 
@@ -50,15 +50,15 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 
 ## Regole comuni a tutte le ambientazioni
 
-- **Cambia il materiale, non il segnale.** Una trappola, un muro fragile o un'uscita si riconoscono in ogni ambientazione dalla stessa sagoma e dallo stesso segno, per esempio la stessa crepa a stella sul muro fragile e lo stesso bordo sulla copertura che cede. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni ambientazione, la varietà diventa ingiusta.
-- **La trappola è una, in ogni ambientazione:** la copertura che cede dopo che ci si ferma sopra (trappola temporizzata), vestita con i materiali dell'ambientazione insieme al buco che lascia quando crolla. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
+- **Cambia il materiale, non il segnale.** Un muro fragile o un'uscita si riconoscono in ogni ambientazione dalla stessa sagoma e dallo stesso segno. Il segno del muro fragile è ancora da scegliere e non sarà la crepa a stella, che è della trappola. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni ambientazione, la varietà diventa ingiusta.
+- **La trappola è un oggetto solo, uguale in tutte le ambientazioni** (scelta di Francesco, 21/12/2026), come catene e lucchetto: uccide, e il giocatore la impara una volta sola. È una lastra di granito grigio sprofondata nel pavimento, con il bordo chiaro scheggiato e una crepa nera a stella; cede dopo che ci si ferma sopra e lascia un pozzo dello stesso granito (`Grounds/trap/`, `Grounds/trapHole/`). Si disegna solo dal bordo in dentro: attorno si vede il pavimento dell'ambientazione. Un pavimento nuovo si prova con la trappola sopra, alla luce della candela: se non stacca, cambia il pavimento. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
 - **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Tre muri interi (uno bucato per vedere oltre, uno cieco, uno con l'elemento firma) e tre pezzi appoggiati su un muro normale (le tre idee più forti della scheda: ritratti, scritte, crepe). Le decal di muro di oggi erano già questo, un disegno sovrapposto a un muro a caso: per chi fa i livelli la differenza sparisce. Le macchie di sangue a terra restano a parte. I 15 livelli di oggi usano fino a 4 muri speciali e fino a 4 decal diversi a testa, al massimo 6 in tutto per ambientazione, e aggiungerne uno dopo costa una generazione.
 - **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, la passatoia della galleria, le venature del Ventre.
 - **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto e chiuso, che si richiude alle spalle di Mark girando sui cardini (`IngressoChiusura/`); il portone d'uscita chiuso, aperto e i fotogrammi in cui si apre (`UscitaApertura/`: aprirsi di scatto stonava), fatti a codice dai pezzi fermi (`porta-animata`) o, per il cancello fra le siepi, da Retro Diffusion; le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Catene e lucchetto sopra l'uscita sono uguali in tutte le ambientazioni (`Effects/Catene/`, con la caduta, ed `Effects/Lucchetto/`), così si riconoscono come elemento di gioco: ruggine a maglie grosse e ottone, che staccano da qualunque portone. Presa la chiave, la telecamera va al portone e si accendono le lanterne; arrivato Mark, le catene cadono mentre il lucchetto svanisce (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), poi il portone si apre.
 - **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
-- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, trappola, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
+- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
 - **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»).
 - **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
 
@@ -86,7 +86,6 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Muri speciali**: cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato, quando un livello li usa. La facciata del castello disegnata finora fra gli speciali del giardino (finestra con la grata, edera, neve al piede) la usava solo il livello 2: è del cortile
 - **Muro fragile**: siepe secca di rami intrecciati
 - **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale; uscita dal cancello di ferro battuto fra due pilastri di pietra che dà sul cortile, con le sue lanterne (il portone di pietra del castello è del cortile)
-- **Trappole**: copertura: lastra di ghiaccio su una fontana; buco: un pozzo aperto
 - **Ostacoli**: panchine innevate, fontana gelata, carriola abbandonata
 - **Bracieri**: lanterne da giardino su palo
 - **Decal**: impronte di bambini, foglie secche, rose morte nella neve
@@ -106,7 +105,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata. L'edera e la pietra con la neve al piede (5 e 6) sono state tolte perché nessun livello le usava: si ridisegnano quando un livello le chiede
 - **Muro fragile**: un muretto di pietre a secco, crollato a metà
 - **Porte**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
-- **Trappole**: copertura: una grata di scolo coperta di neve; buco: la cisterna del cortile
 - **Ostacoli**: carri e botti innevati, un abbeveratoio gelato
 - **Bracieri**: lanterne di ferro appese ai muri
 - **Decal**: impronte di bambini che vanno tutte verso il portone, tracce di ruote nella neve
@@ -129,8 +127,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muro fragile e porte**: non ancora disegnati, i livelli 3-5 non li usano
 - **Ingresso e uscita**: il portone del cortile visto da dentro; l'uscita di rovere scuro a pannelli, con due lampade a
   olio di bronzo
-- **Trappole**: copertura: la lastra del solco, consumata e staccata da una fuga scura; buco: un pozzo di calcare che
-  scende nel buio (`trappola-atrio`, a codice)
 - **Ostacoli**: nessuno. Arredi a muro: una panca di quercia col dorso alto (1) e una scarpiera di quercia alta quanto
   il muro, a caselle, con un paio di scarpe di bambino grandi per casella (2); passabile: un mucchio di scarpe di bambino
 - **Bracieri**: lampade a olio a stelo di bronzo scuro, col camino di vetro
@@ -148,7 +144,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: cornici vuote: un ritratto tolto lascia un buco nel muro, e attraverso si vede la sala dopo
 - **Muro fragile**: il pannello dietro un ritratto caduto
 - **Porte**: a due battenti, con le cornici dorate
-- **Trappole**: copertura: assi di parquet marce; buco: una botola aperta sotto un tappeto
 - **Ostacoli**: busti di marmo, vetrine di trofei (coppe, medaglie, teste di cervo), poltrone coperte
 - **Bracieri**: candelabri dorati a più bracci
 - **Decal**: aloni dove c'erano cornici tolte, cera dorata colata, ritratti caduti
@@ -165,7 +160,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: grata della fucina, rastrelliere di armi aperte fra due stanze
 - **Muro fragile**: i mattoni incisi con le frasi: è il segno distintivo dell'ambientazione
 - **Porte**: grate di ferro a saracinesca
-- **Trappole**: copertura: una grata sopra la fossa della brace; buco: la fossa della fucina
 - **Ostacoli**: pesi, catene appese, sacchi di sabbia per allenarsi, mantici
 - **Bracieri**: le fucine, con brace arancio viva
 - **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli
@@ -182,7 +176,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: sbarre delle celle: dentro si vede chi è rimasto, e il Ghost può aspettare lì
 - **Muro fragile**: un muro di sale, friabile
 - **Porte**: porte basse, a misura di bambino, con lo spioncino
-- **Trappole**: copertura: una grata di scolo arrugginita; buco: il pozzo delle lacrime
 - **Ostacoli**: brande, secchi, catene a muro
 - **Bracieri**: lumi freddi e radi: l'unica ambientazione in cui la luce non è calda
 - **Decal**: tacche per contare i giorni, disegni da bambino sui muri (una casa, una mamma)
@@ -199,7 +192,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: scaffali passanti, con le candele da una parte e dall'altra
 - **Muro fragile**: un cumulo di cera solidificata
 - **Porte**: porte incrostate di cera
-- **Trappole**: copertura: una crosta di cera sopra un pozzo di cera liquida; buco: il pozzo aperto
 - **Ostacoli**: candelabri giganti vuoti, ceste di mozziconi, calderoni per fondere
 - **Bracieri**: quasi nessuno: qualche calderone di cera che arde basso
 - **Decal**: stoppini bruciati, fuliggine, graffi di unghie nella cera
@@ -216,7 +208,6 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muri speciali**: costole aperte: fra una e l'altra si vede oltre
 - **Muro fragile**: una parete sottile, quasi una membrana di pietra
 - **Porte**: varchi ad arco, come gole
-- **Trappole**: copertura: una crosta di pietra che si apre; buco: una fenditura nera
 - **Ostacoli**: costole che spuntano dal pavimento, catene di piombo, l'altare della chiave
 - **Bracieri**: fuochi rossi e bassi
 - **Decal**: colature di piombo, impronte di mani di bambino nella pietra

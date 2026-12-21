@@ -475,7 +475,6 @@ export async function initGame(
       const cy = t.row * CELL_SIZE;
       return new TimedBreakableTrap(
         assets.spriteSheets,
-        levelConfig.ambientazioneId,
         cx,
         cy,
         CELL_SIZE,

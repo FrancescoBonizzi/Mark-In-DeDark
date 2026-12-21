@@ -1052,6 +1052,38 @@ def prompt_speciale_atrio(nome: str) -> str:
             "gradients, no dithering, no anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
 
 
+# La trappola è una sola per tutte le ambientazioni (scelta di Francesco, 21/12/2026), come catene e lucchetto: uccide, e il
+# giocatore la impara una volta sola. Per questo è di una pietra che non è di nessun pavimento. Il disegno è la prova
+# scelta fra lastra crepata, grata e assi (`riferimenti/trappola/crepata`, nata dal marmo dell'atrio): qui cambia solo la
+# materia. Il pezzo riempie la bocca e basta: `pulisci-immagini.py trappola` toglie tutto ciò che sta fuori dal bordo.
+TRAPPOLA = (
+    "Pixel art floor trap for a dark top-down adventure game, seen from above: a square slab that has SUNK and CRACKED "
+    "below the floor, with a chipped stone rim around it, a dark shadow along the top side and a bold black star-shaped "
+    "crack over a deep pit. Draw EXACTLY the same trap: same position, size, rim, shadow, same pieces, same black "
+    "star-shaped crack with the same width and shape, same missing chips, same level of detail. Change ONLY the "
+    "material: the whole slab and the rim become ONE single stone, a pale cold grey granite, with NO checkerboard, no marble, no red, no "
+    "cream, no veins. The rim is the lightest part, clearly lighter than the slab, with chipped edges; the slab is a "
+    "medium tone, each piece slightly tilted and so slightly different in tone, with light chipped edges along the "
+    "cracks; the cracks and the pit are pure black. Rich, realistic pixel art with real volume and depth, several tones. "
+    "Soft diffuse light from above, no shiny highlights, no cast light: the game adds its own light. VERY FINE pixel "
+    "art, drawn exactly as if the piece were only 72 pixels wide and 72 pixels tall, then scaled up 12 times: every "
+    "pixel a perfect square of one flat color. No outline, no gradients, no dithering, no anti-aliasing, no blur, no "
+    "text. Everything outside the stone rim is flat pure magenta #FF00FF: no floor around the trap.")
+# Il pozzo che resta quando la lastra è crollata: parte dalla lastra già in gioco, così il bordo è lo stesso.
+TRAPPOLA_POZZO = (
+    "Pixel art floor trap for a dark top-down adventure game, seen from above: a square cracked stone slab inside a "
+    "chipped stone rim. Draw the same trap AFTER the slab has completely collapsed and fallen: an open square PIT. Keep "
+    "EXACTLY the same rim: same position, size, stone and chipped edges. Inside the rim there is no slab, no rubble, "
+    "nothing left: you look down into a deep shaft. The upper third of the opening shows the far wall of the shaft, "
+    "built of three or four courses of big cut blocks of the same pale grey granite, lit at the top and falling "
+    "quickly into darkness; the side walls are only thin slivers narrowing toward the bottom; all the rest, the lower "
+    "two thirds, is pure flat black. Rich, realistic pixel art with real volume and depth, few big blocks. Soft "
+    "diffuse light from above, no shiny highlights, no cast light. VERY FINE pixel art, drawn exactly as if the piece "
+    "were only 72 pixels wide and 72 pixels tall, then scaled up 12 times: every pixel a perfect square of one flat "
+    "color. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text. Everything outside the stone "
+    "rim is flat pure magenta #FF00FF: no floor around the trap.")
+
+
 # Ingresso e uscita dell'atrio, col giro dei muri speciali. Primo riferimento la sagoma del portone di prima (riporta
 # stipiti e arco dove FERMI_PORTE["portone"] e le lanterne di Exit.ts li aspettano), poi la materia: il calcare dei muri
 # dell'atrio e, per l'ingresso, il portone del cortile, perché è la stessa porta vista da dentro.
@@ -1293,6 +1325,9 @@ ASSET = {
     **{f"a3-speciale-{n}": (prompt_speciale_atrio(n), "1024x1024",
                             [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
        for n in A3_SPECIALI},
+    "trappola-lastra": (TRAPPOLA, "1024x1024",
+                        [rifatto("crepata", sfondo=MAGENTA, cartella=RIFERIMENTI / "trappola")]),
+    "trappola-pozzo": (TRAPPOLA_POZZO, "1024x1024", [rifatto("Grounds/trap/trap_1", sfondo=MAGENTA)]),
     "a3-zoccolo-marmo": (A3_MARMO.format(marmo="dark rosso levanto marble, a deep brownish oxblood red darker than "
                                                "wine, with fine white and grey-green veins")
                          .replace("the slab is a floor", "the slab is a low wall plinth"), "1024x1024", []),
@@ -1391,7 +1426,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo))")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|trappola)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

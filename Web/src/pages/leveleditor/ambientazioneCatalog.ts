@@ -39,7 +39,6 @@ export function getAmbientazioneAvailability(ambientazioneId: number): Ambientaz
     const a = pd?.available;
     const missingGrounds = new Set<number>();
     if (!a?.sentiero) missingGrounds.add(2);
-    if (!a?.trappola) missingGrounds.add(3);
     const missingWalls = new Set<number>([...specialWalls].filter(([, k]) => k === null).map(([v]) => v));
     if (!a?.fragile) missingWalls.add(2);
     if (!a?.porta) missingWalls.add(3);

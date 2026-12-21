@@ -566,7 +566,8 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   expect(await page.locator('input[name="editor-tool-wall"][value="11"]').isDisabled()).toBe(true);
   expect(await page.locator('input[name="editor-tool-wall"][value="2"]').isDisabled()).toBe(true);
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(false);
-  expect(await page.locator('input[name="editor-tool-ground"][value="3"]').isDisabled()).toBe(true);
+  // La trappola è la stessa in tutte le ambientazioni: sempre disponibile.
+  expect(await page.locator('input[name="editor-tool-ground"][value="3"]').isDisabled()).toBe(false);
   // Il giardino non disegna porte, ostacoli né arredi (nessun livello dell'ambientazione li usa): non si piazzano.
   expect(await page.locator('input[name="editor-tool-wall"][value="3"]').isDisabled()).toBe(true);
   for (const ostacolo of [13, 14, 15, 16, 17]) {

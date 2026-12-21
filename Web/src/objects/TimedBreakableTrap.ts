@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Spritesheet } from "pixi.js";
 import { SpriteAnimation } from "../animation/SpriteAnimation";
-import { getAmbientazioneTextures } from "../assets/AssetsLoader";
+import { getTexture } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
@@ -34,7 +34,6 @@ export class TimedBreakableTrap extends TriggerObject {
 
   constructor(
     sheets: Spritesheet[],
-    ambientazioneId: number,
     cellX: number,
     cellY: number,
     cellSize: number,
@@ -52,7 +51,6 @@ export class TimedBreakableTrap extends TriggerObject {
 
     this._holeTrap = new InstantlyDieTrap(
       sheets,
-      ambientazioneId,
       cellX,
       cellY,
       cellSize,
@@ -62,13 +60,8 @@ export class TimedBreakableTrap extends TriggerObject {
     this._holeTrap.setVisible(false);
 
     // Cover animation (idle: 2 frames)
-    // Copertura, crollo e buco sono un gruppo solo: tutti dall'ambientazione o tutti comuni.
-    const gruppo = getAmbientazioneTextures(sheets, ambientazioneId, [
-      "Grounds/trap/trap_1", "Grounds/trap/trap_2",
-      ...Array.from({ length: 7 }, (_, i) => `Grounds/trap/trap_breaking_${i + 1}`),
-      "Grounds/trap/trap_broken",
-    ]);
-    const coverFrames = gruppo.slice(0, 2);
+    // La trappola è la stessa in tutte le ambientazioni, perché si riconosca sempre: attorno si vede il loro pavimento.
+    const coverFrames = [1, 2].map((n) => getTexture(sheets, `Grounds/trap/trap_${n}`));
     this._coverAnim = new SpriteAnimation(
       coverFrames,
       [],
@@ -83,7 +76,7 @@ export class TimedBreakableTrap extends TriggerObject {
     container.addChild(this._coverSprite);
 
     // Breaking animation (7 frames)
-    const breakFrames = gruppo.slice(2, 9);
+    const breakFrames = Array.from({ length: 7 }, (_, i) => getTexture(sheets, `Grounds/trap/trap_breaking_${i + 1}`));
     this._breakingAnim = new SpriteAnimation(
       breakFrames,
       [],
@@ -92,8 +85,7 @@ export class TimedBreakableTrap extends TriggerObject {
     );
 
     // Broken state sprite
-    const brokenTex = gruppo[9]!;
-    this._brokenSprite = new Sprite(brokenTex);
+    this._brokenSprite = new Sprite(getTexture(sheets, "Grounds/trap/trap_broken"));
     this._brokenSprite.anchor.set(0.5);
     this._brokenSprite.x = cx;
     this._brokenSprite.y = cy;
