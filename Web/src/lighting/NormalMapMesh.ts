@@ -1,4 +1,4 @@
-import { Filter, GlProgram, GpuProgram, Texture, UniformGroup } from "pixi.js";
+import { Container, GlProgram, GpuProgram, Mesh, MeshGeometry, Shader, Texture, UniformGroup } from "pixi.js";
 
 // ---------------------------------------------------------------------------
 // WGSL shader (WebGPU) — vertex + fragment in one source
@@ -16,13 +16,17 @@ export const FOOT_KIND = { cima: 0x40, piede: 0x80, altezza: 0xff } as const;
 const wgslSource = /* wgsl */ `
 const FOOT_SCALE: f32 = ${FOOT_SCALE}.0;
 const FOOT_OFFSET: f32 = ${FOOT_OFFSET}.0;
-struct GlobalFilterUniforms {
-    uInputSize:    vec4<f32>,
-    uInputPixel:   vec4<f32>,
-    uInputClamp:   vec4<f32>,
-    uOutputFrame:  vec4<f32>,
-    uGlobalFrame:  vec4<f32>,
-    uOutputTexture:vec4<f32>,
+struct GlobalUniforms {
+    uProjectionMatrix:     mat3x3<f32>,
+    uWorldTransformMatrix: mat3x3<f32>,
+    uWorldColorAlpha:      vec4<f32>,
+    uResolution:           vec2<f32>,
+};
+
+struct LocalUniforms {
+    uTransformMatrix: mat3x3<f32>,
+    uColor:           vec4<f32>,
+    uRound:           f32,
 };
 
 struct NormalMapUniforms {
@@ -36,39 +40,30 @@ struct NormalMapUniforms {
     uNormalMapSize: vec2<f32>,   // xy = normal map size in pixels
 };
 
-@group(0) @binding(0) var<uniform> gfu: GlobalFilterUniforms;
-@group(0) @binding(1) var uTexture:  texture_2d<f32>;
-@group(0) @binding(2) var uSampler:  sampler;
+@group(0) @binding(0) var<uniform> globalUniforms: GlobalUniforms;
+@group(1) @binding(0) var<uniform> localUniforms: LocalUniforms;
 
-@group(1) @binding(0) var<uniform> normalMapUniforms: NormalMapUniforms;
-@group(1) @binding(1) var uNormalMap:        texture_2d<f32>;
-@group(1) @binding(2) var uNormalMapSampler: sampler;
-@group(1) @binding(3) var uSpecMap:          texture_2d<f32>;
-@group(1) @binding(4) var uSpecMapSampler:   sampler;
-@group(1) @binding(5) var uShadowMask:        texture_2d<f32>;
-@group(1) @binding(6) var uShadowMaskSampler: sampler;
-@group(1) @binding(7) var uFootMap:           texture_2d<f32>;
-@group(1) @binding(8) var uFootMapSampler:    sampler;
+@group(2) @binding(0) var<uniform> normalMapUniforms: NormalMapUniforms;
+@group(2) @binding(1) var uNormalMap:        texture_2d<f32>;
+@group(2) @binding(2) var uNormalMapSampler: sampler;
+@group(2) @binding(3) var uSpecMap:          texture_2d<f32>;
+@group(2) @binding(4) var uSpecMapSampler:   sampler;
+@group(2) @binding(5) var uShadowMask:        texture_2d<f32>;
+@group(2) @binding(6) var uShadowMaskSampler: sampler;
+@group(2) @binding(7) var uFootMap:           texture_2d<f32>;
+@group(2) @binding(8) var uFootMapSampler:    sampler;
+@group(2) @binding(9) var uTexture:           texture_2d<f32>;
+@group(2) @binding(10) var uSampler:          sampler;
 
 struct VSOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) uv: vec2<f32>,
 };
 
-fn filterVertexPosition(aPosition: vec2<f32>) -> vec4<f32> {
-    var pos = aPosition * gfu.uOutputFrame.zw + gfu.uOutputFrame.xy;
-    pos.x = pos.x * (2.0 / gfu.uOutputTexture.x) - 1.0;
-    pos.y = pos.y * (2.0 * gfu.uOutputTexture.z / gfu.uOutputTexture.y) - gfu.uOutputTexture.z;
-    return vec4<f32>(pos, 0.0, 1.0);
-}
-
-fn filterTextureCoord(aPosition: vec2<f32>) -> vec2<f32> {
-    return aPosition * (gfu.uOutputFrame.zw * gfu.uInputSize.zw);
-}
-
 @vertex
-fn mainVertex(@location(0) aPosition: vec2<f32>) -> VSOutput {
-    return VSOutput(filterVertexPosition(aPosition), filterTextureCoord(aPosition));
+fn mainVertex(@location(0) aPosition: vec2<f32>, @location(1) aUV: vec2<f32>) -> VSOutput {
+    let mvp = globalUniforms.uProjectionMatrix * globalUniforms.uWorldTransformMatrix * localUniforms.uTransformMatrix;
+    return VSOutput(vec4<f32>((mvp * vec3<f32>(aPosition, 1.0)).xy, 0.0, 1.0), aUV);
 }
 
 /**
@@ -86,16 +81,12 @@ fn faceUpright(n: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    let clampedUv = clamp(uv, gfu.uInputClamp.xy, gfu.uInputClamp.zw);
-    let diffuse = textureSample(uTexture, uSampler, clampedUv);
+    let diffuse = textureSample(uTexture, uSampler, uv);
+    let pixelPos = uv * normalMapUniforms.uNormalMapSize;
 
-    // Pixel position in screen-space — correct regardless of filter pool texture size
-    let pixelPos = clampedUv * gfu.uInputSize.xy;
-
-    // Sample normal map with corrected UV for the separate RenderTexture. Tutte le texture si leggono prima
-    // dell'uscita anticipata: WGSL vuole textureSample in un flusso uniforme, e dopo un return che dipende dal
-    // pixel il modulo non compila.
-    let normalMapUv   = pixelPos / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0));
+    // Tutte le texture si leggono prima dell'uscita anticipata: WGSL vuole textureSample in un flusso uniforme, e dopo
+    // un return che dipende dal pixel il modulo non compila.
+    let normalMapUv   = uv;
     let normalSample  = textureSample(uNormalMap, uNormalMapSampler, normalMapUv);
     let specSample    = textureSample(uSpecMap, uSpecMapSampler, normalMapUv);
 
@@ -164,33 +155,23 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 `;
 
 // ---------------------------------------------------------------------------
-// GLSL vertex (standard PixiJS filter vertex)
+// GLSL vertex
 // ---------------------------------------------------------------------------
 const glslVert = /* glsl */ `
 precision highp float;
-precision highp int;
 
 in vec2 aPosition;
+in vec2 aUV;
 out vec2 vTextureCoord;
 
-uniform highp vec4 uInputSize;
-uniform highp vec4 uOutputFrame;
-uniform highp vec4 uOutputTexture;
-
-vec4 filterVertexPosition(void) {
-    vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;
-    position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;
-    position.y = position.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z;
-    return vec4(position, 0.0, 1.0);
-}
-
-vec2 filterTextureCoord(void) {
-    return aPosition * (uOutputFrame.zw * uInputSize.zw);
-}
+uniform mat3 uProjectionMatrix;
+uniform mat3 uWorldTransformMatrix;
+uniform mat3 uTransformMatrix;
 
 void main(void) {
-    gl_Position  = filterVertexPosition();
-    vTextureCoord = filterTextureCoord();
+    mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
+    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
+    vTextureCoord = aUV;
 }
 `;
 
@@ -213,9 +194,6 @@ uniform sampler2D uSpecMap;
 uniform sampler2D uShadowMask;
 uniform sampler2D uFootMap;
 
-uniform highp vec4 uInputSize;
-uniform highp vec4 uInputClamp;
-
 uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height
 uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
 uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
@@ -234,17 +212,14 @@ vec3 faceUpright(vec3 n) {
 }
 
 void main(void) {
-    vec2 uv = clamp(vTextureCoord, uInputClamp.xy, uInputClamp.zw);
+    vec2 uv = vTextureCoord;
     vec4 diffuse = texture(uTexture, uv);
 
     // Early-out: same threshold as WGSL to avoid black-halo accumulation on semi-transparent edges.
     if (diffuse.a < 0.5) { finalColor = vec4(0.0); return; }
 
-    // Pixel position in screen-space — correct regardless of filter pool texture size
-    vec2 pixelPos = uv * uInputSize.xy;
-
-    // Sample normal map with corrected UV for the separate RenderTexture
-    vec2 normalMapUv   = pixelPos / max(uNormalMapSize, vec2(1.0));
+    vec2 pixelPos = uv * uNormalMapSize;
+    vec2 normalMapUv = uv;
     vec4 normalSample  = texture(uNormalMap, normalMapUv);
     vec4 specSample    = texture(uSpecMap, normalMapUv);
 
@@ -292,24 +267,28 @@ void main(void) {
 }
 `;
 
-// ---------------------------------------------------------------------------
-// NormalMapFilter class
-// ---------------------------------------------------------------------------
+/** I programmi sono gli stessi per ogni luce: compilati una volta sola. */
+let programs: { gpuProgram: GpuProgram; glProgram: GlProgram } | null = null;
 
-export class NormalMapFilter extends Filter {
+/**
+ * La luce di una sorgente sulla scena (pavimento o oggetti): un rettangolo grande quanto la RT, sommato a quelli delle
+ * altre luci nella stessa passata.
+ *
+ * NOTE: è una mesh e non un filtro perché un filtro ricopia prima tutta la scena in una texture sua, a ogni luce.
+ */
+export class NormalMapMesh extends Mesh<MeshGeometry, Shader> {
   private readonly _normalMapUniforms: UniformGroup;
 
-  constructor() {
-    const gpuProgram = GpuProgram.from({
-      vertex: { source: wgslSource, entryPoint: "mainVertex" },
-      fragment: { source: wgslSource, entryPoint: "mainFragment" },
-    });
-
-    const glProgram = GlProgram.from({
-      vertex: glslVert,
-      fragment: glslFrag,
-      name: "normal-map-filter",
-    });
+  /** `scene` è la RT da illuminare, `normalMap` le sue normal: stessa misura. */
+  constructor(scene: Texture, normalMap: Texture) {
+    programs ??= {
+      gpuProgram: GpuProgram.from({
+        vertex: { source: wgslSource, entryPoint: "mainVertex" },
+        fragment: { source: wgslSource, entryPoint: "mainFragment" },
+      }),
+      glProgram: GlProgram.from({ vertex: glslVert, fragment: glslFrag, name: "normal-map-mesh" }),
+    };
+    const { width, height } = scene;
 
     const normalMapUniforms = new UniformGroup({
       uLightPosition: {
@@ -328,26 +307,35 @@ export class NormalMapFilter extends Filter {
       uSpecParams: { value: new Float32Array([0, 0, 0, 1]), type: "vec4<f32>" },
       uOcclusion: { value: new Float32Array([0, 0, 0, 0]), type: "vec4<f32>" },
       uLightFloor: { value: new Float32Array([0, 0, 0, 0]), type: "vec4<f32>" },
-      uNormalMapSize: { value: new Float32Array([1, 1]), type: "vec2<f32>" },
+      uNormalMapSize: { value: new Float32Array([width, height]), type: "vec2<f32>" },
     });
 
     const emptySource = Texture.EMPTY.source;
 
     super({
-      gpuProgram,
-      glProgram,
-      resources: {
-        normalMapUniforms,
-        uNormalMap: emptySource,
-        uNormalMapSampler: emptySource.style,
-        uSpecMap: emptySource,
-        uSpecMapSampler: emptySource.style,
-        uShadowMask: emptySource,
-        uShadowMaskSampler: emptySource.style,
-        uFootMap: emptySource,
-        uFootMapSampler: emptySource.style,
-      },
+      geometry: new MeshGeometry({
+        positions: new Float32Array([0, 0, width, 0, width, height, 0, height]),
+        uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+        indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+      }),
+      shader: new Shader({
+        ...programs,
+        resources: {
+          normalMapUniforms,
+          uTexture: scene.source,
+          uSampler: scene.source.style,
+          uNormalMap: normalMap.source,
+          uNormalMapSampler: normalMap.source.style,
+          uSpecMap: emptySource,
+          uSpecMapSampler: emptySource.style,
+          uShadowMask: emptySource,
+          uShadowMaskSampler: emptySource.style,
+          uFootMap: emptySource,
+          uFootMapSampler: emptySource.style,
+        },
+      }),
     });
+    this.blendMode = "add";
 
     this._normalMapUniforms = normalMapUniforms;
   }
@@ -388,7 +376,7 @@ export class NormalMapFilter extends Filter {
 
   /**
    * Specular della passata: la texture (stessa misura della normal map) e la direzione verso chi guarda, oppure
-   * null per spegnerla. Va impostata a ogni passata: il filtro è condiviso fra pavimento e oggetti.
+   * null per spegnerla.
    */
   setSpecular(texture: Texture | null, view: { x: number; y: number; z: number } = { x: 0, y: 0, z: 1 }): void {
     const u = this._normalMapUniforms.uniforms as { uSpecParams: Float32Array };
@@ -398,20 +386,20 @@ export class NormalMapFilter extends Filter {
     u.uSpecParams[2] = view.y / k;
     u.uSpecParams[3] = view.z / k;
     const source = (texture ?? Texture.EMPTY).source;
-    this.resources["uSpecMap"] = source;
-    this.resources["uSpecMapSampler"] = source.style;
+    this.shader!.resources["uSpecMap"] = source;
+    this.shader!.resources["uSpecMapSampler"] = source.style;
   }
 
   /**
    * Maschera delle ombre della luce della passata (R = quanto è in ombra, alla stessa inquadratura della normal map,
-   * a qualunque risoluzione), oppure null: la luce arriva ovunque. Va impostata a ogni passata.
+   * a qualunque risoluzione), oppure null: la luce arriva ovunque.
    */
   setShadowMask(texture: Texture | null): void {
     const u = this._normalMapUniforms.uniforms as { uOcclusion: Float32Array };
     u.uOcclusion[0] = texture ? 1 : 0;
     const source = (texture ?? Texture.EMPTY).source;
-    this.resources["uShadowMask"] = source;
-    this.resources["uShadowMaskSampler"] = source.style;
+    this.shader!.resources["uShadowMask"] = source;
+    this.shader!.resources["uShadowMaskSampler"] = source.style;
   }
 
   /**
@@ -422,19 +410,19 @@ export class NormalMapFilter extends Filter {
     const u = this._normalMapUniforms.uniforms as { uOcclusion: Float32Array };
     u.uOcclusion[1] = texture ? 1 : 0;
     const source = (texture ?? Texture.EMPTY).source;
-    this.resources["uFootMap"] = source;
-    this.resources["uFootMapSampler"] = source.style;
+    this.shader!.resources["uFootMap"] = source;
+    this.shader!.resources["uFootMapSampler"] = source.style;
   }
 
-  /**
-   * Il pavimento sotto la fiamma (pixel della RT) e la sua altezza sullo schermo, per i pixel in altezza della mappa
-   * dei piedi; null: anche loro prendono la luce sul piano dello schermo. Va impostato a ogni passata.
-   */
   /** Quanto è alta sullo schermo la cima dei muri, in pixel della RT. */
   setWallHeight(px: number): void {
     (this._normalMapUniforms.uniforms as { uOcclusion: Float32Array }).uOcclusion[2] = px;
   }
 
+  /**
+   * Il pavimento sotto la fiamma (pixel della RT) e la sua altezza sullo schermo, per i pixel in altezza della mappa
+   * dei piedi; null: anche loro prendono la luce sul piano dello schermo.
+   */
   setLightFloor(floor: { x: number; y: number; height: number } | null): void {
     const u = this._normalMapUniforms.uniforms as { uLightFloor: Float32Array };
     u.uLightFloor[0] = floor?.x ?? 0;
@@ -443,14 +431,50 @@ export class NormalMapFilter extends Filter {
     u.uLightFloor[3] = floor ? 1 : 0;
   }
 
-  /** Swap the normal map texture used by the filter. */
-  setNormalMap(texture: Texture): void {
-    const u = this._normalMapUniforms.uniforms as {
-      uNormalMapSize: Float32Array;
-    };
-    u.uNormalMapSize[0] = texture.source.width || 1;
-    u.uNormalMapSize[1] = texture.source.height || 1;
-    this.resources["uNormalMap"] = texture.source;
-    this.resources["uNormalMapSampler"] = texture.source.style;
+  /** La geometria e lo shader sono solo suoi: la mesh da sola non li libera. I programmi restano, li usano tutte. */
+  override destroy(): void {
+    const { geometry, shader } = this;
+    super.destroy();
+    geometry.destroy(true);
+    shader?.destroy();
+  }
+}
+
+/** Le luci di una passata, una mesh ciascuna, riusate da un fotogramma all'altro e disegnate con un render solo. */
+export class NormalMapPass {
+  readonly container = new Container();
+  private readonly _meshes: NormalMapMesh[] = [];
+  private _used = 0;
+
+  constructor(
+    private readonly _scene: Texture,
+    private readonly _normalMap: Texture,
+  ) {}
+
+  begin(): void {
+    this._used = 0;
+  }
+
+  /** La mesh della prossima luce. WARNING: ha ancora i valori del fotogramma prima, vanno impostati tutti. */
+  next(): NormalMapMesh {
+    let mesh = this._meshes[this._used];
+    if (!mesh) {
+      mesh = new NormalMapMesh(this._scene, this._normalMap);
+      this._meshes.push(mesh);
+      this.container.addChild(mesh);
+    }
+    mesh.visible = true;
+    this._used++;
+    return mesh;
+  }
+
+  /** Nasconde le mesh avanzate: da chiamare prima di disegnare `container`. */
+  end(): void {
+    for (let i = this._used; i < this._meshes.length; i++) this._meshes[i]!.visible = false;
+  }
+
+  destroy(): void {
+    for (const mesh of this._meshes) mesh.destroy();
+    this.container.destroy();
   }
 }

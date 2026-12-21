@@ -47,8 +47,10 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   Mark, e la sua stessa luce; i pacchi legati con un fiocco rosso, che al buio stacca.
 - [x] Ombre per tutte le luci (20/12/2026): corretto il motore, che con più luci con ombre teneva solo l'ultima; nelle
   ombre resta il buio di fondo del livello, non il nero (scelta di Francesco).
-- [ ] Prestazioni delle ombre, come problema a sé (Francesco): nei livelli 3-5 il fotogramma passa da 5-6,5 a 10-12 ms
-  su un Mac recente in Chrome (20/12/2026). Prima idea: non disegnare le luci fuori dallo schermo.
+- [x] Prestazioni delle ombre (21/12/2026): nei livelli 3-5 il fotogramma scende da 12-17 a 5-12,5 ms (Mac M6, Chrome,
+  vecchia e nuova versione alternate sulla stessa scena). Ogni luce si disegna sulla lightmap solo nel riquadro che
+  illumina, e le luci su pavimento e oggetti in una passata sola. Saltare le luci fuori schermo, la prima idea, cambiava
+  l'immagine. Ciò che resta cresce con le luci in vista: circa metà sono maschere delle ombre e lightmap.
 - [x] **Guida di stile della discesa**: `docs/AMBIENTAZIONI.md`. Le ambientazioni sono le tappe del rito, non luoghi
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
   storia: giardino → cortile del castello → corridoio dei passi → galleria degli antenati → forgia → celle

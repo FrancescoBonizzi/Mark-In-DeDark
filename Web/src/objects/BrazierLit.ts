@@ -57,7 +57,7 @@ export class BrazierLit {
         container.addChild(this._sprite);
 
         // Shadow — drawn on the ground layer (shadowContainer → _normalMappedGroundRT).
-        // Must NOT go into objectsContainer: black tinted pixels processed by NormalMapFilter give 0*lighting=0
+        // Must NOT go into objectsContainer: black tinted pixels processed by NormalMapMesh give 0*lighting=0
         // (always pure black). On the ground layer, AlphaBlend with alpha=0.8 shows 20% of the illuminated floor.
         const shadowFrames = gruppo.slice(7, 14);
         this._shadowAnimation = new SpriteAnimation(shadowFrames, [], FRAME_DURATION_MS, true);
