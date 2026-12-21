@@ -63,8 +63,4 @@ Il gioco risponde su `http://localhost:5173/mark-play/`: il percorso coincide co
 
 ## Licenza
 
-Codice, grafica e audio sono rilasciati sotto [licenza MIT](LICENSE). Penumbra resta sotto la sua licenza, riportata in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-
----
-
-Se ti è piaciuto, puoi [offrirmi un espresso](https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=DTT7P8N3TV7N6&currency_code=EUR&source=url) ☕
+Codice, grafica e audio sono rilasciati sotto [licenza MIT](LICENSE). Penumbra e il font VT323 restano sotto le loro licenze, riportate in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

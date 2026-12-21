@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "VT323";
+  src: url("/assets/fonts/VT323-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --ink: #e5e7eb;
   --accent: #ff9900;
