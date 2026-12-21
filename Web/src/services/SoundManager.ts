@@ -2,6 +2,8 @@ import {Howl, Howler} from 'howler';
 
 class SoundManager {
     private sounds: Record<string, Howl> = {};
+    /** I suoni messi in pausa da `pauseAll`: per Howler anche uno finito è «in pausa», e ripartirebbe da capo. */
+    private pausedNames: string[] = [];
 
     constructor() {
         Howler.autoUnlock = true;
@@ -25,6 +27,7 @@ class SoundManager {
     }
 
     stopAll(): void {
+        this.pausedNames = [];
         for (const key in this.sounds) {
             this.sounds[key]?.stop();
         }
@@ -32,17 +35,15 @@ class SoundManager {
 
     pauseAll(): void {
         for (const key in this.sounds) {
+            if (!this.sounds[key]?.playing()) continue;
             this.sounds[key]?.pause();
+            this.pausedNames.push(key);
         }
     }
 
     resumeAll(): void {
-        for (const key in this.sounds) {
-            const sound = this.sounds[key];
-            if (sound && (sound as any)._sounds?.some((s: any) => s._paused)) {
-                sound.play();
-            }
-        }
+        for (const key of this.pausedNames) this.sounds[key]?.play();
+        this.pausedNames = [];
     }
 }
 
