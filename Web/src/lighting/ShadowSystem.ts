@@ -3,6 +3,7 @@ import {
   BlurFilter,
   Container,
   Graphics,
+  Rectangle,
   RenderTexture,
   Sprite,
   Texture,
@@ -158,8 +159,6 @@ export class ShadowSystem {
   private readonly _objectsNormalRT: RenderTexture;
   private readonly _normalMappedObjectsRT: RenderTexture;
   private readonly _lightmap: RenderTexture;
-  private readonly _perLightRT: RenderTexture;
-  private readonly _blurredRT: RenderTexture;
   private readonly _lightTexture: Texture;
   /**
    * Mappa dei piedi degli oggetti: per ogni pixel di uno sprite con un piede (`piedi.ts`), la y di schermo del punto
@@ -206,8 +205,13 @@ export class ShadowSystem {
    */
   readonly shadowContainer = new Container();
 
-  /** Reused blur filter for the shadow lightmap pass. */
+  /** Sfocatura delle maschere delle ombre (passata 2d). */
   private readonly _blurFilter = new BlurFilter({ strength: 3, quality: 2 });
+  /**
+   * Sfocatura di una luce sulla lightmap (passata 7), che la somma alle altre. Il suo riquadro può uscire dallo schermo:
+   * ritagliato, non avrebbe più la misura che serve a `_lightmapFrame`.
+   */
+  private readonly _lightmapBlurFilter = new BlurFilter({ strength: 3, quality: 2, clipToViewport: false });
   /** Reused normal-map filter (blendMode = 'add' always). */
   private readonly _normalMapFilter = new NormalMapFilter();
 
@@ -228,14 +232,10 @@ export class ShadowSystem {
   private readonly _objectsNMSprite!: Sprite;
   /** Container with NM filter; reused for per-light NM objects pass. */
   private readonly _objectsNMFilterContainer!: Container;
-  /** Sprite wrapping _perLightRT; child of _blurPassContainer. */
-  private readonly _perLightReuseSprite!: Sprite;
-  /** Container with blur filter; reused each frame for blur pass. */
-  private readonly _blurPassContainer!: Container;
-  /** Sprite wrapping _blurredRT with additive blend; reused for lightmap composite. */
-  private readonly _blurredCompositeSprite!: Sprite;
-  /** Contenitore di _blurredCompositeSprite, perché il suo blend additivo valga. */
-  private readonly _blurredCompositeContainer: Container;
+  /** Contenitore con `_lightmapBlurFilter`: ci passa una luce alla volta, disegnata solo nel suo riquadro. */
+  private readonly _lightmapBlurContainer: Container;
+  /** Riquadro della luce in corso, senza il margine che il filtro aggiunge da sé (vedi `_lightmapFrame`). */
+  private readonly _lightmapFilterArea = new Rectangle();
   /** Sprite wrapping _specularMaskedRT with additive blend; reused for NM ground composite. */
   private readonly _specMaskedCompositeSprite!: Sprite;
   /** Sprite wrapping _specularLightmaskRT; reused for specular masked step. */
@@ -289,8 +289,6 @@ export class ShadowSystem {
     this._normalMappedObjectsRT = mkRT();
     this._objectsSpecularRT = mkRT();
     this._lightmap = mkRT();
-    this._perLightRT = mkRT();
-    this._blurredRT = mkRT();
     this._footRT = mkRT();
     this._maskScratchRT = this._createMaskRT();
     this._maskContainer = new Container();
@@ -316,17 +314,10 @@ export class ShadowSystem {
     this._objectsNMFilterContainer.filters = [this._normalMapFilter];
     this._objectsNMFilterContainer.addChild(this._objectsNMSprite);
 
-    this._perLightReuseSprite = new Sprite(this._perLightRT);
-    this._blurPassContainer = new Container();
-    this._blurPassContainer.filters = [this._blurFilter];
-    this._blurPassContainer.addChild(this._perLightReuseSprite);
-
-    this._blurredCompositeSprite = new Sprite(this._blurredRT);
-    this._blurredCompositeSprite.blendMode = 'add';
-    // Lo sprite va dentro un contenitore: PixiJS ignora il blendMode del contenitore radice di render(), e da radice
-    // ogni luce copriva la precedente invece di sommarsi (con due luci con ombre restava solo l'ultima).
-    this._blurredCompositeContainer = new Container();
-    this._blurredCompositeContainer.addChild(this._blurredCompositeSprite);
+    this._lightmapBlurFilter.blendMode = "add";
+    this._lightmapBlurContainer = new Container();
+    this._lightmapBlurContainer.filters = [this._lightmapBlurFilter];
+    this._lightmapBlurContainer.filterArea = this._lightmapFilterArea;
 
     this._specMaskedCompositeSprite = new Sprite(this._specularMaskedRT);
     this._specMaskedCompositeSprite.blendMode = 'add';
@@ -759,27 +750,28 @@ export class ShadowSystem {
       if (!light.castsShadows) continue;
       if (debug.singleLightIndex !== undefined && i !== debug.singleLightIndex) continue;
 
+      // Il bagliore, o il cerchio sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
+      const usaBagliore = this._usesGlow(light);
+      const centro = usaBagliore
+        ? { x: light.position.x + light.deltaForGround.x, y: light.position.y + light.deltaForGround.y }
+        : light.getPenumbraPosition();
+      this._lightmapBlurFilter.strength = light.sourceRadius * 0.15 * k;
+      if (!this._lightmapFrame(centro, this._reach(light), cw)) continue;
+
       const perLightContainer = new Container();
       perLightContainer.position.copyFrom(cw.position);
       perLightContainer.scale.copyFrom(cw.scale);
       perLightContainer.pivot.copyFrom(cw.pivot);
 
-      const penumbraPos = light.getPenumbraPosition();
-
       // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark e la candela posata), il
       // cerchio colorato per loro due. Qui dentro, così le ombre dei muri lo tagliano.
-      const usaBagliore = this._usesGlow(light);
       const lightSprite = new Sprite(usaBagliore ? this._glowTexture! : this._lightTexture);
       lightSprite.anchor.set(0.5);
+      lightSprite.position.copyFrom(centro);
       if (usaBagliore) {
         lightSprite.scale.set(light.lightMaskScale);
-        lightSprite.x = light.position.x + light.deltaForGround.x;
-        lightSprite.y = light.position.y + light.deltaForGround.y;
       } else {
         lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
-        // Il cerchio sta sul pavimento sotto la fiamma, dove partono anche le ombre (MarkLight.floorY).
-        lightSprite.x = penumbraPos.x;
-        lightSprite.y = penumbraPos.y;
         // Sulla lightmap le luci si sommano al buio di fondo, quindi ognuna porta solo quanto lo supera: al centro
         // della luce si arriva al suo colore, nelle sue ombre resta il buio di fondo (non il nero).
         lightSprite.tint = this._lightOverAmbient(light.currentColor);
@@ -805,15 +797,10 @@ export class ShadowSystem {
         perLightContainer.addChild(hullFillGfx);
       }
 
-      renderer.render({ container: perLightContainer, target: this._perLightRT, clear: true });
+      // Sfocata e sommata alla lightmap dal filtro, nel solo riquadro della luce.
+      this._lightmapBlurContainer.addChild(perLightContainer);
+      renderer.render({ container: this._lightmapBlurContainer, target: this._lightmap, clear: false });
       perLightContainer.destroy({ children: true });
-
-      // Blur pass — use pre-created container (no allocation)
-      this._blurFilter.strength = light.sourceRadius * 0.15 * k;
-      renderer.render({ container: this._blurPassContainer, target: this._blurredRT, clear: true });
-
-      // Additive composite → lightmap (pre-created sprite)
-      renderer.render({ container: this._blurredCompositeContainer, target: this._lightmap, clear: false });
     }
 
     // ------------------------------------------------------------------
@@ -898,14 +885,9 @@ export class ShadowSystem {
     this._objectsNMFilterContainer.destroy();
     this._objectsNMSprite.destroy();
 
-    this._blurPassContainer.filters = [];
-    this._blurPassContainer.removeChildren();
-    this._blurPassContainer.destroy();
-    this._perLightReuseSprite.destroy();
+    this._lightmapBlurContainer.filters = [];
+    this._lightmapBlurContainer.destroy();
 
-    this._blurredCompositeContainer.removeChildren();
-    this._blurredCompositeContainer.destroy();
-    this._blurredCompositeSprite.destroy();
     this._specMaskedCompositeSprite.destroy();
     this._specLightmaskCopySprite.destroy();
     this._specMultiplySprite.destroy();
@@ -921,8 +903,6 @@ export class ShadowSystem {
     this._normalMappedObjectsRT.destroy();
     this._objectsSpecularRT.destroy();
     this._lightmap.destroy();
-    this._perLightRT.destroy();
-    this._blurredRT.destroy();
     this._footRT.destroy();
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
@@ -937,6 +917,7 @@ export class ShadowSystem {
     this._lightmapSprite.destroy();
     this._normalMappedObjectsSprite.destroy();
     this._blurFilter.destroy();
+    this._lightmapBlurFilter.destroy();
     this._normalMapFilter.destroy();
     this.playerDeathContainer.destroy({ children: true });
     // La neve la crea e la distrugge gamebootstrap: qui si toglie solo il contenitore.
@@ -1199,6 +1180,28 @@ export class ShadowSystem {
   private _reach(light: MarkLight): number {
     if (!this._usesGlow(light)) return light.radius;
     return (this._glowTexture!.width / 2) * light.lightMaskScale;
+  }
+
+  /**
+   * Mette in `_lightmapFilterArea` il riquadro della RT in cui la luce schiarisce il pavimento, sfocatura compresa.
+   * False se non tocca lo schermo: la luce sulla lightmap non si vede.
+   *
+   * WARNING: col margine del filtro il lato è una potenza di 2, la misura delle texture che PixiJS riusa fra un filtro
+   * e l'altro senza pulirle. Un riquadro più piccolo della sua texture sfocherebbe nel bordo i resti di un'altra luce.
+   */
+  private _lightmapFrame(centro: { x: number; y: number }, raggio: number, cw: Container): boolean {
+    const { sx, sy } = this._worldToScreen(centro.x, centro.y, cw);
+    const { strength, padding } = this._lightmapBlurFilter;
+    // Le due passate di BlurFilter leggono in tutto fino a 2,7 volte la sua forza.
+    const mezzo = raggio * cw.scale.x + 3 * strength + 1;
+    const lato = 2 ** Math.ceil(Math.log2(2 * mezzo));
+    const x = Math.round(sx) - lato / 2;
+    const y = Math.round(sy) - lato / 2;
+    const margine = Math.trunc(padding);
+    this._lightmapFilterArea.x = x + margine;
+    this._lightmapFilterArea.y = y + margine;
+    this._lightmapFilterArea.width = this._lightmapFilterArea.height = lato - 2 * margine;
+    return x < GAME_W && y < GAME_H && x + lato > 0 && y + lato > 0;
   }
 
   /** Il colore di una luce meno il buio di fondo, canale per canale, mai sotto zero. */
