@@ -2,6 +2,7 @@ import { CharacterActions } from '../interaction/CharacterActions';
 import type { IEnemyAI } from './IEnemyAI';
 import type { Enemy } from '../characters/Enemy';
 import type { Candle } from '../objects/Candle';
+import { CELL_SIZE } from '../grid/GameCell';
 
 const enum KillCandleStatus { WalkingToCandle, Smashing, Ended }
 
@@ -26,12 +27,12 @@ export class KillCandleAI implements IEnemyAI {
         this._actions = [...actions];
         this._nextAI = nextAI;
         this._killDurationMS = killDurationMS;
-        candle.isBeingFollowed = true;
     }
 
     update(enemy: Enemy, _deltaMS: number): CharacterActions {
         switch (this._status) {
             case KillCandleStatus.WalkingToCandle: {
+                this._candle.isStillFollowed = () => enemy.currentAI === this && !enemy.isDying && !enemy.isDead;
                 // If candle already died (killed by another enemy) abort
                 if (!this._candle.isAlive) {
                     return enemy.setNewAI(this._nextAI);
@@ -39,6 +40,8 @@ export class KillCandleAI implements IEnemyAI {
                 if (this._actions.length > 0) {
                     return this._actions.shift()!;
                 }
+                // Una porta chiusa a metà strada lo ferma prima: la candela non si spegne da un'altra cella.
+                if (!this._isOnCandleCell(enemy)) return enemy.setNewAI(this._nextAI);
                 // Arrived — kill the candle
                 this._candle.die(this._killDurationMS);
                 enemy.attack();
@@ -58,5 +61,11 @@ export class KillCandleAI implements IEnemyAI {
             case KillCandleStatus.Ended:
                 return enemy.setNewAI(this._nextAI);
         }
+    }
+
+    private _isOnCandleCell(enemy: Enemy): boolean {
+        const c = this._candle.collisionRectangle;
+        const { x, y } = enemy.worldCenter;
+        return Math.abs(x - (c.x + c.width / 2)) < CELL_SIZE / 2 && Math.abs(y - (c.y + c.height / 2)) < CELL_SIZE / 2;
     }
 }

@@ -25,6 +25,11 @@ export class PlayerHunterAI implements IEnemyAI {
         this._candlesManager = candlesManager;
     }
 
+    /** Tornando all'inseguimento: la strada in sospeso era calcolata da un'altra cella. */
+    resume(): void {
+        this._actions = [];
+    }
+
     update(enemy: Enemy, deltaMS: number): CharacterActions {
         // Check candles first
         const cell = enemy.currentCell;

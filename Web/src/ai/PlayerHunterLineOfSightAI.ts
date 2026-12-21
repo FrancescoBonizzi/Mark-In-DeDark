@@ -61,6 +61,11 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
         SoundManagerInstance.play('patrolSeenYou', `${AssetsRoot}assets/sounds/effects/PatrolSeenYou.wav`, { volume: 0.7 });
     }
 
+    /** Tornando all'inseguimento: la strada in sospeso era calcolata da un'altra cella. */
+    resume(): void {
+        this._actions = [];
+    }
+
     update(enemy: Enemy, deltaMS: number): CharacterActions {
         switch (this._status) {
             case HuntStatus.Following: {

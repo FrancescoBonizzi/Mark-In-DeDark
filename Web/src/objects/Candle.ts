@@ -29,8 +29,8 @@ export class Candle {
     private _dyingElapsed = 0;
     private _DYING_DURATION_MS = 3000;
 
-    /** True when an enemy is already heading toward this candle (prevents double-targeting). */
-    isBeingFollowed = false;
+    /** Dice se il nemico che ha scelto questa candela la vuole ancora; lo imposta KillCandleAI. */
+    isStillFollowed: (() => boolean) | null = null;
 
     constructor(
         sheets: Spritesheet[],
@@ -79,6 +79,9 @@ export class Candle {
 
         this.collisionRectangle = new Rectangle(x - 24, y - 24, 48, 48);
     }
+
+    /** Un nemico ci sta andando: gli altri non la scelgono. Se lui muore o cambia idea, torna libera. */
+    get isBeingFollowed(): boolean { return this.isStillFollowed?.() ?? false; }
 
     get isAlive(): boolean { return !this._isDying || this._dyingElapsed < this._DYING_DURATION_MS; }
     get isDead(): boolean { return this._isDying && this._dyingElapsed >= this._DYING_DURATION_MS; }
