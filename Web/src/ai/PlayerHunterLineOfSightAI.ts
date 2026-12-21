@@ -69,7 +69,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                 if (cell && enemy.nCellsCandleRange !== null) {
                     const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange, this._grid);
                     if (result) {
-                        // Subito, nello stesso fotogramma: aspettare il prossimo farebbe perdere un passo al nemico.
+                        // Subito, nello stesso fotogramma: aspettare il prossimo lascerebbe il nemico fermo per un fotogramma.
                         enemy.setNewAI(new KillCandleAI(result.candle, result.actions, this));
                         return enemy.currentAI.update(enemy, deltaMS);
                     }

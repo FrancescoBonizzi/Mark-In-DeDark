@@ -766,8 +766,8 @@ export class ShadowSystem {
 
       const penumbraPos = light.getPenumbraPosition();
 
-      // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark), il
-      // cerchio colorato per Mark. Qui dentro, così le ombre dei muri lo tagliano.
+      // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark e la candela posata), il
+      // cerchio colorato per loro due. Qui dentro, così le ombre dei muri lo tagliano.
       const usaBagliore = this._usesGlow(light);
       const lightSprite = new Sprite(usaBagliore ? this._glowTexture! : this._lightTexture);
       lightSprite.anchor.set(0.5);
@@ -818,7 +818,7 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 7b. Additional glow mask on lightmap (RC1)
-        //     Effects/glow at Position+(0,100), scale lightMaskScale, additive blend
+    //     Effects/glow at Position+(0,100), scale lightMaskScale, additive blend
     // ------------------------------------------------------------------
     if (this._glowTexture && this.lights.length > 0) {
       const glowContainer = new Container();
@@ -1190,7 +1190,7 @@ export class ShadowSystem {
     };
   }
 
-  /** Se la luce schiarisce il pavimento col bagliore (Effects/glow) invece che col cerchio colorato di Mark. */
+  /** Se la luce schiarisce il pavimento col bagliore (Effects/glow) invece che col cerchio colorato di Mark e della candela posata. */
   private _usesGlow(light: MarkLight): boolean {
     return this._glowTexture !== null && light.isGlowEnabled && light.drawInAdditionalLightMask;
   }

@@ -57,7 +57,7 @@ export class PatrolAI implements IEnemyAI {
                 const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange ?? 3, this._grid);
                 if (result) {
                     const killAI = new KillCandleAI(result.candle, result.actions, this, this._killDurationMS);
-                    // Subito, nello stesso fotogramma: aspettare il prossimo farebbe perdere un passo al nemico.
+                    // Subito, nello stesso fotogramma: aspettare il prossimo lascerebbe il nemico fermo per un fotogramma.
                     enemy.setNewAI(killAI);
                     return enemy.currentAI.update(enemy, deltaMS);
                 }

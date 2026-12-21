@@ -543,7 +543,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
     // Decode: [0,1] → [-1,1], flip Y per convenzione screen-space
     var n = normalSample.rgb * 2.0 - 1.0;
-    n.y = -n.y;   // ← CRITICO: flip Y perché sullo schermo Y va verso il basso
+    n.y = -n.y;   // ← CRITICO: flip Y: nella normal map il verde va verso l'alto, sullo schermo Y va verso il basso
     n = normalize(n);
 
     // Vettore luce: da pixel a luce in screen-space (xy in pixel, z = altezza)
@@ -706,13 +706,13 @@ I valori del codice, tarati a zoom 8/15.
 
 | Entità         | color1                   | color2                        |
 | -------------- | ------------------------ | ----------------------------- |
-| Player         | 0xFFEDD6 (giallo caldo)  | 0xFFFFFF (bianco)             |
+| Player, Candle | 0xFFC489 (fiamma, ~3500 K) | 0xFFBB78 (fiamma, ~3200 K)  |
 | Skeleton       | 0xC476F0 (viola)         | 0x9159B2 (viola scuro)        |
 | Zombie         | 0x8BEF5A (verde)         | 0x6DBC45 (verde scuro)        |
 | Goblin         | 0xCAF076 (giallo-verde)  | 0xC3E27C (giallo-verde scuro) |
-| Taurus         | 0xFF2600 (rosso)         | 0xC9341A (rosso scuro)        |
+| Taurus         | 0xFF8C5A (rosso-arancio tenue) | 0xE07050 (rosso-arancio scuro) |
 | Ghost          | 0x9CEEC0 (verde menta)   | 0xEFC0E3 (rosa)               |
-| Candle/Brazier | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
+| BrazierLit     | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
 
 ---
 
@@ -881,8 +881,8 @@ Stage compositing (automatico PixiJS):
 
 ## Dettagli non ovvi e critici
 
-1. **Y-flip in normal map shader**: `n.y = -n.y` compensa la convenzione Y-down del sistema
-   di coordinate schermo (e delle normal map, disegnate con la stessa convenzione).
+1. **Y-flip in normal map shader**: `n.y = -n.y` serve perché le due convenzioni sono opposte: nelle normal map
+   il verde alto guarda verso l'alto (`codifica_normal` in `pulisci-immagini.py`), sullo schermo la Y va verso il basso.
 
 2. **Luci tarate a uno zoom fisso**: `z`, distanze² e blur sono in pixel di RT a zoom 8/15 e
    `ShadowSystem.update` li riporta allo zoom attuale (k, k², k). Cambiando lo zoom non si ritoccano le luci.
