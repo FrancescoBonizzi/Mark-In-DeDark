@@ -479,6 +479,8 @@ export async function initGame(
         cy,
         CELL_SIZE,
         grid!.groundContainer,
+        grid!.groundNormalContainer,
+        grid!.groundSpecularContainer,
         () => camera?.startShake(1),
         player ? [player] : [],
       );

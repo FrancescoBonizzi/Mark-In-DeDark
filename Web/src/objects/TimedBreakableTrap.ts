@@ -29,6 +29,7 @@ export class TimedBreakableTrap extends TriggerObject {
   private readonly _breakingAnim: SpriteAnimation;
   private readonly _brokenSprite: Sprite;
   private readonly _holeTrap: InstantlyDieTrap;
+  private readonly _lightMapSprites: Sprite[] = [];
 
   private readonly _container: Container;
 
@@ -38,6 +39,8 @@ export class TimedBreakableTrap extends TriggerObject {
     cellY: number,
     cellSize: number,
     container: Container,
+    normalContainer: Container,
+    specularContainer: Container,
     onGoingToBreak?: () => void,
     affectedCharacters: Character[] = [],
   ) {
@@ -74,6 +77,16 @@ export class TimedBreakableTrap extends TriggerObject {
     this._coverSprite.y = cy;
     this._coverSprite.zIndex = Z_GROUND_OBJECTS;
     container.addChild(this._coverSprite);
+
+    // Sotto la pietra il rilievo e il lucido del pavimento non valgono: li coprono due mappe neutre della sua sagoma.
+    for (const [mappa, strato] of [["normal", normalContainer], ["spec", specularContainer]] as const) {
+      const s = new Sprite(getTexture(sheets, `Grounds/trap/trap_${mappa}`));
+      s.anchor.set(0.5);
+      s.position.set(cx, cy);
+      s.zIndex = Z_GROUND_OBJECTS;
+      strato.addChild(s);
+      this._lightMapSprites.push(s);
+    }
 
     // Breaking animation (7 frames)
     const breakFrames = Array.from({ length: 7 }, (_, i) => getTexture(sheets, `Grounds/trap/trap_breaking_${i + 1}`));
@@ -181,5 +194,6 @@ export class TimedBreakableTrap extends TriggerObject {
     this._container.removeChild(this._brokenSprite);
     this._coverSprite.destroy();
     this._brokenSprite.destroy();
+    for (const s of this._lightMapSprites) s.destroy();
   }
 }

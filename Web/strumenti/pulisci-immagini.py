@@ -1515,6 +1515,11 @@ def trappola(grezza_lastra: Path, grezza_pozzo: Path, grounds: Path) -> None:
     trap.mkdir(parents=True, exist_ok=True)
     buchi.mkdir(parents=True, exist_ok=True)
     lastra.save(trap / "trap_1.png")
+    # normal e specular neutre, comuni a tutti i fotogrammi: coprono quelle del pavimento, che si vede solo fuori dal bordo
+    for mappa, colore in (("normal", (128, 128, 255, 255)), ("spec", (0, 0, 0, 255))):
+        im = Image.new("RGBA", (CELLA, CELLA))
+        im.paste(colore, TRAPPOLA_BORDO)
+        im.save(trap / f"trap_{mappa}.png")
     affonda = lastra.copy()  # la lastra scende di un pixel sotto il piede: in cima si apre il buio
     affonda.paste(lastra.crop((x0, y0, x1, y1 - 1)), (x0, y0 + 1))
     affonda.paste((0, 0, 0, 255), (x0, y0, x1, y0 + 1))
