@@ -47,7 +47,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   Mark, e la sua stessa luce; i pacchi legati con un fiocco rosso, che al buio stacca.
 - [x] Ombre per tutte le luci (20/12/2026): corretto il motore, che con più luci con ombre teneva solo l'ultima; nelle
   ombre resta il buio di fondo del livello, non il nero (scelta di Francesco).
-- [x] Prestazioni delle ombre (21/12/2026): nei livelli 3-5 il fotogramma scende da 12-17 a 5-12,5 ms (Mac M6, Chrome,
+- [x] Prestazioni delle ombre (21/12/2026): nei livelli 3-5 il fotogramma scende da 12-16 a 4,5-10 ms (Mac M6, Chrome,
   vecchia e nuova versione alternate sulla stessa scena). Ogni luce si disegna sulla lightmap solo nel riquadro che
   illumina, e le luci su pavimento e oggetti in una passata sola. Saltare le luci fuori schermo, la prima idea, cambiava
   l'immagine. Ciò che resta cresce con le luci in vista: circa metà sono maschere delle ombre e lightmap.

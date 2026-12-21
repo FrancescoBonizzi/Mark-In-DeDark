@@ -428,8 +428,8 @@ b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne
         tint = colore della luce MENO il buio di fondo, alpha = opacity. Sommato al buio di fondo dà il colore della
         luce al centro e lascia il buio di fondo nelle sue ombre.
 
-   3. Se light.castsShadows && hulls.length > 0 (le ombre le ha già calcolate la fase 2d; per una luce fuori schermo
-      le calcola `_shadowsOf` qui):
+   3. Se light.castsShadows && hulls.length > 0 (le ombre le ha già calcolate la fase 2d; se per quella luce non
+      l'ha fatto, le calcola `_shadowsOf` qui):
          - Culling hull per-luce: seleziona hull entro 1.75 × la portata (radius, o mezzo bagliore)
             e limita a max `180` hull piu' vicini; per una luce ferma (floorY null) salta l'hull che contiene penumbraPos
             (le lanterne appese al portone d'uscita: da dentro, il muro oscurerebbe tutto)

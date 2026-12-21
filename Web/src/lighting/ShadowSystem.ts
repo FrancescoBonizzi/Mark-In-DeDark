@@ -734,7 +734,9 @@ export class ShadowSystem {
         ? { x: light.position.x + light.deltaForGround.x, y: light.position.y + light.deltaForGround.y }
         : light.getPenumbraPosition();
       this._lightmapBlurFilter.strength = light.sourceRadius * 0.15 * k;
-      if (!this._lightmapFrame(centro, this._reach(light), cw)) continue;
+      // NOTE: `radius` è il lato della texture del cerchio, quindi il doppio del raggio che si vede.
+      const raggio = usaBagliore ? this._reach(light) : light.radius / 2;
+      if (!this._lightmapFrame(centro, raggio, cw)) continue;
 
       const perLightContainer = new Container();
       perLightContainer.position.copyFrom(cw.position);
@@ -1089,7 +1091,7 @@ export class ShadowSystem {
     });
   }
 
-  /** Le ombre di un fotogramma che nessuno ha disegnato (un'uscita anticipata di debug): via prima di rifarle. */
+  /** Le ombre che la passata 7 non ha disegnato (luce saltata, o un'uscita anticipata di debug): via prima di rifarle. */
   private _destroyShadowsForLight(): void {
     for (const o of this._shadowsForLight) if (o && !o.gfx.destroyed) o.gfx.destroy();
     this._shadowsForLight = [];
