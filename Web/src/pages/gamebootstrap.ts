@@ -619,6 +619,8 @@ export async function initGame(
         pack.update(dt);
         if (
           !pack.isCollected &&
+          !player.isDying &&
+          !player.isDead &&
           intersects(player.collisionRectangle, pack.collisionRectangle)
         ) {
           pack.collect();
