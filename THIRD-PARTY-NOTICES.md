@@ -29,3 +29,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## VT323
+
+- File: `Web/public/assets/fonts/VT323-latin.woff2`
+- Autore: Peter Hull
+- Licenza: SIL Open Font License 1.1, testo in [`OFL-vt323.txt`](Web/public/assets/fonts/OFL-vt323.txt)
