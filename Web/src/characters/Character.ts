@@ -272,7 +272,7 @@ export abstract class Character {
     this._recalculateZIndex();
 
     if (this.surroundingLight) {
-      this._updateLightPosition();
+      this._updateLightPosition(deltaMS);
       this.surroundingLight.update(deltaMS);
     }
   }
@@ -796,7 +796,7 @@ export abstract class Character {
   // Torch
   // -------------------------------------------------------------------------
 
-  private _updateLightPosition(): void {
+  private _updateLightPosition(deltaMS: number): void {
     if (!this.surroundingLight || !this._torchOffsets) return;
     const offset = this._forDirection(this._torchOffsets);
     if (this._torchSpriteDeltas) {
@@ -805,15 +805,16 @@ export abstract class Character {
     this.surroundingLight.floorY = this._y + FEET_BELOW_CENTER;
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
+    const k = Numbers.lerpFactor(0.2, deltaMS);
     this.surroundingLight.position.x = lerp(
       this.surroundingLight.position.x,
       targetX,
-      0.2,
+      k,
     );
     this.surroundingLight.position.y = lerp(
       this.surroundingLight.position.y,
       targetY,
-      0.2,
+      k,
     );
   }
 

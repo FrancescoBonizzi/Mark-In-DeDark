@@ -6,6 +6,7 @@ import {
   Text,
   Texture,
   TextureSource,
+  Ticker,
 } from "pixi.js";
 import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
@@ -221,11 +222,12 @@ export async function initGame(
     "#orientation-overlay",
   );
 
-  app = new Application();
+  const questaApp = new Application();
+  app = questaApp;
 
   TextureSource.defaultOptions.scaleMode = "nearest";
 
-  await app.init({
+  await questaApp.init({
     background: "#0a0a0a",
     width: GAME_W,
     height: GAME_H,
@@ -235,7 +237,7 @@ export async function initGame(
     resolution: 1,
   });
 
-  app.canvas.classList.add("game-canvas");
+  questaApp.canvas.classList.add("game-canvas");
 
   try {
     await (
@@ -243,6 +245,13 @@ export async function initGame(
     ).lock("landscape");
   } catch {
     /* not supported on all browsers */
+  }
+
+  // Uscendo (o rientrando) mentre PixiJS si avviava, app è già un'altra o null, e il contenitore non c'è più.
+  if (app !== questaApp || !gameContainer) {
+    // Ha ancora il renderer solo se destroyGame è passata prima che finisse di avviarsi.
+    if (questaApp.renderer) questaApp.destroy(true, { children: true });
+    return;
   }
 
   resizeObserver = new ResizeObserver(resize);
@@ -260,7 +269,6 @@ export async function initGame(
   caricamento.anchor.set(0.5);
   caricamento.position.set(GAME_W / 2, GAME_H / 2);
   app.stage.addChild(caricamento);
-  const questaApp = app;
 
   try {
     const [assets, bundle] = await Promise.all([
@@ -354,7 +362,7 @@ export async function initGame(
           lightmap: levelCustomization.penumbraAmbientColor,
         },
       );
-      snowFootprints = new SnowFootprints(assets.spriteSheets, grid, app.renderer);
+      snowFootprints = new SnowFootprints(assets.spriteSheets, grid);
     }
 
     // CandlePacks from grid placements
@@ -548,6 +556,9 @@ export async function initGame(
         // Le catene del portone cadono mentre Mark esce.
         grid.exitDoor?.update(dt);
         exit?.update(dt);
+        for (const b of braziers) b.update(dt);
+        candlesManager?.update(dt);
+        aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
         snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
@@ -561,7 +572,10 @@ export async function initGame(
         exit.update(dt);
         // Mark è fermo, ma la sua candela continua a tremare.
         player.surroundingLight?.update(dt);
-        camera.updateShake();
+        camera.updateShake(dt);
+        for (const b of braziers) b.update(dt);
+        candlesManager?.updateFlames(dt);
+        aggiornaScintille(player, ticker);
         // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
         snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
@@ -603,6 +617,7 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
+          hud?.update(candlesManager?.leftCandles ?? 0, elapsedMs, true);
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -756,19 +771,12 @@ export async function initGame(
       const z = camera.getZoom();
       const targetX = player.worldCenter.x - GAME_W / 2 / z;
       const targetY = player.worldCenter.y + GAME_H / 2 / z;
-      camera.x = Numbers.lerp(camera.x, targetX, 0.1);
-      camera.y = Numbers.lerp(camera.y, targetY, 0.1);
-      camera.updateShake();
+      const k = Numbers.lerpFactor(0.1, dt);
+      camera.x = Numbers.lerp(camera.x, targetX, k);
+      camera.y = Numbers.lerp(camera.y, targetY, k);
+      camera.updateShake(dt);
 
-      // Torch fire particles
-      if (torchFireParticles) {
-        // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
-        if (!player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.surroundingLight) {
-          const p = player.surroundingLight.position;
-          torchFireParticles.addParticles(new Point(p.x, p.y));
-        }
-        torchFireParticles.update(ticker);
-      }
+      aggiornaScintille(player, ticker);
 
       snowingManager?.update(dt);
 
@@ -793,6 +801,20 @@ export async function initGame(
     console.error("[gamebootstrap] Failed to load level:", err);
     if (!caricamento.destroyed) caricamento.text = GameTexts.levelLoadFailed;
   }
+}
+
+/**
+ * Le scintille della candela di Mark: nascono finché lui è intero, anche in piedi sotto i colpi, e finché non svanisce
+ * nel portone.
+ */
+function aggiornaScintille(player: Player, ticker: Ticker): void {
+  if (!torchFireParticles) return;
+  const intero = !player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.mainSprite.alpha === 1;
+  if (intero && player.surroundingLight) {
+    const p = player.surroundingLight.position;
+    torchFireParticles.addParticles(new Point(p.x, p.y));
+  }
+  torchFireParticles.update(ticker);
 }
 
 /** La telecamera che segue Mark: lo stesso bersaglio dell'inseguimento nel game loop. */
@@ -985,7 +1007,8 @@ export function destroyGame() {
   } catch {
     /* not supported on all browsers */
   }
-  app.destroy(true, { children: true });
+  // Senza renderer PixiJS si sta ancora avviando: la distrugge initGame appena finisce.
+  if (app.renderer) app.destroy(true, { children: true });
   app = null;
   gameContainer = null;
 }

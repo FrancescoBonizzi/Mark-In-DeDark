@@ -74,6 +74,10 @@ export class CandlesManager {
         return true;
     }
 
+    updateFlames(deltaMS: number): void {
+        for (const candle of this.candles) candle.updateFlame(deltaMS);
+    }
+
     update(deltaMS: number): void {
         for (let i = this.candles.length - 1; i >= 0; i--) {
             const candle = this.candles[i]!;

@@ -93,13 +93,18 @@ export class Candle {
         this._DYING_DURATION_MS = durationMS;
     }
 
-    update(deltaMS: number): void {
-        if (this.isDead) return;
-
+    /** Solo la fiamma e la sua luce: a mondo fermo la candela tremola ma non si consuma. */
+    updateFlame(deltaMS: number): void {
         this._animation.update(deltaMS);
         this._sprite.texture = this._animation.currentFrame;
         this._normalSprite.texture = this._normalFrames[this._frames.indexOf(this._sprite.texture)] ?? this._normalFrames[0]!;
         this.surroundingLight.update(deltaMS);
+    }
+
+    update(deltaMS: number): void {
+        if (this.isDead) return;
+
+        this.updateFlame(deltaMS);
 
         if (this._isDying) {
             this._dyingElapsed += deltaMS;

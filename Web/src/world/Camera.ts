@@ -96,7 +96,8 @@ class Camera {
     this._shakeAngle = Math.PI;
   }
 
-  updateShake(): void {
+  /** Si smorza col tempo e non coi fotogrammi: a 120 Hz la scossa durerebbe la metà. */
+  updateShake(deltaMS: number): void {
     if (!this._shaking) {
       if (this._shakeOffsetX !== 0 || this._shakeOffsetY !== 0) {
         this._shakeOffsetX = 0;
@@ -112,7 +113,7 @@ class Camera {
     this._shakeOffsetY =
       Math.cos(this._shakeAngle) * this._shakeIntensity * scale;
 
-    this._shakeIntensity -= 0.25;
+    this._shakeIntensity -= 0.25 * deltaMS * 60 / 1000;
     this._shakeAngle += 150 + Math.random() * 60;
     if (this._shakeIntensity <= 0) {
       this._shaking = false;

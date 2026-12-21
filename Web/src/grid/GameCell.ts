@@ -24,7 +24,6 @@ export class GameCell {
   /** I veli neri della massa sui lati che danno sul vuoto (sopra groundSprite, con lo stesso spostamento). */
   private readonly _massFadeSprites: Sprite[] = [];
   groundSpecularSprite: Sprite | null = null;
-  private _bloodSprite: Sprite | null = null;
   private _groundContainer: Container | undefined;
 
   /** Neighbour cells by direction */
@@ -119,7 +118,6 @@ export class GameCell {
     sprite.rotation = Math.floor(Math.random() * 4) * (Math.PI / 2);
     sprite.scale.x = Math.random() < 0.5 ? -1 : 1;
     sprite.zIndex = Z_GROUND_BLOOD;
-    this._bloodSprite = sprite;
     this._groundContainer?.addChild(sprite);
   }
 
@@ -250,12 +248,6 @@ export class GameCell {
           groundSpecularContainer.addChild(this.groundSpecularSprite);
       }
     }
-  }
-
-  setVisible(visible: boolean): void {
-    if (this.groundSprite) this.groundSprite.visible = visible;
-    for (const s of this._massFadeSprites) s.visible = visible;
-    if (this._bloodSprite) this._bloodSprite.visible = visible;
   }
 
   updateWalls(deltaMS: number): void {
