@@ -17,29 +17,13 @@ Lavoriamo solo sulla versione web.
   nome: `pixel/Grounds/ambientazione4`, per esempio, non è la galleria degli antenati.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando; `PORTA=5174` usa un server tutto suo, se la 5173 la tiene il server di un altro checkout.
-- Ogni build genera anche un manifest per i livelli per popolare le pagine HTML
-
-## Tech Stack
-
-- Vite
-- Typescript
-- PixiJs
-- Howler
-- Navigo
-
-## Setup commands
-
-- `npm run dev` per eseguire il gioco
-- `npm run build` per creare un bundle
 
 ## Struttura dei file
 
-- **Assets pubblici:** `Web/public/assets/` (atlas, suoni, livelli)
 - **Livelli:** `.mark` (testo pipe-delimited, formato V5, parsati da `grid/GridLoader.ts`; i valori sono in
   `grid/enums.ts`). Chi fa il livello dipinge solo le celle percorribili (pavimento, sentiero, trappola): muri verso
   il vuoto, massa dei muri attorno alle stanze, varianti del pavimento e pezzo del sentiero li sceglie il gioco.
   Mark parte dalla cella del muro Ingresso, l'uscita è la cella del muro Uscita.
-- **Level Editor Web**: `Web/src/pages/leveleditor/` — editor visuale integrato per creare e modificare i file `.mark` direttamente nel browser
 
 ## Sprite e atlas
 
