@@ -64,6 +64,8 @@ export class Player extends Character {
   protected override endsDyingItself = true;
   private _deathPlaying = false;
   private _candlesManager: CandlesManager | null = null;
+  /** Il comando della porta dato a metà di un passo: si esegue all'arrivo nella cella. */
+  private _doorSwitchPending = false;
   /** Called when the player tries to interact but gets a feedback message. */
   onMessage: ((text: string, color: string) => void) | undefined = undefined;
 
@@ -218,13 +220,13 @@ export class Player extends Character {
   override handleInput(action: CharacterActions): void {
     if (this.isDead || this.isDying) return;
 
-    if (action === CharacterActions.DoorSwitch) {
+    if (action === CharacterActions.DoorSwitch) this._doorSwitchPending = true;
+    if (this._doorSwitchPending && !this.isMoving) {
+      this._doorSwitchPending = false;
       const cell = this.currentCell;
-      if (!this.isMoving && cell && this._grid.hasDoorOnCell(cell)) {
-        this._grid.switchDoorIfAny(cell);
-      }
-      return;
+      if (cell && this._grid.hasDoorOnCell(cell)) this._grid.switchDoorIfAny(cell);
     }
+    if (action === CharacterActions.DoorSwitch) return;
 
     if (action === CharacterActions.Candle) {
       const cell = this.currentCell;
