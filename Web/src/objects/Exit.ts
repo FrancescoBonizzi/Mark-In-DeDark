@@ -20,7 +20,7 @@ const OPACITA_ACCESA = 0.5;
 const OPACITA_MINIMO = 0.12;
 
 /**
- * La zona d'uscita (port di C# Exit.cs). Nasce con una luce flebile, e con le lanterne al minimo dove
+ * La zona d'uscita. Nasce con una luce flebile, e con le lanterne al minimo dove
  * l'ambientazione le ha. Presa la chiave, `turnOn` accende lanterne e luce. Toccata con la
  * chiave, `setOpen` apre il passaggio e il portone (catene comprese).
  */

@@ -5,7 +5,7 @@ import { zForCharacter } from '../grid/ZIndexCalculator';
 import { floatOffset } from '../world/pixelGrid';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
 
-/** Collectible key that unlocks the level exit (port of C# CollectableObject for key). */
+/** Collectible key that unlocks the level exit. */
 export class Key {
     readonly collisionRectangle: Rectangle;
     readonly surroundingLight: MarkLight;

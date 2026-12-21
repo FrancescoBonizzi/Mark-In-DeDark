@@ -1,11 +1,6 @@
 # CLAUDE.md
 
-Questo repository contiene due versioni dello stesso videgioco:
-
-- La versione legacy C# è in `/Csharp`
-- La nuova versione (web) è in `/Web`
-
-Lavoriamo solo sulla versione web.
+Il videogioco sta in `/Web`. La versione originale in C# non è più nel repository: si legge nel tag `csharp-finale`.
 
 ## Facts
 

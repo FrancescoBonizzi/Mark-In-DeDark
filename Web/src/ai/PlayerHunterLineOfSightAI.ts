@@ -24,7 +24,6 @@ const enum HuntStatus { Following, Incredulity, Lost }
 /**
  * 3-phase hunter AI active after the Skeleton spots the player:
  * Following → Incredulity (confusion look) → Lost (return to patrol).
- * (port of C# PlayerHunterLineOfSightAI)
  */
 export class PlayerHunterLineOfSightAI implements IEnemyAI {
     private readonly _player: Player;
@@ -36,9 +35,9 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
     private _elapsed = 0;
     private _incredulityPhase = 0;
     private readonly _originalSpeedMS: number;
-    /** Last player cell seen (C#: _oldDestination). */
+    /** Last player cell seen. */
     private _oldDestination: GameCell | null = null;
-    /** Last action executed while following (C#: _lastAction — used for same-cell push). */
+    /** Last action executed while following (used for same-cell push). */
     private _lastAction: CharacterActions | null = null;
 
     constructor(
@@ -70,25 +69,24 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                 if (cell && enemy.nCellsCandleRange !== null) {
                     const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange, this._grid);
                     if (result) {
-                        // C#: immediately invoke the new AI on the same frame (no one-tick delay)
+                        // Subito, nello stesso fotogramma: aspettare il prossimo farebbe perdere un passo al nemico.
                         enemy.setNewAI(new KillCandleAI(result.candle, result.actions, this));
                         return enemy.currentAI.update(enemy, deltaMS);
                     }
                 }
 
-                // C#: get player's current cell
                 const playerCell = this._grid.getCellAtPixel(
                     this._player.worldCenter.x,
                     this._player.worldCenter.y,
                 );
                 const enemyCell = enemy.currentCell;
 
-                // C#: if enemy and player share the same cell, keep pushing in last direction
+                // If enemy and player share the same cell, keep pushing in last direction
                 if (playerCell && enemyCell && playerCell === enemyCell && this._lastAction !== null) {
                     return this._lastAction;
                 }
 
-                // C#: recalculate path only when player moved to a new cell OR actions are exhausted
+                // Recalculate path only when player moved to a new cell OR actions are exhausted
                 if (playerCell !== this._oldDestination || this._actions.length === 0) {
                     const losPath = checkLineOfSight(
                         enemy,
@@ -100,7 +98,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                         this._oldDestination = playerCell ?? null;
                         this._actions = losPath;
                     }
-                    // If LoS lost but buffered actions remain, keep executing them (C# behavior)
+                    // If LoS lost but buffered actions remain, keep executing them
                 }
 
                 if (this._actions.length > 0) {

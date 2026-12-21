@@ -11,7 +11,7 @@ import { checkLineOfSight } from './LineOfSight';
 
 /**
  * Patrols normally; switches to PlayerHunterLineOfSightAI when it spots the player
- * in a straight line (port of C# PatrolHunterLineOfSightAI — Skeleton AI).
+ * in a straight line (Skeleton AI).
  */
 export class PatrolHunterLineOfSightAI extends PatrolAI implements IEnemyAI {
     private readonly _playerRef: Player;

@@ -14,7 +14,7 @@ const PHASE_DURATION_MS = 500;
 /**
  * Fallback AI: alternates between an attack phase and a random-move phase.
  * In the move phase it first tries to restore the previous AI; if that returns
- * Idle it picks a random direction (port of C# RandomMovementAI).
+ * Idle it picks a random direction.
  */
 export class RandomMovementAI implements IEnemyAI {
     private readonly _previousAI: IEnemyAI;

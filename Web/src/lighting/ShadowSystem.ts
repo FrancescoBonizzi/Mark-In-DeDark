@@ -17,10 +17,6 @@ import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapFilter } from "./NormalMap
 import { piedeDi } from "./piedi";
 import { sagomaDi } from "./sagome";
 
-// Task 1 parity: keep PixiJS render passes aligned with C# while handling web asset gaps.
-// C# had full ground normal maps; web spritesheets have partial ground normal coverage,
-// so the ground-normal RT must clear to neutral normal (0x8080FF) instead of black.
-
 const GAME_W = RENDER_W;
 const GAME_H = RENDER_H;
 /** Size (px) of the pre-rendered radial gradient texture. */
@@ -107,9 +103,9 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  * Per-frame pipeline:
  *   1. Ground base      → _groundRT
  *   2. Ground normals   → _groundNormalRT
- *   2a. Ground specular → _groundSpecularRT          (C#: specularMapRenderTarget)
- *   2b. Specular lightmask → _specularLightmaskRT    (C#: specularMapLightmaskRenderTarget, glow sprites)
- *   2c. Specular masked → _specularMaskedRT           (C#: specular × lightmask via specularmap.fx)
+ *   2a. Ground specular → _groundSpecularRT
+ *   2b. Specular lightmask → _specularLightmaskRT    (glow sprites)
+ *   2c. Specular masked → _specularMaskedRT           (specular × lightmask)
  *   3. Normal-map ground: per-light Lambertian (additive) + additive composite of specularMasked → _normalMappedGroundRT
  *   4. Objects base     → _objectsRT
  *   5. Objects normals  → _objectsNormalRT
@@ -131,7 +127,7 @@ export class ShadowSystem {
     g: 0,
     b: 0,
   };
-  /** Scale of glow sprites for specular lightmask and shadow lightmap (C# GlowScale). Set from LevelCustomization. */
+  /** Scale of glow sprites for specular lightmask and shadow lightmap. Set from LevelCustomization. */
   glowScale = 2.0;
 
   private readonly _camera: Camera;
@@ -148,7 +144,7 @@ export class ShadowSystem {
   private readonly _objectsContainer: Container;
   private readonly _objectsNormalContainer: Container;
 
-  /** Glow sprite texture used for specular lightmask and shadow lightmap (C# Effects/glow). Null if not available. */
+  /** Glow sprite texture used for specular lightmask and shadow lightmap (Effects/glow). Null if not available. */
   private readonly _glowTexture: Texture | null;
 
   // RenderTextures
@@ -204,9 +200,9 @@ export class ShadowSystem {
   private _deathFadeDurationMs = 1500;
 
   /**
-   * Container for character shadow sprites (C# drawShadows pass).
+   * Container for character shadow sprites.
    * Rendered onto _normalMappedGroundRT after the normal-map pass, in AlphaBlend,
-   * with camera transform applied — same as C# Passo 1G second SpriteBatch.
+   * with camera transform applied.
    */
   readonly shadowContainer = new Container();
 
@@ -504,21 +500,20 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 2. Ground normals → _groundNormalRT (neutral normal 0x8080FF fill)
-    // Il C# puliva a nero perché ogni cella di terreno aveva la sua normal map; qui in diverse ambientazioni
-    // manca, quindi si riempie con la normal neutra.
+    // Non col nero: in diverse ambientazioni il terreno non ha la sua normal map, e lì vale la normal neutra.
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._groundNormalRT, clear: true, clearColor: [0x80 / 255, 0x80 / 255, 1, 1] });
     renderWithCam(this._groundNormalContainer, this._groundNormalRT, false);
 
     // ------------------------------------------------------------------
-    // 2a. Ground specular → _groundSpecularRT (C#: specularMapRenderTarget)
+    // 2a. Ground specular → _groundSpecularRT
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._groundSpecularRT, clear: true, clearColor: [0, 0, 0, 1] });
     renderWithCam(this._groundSpecularContainer, this._groundSpecularRT, false);
 
     // ------------------------------------------------------------------
     // 2b. Specular lightmask → _specularLightmaskRT
-    //     C#: glow sprites from all lights with NonPremultiplied blend (specularMapLightmaskRenderTarget)
+    //     Glow sprites from all lights
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._specularLightmaskRT, clear: true, clearColor: [0, 0, 0, 1] });
     if (this._glowTexture && this.lights.length > 0) {
@@ -535,7 +530,6 @@ export class ShadowSystem {
         if (!light.enabled || !light.isGlowEnabled) continue;
         const glow = new Sprite(this._glowTexture);
         glow.anchor.set(0.5);
-        // C#: _specularGlowDrawingInfos.Position = Position + (0, 100), Scale = GlowScale
         glow.x = light.position.x + light.deltaForGround.x;
         glow.y = light.position.y + light.deltaForGround.y;
         glow.scale.set(this.glowScale);
@@ -553,7 +547,7 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 2c. Specular masked → _specularMaskedRT
-    //     C#: specularmap.fx → return specular * lightmask (pixel multiply)
+    //     specular * lightmask (pixel multiply)
     // ------------------------------------------------------------------
     // Start with the lightmask as base (pre-created sprite)
     renderer.render({ container: this._specLightmaskCopySprite, target: this._specularMaskedRT, clear: true });
@@ -579,14 +573,14 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 3. Normal-map ground pass → _normalMappedGroundRT
-    //    C#: AmbientColor è dentro lo shader, accumulato N volte via additive blend
+    //    L'ambient è dentro lo shader, accumulato una volta per luce via additive blend
     //    Per-light: additive Lambertian + ambient per-pass
-    //    Al termine: composizione additiva di _specularMaskedRT (C#: additive blend specular + NM)
+    //    Al termine: composizione additiva di _specularMaskedRT
     // ------------------------------------------------------------------
     // Clear RT to black — l'ambient viene ora accumulato dallo shader per ogni luce
     renderer.render({ container: this._emptyContainer, target: this._normalMappedGroundRT, clear: true, clearColor: [0, 0, 0, 1] });
 
-    // C#: composizione specular+lightmask (BlendState.Additive) eseguita PRIMA del loop NM.
+    // La composizione additiva di specular e lightmask si fa PRIMA del loop delle luci.
     // Additivo è commutativo (A+B = B+A) e renderlo qui (su RT pulita da black fill) evita il
     // problema PixiJS 8 per cui i render diretti su una RT già usata come filter-target si comportano
     // come overwrite invece di accumulo.
@@ -651,7 +645,7 @@ export class ShadowSystem {
     this._normalMapFilter.blendMode = "normal";
 
     // ------------------------------------------------------------------
-    // 3b. Shadow sprites → _normalMappedGroundRT (C#: Passo 1G second SpriteBatch)
+    // 3b. Shadow sprites → _normalMappedGroundRT
     //     Character shadow textures drawn on top of lit ground, AlphaBlend, camera transform.
     // ------------------------------------------------------------------
     if (this.shadowContainer.children.length > 0) {
@@ -708,9 +702,9 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 6. Normal-map objects pass → _normalMappedObjectsRT
-    //    C#: clear to Color.Transparent (NOT opaque black) so that non-object pixels
+    //    Clear to transparent (NOT opaque black) so that non-object pixels
     //    remain transparent and don't cover the ground layer below.
-    //    Opaque black fill was the root cause of the black-floor bug (Task 1).
+    //    Opaque black fill would cover the floor.
     // ------------------------------------------------------------------
     // Clear to transparent — non-object pixels stay alpha=0, showing ground through.
     renderer.render({ container: this._emptyContainer, target: this._normalMappedObjectsRT, clear: true });
@@ -761,7 +755,7 @@ export class ShadowSystem {
     for (let i = 0; i < this.lights.length; i++) {
       const light = this.lights[i]!;
       if (!light.enabled) continue;
-      // Nel C# faceva ombre solo Mark; qui tutte le luci (Francesco, 20/12/2026), salvo chi le spegne.
+      // Fanno ombre tutte le luci (Francesco, 20/12/2026), salvo chi le spegne.
       if (!light.castsShadows) continue;
       if (debug.singleLightIndex !== undefined && i !== debug.singleLightIndex) continue;
 
@@ -772,7 +766,7 @@ export class ShadowSystem {
 
       const penumbraPos = light.getPenumbraPosition();
 
-      // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark, com'era nel C#), il
+      // Quanto la luce schiarisce il pavimento: il bagliore per chi ce l'ha (tutti tranne Mark), il
       // cerchio colorato per Mark. Qui dentro, così le ombre dei muri lo tagliano.
       const usaBagliore = this._usesGlow(light);
       const lightSprite = new Sprite(usaBagliore ? this._glowTexture! : this._lightTexture);
@@ -790,7 +784,7 @@ export class ShadowSystem {
         // della luce si arriva al suo colore, nelle sue ombre resta il buio di fondo (non il nero).
         lightSprite.tint = this._lightOverAmbient(light.currentColor);
       }
-      // Il bagliore va sempre pieno, come nel C#; l'opacità vale per il cerchio.
+      // Il bagliore va sempre pieno; l'opacità vale per il cerchio.
       lightSprite.alpha = usaBagliore ? 1 : light.opacity;
       perLightContainer.addChild(lightSprite);
 
@@ -824,8 +818,7 @@ export class ShadowSystem {
 
     // ------------------------------------------------------------------
     // 7b. Additional glow mask on lightmap (RC1)
-    //     C#: enemy/brazier/candle DrawLightMask() drawn additively onto Penumbra.LightMap
-    //     Effects/glow at Position+(0,100), scale lightMaskScale, additive blend
+        //     Effects/glow at Position+(0,100), scale lightMaskScale, additive blend
     // ------------------------------------------------------------------
     if (this._glowTexture && this.lights.length > 0) {
       const glowContainer = new Container();

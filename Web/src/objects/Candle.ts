@@ -15,7 +15,7 @@ const FRAME_DURATION_MS = 150;
 // Il centro della fiamma, misurato dallo strumento: 7 pixel di gioco sopra il centro della tela.
 const LIGHT_OFFSET_Y = -18;
 
-/** A placed candle with light (port of C# Candle.cs). */
+/** A placed candle with light. */
 export class Candle {
     readonly surroundingLight: MarkLight;
     readonly collisionRectangle: Rectangle;
@@ -55,8 +55,8 @@ export class Candle {
         container.addChild(this._sprite);
         this._normalSprite = createNormalTwin(this._sprite, this._normalFrames[0]!, normalContainer);
 
-        // La stessa fiamma della candela di Mark, quindi la stessa luce: colore, tremolio e intensità (prima, dal C#,
-        // era un bagliore rosato e fermo, un terzo più debole). Più bassa: la fiamma sta 82 unità sopra il pavimento,
+        // La stessa fiamma della candela di Mark, quindi la stessa luce: colore, tremolio e intensità.
+        // Più bassa: la fiamma sta 82 unità sopra il pavimento,
         // quella in mano a Mark 111, e z scala con l'altezza (60 × 82/111).
         this.surroundingLight = new MarkLight({
             x,

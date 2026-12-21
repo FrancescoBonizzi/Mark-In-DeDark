@@ -17,7 +17,7 @@ const enum BreakState {
   Broken,
 }
 
-/** Breakable cover trap — breaks after standing on it (port of C# TimedBreakableTrap.cs). */
+/** Breakable cover trap — breaks after standing on it. */
 export class TimedBreakableTrap extends TriggerObject {
   private _breakState: BreakState = BreakState.Idle;
   private _elapsed = 0;

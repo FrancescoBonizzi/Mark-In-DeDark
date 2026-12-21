@@ -53,7 +53,7 @@ export interface CharacterConfig {
 }
 
 /**
- * Abstract base class for all characters (port of C# Character.cs).
+ * Abstract base class for all characters.
  * Implements cell-to-cell movement with linear interpolation, buffered
  * directional input with reversal support, sprite animation, and an
  * optional torch light that follows the character.
@@ -114,7 +114,7 @@ export abstract class Character {
   dontPlayDefaultAnimations = false;
 
   // Caduta nella trappola: il personaggio sprofonda nel buco, tagliato a righe intere di pixel, e svanisce.
-  // Il C# lo rimpiccioliva ruotando, cosa che la pixel art non regge. Lo stato sta qui, non nello sprite.
+  // Non si rimpicciolisce né ruota: la pixel art non lo regge. Lo stato sta qui, non nello sprite.
   private _isFallingInTrap = false;
   private _fallElapsedMs = 0;
   private _fallAlpha = 1;
@@ -126,7 +126,7 @@ export abstract class Character {
   private _fallNormalVisible = true;
   private _fallTextures: { main: Texture; normal: Texture } | null = null;
   private _fallSunkRows = 0;
-  // Dal C#: opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
+  // Opacità a zero in ~3,9 s, che decide quando il personaggio è morto.
   private static readonly TRAP_OPACITY_RATE = 0.009 / 35;
   /** Tempo in cui lo sprite scende nel buco per metà della sua altezza. */
   private static readonly TRAP_SINK_MS = 500;
@@ -137,7 +137,6 @@ export abstract class Character {
   private _dyingTimerMs = 0;
   private static readonly DYING_DURATION_MS = 1000;
 
-  // HitBox tolerance (matches C# Rectangle(24, 24, 48, 48))
   /** Metà del frame di riferimento in unità di mondo: 32 pixel da 4 unità. */
   private static readonly FRAME_HALF = 64;
   private static readonly HIT_X = 24;
@@ -198,7 +197,7 @@ export abstract class Character {
       this._torchSpriteDeltas = null;
     }
 
-    // Shadow (C#: CharacterShadowConfiguration — black sprite, alpha 0.9, drawn on ground RT)
+    // Shadow: black sprite, alpha 0.9, drawn on ground RT
     if (config.shadow) {
       this._shadowAnimations = config.shadow.animations;
       this._shadowOffsets = config.shadow.offsets;
@@ -366,12 +365,12 @@ export abstract class Character {
   }
 
   /**
-   * Starts the falling-in-trap animation (port of C# CharacterFallingInTrapAnimation).
+   * Starts the falling-in-trap animation.
    * Il personaggio si porta al centro della trappola, scende di metà altezza nel buco e svanisce. Si taglia
    * sull'orlo anteriore del buco (`rimY`), non sul fondo della sua tela, che sta sotto i piedi.
    */
   fallInTrap(trapCenterX: number, trapCenterY: number, rimY: number): void {
-    // Già morente (Mark colpito, poi in pezzi) non cade: come nel C#, i pezzi resterebbero fermi a mezz'aria.
+    // Già morente (Mark colpito, poi in pezzi) non cade: i pezzi resterebbero fermi a mezz'aria.
     if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
     this._hideShadow();

@@ -2,8 +2,7 @@ import { Texture } from 'pixi.js';
 import { SpriteAnimation } from './SpriteAnimation';
 
 /**
- * Registry of named animations with playback control
- * (port of C# AnimationsManager).
+ * Registry of named animations with playback control.
  */
 export class AnimationsManager {
     private readonly _animations = new Map<string, SpriteAnimation>();

@@ -1,4 +1,4 @@
-// Port of C# BrazierLit.cs — static ambient light source (no interaction).
+// Static ambient light source (no interaction).
 // Unlike candles, braziers have shadow + normal map layers and do not die.
 // Normal map goes into objectsNormalContainer (used by ShadowSystem normal-map pass),
 // NOT into objectsContainer — otherwise the blue normal map texture is drawn visibly.
@@ -17,7 +17,7 @@ const CANDLE_COLOR2 = 0xFFF7CF;
 const FRAME_DURATION_MS = 100;
 const LIGHT_OFFSET_Y = -50;
 
-/** Environmental brazier with animated flame, shadow, normal map and light (port of C# BrazierLit.cs). */
+/** Environmental brazier with animated flame, shadow, normal map and light. */
 export class BrazierLit {
     readonly surroundingLight: MarkLight;
 
@@ -56,7 +56,7 @@ export class BrazierLit {
         segnaPiede(this._sprite, y + FEET_BELOW_CENTER);
         container.addChild(this._sprite);
 
-        // Shadow — drawn on the ground layer (shadowContainer → _normalMappedGroundRT), matching C# Passo 1G.
+        // Shadow — drawn on the ground layer (shadowContainer → _normalMappedGroundRT).
         // Must NOT go into objectsContainer: black tinted pixels processed by NormalMapFilter give 0*lighting=0
         // (always pure black). On the ground layer, AlphaBlend with alpha=0.8 shows 20% of the illuminated floor.
         const shadowFrames = gruppo.slice(7, 14);
@@ -76,23 +76,23 @@ export class BrazierLit {
         this._normalContainer = normalContainer;
         this._normalSprite = createNormalTwin(this._sprite, gruppo[14]!, normalContainer);
 
-        // Niente alone sopra la fiamma: nel C# `DrawOverAllGlow` non lo chiamava nessuno, e disegnato fra gli oggetti
-        // veniva illuminato come una superficie dalla luce della lucina stessa, che bruciava di bianco la sua testa.
+        // Niente alone sopra la fiamma: disegnato fra gli oggetti verrebbe illuminato come una superficie dalla luce
+        // della lucina stessa, che brucerebbe di bianco la sua testa.
         // Il vetro acceso lo disegna lo sprite.
 
         // Light source: same colors as candles, shorter range, no shadow casting
         this.surroundingLight = new MarkLight({
             x,
             y: y + LIGHT_OFFSET_Y,
-            z: 45, // C# 67 × (2/3) = 44.7 ≈ 45
+            z: 45,
             opacity: 1,
             radius: 150,
             color1: CANDLE_COLOR1,
             color2: CANDLE_COLOR2,
-            distanceSquared: 3_236, // C# 7_280 × (2/3)²
-            distanceSquaredForWall: 7_556, // C# 17_000 × (2/3)²
+            distanceSquared: 3_236,
+            distanceSquaredForWall: 7_556,
         });
-        // C#: BrazierLit.DeltaForWall = (0, 4) — default MarkLight usa (0, -60)
+        // Il valore di base di MarkLight è (0, -60)
         this.surroundingLight.deltaForWall = { x: 0, y: 4 };
     }
 

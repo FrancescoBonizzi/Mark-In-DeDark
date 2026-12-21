@@ -42,9 +42,9 @@ export class Skeleton extends Enemy {
         const torch = new MarkLight({
             x: startX + TORCH_OFFSETS.down.x,
             y: startY + TORCH_OFFSETS.down.y,
-            z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
+            z: 31,
             opacity: 0.5, radius: 300,
-            color1: 0xC476F0, color2: 0x9159B2, distanceSquared: 2_200, // C# 4_950 × (2/3)²
+            color1: 0xC476F0, color2: 0x9159B2, distanceSquared: 2_200,
             // Raggio sugli sprite allargato per la figura alta 64, come lo Zombie; il pavimento resta a 2 200.
             distanceSquaredForWall: 5_000,
         });

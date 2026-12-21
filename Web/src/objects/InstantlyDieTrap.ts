@@ -15,7 +15,7 @@ const RIGHE_SOTTO_LA_BOCCA = 5;
 
 /**
  * Il buco che resta quando la copertura di una trappola temporizzata crolla: uccide subito chi ci cammina sopra.
- * Non si piazza da solo nei livelli (port of C# InstantlyDieTrap.cs).
+ * Non si piazza da solo nei livelli.
  */
 export class InstantlyDieTrap extends TriggerObject {
   private readonly _sprite: Sprite;

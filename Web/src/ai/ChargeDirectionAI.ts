@@ -15,7 +15,7 @@ const CHARGE_COLOR_DARK = 0x000033; // Dark blue for pulse contrast
 const enum ChargeStatus { Starting, Charging, Stunned }
 
 /**
- * Taurus charge AI — 3 phases: wind-up → charge → stun (port of C# ChargeDirectionAI).
+ * Taurus charge AI — 3 phases: wind-up → charge → stun.
  */
 export class ChargeDirectionAI implements IEnemyAI {
     private readonly _direction: CharacterActions;

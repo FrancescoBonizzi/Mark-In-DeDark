@@ -12,3 +12,6 @@ node_modules/
 
 # Immagini grezze dei generatori (strumenti/genera-immagini.py)
 strumenti/.grezze/
+
+# Uscita di tests/debug-game.spec.ts e tests/debug-leveleditor.spec.ts
+/debug/

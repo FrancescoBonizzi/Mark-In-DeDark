@@ -10,7 +10,7 @@ import { RandomMovementAI } from './RandomMovementAI';
 
 /**
  * Continuously pathfinds toward the player, recalculating when the player changes cells.
- * Also checks for nearby candles before chasing (port of C# PlayerHunterAI).
+ * Also checks for nearby candles before chasing.
  */
 export class PlayerHunterAI implements IEnemyAI {
     private readonly _player: Player;
@@ -31,7 +31,7 @@ export class PlayerHunterAI implements IEnemyAI {
         if (cell && enemy.nCellsCandleRange !== null) {
             const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange, this._grid);
             if (result) {
-                // C#: immediately invoke the new AI on the same frame (no one-tick delay)
+                // Subito, nello stesso fotogramma: aspettare il prossimo farebbe perdere un passo al nemico.
                 enemy.setNewAI(new KillCandleAI(result.candle, result.actions, this));
                 return enemy.currentAI.update(enemy, deltaMS);
             }

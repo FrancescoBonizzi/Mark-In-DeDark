@@ -6,7 +6,7 @@ import { ShadowSystem } from '../lighting/ShadowSystem';
 import { GameGrid } from '../grid/GameGrid';
 import { CharacterActions } from '../interaction/CharacterActions';
 
-/** Manages placed candles and the player's candle inventory (port of C# CandlesManager.cs). */
+/** Manages placed candles and the player's candle inventory. */
 export class CandlesManager {
     private readonly _sheets: Spritesheet[];
     private readonly _objectsContainer: Container;
@@ -49,8 +49,8 @@ export class CandlesManager {
     }
 
     /**
-     * Returns the first alive candle on the given cell (C#: IsThereACandle returns Candle).
-     * Uses cell-reference comparison via grid, matching the C# GetCellAtPixel approach.
+     * Returns the first alive candle on the given cell.
+     * Uses cell-reference comparison via grid.
      * Does NOT filter by isBeingFollowed — collision-based kill should work on any alive candle.
      */
     getCandleAtCell(cell: GameCell, grid: GameGrid): Candle | null {

@@ -4,7 +4,7 @@ La licenza MIT in [`LICENSE`](LICENSE) copre codice, grafica e audio di questo r
 
 ## Penumbra
 
-Il sistema di ombre morbide deriva dalla libreria [Penumbra](https://github.com/discosultan/penumbra): il sorgente C# adattato è in `Csharp/MarkInDeDark.Shadows`, il suo porting TypeScript in `Web/src/lighting`.
+Il sistema di ombre morbide deriva dalla libreria [Penumbra](https://github.com/discosultan/penumbra): il suo porting TypeScript è in `Web/src/lighting`.
 
 ```
 The MIT License (MIT)
@@ -29,12 +29,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
-Il file `Csharp/MarkInDeDark.Shadows/Content/Macros.fxh`, arrivato insieme a Penumbra, proviene dal Microsoft XNA Community Game Platform: Copyright (C) Microsoft Corporation, tutti i diritti riservati. Non è coperto dalla licenza MIT di questo repository.
-
-## Font della versione C#
-
-- `Csharp/MarkInDeDark.Game/Assets/ContentBuilder/windows_command_prompt.ttf`
-- `Csharp/MarkInDeDark.Windows/Assets/ContentBuilder/windows_command_prompt.ttf`
-
-Font di terze parti usati dalla versione C#: non sono coperti dalla licenza MIT di questo repository e restano dei rispettivi autori.

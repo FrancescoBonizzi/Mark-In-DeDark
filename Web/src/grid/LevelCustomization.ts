@@ -5,8 +5,6 @@ export interface CollisionOffset {
   h: number;
 }
 
-// Task 1 parity: keep per-level ambient and glow parameters equivalent to C# LevelCustomizations.
-
 export interface LevelCustomization {
   wallFixedVerticalOffset: CollisionOffset;
   wallFixedHorizontalOffset: CollisionOffset;
@@ -17,17 +15,17 @@ export interface LevelCustomization {
   penumbraAmbientAlpha: number;
   /** Ambient colour for the normal map pass (0–1 per channel). */
   normalMapAmbienceColor: { r: number; g: number; b: number };
-  /** Scale of the glow sprite used for specular lightmask and lightmap additional glow (C# GlowScale). */
+  /** Scale of the glow sprite used for specular lightmask and lightmap additional glow. */
   glowScale: number;
-  /** Whether the level should render the snowfall overlay (C# IsSnowing). */
+  /** Whether the level should render the snowfall overlay. */
   isSnowing: boolean;
 }
 
 /**
  * La personalizzazione segue l'ambientazione del livello, non il suo numero: all'aperto, il giardino (ambientazione 1)
  * e il cortile del castello (2), ci sono neve, luce grigia della luna, alone doppio e pilastri piccoli; gli interni sono
- * al buio totale. Prima la decideva
- * `levelId <= 2` (C# LevelCustomizations), che dava la neve anche all'anteprima dell'editor di qualunque ambientazione.
+ * al buio totale. Decisa dal
+ * numero del livello, la neve cadrebbe anche nell'anteprima dell'editor di qualunque ambientazione.
  */
 export function createLevelCustomization(ambientazioneId: number): LevelCustomization {
   const defaultPillar: CollisionOffset = { x: 16, y: 144, w: 48, h: 32 };

@@ -29,7 +29,7 @@ struct NormalMapUniforms {
     uLightPosition: vec4<f32>,   // xy = screen pos (pixels), z = height, w = unused
     uLightColor:    vec4<f32>,   // rgb = light colour (0-1), a = unused
     uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, zw = unused
-    uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused — C#: AmbientColor inside shader
+    uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused
     uSpecParams:    vec4<f32>,   // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
     uOcclusion:     vec4<f32>,   // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
     uLightFloor:    vec4<f32>,   // xy = pavimento sotto la fiamma (px), z = altezza della fiamma (px), w = 1 se c'è
@@ -144,11 +144,11 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // Lambertian diffuse
     let nDotL = max(dot(n, lightDir), 0.0);
 
-    // Inverse-square attenuation (unclamped — mirrors C# shader behaviour)
+    // Inverse-square attenuation (unclamped)
     let actualDistSq = dot(lightVec, lightVec);
     let attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
-    // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
+    // lit = diffuse * (ambient + lightColor * nDotL² * attenuation * opacity * visibility)
     var lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y * visibility);
 
     // Riflesso (Blinn-Phong) dalla specular degli oggetti: R = intensità, G = lucentezza 1..64. Non passa dal colore
@@ -219,7 +219,7 @@ uniform highp vec4 uInputClamp;
 uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height
 uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
 uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
-uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1) — C#: AmbientColor inside shader
+uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1)
 uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
 uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
 uniform highp vec4 uLightFloor;     // xy = pavimento sotto la fiamma (px), z = altezza della fiamma (px), w = 1 se c'è
@@ -278,7 +278,7 @@ void main(void) {
     float actualDistSq = dot(lightVec, lightVec);
     float attenuation  = max(uLightParams.x / max(actualDistSq, 1.0), 0.0);
 
-    // C#: output = texColor * vertexColor * (AmbientColor + nDotL² * attenuation * LightColor * opacity)
+    // lit = diffuse * (ambient + lightColor * nDotL² * attenuation * opacity * visibility)
     vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y * visibility);
 
     // Riflesso (Blinn-Phong): come nel WGSL.
@@ -352,7 +352,7 @@ export class NormalMapFilter extends Filter {
     this._normalMapUniforms = normalMapUniforms;
   }
 
-  /** Update ambient color before the per-light loop. Mirrors C# AmbientColor uniform. */
+  /** Update ambient color before the per-light loop. */
   setAmbientColor(color: { r: number; g: number; b: number }): void {
     const u = this._normalMapUniforms.uniforms as {
       uAmbientColor: Float32Array;

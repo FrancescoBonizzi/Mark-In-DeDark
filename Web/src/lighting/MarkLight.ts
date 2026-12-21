@@ -1,8 +1,7 @@
 /**
  * Game-level light source. Animates color between color1 and color2 with a
- * linear ping-pong cycle (port of C# ColorChangingObject + MarkLight).
+ * linear ping-pong cycle.
  */
-// Task 1 parity: preserve C# light semantics for glow masks and per-pass rendering behaviour.
 
 /**
  * Zoom della camera a cui sono tarati z e distanceSquared di ogni luce: sono in pixel della canvas logica,
@@ -45,7 +44,7 @@ export class MarkLight {
    * la posizione della luce, che sposterebbe anche le ombre proiettate e il bagliore a terra.
    */
   deltaForWall: { x: number; y: number } = { x: 0, y: -60 };
-  /** Whether this light draws a glow sprite on the specular lightmask and the shadow lightmap (C# IsGlowEnabled). */
+  /** Whether this light draws a glow sprite on the specular lightmask and the shadow lightmap. */
   isGlowEnabled = true;
   /** Whether this light contributes to the additional glow mask composited on the shadow lightmap. */
   drawInAdditionalLightMask = true;
@@ -54,7 +53,7 @@ export class MarkLight {
    * intensità. Serve a una luce tenuta vicino al viso, che altrimenti lo brucia.
    */
   wallOpacityFactor = 1;
-  /** Scale of the glow sprite for this light (C# _lightMaskDrawingInfos.Scale = 2). */
+  /** Scale of the glow sprite for this light. */
   lightMaskScale = 2.0;
   /** Quota di intensità che il tremolio della fiamma toglie al massimo (0 = luce ferma). */
   flicker = 0;

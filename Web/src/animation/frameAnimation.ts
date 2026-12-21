@@ -2,7 +2,7 @@ import { Spritesheet, Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
 import { SpriteAnimation } from "./SpriteAnimation";
 
-/** Durata di un frame dei personaggi non ancora rifatti (C# CharactersAnimationsMillisecondsBetweenFrames). */
+/** Durata di un frame dei personaggi non ancora rifatti. */
 export const FRAME_DURATION_MS = 150;
 
 /**

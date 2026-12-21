@@ -1,7 +1,7 @@
 import { Texture } from 'pixi.js';
 
 /**
- * Frame-based sprite animation (port of C# SpriteAnimation).
+ * Frame-based sprite animation.
  * Manages a sequence of textures with optional normal map variants.
  */
 export class SpriteAnimation {

@@ -40,9 +40,9 @@ I livelli sono file di testo `.mark` in [`Web/public/assets/levels`](Web/public/
 
 ## Tecnologie
 
-La versione web, quella pubblicata, è in [`Web/`](Web): [TypeScript](https://www.typescriptlang.org), [PixiJS 8](https://pixijs.com) per la grafica, [Howler.js](https://howlerjs.com) per l'audio, [Navigo](https://github.com/krasimir/navigo) per le pagine, [Vite](https://vite.dev) per la build, [Playwright](https://playwright.dev) per i test di debug.
+Il gioco è in [`Web/`](Web): [TypeScript](https://www.typescriptlang.org), [PixiJS 8](https://pixijs.com) per la grafica, [Howler.js](https://howlerjs.com) per l'audio, [Navigo](https://github.com/krasimir/navigo) per le pagine, [Vite](https://vite.dev) per la build, [Playwright](https://playwright.dev) per i test di debug.
 
-La cartella [`Csharp/`](Csharp) contiene la versione originale in C# con [MonoGame](https://github.com/MonoGame); come compilarla su macOS è spiegato nel suo [README](Csharp/README.md).
+La versione originale, in C# con [MonoGame](https://github.com/MonoGame), non è più in questo ramo: il suo codice completo è nel tag [`csharp-finale`](https://github.com/FrancescoBonizzi/Mark-In-DeDark/tree/csharp-finale/Csharp).
 
 ## Avviarlo in locale
 
@@ -63,7 +63,7 @@ Il gioco risponde su `http://localhost:5173/mark-play/`: il percorso coincide co
 
 ## Licenza
 
-Codice, grafica e audio sono rilasciati sotto [licenza MIT](LICENSE). Penumbra e i font di terze parti restano sotto le loro licenze: l'elenco è in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+Codice, grafica e audio sono rilasciati sotto [licenza MIT](LICENSE). Penumbra resta sotto la sua licenza, riportata in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ---
 

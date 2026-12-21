@@ -12,10 +12,9 @@ const FOLLOW_DISTANCE = 4;
 const FOLLOW_SPEED_MS = 450;
 
 /**
- * Ghost patrol AI — same as PatrolAI but uses wall-ignoring pathfinding
- * (port of C# PatrolGhostAI).
+ * Ghost patrol AI — same as PatrolAI but uses wall-ignoring pathfinding.
  *
- * Aggiunto l'inseguimento (non c'è nel C#): il Ghost è la paura e attacca chi si muove. A ogni cella, se Mark si
+ * In più insegue: il Ghost è la paura e attacca chi si muove. A ogni cella, se Mark si
  * muove entro FOLLOW_DISTANCE celle, il Ghost fa un passo verso di lui attraverso i muri, a FOLLOW_SPEED_MS per
  * cella; se Mark sta fermo o è lontano, torna lento e riprende il giro dalla tappa più vicina.
  */

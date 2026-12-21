@@ -1,7 +1,7 @@
 import { CharacterActions } from '../interaction/CharacterActions';
 import type { Enemy } from '../characters/Enemy';
 
-/** Strategy interface for all enemy AI behaviours (port of C# IEnemyAI). */
+/** Strategy interface for all enemy AI behaviours. */
 export interface IEnemyAI {
     update(enemy: Enemy, deltaMS: number): CharacterActions;
     /** Chiamato a ogni frame mentre il nemico è a metà passo, quando `update` non gira (decide al centro della cella). */

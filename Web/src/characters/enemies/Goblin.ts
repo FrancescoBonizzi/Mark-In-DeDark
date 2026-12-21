@@ -7,8 +7,7 @@ import { Enemy, EnemyConfig } from "../Enemy";
 import { Player } from "../Player";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
-// Nell'originale accelerava di 0,1 s per cella a ogni candela usata da Mark (GoblinSpeedIncrementForEachCandleTaken):
-// lasciato fuori di proposito, perché in partita diventava troppo punitivo.
+// Fissa di proposito: farlo accelerare a ogni candela usata da Mark in partita diventava troppo punitivo.
 const BASE_SPEED_S = 0.8;
 
 // Sulla fiamma della candela rubata, misurata sul primo frame di ogni vista. Su sprite e muri illumina dalla
@@ -44,12 +43,12 @@ export class Goblin extends Enemy {
     const torch = new MarkLight({
       x: startX + TORCH_OFFSETS.down.x,
       y: startY + TORCH_OFFSETS.down.y,
-      z: 31, // C# 46 × (2/3) = 30.7 ≈ 31
+      z: 31,
       opacity: 0.5,
       radius: 300,
       color1: 0xcaf076,
       color2: 0xc3e27c,
-      distanceSquared: 2_200, // C# 4_950 × (2/3)²
+      distanceSquared: 2_200,
       // Raggio sugli sprite allargato per la figura rifatta, come lo Scheletro; il pavimento resta a 2 200.
       distanceSquaredForWall: 5_000,
     });
