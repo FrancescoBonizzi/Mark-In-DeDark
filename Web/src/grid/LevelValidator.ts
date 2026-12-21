@@ -39,6 +39,11 @@ const WALL_TYPE_NAMES: Record<number, string> = {
     11: 'Speciale1', 12: 'Speciale2', 13: 'Speciale3', 14: 'Speciale4', 15: 'Speciale5', 16: 'Speciale6',
 };
 
+/** Niente, muro fragile e porta. */
+const OPENABLE_WALLS = new Set([0, 2, 3]);
+const OBJECT_GHOST = 10;
+const UNPASSABLE_OBJECTS = new Set([13, 14]);
+
 const EXPECTED_ROWS = 25;
 const EXPECTED_COLS = 45;
 
@@ -74,6 +79,28 @@ function isInt(s: string): boolean {
 
 function manhattanDistance(r1: number, c1: number, r2: number, c2: number): number {
     return Math.abs(r1 - r2) + Math.abs(c1 - c2);
+}
+
+/** Le celle a cui si arriva camminando da `da`: fra due celle non ci deve essere un muro pieno, da nessuna delle due parti. */
+function celleRaggiungibili(da: CellEntry, celle: ReadonlyMap<string, CellEntry>): Set<CellEntry> {
+    const viste = new Set([da]);
+    const coda = [da];
+    for (let c = coda.pop(); c; c = coda.pop()) {
+        const vicine = [
+            [c.wallTop, celle.get(`${c.col},${c.row - 1}`), 'wallBottom'],
+            [c.wallBottom, celle.get(`${c.col},${c.row + 1}`), 'wallTop'],
+            [c.wallLeft, celle.get(`${c.col - 1},${c.row}`), 'wallRight'],
+            [c.wallRight, celle.get(`${c.col + 1},${c.row}`), 'wallLeft'],
+        ] as const;
+        for (const [muro, vicina, muroVicina] of vicine) {
+            if (!vicina || viste.has(vicina) || !WALKABLE_GROUND_TYPES.has(vicina.groundType)) continue;
+            if (!OPENABLE_WALLS.has(muro) || !OPENABLE_WALLS.has(vicina[muroVicina])) continue;
+            if (vicina.objectType !== null && UNPASSABLE_OBJECTS.has(vicina.objectType)) continue;
+            viste.add(vicina);
+            coda.push(vicina);
+        }
+    }
+    return viste;
 }
 
 // ---------------------------------------------------------------------------
@@ -428,6 +455,33 @@ export function validateLevel(text: string): ValidationResult {
                 `Muro doppio tra (${cell.row},${cell.col}) lato ${sideLabel} e ` +
                 `(${adjRow},${adjCol}): stesso confine fisico definito due volte.`
             );
+        }
+    }
+
+    // Raggiungibilità: le porte si aprono e i muri fragili si sfondano, quindi contano come passaggi.
+    if (players.length === 1) {
+        const raggiungibili = celleRaggiungibili(players[0]!, cellMap);
+        for (const [celle, nome] of [[keys, 'La chiave'], [exits, 'L\'uscita']] as const) {
+            for (const c of celle) {
+                if (!raggiungibili.has(c)) addError(`${nome} (${c.row},${c.col}) non si raggiunge dall'ingresso: il livello non si può finire.`);
+            }
+        }
+        for (const c of candles) {
+            if (!raggiungibili.has(c)) addWarning(`Il pacco di candele (${c.row},${c.col}) non si raggiunge dall'ingresso.`);
+        }
+    }
+
+    // Tappe di uno stesso giro separate da un muro: il mostro resta dov'è e colpisce a vuoto. Il Ghost passa i muri.
+    const giri = new Map<string, CellEntry[]>();
+    for (const c of enemies) {
+        if (c.objectType === OBJECT_GHOST || !waypointPattern.test(c.objectAdditionalData)) continue;
+        const giro = c.objectAdditionalData.slice(0, c.objectAdditionalData.lastIndexOf('-'));
+        giri.set(giro, [...(giri.get(giro) ?? []), c]);
+    }
+    for (const [giro, tappe] of giri) {
+        const raggiungibili = celleRaggiungibili(tappe[0]!, cellMap);
+        for (const c of tappe) {
+            if (!raggiungibili.has(c)) addError(`Giro "${giro}": la tappa (${c.row},${c.col}) non si raggiunge dalla tappa (${tappe[0]!.row},${tappe[0]!.col}).`);
         }
     }
 
