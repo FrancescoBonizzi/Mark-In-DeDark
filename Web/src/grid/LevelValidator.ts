@@ -17,13 +17,13 @@ const GROUND_TYPE_NAMES: Record<number, string> = {
     0: 'Vuoto', 1: 'Pavimento', 2: 'Sentiero', 3: 'Trappola',
 };
 
-const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17]);
+const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18]);
 
 const OBJECT_TYPE_NAMES: Record<number, string> = {
     2: 'Chiave', 4: 'Candele',
     5: 'Zombie', 6: 'Scheletro', 7: 'Goblin', 8: 'Taurus', 10: 'Ghost',
     12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
-    15: 'OggettoPassabile1', 16: 'ArredoAMuro1', 17: 'ArredoAMuro2',
+    15: 'OggettoPassabile1', 16: 'ArredoAMuro1', 17: 'ArredoAMuro2', 18: 'Ricordo',
 };
 
 const ENEMY_TYPES = new Set([5, 6, 7, 8, 10]);
@@ -45,6 +45,7 @@ const OPENABLE_WALLS = new Set([0, 3]);
 const OPENABLE_WALLS_WITH_TAURUS = new Set([0, 2, 3]);
 const OBJECT_TAURUS = 8;
 const OBJECT_GHOST = 10;
+const OBJECT_RICORDO = 18;
 const UNPASSABLE_OBJECTS = new Set([13, 14]);
 
 const EXPECTED_ROWS = 25;
@@ -65,6 +66,7 @@ interface CellEntry {
     wallRight: number;
     wallBottom: number;
     wallLeft: number;
+    text: string;
 }
 
 export interface ValidationResult {
@@ -300,6 +302,7 @@ export function validateLevel(text: string): ValidationResult {
             lineNumber, row, col, groundType, objectType, objectAdditionalData,
             wallTop: wallValues[0]!, wallRight: wallValues[1]!,
             wallBottom: wallValues[2]!, wallLeft: wallValues[3]!,
+            text: parts[9] ?? '',
         });
     }
 
@@ -349,6 +352,12 @@ export function validateLevel(text: string): ValidationResult {
     // Candele
     if (candles.length === 0) {
         addWarning('Nessun pacco di candele (OBJECT=4). Il gioco è praticamente ingiocabile senza luce.');
+    }
+
+    // Ricordi segreti: il nastrino segna un testo
+    const memories = parsedCells.filter(c => c.objectType === OBJECT_RICORDO);
+    for (const c of memories) {
+        if (c.text === '') addError(`Il ricordo (${c.row},${c.col}) non ha un testo: va messo nella cella di un testo.`);
     }
 
     // Dati candele
@@ -472,6 +481,9 @@ export function validateLevel(text: string): ValidationResult {
         }
         for (const c of candles) {
             if (!raggiungibili.has(c)) addWarning(`Il pacco di candele (${c.row},${c.col}) non si raggiunge dall'ingresso.`);
+        }
+        for (const c of memories) {
+            if (!raggiungibili.has(c)) addWarning(`Il ricordo (${c.row},${c.col}) non si raggiunge dall'ingresso.`);
         }
     }
 

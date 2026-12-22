@@ -43,6 +43,8 @@ class SoundManager {
 
     pauseAll(): void {
         for (const key in this.sounds) {
+            // Pausa di gioco e scheda nascosta possono fermare tutto due volte: uno già fermo non riparte doppio.
+            if (this.pausedNames.includes(key)) continue;
             const sound = this.sounds[key]!;
             // Uno ancora in caricamento non risulta in esecuzione, ma partirebbe appena pronto, a scheda nascosta.
             if (!sound.playing() && sound.state() !== 'loading') continue;

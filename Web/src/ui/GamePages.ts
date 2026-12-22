@@ -1,0 +1,144 @@
+export interface DiaryEntry {
+  text: string;
+  /** Un ricordo segreto: nel diario sta in azzurro, il colore del nastrino. */
+  isMemory: boolean;
+}
+
+export interface GamePagesOptions {
+  levelName: string;
+  /** Quanti ricordi segreti ci sono nel livello. */
+  memoryCount: number;
+  /** Una pagina si è aperta o si è chiusa l'ultima: il gioco si ferma o riparte. */
+  onPauseChange: (paused: boolean) => void;
+  /** Il diario è stato aperto: ciò che c'era di nuovo è letto. */
+  onDiaryOpen: () => void;
+  onRestart: () => void;
+  onExit: () => void;
+}
+
+type Page = "pausa" | "diario";
+
+function element(className: string, text = ""): HTMLElement {
+  const el = document.createElement("div");
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+export function keycap(key: string, label: string): HTMLElement {
+  const el = element("tasto");
+  const cap = document.createElement("kbd");
+  cap.textContent = key;
+  el.append(cap, label);
+  return el;
+}
+
+/** Le due pagine che fermano il gioco: la pausa (Esc) e il diario (T). Ne è aperta al massimo una. */
+export class GamePages {
+  private readonly _parent: HTMLElement;
+  private readonly _options: GamePagesOptions;
+  private readonly _diary: DiaryEntry[] = [];
+  private _page: Page | null = null;
+  private _pageEl: HTMLElement | null = null;
+  private _enabled = true;
+
+  constructor(parent: HTMLElement, options: GamePagesOptions) {
+    this._parent = parent;
+    this._options = options;
+    document.addEventListener("keydown", this._onKeyDown);
+  }
+
+  addToDiary(entry: DiaryEntry): void {
+    this._diary.push(entry);
+  }
+
+  /** A partita finita Esc e T non fermano più niente. */
+  disable(): void {
+    this._enabled = false;
+  }
+
+  private readonly _onKeyDown = (e: KeyboardEvent): void => {
+    if (!this._enabled || e.metaKey || e.ctrlKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (this._page === "pausa" && (key === "arrowup" || key === "arrowdown")) {
+      e.preventDefault();
+      this._moveFocus(key === "arrowdown" ? 1 : -1);
+      return;
+    }
+    if (e.repeat) return;
+    if (key === "escape") {
+      this._show(this._page ? null : "pausa");
+    } else if (key === "t" && this._page !== "pausa") {
+      this._show(this._page ? null : "diario");
+    }
+  };
+
+  private _moveFocus(step: number): void {
+    const buttons = [...this._pageEl!.querySelectorAll("button")];
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(current + step + buttons.length) % buttons.length]!.focus();
+  }
+
+  private _show(page: Page | null): void {
+    const wasPaused = this._page !== null;
+    this._pageEl?.remove();
+    this._pageEl = null;
+    this._page = page;
+    if (page) {
+      this._pageEl = page === "pausa" ? this._buildPause() : this._buildDiary();
+      this._parent.appendChild(this._pageEl);
+      if (page === "diario") this._options.onDiaryOpen();
+      (this._pageEl.querySelector("button") ?? this._pageEl.querySelector<HTMLElement>("[tabindex]"))?.focus();
+    }
+    if (wasPaused !== (page !== null)) this._options.onPauseChange(page !== null);
+  }
+
+  private _buildPause(): HTMLElement {
+    const page = element("pagina pagina--pausa");
+    page.append(element("pagina__titolo", "Pausa"));
+    const voci: [string, () => void][] = [
+      ["Riprendi", () => this._show(null)],
+      ["Ricomincia il livello", this._options.onRestart],
+      ["Torna al menu", this._options.onExit],
+    ];
+    for (const [label, action] of voci) {
+      const button = document.createElement("button");
+      button.className = "pagina__voce";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      // Il mouse sceglie la voce come le frecce: ce n'è una sola accesa.
+      button.addEventListener("pointerenter", () => button.focus());
+      page.append(button);
+    }
+    return page;
+  }
+
+  private _buildDiary(): HTMLElement {
+    const page = element("pagina");
+    const foglio = element("diario");
+    const testi = element("diario__testi");
+    testi.tabIndex = 0; // le frecce scorrono un diario lungo
+    const normali = this._diary.filter((e) => !e.isMemory);
+    const ricordi = this._diary.filter((e) => e.isMemory);
+    for (const e of normali) testi.append(element("diario__testo", e.text));
+    if (normali.length === 0) testi.append(element("diario__testo diario__testo--vuoto", "Ancora niente da ricordare."));
+    for (const e of ricordi) testi.append(element("diario__testo diario__testo--ricordo", e.text));
+    const mancano = this._options.memoryCount - ricordi.length;
+    if (mancano > 0) {
+      testi.append(element(
+        "diario__testo diario__testo--vuoto",
+        mancano === 1 ? "· · · · ·  un ricordo ancora da trovare" : `· · · · ·  ${mancano} ricordi ancora da trovare`,
+      ));
+    }
+    const piede = element("diario__piede");
+    piede.append(keycap("T", "chiudi"));
+    foglio.append(element("diario__titolo", this._options.levelName), testi, piede);
+    page.append(foglio);
+    return page;
+  }
+
+  destroy(): void {
+    document.removeEventListener("keydown", this._onKeyDown);
+    this._pageEl?.remove();
+  }
+}

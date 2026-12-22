@@ -1,9 +1,8 @@
 /** Gameplay strings (Italian). */
 export const GameTexts = {
     notEnoughCandles:  'Non hai candele',
-    keyFound:          'Hai trovato una chiave...',
+    keyFound:          'Hai la chiave: raggiungi l\'uscita',
     closedDoor:        'Trova la chiave prima di uscire',
-    goblinApproaching: 'Il goblin si sta avvicinando',
     loadingLevel:      'Accensione della candela…',
     levelLoadFailed:   'Ooops! Il livello non si è caricato.',
     gameOver:          'Game Over!',

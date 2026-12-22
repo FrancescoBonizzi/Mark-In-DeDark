@@ -105,6 +105,7 @@ export class GameGrid {
   candlePlacements: CandlePlacement[] = [];
   trapPlacements: TrapPlacement[] = [];
   brazierPlacements: BrazierPlacement[] = [];
+  memoryPlacements: BrazierPlacement[] = [];
   environmentObjectPlacements: EnvironmentObjectPlacement[] = [];
   patrolPaths: PatrolPath[] = [];
 
@@ -382,6 +383,10 @@ export class GameGrid {
 
       case ObjectTypes.Lucina:
         this.brazierPlacements.push({ col, row });
+        break;
+
+      case ObjectTypes.Ricordo:
+        this.memoryPlacements.push({ col, row });
         break;
 
       case ObjectTypes.Zombie:
@@ -864,6 +869,11 @@ export class GameGrid {
         cell.updateWalls(deltaMS);
       }
     }
+  }
+
+  /** Nel livello c'è almeno una porta che Mark può aprire e chiudere. */
+  get hasInteractiveDoors(): boolean {
+    return this.allWalls.some((w) => w instanceof WallInteractiveDoor);
   }
 
   /**

@@ -29,6 +29,8 @@ export const enum ObjectTypes {
     /** Arredi a muro: appoggiati al muro sopra la cella, ci si passa davanti (`objects/WallFurniture.ts`). */
     ArredoAMuro1 = 16,
     ArredoAMuro2 = 17,
+    /** Il nastrino azzurro che segna un testo facoltativo: va nella cella di quel testo (`objects/HiddenMemory.ts`). */
+    Ricordo = 18,
 }
 
 export const enum WallTypes {

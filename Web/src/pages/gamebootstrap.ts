@@ -12,7 +12,7 @@ import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryG
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
-import { CELL_SIZE } from "../grid/GameCell";
+import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { SnowFootprints } from "../grid/SnowFootprints";
 import { loadAndParseLevel } from "../grid/GridLoader";
@@ -25,6 +25,7 @@ import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
 import { CandlesManager } from "../objects/CandlesManager";
 import { Exit } from "../objects/Exit";
+import { HiddenMemory } from "../objects/HiddenMemory";
 import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
@@ -65,6 +66,11 @@ let environmentObjects: (PassableObject | UnpassableObject | WallFurniture)[] = 
 let braziers: BrazierLit[] = [];
 let enemies: Enemy[] = [];
 let hud: GameHud | null = null;
+/** Il riquadro dell'interfaccia, grande come la canvas (resize). */
+let gameUi: HTMLDivElement | null = null;
+/** Una pagina (pausa o diario) copre il gioco: il mondo è fermo. */
+let paused = false;
+let memories = new Map<GameCell, HiddenMemory>();
 let elapsedMs = 0;
 let gameEnded = false;
 let playerDyingDetected = false;
@@ -164,6 +170,8 @@ export async function initGame(
   currentLevelId = parseInt(levelIdParam, 10) || 1;
   elapsedMs = 0;
   gameEnded = false;
+  paused = false;
+  memories = new Map();
   gameOverMs = null;
   playerDyingDetected = false;
   deathOverlaySprite = null;
@@ -199,7 +207,7 @@ export async function initGame(
 
   container.innerHTML = `
     <div id="game-wrapper">
-        <div id="game-container"></div>
+        <div id="game-container"><div id="game-ui"></div></div>
         <div id="orientation-overlay">
           <svg class="rotate-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -216,6 +224,8 @@ export async function initGame(
     console.error("Game container non trovato");
     return;
   }
+
+  gameUi = gameContainer.querySelector<HTMLDivElement>("#game-ui");
 
   orientationOverlay = container.querySelector<HTMLDivElement>(
     "#orientation-overlay",
@@ -258,7 +268,7 @@ export async function initGame(
   watchDevicePixelRatio();
   resize();
 
-  gameContainer.appendChild(app.canvas);
+  gameContainer.prepend(app.canvas);
 
   // La prima partita scarica circa 4 MB di sprite: senza una scritta il canvas resterebbe nero.
   const caricamento = new Text({
@@ -274,6 +284,8 @@ export async function initGame(
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
     ]);
+    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
+    SoundManagerInstance.warmUp();
     caricamento.destroy();
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
@@ -284,8 +296,6 @@ export async function initGame(
     );
     const levelCustomization = createLevelCustomization(bundle.ambientazioneId);
 
-    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
-    SoundManagerInstance.warmUp();
     camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);
 
@@ -393,6 +403,14 @@ export async function initGame(
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
+
+    for (const p of grid.memoryPlacements) {
+      const cell = grid.getCell(p.col, p.row);
+      if (!cell) continue;
+      const memory = new HiddenMemory(assets.spriteSheets, cell, grid.objectsContainer, grid.objectsNormalContainer);
+      shadowSystem.addLight(memory.surroundingLight);
+      memories.set(cell, memory);
+    }
 
     environmentObjects = grid.environmentObjectPlacements.flatMap(
       (placement): (PassableObject | UnpassableObject | WallFurniture)[] => {
@@ -523,10 +541,25 @@ export async function initGame(
     }
 
     // HUD
-    const gameWrapper =
-      container.querySelector<HTMLDivElement>("#game-wrapper");
-    if (gameWrapper) {
-      hud = new GameHud(gameWrapper, bundle.levelName);
+    if (gameUi) {
+      hud = new GameHud(gameUi, {
+        candleIcon: getTexture(assets.spriteSheets, "Objects/Candle/candle_1"),
+        keyIcon: getTexture(assets.spriteSheets, "Objects/key"),
+        hasCandles: grid.candlePlacements.length > 0,
+        hasKey: grid.hasKey,
+        hasDoors: grid.hasInteractiveDoors,
+        levelName: bundle.levelName,
+        memoryCount: memories.size,
+        onPauseChange: (value) => {
+          paused = value;
+          if (value) SoundManagerInstance.pauseAll();
+          else SoundManagerInstance.resumeAll();
+          // Lo Spazio che ha premuto «Riprendi» non posa una candela.
+          controller?.discardOneShots();
+        },
+        onRestart: () => void initGame(container, folder, levelIdParam),
+        onExit: () => { window.location.hash = "#/"; },
+      });
     }
 
     // Center camera on player start
@@ -538,6 +571,11 @@ export async function initGame(
 
     app.ticker.add((ticker) => {
       if (!camera || !grid || !player || !controller) return;
+      // Il mondo è fermo, ma la scena si ridisegna: ridimensionando la finestra la canvas si svuota.
+      if (paused) {
+        controller.discardOneShots();
+        return;
+      }
       const dt = ticker.deltaMS;
 
       // After game ends: keep rendering animations and popups until navigation
@@ -548,8 +586,8 @@ export async function initGame(
           navigateToGameOver();
           return;
         }
-        hud?.updatePopups(dt);
         player.update(dt);
+        if (player.isExiting && exit) seguiConLaTelecamera(camera, exit.centerX, exit.centerY, dt);
         for (const enemy of enemies) enemy.update(dt);
         // Le catene del portone cadono mentre Mark esce.
         grid.exitDoor?.update(dt);
@@ -582,14 +620,9 @@ export async function initGame(
       }
 
       elapsedMs += dt;
-      hud?.update(
-        candlesManager?.leftCandles ?? 0,
-        elapsedMs,
-        key?.isCollected ?? false,
-      );
-      hud?.updatePopups(dt);
+      hud?.update(candlesManager?.leftCandles ?? 0, key?.isCollected ?? false);
+      hud?.tick(dt);
 
-        if (player.isExiting && exit) seguiConLaTelecamera(camera, exit.centerX, exit.centerY, dt);
       // Input + player update
       player.handleInput(controller.currentAction);
       player.update(dt);
@@ -617,7 +650,8 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
-          hud?.update(candlesManager?.leftCandles ?? 0, elapsedMs, true);
+          hud?.update(candlesManager?.leftCandles ?? 0, true);
+          hud?.showMessage(GameTexts.keyFound, "#ffd700");
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -658,6 +692,7 @@ export async function initGame(
           }
           if (exit.isOpen) {
             gameEnded = true;
+            hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
             hud?.showMessage(GameTexts.levelCompleted, "#4ade80", true);
@@ -706,6 +741,7 @@ export async function initGame(
         // copriva l'attacco.
         deathFadePending = true;
         deathStartedMs = elapsedMs;
+        hud?.disablePages();
       }
 
       // I colpi hanno un limite: un attacco che non arrivasse mai in fondo lascerebbe Mark in piedi per sempre.
@@ -737,25 +773,18 @@ export async function initGame(
       }
 
       // Cell text triggers (tutorial / ambient hints)
-      // Sviluppo A: testo fisso finché player è sulla cella; B: aggiunge al diario
       const playerCell = player.currentCell;
-      if (hud) {
-        if (playerCell) {
-          const text = grid.cellTriggerTexts.get(playerCell);
-          if (text) {
-            hud.showCellText(text);
-            // Sviluppo B: prima volta su questa cella → aggiungi al diario
-            if (!triggeredCells.has(playerCell)) {
-              triggeredCells.add(playerCell);
-              hud.addToDiary(text, elapsedMs);
-            }
-          } else {
-            hud.hideCellText();
-          }
-        } else {
-          hud.hideCellText();
+      const text = playerCell && grid.cellTriggerTexts.get(playerCell);
+      if (hud && playerCell && text) {
+        const memory = memories.get(playerCell);
+        memory?.collect();
+        hud.showCellText(text, memory !== undefined);
+        if (!triggeredCells.has(playerCell)) {
+          triggeredCells.add(playerCell);
+          hud.addToDiary(text, memory !== undefined);
         }
       }
+      for (const m of memories.values()) m.update(dt);
 
       // Exit pulsation
       exit?.update(dt);
@@ -787,7 +816,7 @@ export async function initGame(
         const isPortrait =
           orientationOverlay?.classList.contains("visible") ?? false;
         if (!isPortrait) app.ticker.start();
-        SoundManagerInstance.resumeAll();
+        if (!paused) SoundManagerInstance.resumeAll();
       }
     };
     document.addEventListener("visibilitychange", visibilityHandler);
@@ -919,6 +948,13 @@ function resize() {
   app.canvas.style.height = shownH / dpr + "px";
   // Ridotta di un fattore non intero, una scala a scatti salterebbe righe e colonne: meglio sfumare.
   app.canvas.style.imageRendering = smooth ? "auto" : "pixelated";
+  if (gameUi) {
+    gameUi.style.left = app.canvas.style.left;
+    gameUi.style.top = app.canvas.style.top;
+    gameUi.style.width = app.canvas.style.width;
+    gameUi.style.height = app.canvas.style.height;
+    gameUi.style.setProperty("--px", `${shownW / dpr / GAME_PIXELS_W}px`);
+  }
   app.canvas.dataset.pixelSize = String(n);
   app.canvas.dataset.renderWidth = String(GAME_W);
   app.canvas.dataset.renderHeight = String(GAME_H);
@@ -971,6 +1007,8 @@ export function destroyGame() {
   enemies = [];
   candlesManager?.destroy();
   candlesManager = null;
+  for (const memory of memories.values()) memory.destroy();
+  memories = new Map();
   for (const pack of candlePacks) pack.destroy();
   candlePacks = [];
   key?.destroy();
@@ -1011,4 +1049,5 @@ export function destroyGame() {
   if (app.renderer) app.destroy(true, { children: true });
   app = null;
   gameContainer = null;
+  gameUi = null;
 }
