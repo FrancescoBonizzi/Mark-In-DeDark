@@ -681,29 +681,26 @@ canvas {
   color: var(--accent);
 }
 
-/* Pieno anche quando la scelta è su un'altra voce; scelto, si accende */
+/* Lo stesso riquadro dei testi di Mark, e il nome in arancione anche quando la scelta è su un'altra voce */
 .voce--principale {
-  min-width: calc(210 * var(--px));
-  margin-bottom: calc(8 * var(--px));
-  padding: calc(9 * var(--px)) calc(16 * var(--px)) calc(10 * var(--px));
-  font-size: calc(36 * var(--px));
-  color: #17100a;
-  text-shadow: none;
-  background: #b8690a;
-  border: calc(2 * var(--px)) solid #6b3a0a;
+  margin-bottom: calc(4 * var(--px));
+  padding: calc(7 * var(--px)) calc(12 * var(--px)) calc(8 * var(--px));
+  color: var(--accent);
+  background: rgb(14 9 6 / 85%);
+  border: calc(1 * var(--px)) solid #6b3a0a;
 }
 
 .voce--principale small {
-  display: block;
-  margin: calc(3 * var(--px)) 0 0;
   font-size: calc(20 * var(--px));
-  color: inherit;
+  color: #a8906c;
 }
 
 .voce--principale:focus {
-  color: #17100a;
-  background: var(--accent);
-  border-color: #ffd98a;
+  border-color: var(--accent);
+}
+
+.voce--principale:focus small {
+  color: #e8dcc0;
 }
 
 .scena__tasti {

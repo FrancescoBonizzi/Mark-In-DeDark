@@ -47,7 +47,7 @@ export function menuLink(path: string, label: string, detail = ""): string {
   return `<a href="${path}" class="voce" data-navigo>${label}${detail ? `<small>${detail}</small>` : ""}</a>`;
 }
 
-/** La voce che si vuole quasi sempre, da vedere prima delle altre: un pulsante pieno, col dettaglio sotto. */
+/** La voce che si vuole quasi sempre, da vedere prima delle altre: sta in un riquadro. */
 export function mainMenuLink(path: string, label: string, detail: string): string {
-  return `<a href="${path}" class="voce voce--principale" data-navigo>${label}<small>${detail}</small></a>`;
+  return `<a href="${path}" class="voce voce--principale" data-navigo>${label} <small>${detail}</small></a>`;
 }
