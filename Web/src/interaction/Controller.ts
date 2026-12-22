@@ -17,7 +17,7 @@ const KEY_MAP: Record<string, CharacterActions> = {
     'a': CharacterActions.Left,
     'd': CharacterActions.Right,
     ' ': CharacterActions.Candle,
-    'Control': CharacterActions.DoorSwitch,
+    'e': CharacterActions.DoorSwitch,
 };
 
 const DIRECTION_TO_IDLE: Partial<Record<CharacterActions, CharacterActions>> = {
