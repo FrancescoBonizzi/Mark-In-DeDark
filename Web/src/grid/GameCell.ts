@@ -51,9 +51,6 @@ export class GameCell {
 
   noDecals = false;
   isUnwalkable = false;
-  isDoor = false;
-  isNorthDoor = false;
-  isSouthDoor = false;
   isEntrance = false;
   isExit = false;
   /** Fuori dal grafo dei percorsi (massa dei muri attorno alle stanze). */
@@ -185,21 +182,13 @@ export class GameCell {
   }
 
   private _applyWallPassability(dir: LinkDirection, wallType: WallTypes): void {
-    // Porta (doors) are passable — their open/closed state is checked at runtime
-    const blocking =
-      wallType !== WallTypes.Niente && wallType !== WallTypes.Porta;
+    const blocking = wallType !== WallTypes.Niente;
     const destroyable = wallType === WallTypes.Fragile;
-    const isDoor = wallType === WallTypes.Porta;
     const isEntrance = wallType === WallTypes.Ingresso;
     const isExit = wallType === WallTypes.Uscita;
 
     if (isEntrance) this.isEntrance = true;
     if (isExit) this.isExit = true;
-    if (isDoor) {
-      this.isDoor = true;
-      if (dir === LinkDirection.NorthLink) this.isNorthDoor = true;
-      if (dir === LinkDirection.SouthLink) this.isSouthDoor = true;
-    }
 
     switch (dir) {
       case LinkDirection.NorthLink:

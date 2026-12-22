@@ -9,5 +9,4 @@ export enum CharacterActions {
     IdleUp,
     IdleDown,
     Candle,
-    DoorSwitch,
 }

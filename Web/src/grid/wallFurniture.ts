@@ -11,7 +11,7 @@ const OCCLUDENTE = 1;
 const PAVIMENTO = 1;
 const SENTIERO = 2;
 const TRAPPOLA = 3;
-/** Il muro normale e i sei speciali: porte, fragili, ingresso e uscita si aprono, e l'arredo li chiuderebbe. */
+/** Il muro normale e i sei speciali: fragili, ingresso e uscita si aprono, e l'arredo li chiuderebbe. */
 const MURI_PER_ARREDI = new Set([OCCLUDENTE, 11, 12, 13, 14, 15, 16]);
 
 export interface FurnitureCell {
@@ -37,7 +37,7 @@ export function wallFurnitureProblem(cell: FurnitureCell, above: FurnitureCell |
     if (cell.groundType !== PAVIMENTO && cell.groundType !== SENTIERO) return 'va su pavimento o sentiero';
     const muri = wallsAbove(cell, above);
     if (muri.length === 0 || !muri.every((w) => MURI_PER_ARREDI.has(w))) {
-        return 'vuole un muro sopra la cella (non porta, fragile, ingresso o uscita)';
+        return 'vuole un muro sopra la cella (non fragile, ingresso o uscita)';
     }
     return null;
 }

@@ -10,7 +10,7 @@
  *   giardino, decisione di Francesco);
  * - Terra1 → Pavimento; Terra2-10 → Sentiero nei livelli delle vecchie cartelle 1-2 (lì erano pezzi di siepe), Pavimento
  *   altrove (le mattonelle grosse si perdono); la trappola temporizzata 4 → 3; riempimento e non-cella → vuoto;
- * - i muri: occludente, fragile, porta, ingresso, uscita restano; Muro1-5 e Decal1-8 vanno nello slot
+ * - i muri: occludente, fragile, ingresso, uscita restano; la porta, tolta dal gioco, diventa un passaggio; Muro1-5 e Decal1-8 vanno nello slot
  *   dell'ambientazione finale (tabella SLOT, la stessa con cui sono state spostate le immagini); su un lato, uno speciale diventa
  *   muro normale (il gioco lo disegnava già così);
  * - i muri scritti su una cella di riempimento (il gioco la creava e ne disegnava i muri) passano sul lato della
@@ -88,7 +88,8 @@ function convert(file: string, text: string): string {
   const isCreated = (c: Cell) => ROOM_V4.has(c.ground) || RIEMPIMENTO.has(c.ground);
 
   const wallCode = (w: number, side: number, where: string): number => {
-    if ([0, 1, 2, 3, 5, 6].includes(w)) return w;
+    if (w === 3) return 0;
+    if ([0, 1, 2, 5, 6].includes(w)) return w;
     const code = V4_SPECIAL[w];
     if (!code) throw new Error(`${file} ${where}: muro sconosciuto ${w}`);
     if (side === 1 || side === 3) return 1;

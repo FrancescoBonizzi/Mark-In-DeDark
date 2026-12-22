@@ -6,7 +6,6 @@ import type { LevelCustomization } from './LevelCustomization';
 import { WallFixed } from './WallFixed';
 import { WallBreakable } from './WallBreakable';
 import { WallEsteticDoor } from './WallEsteticDoor';
-import { WallInteractiveDoor } from './WallInteractiveDoor';
 import { VariantSalt, variantIndex } from './variantHash';
 
 const CELL_SIZE = 192;
@@ -128,18 +127,6 @@ export function createWall(
             }
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
             return new WallBreakable(direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert);
-        }
-
-        case WallTypes.Porta: {
-            const closedTex = config.wallDoor;
-            if (!closedTex) return null;
-            const pos = wallSpritePos(direction, cellX, cellY, closedTex.width);
-            return new WallInteractiveDoor(
-                direction, pos.x, pos.y, closedTex, config.doorFrames,
-                config.wallDoorUp ?? undefined,
-                config.wallDoorNormal ?? undefined,
-                config.doorFrameNormals,
-            );
         }
 
         case WallTypes.Ingresso: {

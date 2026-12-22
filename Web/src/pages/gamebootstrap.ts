@@ -297,9 +297,6 @@ export async function initGame(
     camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);
 
-    // Close all interactive doors after grid initialization
-    grid.closeAllDoors();
-
     const glowTexture = (() => {
       try {
         return getTexture(assets.spriteSheets, "Effects/glow");
@@ -544,7 +541,6 @@ export async function initGame(
         keyIcon: getTexture(assets.spriteSheets, "Objects/key"),
         hasCandles: grid.candlePlacements.length > 0,
         hasKey: grid.hasKey,
-        hasDoors: grid.hasInteractiveDoors,
         levelName: bundle.levelName,
         memoryCount: memories.size,
         onPauseChange: (value) => {
@@ -778,7 +774,7 @@ export async function initGame(
       // Braziers
       for (const b of braziers) b.update(dt);
 
-      // Grid (door animations etc.)
+      // Grid (portone, cancello, muri rotti)
       grid.update(dt);
 
       // Camera follow
