@@ -88,7 +88,6 @@ const MAX_STRIKES_MS = 5000;
 let gameOverMs: number | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
-let triggeredCells = new Set<object>();
 let lockedExitNotified = false;
 /** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
 let ingressoChiuso = false;
@@ -177,7 +176,6 @@ export async function initGame(
   deathOverlaySprite = null;
   deathFadePending = false;
   deathStartedMs = 0;
-  triggeredCells = new Set();
   lockedExitNotified = false;
   ingressoChiuso = false;
   mostraUscita = null;
@@ -771,11 +769,7 @@ export async function initGame(
       if (hud && playerCell && text) {
         const memory = memories.get(playerCell);
         memory?.collect();
-        hud.showCellText(text, memory !== undefined);
-        if (!triggeredCells.has(playerCell)) {
-          triggeredCells.add(playerCell);
-          hud.addToDiary(text, memory !== undefined);
-        }
+        hud.onCellText(text, memory !== undefined);
       }
       for (const m of memories.values()) m.update(dt);
 

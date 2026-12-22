@@ -1,16 +1,8 @@
 import type { Texture } from "pixi.js";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
 import { GameTexts } from "./GameTexts";
+import { TextBox } from "./TextBox";
 
-/** Tempo per leggere un testo, da quando compare: chi va avanti senza fermarsi lo legge lo stesso. */
-const READ_BASE_MS = 1500;
-const READ_PER_CHAR_MS = 50;
-const readMs = (text: string): number => READ_BASE_MS + READ_PER_CHAR_MS * text.length;
-/**
- * Celle vicine portano spesso le parti di una frase: restano una sopra l'altra. Oltre queste un testo aspetta che se ne
- * liberi una, così nessuno sparisce prima del suo tempo.
- */
-const MAX_LINES = 3;
 /** La riga dei tasti è piena all'inizio, poi si smorza: resta leggibile per chi la cerca. */
 const KEYS_BRIGHT_MS = 9000;
 
@@ -21,16 +13,6 @@ export interface GameHudOptions extends Omit<GamePagesOptions, "onDiaryOpen"> {
   hasCandles: boolean;
   hasKey: boolean;
   hasDoors: boolean;
-}
-
-interface TextLine {
-  el: HTMLElement;
-  text: string;
-  leftMs: number;
-  /** È a schermo: ci resta finché non scade, anche se un testo più vecchio torna sopra di lui. */
-  shown: boolean;
-  /** Mark era sulla sua cella nell'ultimo fotogramma. */
-  onCell: boolean;
 }
 
 /** Il disegno di uno sprite dell'atlas, senza il vuoto attorno, a un pixel per pixel di gioco. */
@@ -91,11 +73,10 @@ export class GameHud {
   private readonly _keySlot = document.createElement("span");
   private readonly _keys = element("hud-tasti");
   private readonly _diaryKey: HTMLElement;
-  private readonly _textBox = element("hud-testo");
+  private readonly _textBox = new TextBox();
   private readonly _pages: GamePages;
-  private _lines: TextLine[] = [];
-  /** I testi nell'ordine in cui Mark li ha letti la prima volta. */
-  private _readOrder: string[] = [];
+  /** I testi delle celle che Mark ha già pensato in questa partita. */
+  private readonly _thought = new Set<string>();
   private _elapsedMs = 0;
   private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
@@ -116,8 +97,7 @@ export class GameHud {
     if (options.hasDoors) this._keys.append(keycap("E", "porta"));
     this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
 
-    this._textBox.hidden = true;
-    parent.append(this._icons, this._keys, this._textBox);
+    parent.append(this._icons, this._keys, this._textBox.el);
 
     this._pages = new GamePages(parent, {
       ...options,
@@ -131,8 +111,7 @@ export class GameHud {
     if (hasKey && !this._hasKey) {
       play(this._keySlot, "hud-voce--trovata");
       // Con la chiave in mano, «ci vuole una chiave» non è più vero.
-      this._lines.find((l) => l.text === GameTexts.closedDoor)?.el.remove();
-      this._dropRemovedLines();
+      this._textBox.remove(GameTexts.closedDoor);
     }
     this._hasKey = hasKey;
     this._candleSlot.classList.toggle("hud-voce--spenta", candlesLeft === 0);
@@ -154,79 +133,31 @@ export class GameHud {
     play(this._candleSlot, "hud-voce--manca");
   }
 
-  /** Mark è all'uscita senza chiave: lo dice anche a parole, perché chi gioca poco non lo capirebbe dall'icona. */
+  /**
+   * Mark è all'uscita senza chiave: lo dice anche a parole, perché chi gioca poco non lo capirebbe dall'icona. Non è
+   * storia: non va nel diario, e lo ripete ogni volta.
+   */
   noKey(): void {
     play(this._keySlot, "hud-voce--manca");
-    this._showRemark(GameTexts.closedDoor);
+    this._textBox.show(GameTexts.closedDoor);
   }
 
-  /** Tempo che passa in partita: i testi scadono e la riga dei tasti si smorza. */
+  /** Tempo che passa in partita: i testi si leggono e la riga dei tasti si smorza. */
   tick(deltaMs: number): void {
     this._elapsedMs += deltaMs;
     this._keys.classList.toggle("hud-tasti--smorzata", this._elapsedMs > KEYS_BRIGHT_MS);
-    for (const line of this._lines.filter((l) => l.shown)) {
-      line.leftMs -= deltaMs;
-      if (line.leftMs <= 0 && !line.onCell) line.el.remove();
-      line.onCell = false;
+    this._textBox.tick(deltaMs);
+  }
+
+  /** Mark è su una cella con un testo: lo pensa la prima volta che ci passa, poi lo si rilegge nel diario. */
+  onCellText(text: string, isMemory: boolean): void {
+    if (!this._thought.has(text)) {
+      this._thought.add(text);
+      this._textBox.show(text, isMemory);
+      this._pages.addToDiary({ text, isMemory });
+      this._diaryKey.classList.add("tasto--nuovo");
     }
-    this._dropRemovedLines();
-  }
-
-  private _dropRemovedLines(): void {
-    this._lines = this._lines.filter((l) => l.el.isConnected);
-    this._layoutLines();
-  }
-
-  /** Il testo della cella in cui Mark si trova. Va chiamato a ogni fotogramma: finché lui è lì, il testo non scade. */
-  showCellText(text: string, isMemory: boolean): void {
-    const shown = this._lines.find((l) => l.text === text);
-    if (shown) {
-      shown.onCell = true;
-      return;
-    }
-    if (!this._readOrder.includes(text)) this._readOrder.push(text);
-    this._addLine(text, isMemory);
-  }
-
-  /** Un commento di Mark su ciò che succede: non è storia, quindi non va nel diario e sta sempre dopo gli altri testi. */
-  private _showRemark(text: string): void {
-    const shown = this._lines.find((l) => l.text === text);
-    if (shown) {
-      shown.leftMs = readMs(text);
-      return;
-    }
-    this._readOrder = [...this._readOrder.filter((t) => t !== text), text];
-    this._addLine(text, false);
-  }
-
-  private _addLine(text: string, isMemory: boolean): void {
-    const el = document.createElement("div");
-    el.textContent = text;
-    if (isMemory) el.className = "hud-testo__ricordo";
-    // Chi torna indietro ritrova il testo al suo posto, sopra quelli letti dopo: in fondo la storia si leggerebbe a rovescio.
-    const order = this._readOrder.indexOf(text);
-    const next = this._lines.findIndex((l) => this._readOrder.indexOf(l.text) > order);
-    const at = next < 0 ? this._lines.length : next;
-    this._textBox.insertBefore(el, this._lines[at]?.el ?? null);
-    this._lines.splice(at, 0, { el, text, leftMs: readMs(text), shown: false, onCell: true });
-    this._layoutLines();
-  }
-
-  private _layoutLines(): void {
-    let free = MAX_LINES - this._lines.filter((l) => l.shown).length;
-    for (const line of this._lines) {
-      if (!line.shown && free > 0) {
-        line.shown = true;
-        free--;
-      }
-      line.el.hidden = !line.shown;
-    }
-    this._textBox.hidden = this._lines.length === 0;
-  }
-
-  addToDiary(text: string, isMemory: boolean): void {
-    this._pages.addToDiary({ text, isMemory });
-    this._diaryKey.classList.add("tasto--nuovo");
+    this._textBox.hold(text);
   }
 
   /** La scritta del game over, grande al centro sopra Mark. */
@@ -248,6 +179,6 @@ export class GameHud {
 
   destroy(): void {
     this._pages.destroy();
-    for (const el of [this._icons, this._keys, this._textBox, this._gameOverEl]) el?.remove();
+    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl]) el?.remove();
   }
 }
