@@ -1,4 +1,5 @@
 import type { Texture } from "pixi.js";
+import type { GameCell } from "../grid/GameCell";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
 import { GameTexts } from "./GameTexts";
 import { TextBox } from "./TextBox";
@@ -75,8 +76,8 @@ export class GameHud {
   private readonly _diaryKey: HTMLElement;
   private readonly _textBox = new TextBox();
   private readonly _pages: GamePages;
-  /** I testi delle celle che Mark ha già pensato in questa partita. */
-  private readonly _thought = new Set<string>();
+  /** Le celle il cui testo Mark ha già pensato in questa partita. */
+  private readonly _thought = new Set<GameCell>();
   private _elapsedMs = 0;
   private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
@@ -150,9 +151,9 @@ export class GameHud {
   }
 
   /** Mark è su una cella con un testo: lo pensa la prima volta che ci passa, poi lo si rilegge nel diario. */
-  onCellText(text: string, isMemory: boolean): void {
-    if (!this._thought.has(text)) {
-      this._thought.add(text);
+  onCellText(cell: GameCell, text: string, isMemory: boolean): void {
+    if (!this._thought.has(cell)) {
+      this._thought.add(cell);
       this._textBox.show(text, isMemory);
       this._pages.addToDiary({ text, isMemory });
       this._diaryKey.classList.add("tasto--nuovo");

@@ -769,7 +769,7 @@ export async function initGame(
       if (hud && playerCell && text) {
         const memory = memories.get(playerCell);
         memory?.collect();
-        hud.onCellText(text, memory !== undefined);
+        hud.onCellText(playerCell, text, memory !== undefined);
       }
       for (const m of memories.values()) m.update(dt);
 
