@@ -107,7 +107,8 @@ export class GamePages {
       button.textContent = label;
       button.addEventListener("click", action);
       // Il mouse sceglie la voce come le frecce: ce n'è una sola accesa.
-      button.addEventListener("pointerenter", () => button.focus());
+      // Solo se si muove: un puntatore fermo dove compare la pagina ruberebbe la scelta a «Riprendi».
+      button.addEventListener("pointermove", () => button.focus());
       page.append(button);
     }
     return page;
