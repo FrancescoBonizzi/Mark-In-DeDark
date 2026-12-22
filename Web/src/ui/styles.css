@@ -630,10 +630,6 @@ canvas {
   color: var(--accent);
 }
 
-.scena__dati {
-  color: #a8906c;
-}
-
 .scena__voci {
   display: flex;
   flex-direction: column;
@@ -683,6 +679,31 @@ canvas {
   position: absolute;
   left: calc(-16 * var(--px));
   color: var(--accent);
+}
+
+/* Pieno anche quando la scelta è su un'altra voce; scelto, si accende */
+.voce--principale {
+  min-width: calc(210 * var(--px));
+  margin-bottom: calc(8 * var(--px));
+  padding: calc(9 * var(--px)) calc(16 * var(--px)) calc(10 * var(--px));
+  font-size: calc(36 * var(--px));
+  color: #17100a;
+  text-shadow: none;
+  background: #b8690a;
+  border: calc(2 * var(--px)) solid #6b3a0a;
+}
+
+.voce--principale small {
+  display: block;
+  margin: calc(3 * var(--px)) 0 0;
+  font-size: calc(20 * var(--px));
+  color: inherit;
+}
+
+.voce--principale:focus {
+  color: #17100a;
+  background: var(--accent);
+  border-color: #ffd98a;
 }
 
 .scena__tasti {

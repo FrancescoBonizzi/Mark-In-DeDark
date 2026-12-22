@@ -694,15 +694,12 @@ export async function initGame(
             hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
-            const used = candlesManager?.playerUsedCandles ?? 0;
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
                 folder: currentFolder,
                 levelId: currentLevelId,
                 isWin: true,
-                timeMs: Math.floor(elapsedMs),
-                candlesUsed: used,
               }),
             );
           } else if (!lockedExitNotified) {
@@ -730,8 +727,6 @@ export async function initGame(
             folder: currentFolder,
             levelId: currentLevelId,
             isWin: false,
-            timeMs: Math.floor(elapsedMs),
-            candlesUsed: candlesManager?.playerUsedCandles ?? 0,
           }),
         );
 

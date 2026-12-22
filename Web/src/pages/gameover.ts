@@ -1,4 +1,4 @@
-import { menuLink, renderMenuScene } from '../ui/menuScene';
+import { mainMenuLink, menuLink, renderMenuScene } from '../ui/menuScene';
 import router from './router';
 import { LEVEL_FOLDERS } from '../generatedLevelManifest';
 
@@ -8,15 +8,6 @@ interface GameOverPayload {
     folder: string;
     levelId: number;
     isWin: boolean;
-    timeMs: number;
-    candlesUsed: number;
-}
-
-function formatTime(ms: number): string {
-    const sec = Math.floor(ms / 1000);
-    const m = Math.floor(sec / 60).toString().padStart(2, '0');
-    const s = (sec % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
 }
 
 export function renderGameOverPage(container: HTMLElement) {
@@ -29,15 +20,13 @@ export function renderGameOverPage(container: HTMLElement) {
     const isWin = payload?.isWin ?? false;
     const levelId = payload?.levelId ?? 1;
     const folder = payload?.folder ?? '';
-    const timeMs = payload?.timeMs ?? 0;
-    const candlesUsed = payload?.candlesUsed ?? 0;
 
     const nextLevel = isWin
         ? LEVEL_FOLDERS.find(f => f.folder === folder)?.levels.find(l => l.id === levelId + 1)
         : undefined;
     const retry = menuLink(`/game/${folder}/${levelId}`, isWin ? 'Rigioca il livello' : 'Riprova');
     const next = nextLevel
-        ? menuLink(`/game/${folder}/${nextLevel.id}`, `Avanti: ${nextLevel.name || `livello ${nextLevel.id}`}`)
+        ? mainMenuLink(`/game/${folder}/${nextLevel.id}`, 'Avanti', nextLevel.name || `Livello ${nextLevel.id}`)
         : '';
 
     renderMenuScene(container, {
@@ -46,7 +35,6 @@ export function renderGameOverPage(container: HTMLElement) {
         back: { path: '/', label: 'menu' },
         content: `
 <h1 class="scena__titolo">${isWin ? 'Livello completato' : 'Game over'}</h1>
-<p class="scena__dati">Tempo ${formatTime(timeMs)} · Candele usate ${candlesUsed}</p>
 <nav class="scena__voci">
     ${next}
     ${retry}
