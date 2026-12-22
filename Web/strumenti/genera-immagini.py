@@ -980,6 +980,30 @@ def prompt_pacchi(nome: str) -> str:
             "about a third of the image height. " + PIXEL_OGGETTO)
 
 
+# Il ricordo segreto (22/12/2026): il nastrino azzurro della storia (docs/STORIA.md), uno solo per tutte le ambientazioni,
+# a terra nella cella del testo facoltativo. Azzurro come il fiocco che si appende alla porta quando nasce un maschio.
+# Il pacco di candele è il riferimento del nastro e della grana: il suo fiocco è rosso, questo deve leggersi diverso.
+RICORDO = {
+    "fiocco": "ONE small baby-blue satin ribbon tied in a simple soft bow, lying on the floor as if someone had dropped "
+              "it: two round loops, a small knot in the middle and two long loose tails that curl on the ground, one "
+              "tail a little frayed at the end",
+    "sciolto": "ONE baby-blue satin ribbon that has come undone, lying on the floor in one loose wide S-shaped curl, "
+               "with one half-open loop left of the bow it used to be and two frayed ends",
+}
+
+
+def prompt_ricordo(nome: str) -> str:
+    return ("Pixel art game item for a dark top-down adventure game in three-quarter top-down view: " + RICORDO[nome]
+            + ". Wider than tall, about HALF of the image width, centered, with empty space all around. It is a child's "
+            "ribbon, tender and a little worn. Bright saturated sky blue with almost white highlights on the upper "
+            "left and a deeper blue in the folds, so it stands out on a dark floor. Same kind of ribbon and same pixel "
+            "size as the ribbon in the image, but BLUE: no candle, no red. Few big details, readable when small. "
+            "Chunky pixel art, drawn exactly as if the ribbon were only 28 pixels wide, then scaled up: every pixel a "
+            "perfect square of one flat color. NO black outline: the edges use the darkest blue. No gradients, no "
+            "dithering, no anti-aliasing, no blur, no text, no glow, no sparkles, no floor, no shadow, fully "
+            "transparent background, only the ribbon.")
+
+
 def scheda_mark() -> Image.Image:
     """Mark fermo di fronte ×12: la candela che ha in mano è il riferimento di cera e misura."""
     return rifatto("Player/player_front_iddle_1")()
@@ -1315,6 +1339,7 @@ ASSET = {
         "pixel art"), "1024x1024",
         [rifatto("Grounds/ambientazione3/wall_uscita_closed"),
          rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2")]),
+    **{f"ricordo-{n}": (prompt_ricordo(n), "1024x1024", [rifatto("Objects/Candle/candle_pack_1")]) for n in RICORDO},
     **{f"candela-{n}": (prompt_candela(n), "1024x1024", [scheda_mark]) for n in CANDELE},
     **{f"pacchi-{n}": (prompt_pacchi(n), "1536x1024", [scheda_mark]) for n in PACCHI},
     **{f"a3-oggetto-{n}": (prompt_oggetto_atrio(n), "1024x1024",
