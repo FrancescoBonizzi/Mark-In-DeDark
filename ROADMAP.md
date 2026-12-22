@@ -104,7 +104,13 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   leggevano. Dal 22/12/2026 il testo sta in un riquadro grande che resta anche andando avanti, e il diario è una pagina
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
-  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2 e 3; i livelli nuovi li mettono da sé.
+  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4 e 5; i livelli nuovi li mettono da sé.
+
+## Porte apribili: da ripensare
+
+Francesco non è sicuro di tenere le porte che Mark apre e chiude (22/12/2026). Oggi le usano solo i livelli demo. Se
+restano, prima di metterle in un livello vero va rivisto lo Zombie davanti a una porta chiusa: provandolo (demo 5) fa
+cose strane. Se si tolgono, vanno via anche il tasto E, i muri dell'editor e le regole dei mostri sulle porte.
 
 ## Vincolo aperto
 
