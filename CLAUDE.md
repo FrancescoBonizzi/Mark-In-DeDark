@@ -19,6 +19,9 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   `grid/enums.ts`). Chi fa il livello dipinge solo le celle percorribili (pavimento, sentiero, trappola): muri verso
   il vuoto, massa dei muri attorno alle stanze, varianti del pavimento e pezzo del sentiero li sceglie il gioco.
   Mark parte dalla cella del muro Ingresso, l'uscita è la cella del muro Uscita.
+- **Interfaccia di gioco** (`src/ui/GameHud.ts`, `GamePages.ts`): HTML sopra la canvas, dentro `#game-ui`, che
+  `resize()` tiene grande come la canvas. Le misure nel CSS sono in pixel di gioco: `calc(N * var(--px))`. Pausa (Esc) e
+  diario (T) fermano il mondo: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
 
 ## Sprite e atlas
 

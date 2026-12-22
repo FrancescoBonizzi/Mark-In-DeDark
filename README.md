@@ -10,7 +10,7 @@ Gratis, nel browser. Nessuna installazione, nessuna pubblicità, nessun tracciam
 
 _Mio padre mi ha stretto la mano troppo forte... come al solito._ Poi mi ha lasciato lì, davanti al portone di un castello buio, con in mano una sola candela: è la prova di coraggio che farà di Mark un adulto.
 
-Ti muovi nell'ombra, eviti i nemici che pattugliano le sale, trovi la chiave e raggiungi l'uscita prima di essere scoperto. Le candele sparse nei livelli si piazzano a terra come esca, per attirare, distrarre o bloccare i nemici: sono poche apposta, e ogni livello parte a inventario vuoto. La storia completa, dal progetto multiplayer su UDP dell'università a oggi, è sulla [pagina del progetto](https://imaginesoftware.it/open-source-projects/mark-in-dedark).
+Ti muovi nell'ombra, eviti i nemici che pattugliano le sale, trovi la chiave e raggiungi l'uscita prima di essere scoperto. Le candele sparse nei livelli si piazzano a terra come esca, per attirare, distrarre o bloccare i nemici: sono poche apposta, e ogni livello parte a inventario vuoto. Ci si muove con le frecce; Spazio posa una candela, E apre e chiude le porte, T apre il diario, Esc mette in pausa. La storia completa, dal progetto multiplayer su UDP dell'università a oggi, è sulla [pagina del progetto](https://imaginesoftware.it/open-source-projects/mark-in-dedark).
 
 ![Il menù di Mark in DeDark](docs/screenshots/mark-in-dedark-menu.jpg)
 

@@ -8,7 +8,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 2. Cerco di non farmi toccare dai mostri altrimenti muoio, ho bisogno di un giusto timing dei movimenti per passare in alcune aree
 3. Piazzo una candela per attirare/distrarre/bloccare alcuni mostri e superarli
 4. Piazzo una candela sulla trappola temporizzata così i mostri che si fermano per distruggerla fanno scattare la trappola e muoiono
-5. Piazzo una candela/attiro mostri facendomi seguire dietro alle porte che si aprono e si chiudono manualmente così li rinchiudo (quali sono i mostri che possono aprire le porte in autonomia?)
+5. Piazzo una candela/attiro mostri facendomi seguire dietro alle porte che si aprono e si chiudono manualmente (tasto E) così li rinchiudo (quali sono i mostri che possono aprire le porte in autonomia?)
 6. Quando incontro lo skeleton, cerco di passare quando è di spalle e non sono in linea di vista, altrimenti mi insegue. Se mi insegue, devo uscire dalla sua linea di vista così non vedendomi più se ne va
 7. Attiro il Taurus in alcune direzioni per fargli rompere un muro
 8. Attiro il Taurus nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
@@ -18,6 +18,10 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 ## Trigger di testo / Come veicolare la storia
 
 I trigger di testo popolano il diario (che si apre con il tasto T), e servono per veicolare una storia. È fondamentale mettere i trigger legati alla storia in punti in cui il personaggio deve passare per forza, quindi corridoi da 1 cella, così non se li perde.
+
+Un testo compare in un riquadro in basso e ci resta il tempo di leggerlo, anche se Mark va avanti: al massimo due insieme, quindi non mettere più di due testi in celle vicine. Meglio frasi corte, una riga o due del riquadro (circa 100 caratteri). I tasti non si spiegano nei testi: li dice la riga in basso.
+
+Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Al massimo uno o due per livello, mai sui testi che servono a capire la storia.
 
 Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
 
