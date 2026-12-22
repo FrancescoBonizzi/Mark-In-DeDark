@@ -284,6 +284,8 @@ export async function initGame(
     );
     const levelCustomization = createLevelCustomization(bundle.ambientazioneId);
 
+    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
+    SoundManagerInstance.warmUp();
     camera = new Camera(app);
     grid = new GameGrid(bundle, levelConfig, levelCustomization);
 

@@ -9,6 +9,14 @@ class SoundManager {
         Howler.autoUnlock = true;
     }
 
+    /**
+     * Apre l'audio del browser, che altrimenti Howler apre al primo suono: circa 100 ms di blocco, quindi va fatto
+     * durante il caricamento. Howler non ha un metodo apposta: lo apre la prima lettura del volume.
+     */
+    warmUp(): void {
+        Howler.volume();
+    }
+
     play(name: string, src: string, options?: { loop?: boolean; volume?: number }): void {
         if (!this.sounds[name]) {
             this.sounds[name] = new Howl({
