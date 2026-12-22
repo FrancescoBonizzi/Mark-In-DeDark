@@ -69,7 +69,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
   alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3) e
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-6 usano tutti l'atrio, l'ambientazione 3) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
@@ -77,8 +77,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
   - [x] 1 · Il giardino (02/12/2026, PR #10 e #11)
   - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
-  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-5 (17/12/2026, PR #18): anche ostacoli e lampade a olio
-    dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-5
+  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-6 (17/12/2026, PR #18): anche ostacoli e lampade a olio
+    dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-6
   - [ ] 4 · La galleria degli antenati
   - [ ] 5 · La forgia
   - [ ] 6 · Le celle del silenzio
@@ -104,7 +104,7 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   leggevano. Dal 22/12/2026 il testo sta in un riquadro grande che resta anche andando avanti, e il diario è una pagina
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
-  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4 e 5; i livelli nuovi li mettono da sé.
+  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4, 5 e 6; i livelli nuovi li mettono da sé.
 
 ## Porte apribili: da ripensare
 

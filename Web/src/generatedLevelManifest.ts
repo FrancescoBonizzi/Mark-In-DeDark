@@ -18,7 +18,8 @@ export const LEVEL_FOLDERS: readonly FolderManifest[] = [
       { id: 2, name: "Il cortile" },
       { id: 3, name: "La prima creatura" },
       { id: 4, name: "Gli automi" },
-      { id: 5, name: "I corridoi del rito" }
+      { id: 5, name: "L'esca" },
+      { id: 6, name: "I corridoi del rito" }
     ] as const },
     { folder: "demo", displayName: "Demo", levels: [
       { id: 1, name: "Il Giardino" },

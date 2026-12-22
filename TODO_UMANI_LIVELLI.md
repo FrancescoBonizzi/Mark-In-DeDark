@@ -3,21 +3,6 @@
 I testi sono stati riscritti il 22/12/2026: è Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Quelli
 segnati **Ricordo** sono facoltativi: fuori strada, con l'oggetto Ricordo nella stessa cella.
 
-### Livello 6 — "L'esca" ⬜
-
-ambientazione 4 · La galleria degli antenati | **2 Zombie** | Meccanica: candela piazzata sulla trappola temporizzata = kill
-
-**Bounding box:** 1315 righe × 3038 colonne
-**Candele:** 3
-
-Stretto corridoio con trappola temporizzata ben visibile. Gli zombie pattugliano dall'altra parte. L'unico modo per passare è piazzare una candela sulla trappola: lo zombie si ferma a distruggerla, la copertura cede e lui cade.
-
-_Testi (ogni riga = trigger separato):_
-
-> "Se si ferma lì sopra, il pavimento cede." _(vedendo la trappola con zombie in pattuglia)_
-> "Devo dargli un motivo per fermarsi." _(stesso punto)_
-> "Cercava la luce. Come me." _(dopo la prima uccisione riuscita)_
-
 ### Livello 7 — "I soldati di polvere" ⬜
 
 ambientazione 4 · La galleria degli antenati | **1 Scheletro** | Meccanica: visuale lineare (line-of-sight)
@@ -48,6 +33,7 @@ _Testi (ogni riga = trigger separato):_
 > "Qui coprono tutti i corridoi." _(nel corridoio centrale)_
 > "Quasi tutti." _(stesso punto)_
 > "Se non mi vede, mi dimentica. Come mio padre." _(dopo aver rotto la linea di vista la prima volta)_
+> **Ricordo:** "Un ritratto girato contro il muro. È una donna, e il viso è raschiato via." _(fuori strada)_
 
 ### Livello 9 — "La rabbia cieca" ⬜
 
