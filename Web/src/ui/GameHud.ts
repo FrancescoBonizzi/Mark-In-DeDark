@@ -2,10 +2,13 @@ import type { Texture } from "pixi.js";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
 
 /** Tempo per leggere un testo, da quando compare: chi va avanti senza fermarsi lo legge lo stesso. */
-const READ_BASE_MS = 2200;
-const READ_PER_CHAR_MS = 60;
-/** Due celle vicine portano spesso le due metà di una frase: la prima resta sopra la seconda. */
-const MAX_LINES = 2;
+const READ_BASE_MS = 1500;
+const READ_PER_CHAR_MS = 50;
+/**
+ * Celle vicine portano spesso le parti di una frase: restano una sopra l'altra. Oltre queste un testo aspetta che se ne
+ * liberi una, così nessuno sparisce prima del suo tempo.
+ */
+const MAX_LINES = 3;
 /** La riga dei tasti è piena all'inizio, poi si smorza: resta leggibile per chi la cerca. */
 const KEYS_BRIGHT_MS = 9000;
 
@@ -22,6 +25,8 @@ interface TextLine {
   el: HTMLElement;
   text: string;
   leftMs: number;
+  /** Mark era sulla sua cella nell'ultimo fotogramma. */
+  onCell: boolean;
 }
 
 /** Il disegno di uno sprite dell'atlas, senza il vuoto attorno, a un pixel per pixel di gioco. */
@@ -117,29 +122,32 @@ export class GameHud {
   tick(deltaMs: number): void {
     this._elapsedMs += deltaMs;
     this._keys.classList.toggle("hud-tasti--smorzata", this._elapsedMs > KEYS_BRIGHT_MS);
-    for (const line of this._lines) line.leftMs -= deltaMs;
-    this._dropLines((line) => line.leftMs <= 0);
+    for (const line of this._lines.slice(0, MAX_LINES)) {
+      line.leftMs -= deltaMs;
+      if (line.leftMs <= 0 && !line.onCell) line.el.remove();
+      line.onCell = false;
+    }
+    this._lines = this._lines.filter((l) => l.el.isConnected);
+    this._layoutLines();
   }
 
   /** Il testo della cella in cui Mark si trova. Va chiamato a ogni fotogramma: finché lui è lì, il testo non scade. */
   showCellText(text: string, isMemory: boolean): void {
     const shown = this._lines.find((l) => l.text === text);
     if (shown) {
-      shown.leftMs = Math.max(shown.leftMs, 1);
+      shown.onCell = true;
       return;
     }
     const el = document.createElement("div");
     el.textContent = text;
     if (isMemory) el.className = "hud-testo__ricordo";
     this._textBox.append(el);
-    this._lines.push({ el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length });
-    this._dropLines((line) => this._lines.indexOf(line) < this._lines.length - MAX_LINES);
+    this._lines.push({ el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, onCell: true });
+    this._layoutLines();
   }
 
-  private _dropLines(expired: (line: TextLine) => boolean): void {
-    const gone = this._lines.filter(expired);
-    for (const line of gone) line.el.remove();
-    if (gone.length > 0) this._lines = this._lines.filter((l) => !gone.includes(l));
+  private _layoutLines(): void {
+    this._lines.forEach((line, i) => { line.el.hidden = i >= MAX_LINES; });
     this._textBox.hidden = this._lines.length === 0;
   }
 
