@@ -2,7 +2,7 @@
 
 La campagna ha 18 livelli, tutti nel gioco. I primi 6 sono finiti; dal 7 al 18 (🟨) sono bozze con la grafica di prima,
 finite dal giocatore automatico ma ancora da provare a mano, e aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
-in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una.
+in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una, o una sola dove si passa anche senza.
 
 È Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Un trigger scatta su una cella, non su un evento:
 «dopo aver girato l'angolo» vuol dire la cella dietro l'angolo. I testi segnati **Ricordo** sono i nastrini azzurri, uno
@@ -12,7 +12,7 @@ per livello, fuori strada; fra parentesi il filo a cui appartengono (`docs/STORI
 
 ambientazione 4 · La galleria degli antenati | **2 Scheletri** | Meccanica: visuale in linea retta, e girare l'angolo per farsi dimenticare
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 Prima lo si guarda da fuori, da una cornice vuota: fa la guardia a una stanza e vede solo dritto. Un secondo gira nel corridoio che porta alla chiave, e l'uscita è dentro la stanza sorvegliata. Quando vede Mark è più veloce di lui (0,5 s per cella contro 0,6), quindi la prima volta c'è un angolo a due passi, e lì si impara a perderlo.
 
@@ -27,7 +27,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: combinazione: due sguardi che si incrociano, angoli ciechi
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 Corridoi incrociati, con angoli ciechi da trovare guardando i due giri. Lo Zombie serve a togliere il tempo per aspettare.
 
@@ -41,7 +41,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 5 · La forgia | **1 Taurus** | Meccanica: il Taurus carica in linea retta e sfonda i muri fragili
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 Il muro fragile in cima al corridoio ha incisa una parola sola, grande: «ZITTO» (da disegnare). Il Taurus è dall'altra parte: carica, il muro cede, e Mark lo vede succedere da un punto sicuro.
 
@@ -56,7 +56,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: farsi caricare apposta, per aprirsi la strada
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si mette in linea fra le due colonne, si scansa dietro una e il Taurus lo apre. Il corridoio oltre il muro è in linea con la sala: al ritorno ci si passa quando il Taurus è da un'altra parte.
 
@@ -85,7 +85,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: combinazione: gli Zombie costringono a muoversi, il Ghost a stare fermi
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 La geometria offre sempre almeno un punto in cui fermarsi è sicuro. Il ricordo sta poco prima dell'uscita: è dove si chiude il filo del fratello.
 
@@ -128,7 +128,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica: combinazione: gli Zombie occupano le vie di fuga
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 Una griglia di corridoi da una cella e la chiave in un vicolo di tre: ci si entra solo con almeno sette celle di vantaggio, o lasciando una candela prima dell'imbocco.
 
@@ -141,7 +141,7 @@ _Testi (ogni riga = trigger separato):_
 
 ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutti insieme, una stanza alla volta
 
-**Candele:** quelle necessarie più una
+**Candele:** una sola, d'aiuto: si passa anche senza
 
 Stanza degli Zombie, anello dei due Scheletri, sala del Taurus, anello del Goblin con chiave e uscita. Il Goblin entra solo a metà: è chiuso dietro un muro fragile, e finché non ha una strada verso Mark gira a caso; lo libera il Taurus quando Mark si fa aprire la via.
 

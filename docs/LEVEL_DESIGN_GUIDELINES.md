@@ -16,7 +16,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 ## Misure
 
 - **Piccoli e densi**: 60-140 celle, da uno a due minuti e mezzo giocati bene. Verso la fine cresce la difficoltà, non la strada: non ci sono salvataggi a metà, e morire in fondo a un livello lungo fa rifare tutto.
-- **Candele**: quelle necessarie più una, così un errore è perdonato. Nessuna dove non servono (il solo Ghost non le insegue). Solo «La privazione» e «Il Ventre del Padre» danno quelle giuste e basta.
+- **Candele**: quelle necessarie più una, così un errore è perdonato. Dove si passa anche senza se ne dà una sola, come aiuto: basta per un tentativo. Nessuna dove non servono (il solo Ghost non le insegue). Solo «La privazione» e «Il Ventre del Padre» danno quelle giuste e basta.
 - **Un livello insegna, il successivo combina.** La prima volta che una meccanica compare, è l'unico modo di passare e sbagliare i tempi non uccide.
 
 ## Trigger di testo / Come veicolare la storia
