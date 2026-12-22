@@ -71,7 +71,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
 - [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-6 usano tutti l'atrio, l'ambientazione 3) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
-- [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
+- [ ] Ogni ambientazione: celle, muri, muri speciali, ingresso e uscita, decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
@@ -105,12 +105,6 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
   luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4, 5 e 6; i livelli nuovi li mettono da sé.
-
-## Porte apribili: da ripensare
-
-Francesco non è sicuro di tenere le porte che Mark apre e chiude (22/12/2026). Oggi le usano solo i livelli demo. Se
-restano, prima di metterle in un livello vero va rivisto lo Zombie davanti a una porta chiusa: provandolo (demo 5) fa
-cose strane. Se si tolgono, vanno via anche il tasto E, i muri dell'editor e le regole dei mostri sulle porte.
 
 ## Vincolo aperto
 

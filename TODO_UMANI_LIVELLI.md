@@ -1,205 +1,183 @@
 # LEVEL_TASKS.md — Tracker livelli Mark In DeDark
 
-I testi sono stati riscritti il 22/12/2026: è Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Quelli
-segnati **Ricordo** sono facoltativi: fuori strada, con l'oggetto Ricordo nella stessa cella.
+La campagna ha 18 livelli: i primi 6 sono nel gioco, questi restano da fare. Misure e candele valgono per tutti e stanno
+in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una.
+
+È Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Un trigger scatta su una cella, non su un evento:
+«dopo aver girato l'angolo» vuol dire la cella dietro l'angolo. I testi segnati **Ricordo** sono i nastrini azzurri, uno
+per livello, fuori strada; fra parentesi il filo a cui appartengono (`docs/STORIA.md`, «Il bianco e l'azzurro»).
 
 ### Livello 7 — "I soldati di polvere" ⬜
 
-ambientazione 4 · La galleria degli antenati | **1 Scheletro** | Meccanica: visuale lineare (line-of-sight)
+ambientazione 4 · La galleria degli antenati | **1 Scheletro** | Meccanica: visuale in linea retta, e girare l'angolo per farsi dimenticare
 
-**Bounding box:** 1316 righe × 3038 colonne
-**Candele:** 4
+**Candele:** quelle necessarie più una
 
-Stanza aperta centrale per rendere evidente la visuale dello scheletro. Corridoi laterali come percorso alternativo.
+Prima lo si guarda da fuori, da una cornice vuota: fa la guardia a una stanza e vede solo dritto. Poi si entra. Quando vede Mark è più veloce di lui (0,5 s per cella contro 0,6), quindi la prima volta c'è un angolo a due passi, e lì si impara a perderlo.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Fa la guardia a una stanza vuota." _(entrando nella stanza)_
-> "Guarda solo dritto." _(vicino allo scheletro)_
-> "Gli hanno insegnato così." _(passo successivo)_
-> **Ricordo:** "Tacche di carbone sul muro. Qualcuno contava i giorni, poi ha smesso." _(corridoio laterale)_
+> "Fa la guardia a una stanza vuota." _(davanti alla cornice)_
+> "Guarda solo dritto. Gli hanno insegnato così." _(passo successivo)_
+> "Se non mi vede, mi dimentica. Come mio padre." _(dietro il primo angolo)_
+> **Ricordo (i bambini):** "Un foglio di turni. C'è solo il suo nome, su ogni riga. Nessuno gli ha mai dato il cambio." _(corridoio laterale)_
 
 ### Livello 8 — "La sorveglianza" ⬜
 
-ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: perdere la line-of-sight, LOS multipla, angoli ciechi
+ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: combinazione: due sguardi che si incrociano, angoli ciechi
 
-**Bounding box:** 1417 righe × 3240 colonne
-**Candele:** 4
+**Candele:** quelle necessarie più una
 
-56 stanze con corridoi incrociati. Se lo scheletro ti vede devi uscire dalla sua linea di vista per farlo disinteressare. Angoli ciechi sfruttabili.
+Corridoi incrociati, con angoli ciechi da trovare guardando i due giri. Lo Zombie serve a togliere il tempo per aspettare.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Qui coprono tutti i corridoi." _(nel corridoio centrale)_
-> "Quasi tutti." _(stesso punto)_
-> "Se non mi vede, mi dimentica. Come mio padre." _(dopo aver rotto la linea di vista la prima volta)_
-> **Ricordo:** "Un ritratto girato contro il muro. È una donna, e il viso è raschiato via." _(fuori strada)_
+> "Quasi tutti." _(passo successivo)_
+> **Ricordo (il padre):** "Mio padre da bambino, in un ritratto. Stringe una coperta con due lettere: E.V." _(fuori strada)_
 
 ### Livello 9 — "La rabbia cieca" ⬜
 
-ambientazione 5 · La forgia | **1 Taurus** | Meccanica: carica del Taurus, muri rompibili (lui sfonda)
+ambientazione 5 · La forgia | **1 Taurus** | Meccanica: il Taurus carica in linea retta e sfonda i muri fragili
 
-**Bounding box:** 1316 righe × 2836 colonne
-**Candele:** 3
+**Candele:** quelle necessarie più una
 
-Corridoio principale con muro fragile visivamente distinto. Il Taurus pattuglia dall'altra parte — la carica e lo sfondamento sono il momento didattico centrale. Il player osserva: il Taurus carica, il muro cede.
+Il muro fragile ha incisa una parola sola, grande: «ZITTO». Il Taurus è dall'altra parte: carica, il muro cede, e Mark lo vede succedere da un punto sicuro.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Qualcosa respira dall'altra parte del muro." _(prima del muro fragile)_
+> "Sul muro c'è scritto «ZITTO». Dietro, qualcosa respira." _(prima del muro fragile)_
 > "Non sa fermarsi. Nessuno gliel'ha insegnato." _(dopo il muro sfondato)_
 > "Tutta quella forza, e non gli è servita per uscire." _(zona sicura dopo il muro)_
+> **Ricordo (i bambini):** "Un quaderno a brandelli. La stessa riga cento volte: «i maschi non piangono»." _(fuori strada)_
 
 ### Livello 10 — "I guardiani rotti" ⬜
 
-ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: attirare il Taurus per fargli sfondare un muro voluto dal player
+ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: farsi caricare apposta, per aprirsi la strada
 
-**Bounding box:** 1417 righe × 3038 colonne
-**Candele:** 3
+**Candele:** quelle necessarie più una
 
-56 stanze. Il percorso è bloccato da un muro fragile strategico: il player deve posizionarsi in modo che il Taurus carichi in quella direzione. Una trappola che cede può comparire come pericolo ambientale passivo, senza pretesa didattica (la trappola a morte istantanea piazzabile è stata tolta il 01/12/2026).
+La strada è chiusa da un muro con scritto «FORTE»: Mark si mette in linea, il Taurus lo apre. Il buco di una trappola che ha ceduto può liberare da lui.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Questo muro ha già preso dei colpi." _(vicino al muro fragile strategico)_
-> "Se si arrabbia con me, lo apre lui." _(quando il player è in linea con il muro)_
+> "Qui c'è scritto «FORTE»." _(vicino al muro fragile)_
+> "Se si arrabbia con me, lo apre lui." _(in linea col muro)_
+> **Ricordo (i bambini):** "Un tamburo di latta sfondato a pugni. Sotto, una scritta da grande: «bravo»." _(fuori strada)_
 
 ### Livello 11 — "Il senso di colpa" ⬜
 
 ambientazione 6 · Le celle del silenzio | **1 Ghost** | Meccanica: fermarsi per sopravvivere
 
-**Bounding box:** 1315 righe × 2835 colonne
-**Candele:** 3
+**Candele:** nessuna: il Ghost non le insegue
 
-Arena centrale ampia con corridoi di accesso stretti da 1 cella. Livello volutamente semplice — la tensione è psicologica.
+Una stanza sola al centro, da attraversare a tratti. Semplice apposta: la tensione è stare fermi mentre passa.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Se non mi muovo, non mi sente." _(corridoio obbligato prima della stanza del Ghost)_
+> "Se non mi muovo, non mi sente." _(corridoio obbligato prima della stanza)_
 > "Fermo. Fermo. Fermo." _(entrando nella stanza)_
 > "Si è nascosto così bene che nessuno è più venuto a cercarlo." _(dopo il Ghost, zona sicura)_
-> **Ricordo:** "Un cavallino di legno, dietro una pietra. È ancora caldo di mani." _(vicolo prima della stanza del Ghost)_
+> **Ricordo (il fratello):** "Un cavallino di legno. Ne avevamo due uguali." _(vicolo prima della stanza)_
 
 ### Livello 12 — "Fermo nel caos" ⬜
 
-ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: Ghost in combinazione con pericoli che forzano il movimento
+ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: combinazione: gli Zombie costringono a muoversi, il Ghost a stare fermi
 
-**Bounding box:** 1518 righe × 3340 colonne
-**Candele:** 4
+**Candele:** quelle necessarie più una
 
-56 stanze. Gli zombie forzano il movimento, il Ghost attacca se ci si muove. La geometria deve offrire sempre almeno una finestra di immobilità.
+La geometria offre sempre almeno un punto in cui fermarsi è sicuro. Il ricordo sta poco prima dell'uscita: è dove si chiude il filo del fratello.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Se corro mi sente lui. Se sto fermo mi prendono loro." _(nella stanza centrale)_
+> **Ricordo (il fratello):** "Il nastrino di mio fratello. Novantanove, cento. Tana per te: adesso puoi uscire." _(poco prima dell'uscita)_
 
-### Livello 13 — "Il fuoco che trattiene" ⬜
+### Livello 13 — "La privazione" ⬜
 
-ambientazione 6 · Le celle del silenzio | **2 Zombie** | Meccanica: da ripensare (titolo compreso)
+ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: pochissime candele
 
-**Bounding box:** 1518 righe × 3441 colonne
-**Candele:** 5
+**Candele:** quelle necessarie, e basta
 
-67 stanze. Testi da scrivere insieme alla nuova meccanica.
-
-### Livello 14 — "La privazione" ⬜
-
-ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: scarsità critica di risorse
-
-**Bounding box:** 1518 righe × 3441 colonne
-**Candele:** 2
-
-67 stanze con zone buie sparse. Le ultime candele sono in posizioni scomode. Questo è anche il primo momento di vera pausa narrativa prima del tratto finale.
+Zone buie, e le ultime candele in posti scomodi. A metà c'è una pausa senza mostri: è lì che Mark si fa la domanda.
 
 _Testi (ogni riga = trigger separato):_
 
 > "L'ultima candela." _(sull'ultima candela disponibile)_
 > "Devo farla bastare." _(passo successivo)_
-> "Mio padre è davvero uscito di qua, o l'ha solo raccontato?" _(in una zona di pausa)_
-> "Se lo sapeva, è un mostro. Se non lo sapeva, è un bugiardo." _(stesso punto)_
-> **Ricordo:** "Una candela con un nome inciso. L'ha consumata fino all'ultima lettera." _(zona buia)_
+> "Mio padre è davvero uscito di qua, o l'ha solo raccontato?" _(nella pausa)_
+> "Se lo sapeva, è un mostro. Se non lo sapeva, è un bugiardo." _(passo successivo)_
+> **Ricordo (il padre):** "Una lettera mai spedita. Dice solo: «papà, tu come hai fatto?»." _(zona buia)_
 
-### Livello 15 — "La fame di luce" ⬜
+### Livello 14 — "La fame di luce" ⬜
 
-ambientazione 7 · Il deposito della cera | **1 Goblin** (da solo) | Meccanica: inseguitore onnisciente
+ambientazione 7 · Il deposito della cera | **1 Goblin** | Meccanica: un inseguitore che sa sempre dove sei
 
-**Bounding box:** 1620 righe × 3542 colonne
-**Candele:** 2
+**Candele:** quelle necessarie più una
 
-Mappa ampia con corridoi larghi. Il Goblin è distante dallo spawn: il player ha qualche secondo di vantaggio. Conosce sempre la posizione del giocatore e lo insegue senza deviare.
+Il Goblin è più lento di Mark (0,8 s per cella contro 0,6): in una mappa larga non farebbe paura. La chiave sta in fondo a un vicolo, così al ritorno la strada è sua. Ci si libera di lui con il trucco dell'Esca: candela sulla trappola.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Non vuole me. Vuole la mia luce." _(vedendo il Goblin)_
 > "Ovunque vada, la vede." _(qualche stanza dopo)_
+> **Ricordo (i bambini):** "Una candela con un nome inciso. L'ha consumata fino all'ultima lettera." _(fuori strada)_
 
-### Livello 16 — "Il cacciatore instancabile" ⬜
+### Livello 15 — "Il cacciatore instancabile" ⬜
 
-ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica: Goblin in combinazione
+ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica: combinazione: gli Zombie occupano le vie di fuga
 
-**Bounding box:** 1620 righe × 3542 colonne
-**Candele:** 2
+**Candele:** quelle necessarie più una
 
-89 stanze con corridoi più stretti del livello 15. Gli zombie occupano le vie di fuga.
+Corridoi più stretti del 14.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Ne ha bruciate tante, e ha ancora freddo." _(vicino all'uscita)_
+> **Ricordo (i bambini):** "Mozziconi in fila, dal più lungo al più corto. Li contava per addormentarsi." _(fuori strada)_
 
-### Livello 17 — "Tutto insieme" ⬜
+### Livello 16 — "Tutti in riga" ⬜
 
-ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus** | Meccanica: orchestrazione completa
+ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutti insieme, una stanza alla volta
 
-**Bounding box:** 1821 righe × 3843 colonne
-**Candele:** 4
+**Candele:** quelle necessarie più una
 
-1012 stanze. Mix completo senza Goblin — prova di maturità prima del finale.
+Il Goblin entra solo a metà. Idea da provare: è chiuso dietro un muro fragile, e finché non ha una strada verso Mark gira a caso; lo libera il Taurus quando Mark si fa aprire la via. Percorso ad anello: si può sempre fuggire in avanti.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Tutti in riga, come ci volevano." _(nella zona centrale)_
-> "Nessuno di loro voleva scendere." _(stesso punto)_
+> "Nessuno di loro voleva scendere." _(passo successivo)_
+> **Ricordo (il padre):** "L'elenco dei prossimi. C'è il mio nome, e l'inchiostro è vecchio di anni." _(fuori strada)_
 
-### Livello 18 — "La prova definitiva" ⬜
+### Livello 17 — "Il Ventre del Padre" ⬜
 
-ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutto insieme
+ambientazione 8 · Il Ventre del Padre | **mix completo** | Meccanica: massima pressione, spazi stretti
 
-**Bounding box:** 1822 righe × 3944 colonne
-**Candele:** 3
+**Candele:** quelle necessarie, e basta
 
-1012 stanze con percorso ad anello — il player può sempre fuggire in avanti.
-
-_Testi (ogni riga = trigger separato):_
-
-> "Adesso so cos'erano, uno per uno." _(zona di ingresso, prima della mischia)_
-> "Avevano tutti la mia giacca." _(stesso punto)_
-
-### Livello 19 — "Il Ventre del Padre" ⬜
-
-ambientazione 8 · Il Ventre del Padre | **Mix completo** | Meccanica: massima pressione, architettura claustrofobica
-
-**Bounding box:** 1922 righe × 4044 colonne
-**Candele:** 2
-
-1012 stanze compresse, corridoi prevalentemente da 1 cella. Zone buie estese.
+Corridoi quasi tutti da una cella, zone buie estese. Prima della chiave, il muro coi nomi di chi è arrivato fin lì.
 
 _Testi (ogni riga = trigger separato):_
 
+> "Chi arriva fin qui lascia il nome." _(davanti al muro dei nomi)_
+> "Quello di mio padre non c'è." _(passo successivo)_
 > "La chiave è pesantissima." _(sulla chiave)_
 > "Sa di piombo." _(passo successivo)_
 > "Sono diventato quello che volevano." _(vicino all'uscita)_
+> **Ricordo (il padre):** "Li ho letti tutti. Di quelli che ci mandano qui, nemmeno uno." _(in fondo al muro dei nomi)_
 
-### Livello 20 — "Il giardino vuoto" ⬜
+### Livello 18 — "Il giardino vuoto" ⬜
 
-ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mostro**: come il livello 1 | Finale narrativo
+ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mostro** | Meccanica: finale narrativo
 
-**Bounding box:** 2022 righe × 4044 colonne
-**Candele:** 2
+**Candele:** nessuna
 
-Il giardino del livello 1, devastato: la neve è cenere, le siepi bruciate, il cancello aperto. Non c'è più nessuno, nemmeno i mostri, e il contrasto con il livello 1 è anche visivo.
+La mappa del livello 1 al contrario, 34 celle: Mark entra dal cancello e arriva dove il padre gli aveva stretto la mano. La neve è cenere, le siepi sono bruciate.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Non è neve. È cenere." _(appena fuori)_
-> "Il villaggio non c'è più." _(stesso punto)_
-> "Ho passato l'inferno per un mondo che non esiste più." _(al centro dell'area — colpo finale)_
+> "Il nome di mio fratello è ancora qui." _(al cancello)_
+> "Non è neve. È cenere." _(al centro)_
+> "Qui mi aveva stretto la mano." _(dove c'era il padre)_
+> "Sono un uomo. Non c'è più nessuno a cui dirlo." _(ultima cella)_
