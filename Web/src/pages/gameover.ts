@@ -1,3 +1,4 @@
+import { startMenu } from '../ui/menuKeys';
 import router from './router';
 import { LEVEL_FOLDERS } from '../generatedLevelManifest';
 
@@ -63,7 +64,7 @@ export function renderGameOverPage(container: HTMLElement) {
             <nav class="menu-actions">
                 ${primaryBtn}
                 ${retryBtn}
-                <a href="/" class="button" data-navigo>MENU</a>
+                <a href="/" class="button" data-navigo data-indietro>MENU</a>
             </nav>
         </div>
     </section>
@@ -71,4 +72,5 @@ export function renderGameOverPage(container: HTMLElement) {
 `;
 
     router.updatePageLinks();
+    startMenu(container, '/gameover');
 }

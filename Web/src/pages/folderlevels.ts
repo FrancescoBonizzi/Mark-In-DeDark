@@ -1,5 +1,6 @@
 import { LEVEL_FOLDERS } from "../generatedLevelManifest";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
+import { startMenu } from "../ui/menuKeys";
 import router from "./router";
 
 export function renderFolderLevelsPage(container: HTMLElement, folder: string) {
@@ -38,7 +39,7 @@ export function renderFolderLevelsPage(container: HTMLElement, folder: string) {
     </div>
 
     <header class="folder-levels-page__header">
-        <a href="/levels" class="back-link" data-navigo>← INDIETRO</a>
+        <a href="/levels" class="back-link" data-navigo data-indietro>← INDIETRO</a>
         <div class="folder-levels-page__title-block">
             <div class="folder-levels-page__eyebrow">${pageSubtitle}</div>
             <h1 class="folder-levels-page__title">${pageTitle}</h1>
@@ -54,4 +55,5 @@ export function renderFolderLevelsPage(container: HTMLElement, folder: string) {
 `;
 
   router.updatePageLinks();
+  startMenu(container, `/levels/${folder}`);
 }

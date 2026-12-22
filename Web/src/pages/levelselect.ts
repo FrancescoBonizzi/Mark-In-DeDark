@@ -1,5 +1,6 @@
 import { LEVEL_FOLDERS } from "../generatedLevelManifest";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
+import { startMenu } from "../ui/menuKeys";
 import router from "./router";
 
 export function renderLevelSelectPage(container: HTMLElement) {
@@ -53,7 +54,7 @@ export function renderLevelSelectPage(container: HTMLElement) {
     </div>
 
     <header class="level-select-page__header">
-        <a href="/" class="back-link" data-navigo>← MENU</a>
+        <a href="/" class="back-link" data-navigo data-indietro>← MENU</a>
         <h1 class="level-select-page__title">LIVELLI</h1>
     </header>
 
@@ -65,4 +66,5 @@ export function renderLevelSelectPage(container: HTMLElement) {
 `;
 
   router.updatePageLinks();
+  startMenu(container, "/levels");
 }

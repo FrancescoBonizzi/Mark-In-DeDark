@@ -319,7 +319,7 @@ canvas {
 
 /* Hover/focus */
 .menu-actions .button:hover,
-.menu-actions .button:focus-visible {
+.menu-actions .button:focus {
   animation: none;
   transform: scale(1.12) rotate(-1.5deg);
   box-shadow:
@@ -328,14 +328,14 @@ canvas {
 }
 
 .menu-actions .button.primary:hover,
-.menu-actions .button.primary:focus-visible {
+.menu-actions .button.primary:focus {
   box-shadow:
     0 8px 32px rgba(255, 153, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .menu-actions .button:nth-child(even):hover,
-.menu-actions .button:nth-child(even):focus-visible {
+.menu-actions .button:nth-child(even):focus {
   transform: scale(1.12) rotate(1.5deg);
 }
 
@@ -993,7 +993,7 @@ canvas {
 }
 
 .menu-btn:hover,
-.menu-btn:focus-visible {
+.menu-btn:focus {
   color: var(--accent);
   border-color: #6b3a0a;
   background: rgba(80, 35, 0, 0.3);
@@ -1002,7 +1002,7 @@ canvas {
 }
 
 .menu-btn:hover .menu-btn__border,
-.menu-btn:focus-visible .menu-btn__border {
+.menu-btn:focus .menu-btn__border {
   opacity: 1;
 }
 
@@ -1017,7 +1017,7 @@ canvas {
 }
 
 .menu-btn--primary:hover,
-.menu-btn--primary:focus-visible {
+.menu-btn--primary:focus {
   background: rgba(160, 70, 0, 0.5);
   border-color: var(--accent);
   box-shadow: 0 0 20px rgba(255, 153, 0, 0.25);
@@ -1031,7 +1031,7 @@ canvas {
 }
 
 .menu-btn--secondary:hover,
-.menu-btn--secondary:focus-visible {
+.menu-btn--secondary:focus {
   color: #aaa;
   border-color: #555;
 }
@@ -1121,7 +1121,7 @@ canvas {
 }
 
 .back-link:hover,
-.back-link:focus-visible {
+.back-link:focus {
   color: var(--accent);
   outline: none;
 }
@@ -1240,7 +1240,7 @@ canvas {
 }
 
 .story-card:hover,
-.story-card:focus-visible {
+.story-card:focus {
   border-color: var(--accent);
   transform: translateY(-2px);
   outline: none;
@@ -1298,7 +1298,7 @@ canvas {
 }
 
 .expansion-card:hover,
-.expansion-card:focus-visible {
+.expansion-card:focus {
   border-color: #4a2a0a;
   background: rgba(40, 18, 4, 0.8);
   transform: translateY(-2px);
@@ -1306,7 +1306,7 @@ canvas {
 }
 
 .expansion-card:hover .expansion-card__border,
-.expansion-card:focus-visible .expansion-card__border {
+.expansion-card:focus .expansion-card__border {
   border-color: var(--accent);
 }
 
@@ -1416,7 +1416,7 @@ canvas {
 }
 
 .level-entry:hover,
-.level-entry:focus-visible {
+.level-entry:focus {
   background: rgba(60, 25, 4, 0.4);
   border-color: #4a2008;
   border-left-color: var(--accent);
@@ -1452,7 +1452,7 @@ canvas {
 }
 
 .level-entry:hover .level-entry__arrow,
-.level-entry:focus-visible .level-entry__arrow {
+.level-entry:focus .level-entry__arrow {
   opacity: 1;
   transform: translateX(0);
 }

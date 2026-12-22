@@ -1,3 +1,5 @@
+import { chooseWithPointer, moveChoice } from "./menuKeys";
+
 export interface DiaryEntry {
   text: string;
   /** Un ricordo segreto: nel diario sta in azzurro, il colore del nastrino. */
@@ -62,7 +64,7 @@ export class GamePages {
     const key = e.key.toLowerCase();
     if (this._page === "pausa" && (key === "arrowup" || key === "arrowdown")) {
       e.preventDefault();
-      this._moveFocus(key === "arrowdown" ? 1 : -1);
+      moveChoice(this._pageEl!, key === "arrowdown" ? 1 : -1);
       return;
     }
     if (e.repeat) return;
@@ -72,12 +74,6 @@ export class GamePages {
       this._show(this._page ? null : "diario");
     }
   };
-
-  private _moveFocus(step: number): void {
-    const buttons = [...this._pageEl!.querySelectorAll("button")];
-    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    buttons[(current + step + buttons.length) % buttons.length]!.focus();
-  }
 
   private _show(page: Page | null): void {
     const wasPaused = this._page !== null;
@@ -106,9 +102,7 @@ export class GamePages {
       button.className = "pagina__voce";
       button.textContent = label;
       button.addEventListener("click", action);
-      // Il mouse sceglie la voce come le frecce: ce n'è una sola accesa.
-      // Solo se si muove: un puntatore fermo dove compare la pagina ruberebbe la scelta a «Riprendi».
-      button.addEventListener("pointermove", () => button.focus());
+      chooseWithPointer(button);
       page.append(button);
     }
     return page;

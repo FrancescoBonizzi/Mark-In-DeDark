@@ -1,0 +1,50 @@
+/** Sposta la scelta fra le voci di `root`, girando in tondo: ce n'è sempre una sola accesa, quella col focus. */
+export function moveChoice(root: HTMLElement, step: number): void {
+  const entries = menuEntries(root);
+  if (entries.length === 0) return;
+  const current = entries.indexOf(document.activeElement as HTMLElement);
+  const next = current < 0 ? (step > 0 ? 0 : entries.length - 1) : (current + step + entries.length) % entries.length;
+  entries[next]!.focus();
+}
+
+/**
+ * Il mouse sceglie la voce come le frecce. Solo se si muove: un puntatore fermo dove compare la pagina ruberebbe la
+ * scelta alla prima voce.
+ */
+export function chooseWithPointer(entry: HTMLElement): void {
+  entry.addEventListener("pointermove", () => entry.focus());
+}
+
+/** Le voci da scegliere con le frecce. «Indietro» no: ha il suo tasto, Esc. */
+function menuEntries(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>("a[href]:not([data-indietro]), button:not(:disabled)")];
+}
+
+/** La pagina di menu da cui si arriva: tornando indietro si ritrova scelta la voce da cui si era passati. */
+let previousPath = "";
+
+/**
+ * Accende i tasti su una pagina di menu appena disegnata: frecce per scegliere, Invio per aprire, Esc per tornare.
+ * `path` è la rotta della pagina: mentre la si disegna, l'indirizzo è ancora quello di prima.
+ */
+export function startMenu(container: HTMLElement, path: string): void {
+  const root = container.firstElementChild as HTMLElement;
+  root.dataset["menu"] = "";
+  const entries = menuEntries(root);
+  entries.forEach(chooseWithPointer);
+  (entries.find((e) => e.getAttribute("href") === previousPath) ?? entries[0])?.focus();
+  previousPath = path;
+}
+
+/** Una volta sola, all'avvio: vale per la pagina di menu aperta in quel momento, se ce n'è una. */
+export function wireMenuKeys(container: HTMLElement): void {
+  document.addEventListener("keydown", (e) => {
+    const root = container.querySelector<HTMLElement>(":scope > [data-menu]");
+    if (!root || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") moveChoice(root, 1);
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") moveChoice(root, -1);
+    else if (e.key === "Escape" && !e.repeat) root.querySelector<HTMLElement>("[data-indietro]")?.click();
+    else return;
+    e.preventDefault();
+  });
+}

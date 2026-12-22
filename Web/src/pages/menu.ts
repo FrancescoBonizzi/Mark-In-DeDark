@@ -1,6 +1,7 @@
 import { AssetsRoot } from "../assets/constants";
 import { isAudioUnlocked, unlockHowler } from "../services/AudioUnlocker";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
+import { startMenu } from "../ui/menuKeys";
 import router from "./router";
 
 export function renderMenuPage(container: HTMLElement) {
@@ -29,11 +30,11 @@ export function renderMenuPage(container: HTMLElement) {
                 <span class="menu-btn__border menu-btn__border--br"></span>
                 ▶&nbsp; GIOCA
             </a>
-            <a class="menu-btn" id="audio-button">
+            <button class="menu-btn" id="audio-button">
                 <span class="menu-btn__border menu-btn__border--tl"></span>
                 <span class="menu-btn__border menu-btn__border--br"></span>
                 ♪&nbsp; ATTIVA AUDIO
-            </a>
+            </button>
             <a href="/level-editor" class="menu-btn menu-btn--secondary" data-navigo>
                 <span class="menu-btn__border menu-btn__border--tl"></span>
                 <span class="menu-btn__border menu-btn__border--br"></span>
@@ -45,9 +46,10 @@ export function renderMenuPage(container: HTMLElement) {
 `;
 
   router.updatePageLinks();
+  startMenu(container, "/");
 
   const audioButton =
-    container.querySelector<HTMLAnchorElement>("#audio-button");
+    container.querySelector<HTMLButtonElement>("#audio-button");
   if (audioButton) {
     if (isAudioUnlocked()) {
       audioButton.innerHTML = audioButton.innerHTML.replace(

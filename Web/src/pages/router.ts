@@ -6,6 +6,7 @@ import { renderLevelDesignGuidelinesPage } from "./levelDesignGuidelines";
 import { destroyLevelEditor, renderLevelEditorPage } from "./leveleditor";
 import { renderLevelSelectPage } from "./levelselect";
 import { renderMenuPage } from "./menu";
+import { wireMenuKeys } from "../ui/menuKeys";
 
 const router = new Navigo("/", {
   hash: true,
@@ -18,6 +19,8 @@ export function initializeRouter() {
     console.error("Elemento #app non trovato!");
     return router;
   }
+
+  wireMenuKeys(appElement);
 
   router
     .on(() => renderMenuPage(appElement))
