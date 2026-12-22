@@ -1,4 +1,4 @@
-import { startMenu } from '../ui/menuKeys';
+import { menuLink, renderMenuScene } from '../ui/menuScene';
 import router from './router';
 import { LEVEL_FOLDERS } from '../generatedLevelManifest';
 
@@ -32,45 +32,26 @@ export function renderGameOverPage(container: HTMLElement) {
     const timeMs = payload?.timeMs ?? 0;
     const candlesUsed = payload?.candlesUsed ?? 0;
 
-    const title = isWin ? 'COMPLETATO!' : 'GAME OVER';
-    const nextLevelId = levelId + 1;
-    const folderManifest = LEVEL_FOLDERS.find(f => f.folder === folder);
-    const nextLevelEntry = folderManifest?.levels.find(l => l.id === nextLevelId);
-    const hasNextLevel = isWin && nextLevelEntry !== undefined;
-
-    const primaryBtn = hasNextLevel
-        ? `<a href="/game/${folder}/${nextLevelId}" class="button primary" data-navigo>${nextLevelEntry!.name || String(nextLevelId)}</a>`
-        : `<a href="/game/${folder}/${levelId}" class="button primary" data-navigo>RIPROVA</a>`;
-
-    const retryBtn = hasNextLevel
-        ? `<a href="/game/${folder}/${levelId}" class="button" data-navigo>RIPROVA</a>`
+    const nextLevel = isWin
+        ? LEVEL_FOLDERS.find(f => f.folder === folder)?.levels.find(l => l.id === levelId + 1)
+        : undefined;
+    const retry = menuLink(`/game/${folder}/${levelId}`, isWin ? 'Rigioca il livello' : 'Riprova');
+    const next = nextLevel
+        ? menuLink(`/game/${folder}/${nextLevel.id}`, `Avanti: ${nextLevel.name || `livello ${nextLevel.id}`}`)
         : '';
 
-    container.innerHTML = `
-<main>
-    <div class="page-embers" aria-hidden="true">
-        <span class="ember"></span><span class="ember"></span><span class="ember"></span>
-        <span class="ember"></span><span class="ember"></span><span class="ember"></span>
-        <span class="ember"></span><span class="ember"></span>
-    </div>
-    <section class="gameover">
-        <div class="menu-content">
-            <h1 class="title${isWin ? ' title-win' : ''}">${title}</h1>
-            <div class="gameover-stats">
-                <div>${folder} — ${levelId}</div>
-                <div>TEMPO ${formatTime(timeMs)}</div>
-                <div>CANDELE USATE ${candlesUsed}</div>
-            </div>
-            <nav class="menu-actions">
-                ${primaryBtn}
-                ${retryBtn}
-                <a href="/" class="button" data-navigo data-indietro>MENU</a>
-            </nav>
-        </div>
-    </section>
-</main>
-`;
-
+    renderMenuScene(container, {
+        image: isWin ? 'discesa' : 'ombra',
+        path: '/gameover',
+        back: { path: '/', label: 'menu' },
+        content: `
+<h1 class="scena__titolo">${isWin ? 'Livello completato' : 'Game over'}</h1>
+<p class="scena__dati">Tempo ${formatTime(timeMs)} · Candele usate ${candlesUsed}</p>
+<nav class="scena__voci">
+    ${next}
+    ${retry}
+    ${menuLink('/', 'Torna al menu')}
+</nav>`,
+    });
     router.updatePageLinks();
-    startMenu(container, '/gameover');
 }

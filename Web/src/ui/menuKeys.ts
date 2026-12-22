@@ -32,7 +32,8 @@ export function startMenu(container: HTMLElement, path: string): void {
   root.dataset["menu"] = "";
   const entries = menuEntries(root);
   entries.forEach(chooseWithPointer);
-  (entries.find((e) => e.getAttribute("href") === previousPath) ?? entries[0])?.focus();
+  const goingBack = previousPath.startsWith(path);
+  (entries.find((e) => goingBack && e.getAttribute("href") === previousPath) ?? entries[0])?.focus();
   previousPath = path;
 }
 

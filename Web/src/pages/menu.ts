@@ -1,71 +1,33 @@
 import { AssetsRoot } from "../assets/constants";
 import { isAudioUnlocked, unlockHowler } from "../services/AudioUnlocker";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
-import { startMenu } from "../ui/menuKeys";
+import { menuLink, renderMenuScene } from "../ui/menuScene";
 import router from "./router";
 
 export function renderMenuPage(container: HTMLElement) {
   if (blockIfNoKeyboard(container)) return;
 
-  const logoSrc = `${AssetsRoot}assets/images/menu/logo.png`;
-
-  container.innerHTML = `
-<div class="main-menu">
-    <div class="main-menu__bg-glow"></div>
-    <div class="main-menu__logo-glow"></div>
-    <div class="main-menu__embers" aria-hidden="true">
-        <span class="ember"></span><span class="ember"></span><span class="ember"></span>
-        <span class="ember"></span><span class="ember"></span><span class="ember"></span>
-        <span class="ember"></span><span class="ember"></span>
-    </div>
-
-    <div class="main-menu__content">
-        <div class="main-menu__logo-wrap">
-            <img class="main-menu__logo" src="${logoSrc}" alt="Mark In DeDark" />
-        </div>
-
-        <nav class="main-menu__nav">
-            <a href="/levels" class="menu-btn menu-btn--primary" data-navigo>
-                <span class="menu-btn__border menu-btn__border--tl"></span>
-                <span class="menu-btn__border menu-btn__border--br"></span>
-                ▶&nbsp; GIOCA
-            </a>
-            <button class="menu-btn" id="audio-button">
-                <span class="menu-btn__border menu-btn__border--tl"></span>
-                <span class="menu-btn__border menu-btn__border--br"></span>
-                ♪&nbsp; ATTIVA AUDIO
-            </button>
-            <a href="/level-editor" class="menu-btn menu-btn--secondary" data-navigo>
-                <span class="menu-btn__border menu-btn__border--tl"></span>
-                <span class="menu-btn__border menu-btn__border--br"></span>
-                ✦&nbsp; LEVEL EDITOR
-            </a>
-        </nav>
-    </div>
-</div>
-`;
-
+  renderMenuScene(container, {
+    image: "castello",
+    path: "/",
+    content: `
+<img class="scena__logo" src="${AssetsRoot}assets/images/menu/logo.webp" alt="Mark In DeDark" />
+<nav class="scena__voci">
+    ${menuLink("/levels", "Gioca")}
+    <button class="voce" id="audio-button"></button>
+    ${menuLink("/level-editor", "Editor dei livelli")}
+</nav>`,
+  });
   router.updatePageLinks();
-  startMenu(container, "/");
 
-  const audioButton =
-    container.querySelector<HTMLButtonElement>("#audio-button");
-  if (audioButton) {
-    if (isAudioUnlocked()) {
-      audioButton.innerHTML = audioButton.innerHTML.replace(
-        "ATTIVA AUDIO",
-        "AUDIO ATTIVO ✓",
-      );
-      audioButton.classList.add("menu-btn--disabled");
-    } else {
-      audioButton.addEventListener("click", async () => {
-        await unlockHowler();
-        audioButton.innerHTML = audioButton.innerHTML.replace(
-          "ATTIVA AUDIO",
-          "AUDIO ATTIVO ✓",
-        );
-        audioButton.classList.add("menu-btn--disabled");
-      });
-    }
-  }
+  // Il browser accende l'audio solo dopo un gesto: qualunque tasto o clic basta, il pulsante lo dice a chi lo cerca.
+  const audioButton = container.querySelector<HTMLButtonElement>("#audio-button")!;
+  const showState = () => {
+    audioButton.textContent = isAudioUnlocked() ? "Audio attivo" : "Attiva audio";
+  };
+  showState();
+  audioButton.addEventListener("click", async () => {
+    await unlockHowler();
+    showState();
+  });
 }
