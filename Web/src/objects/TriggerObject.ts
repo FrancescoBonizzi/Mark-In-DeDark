@@ -7,7 +7,6 @@ import { Character } from "../characters/Character";
 export abstract class TriggerObject {
   protected readonly _triggerArea: Rectangle;
   protected readonly _shouldFireOnce: boolean;
-  protected _currentTriggeringCharacter: Character | null = null;
   private readonly _affectedCharacters: Character[];
   private _hasFired = false;
   private _hadSomeoneOnTrigger = false;
@@ -40,7 +39,6 @@ export abstract class TriggerObject {
   protected resetTriggerState(): void {
     this._hasFired = false;
     this._hadSomeoneOnTrigger = false;
-    this._currentTriggeringCharacter = null;
   }
 
   update(deltaMS: number): void {
@@ -66,7 +64,6 @@ export abstract class TriggerObject {
         }
 
         someoneOnTrigger = true;
-        this._currentTriggeringCharacter = character;
         this._hasFired = true;
         this._onTrigger(character, deltaMS);
 
@@ -79,10 +76,6 @@ export abstract class TriggerObject {
           break;
         }
       }
-    }
-
-    if (!someoneOnTrigger) {
-      this._currentTriggeringCharacter = null;
     }
 
     if (this._hadSomeoneOnTrigger && !someoneOnTrigger) {

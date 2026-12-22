@@ -21,8 +21,6 @@ const enum BreakState {
 export class TimedBreakableTrap extends TriggerObject {
   private _breakState: BreakState = BreakState.Idle;
   private _elapsed = 0;
-  private _shakeElapsed = 0;
-  private readonly _onGoingToBreak: (() => void) | undefined;
 
   private readonly _coverSprite: Sprite;
   private readonly _coverAnim: SpriteAnimation;
@@ -41,7 +39,6 @@ export class TimedBreakableTrap extends TriggerObject {
     container: Container,
     normalContainer: Container,
     specularContainer: Container,
-    onGoingToBreak?: () => void,
     affectedCharacters: Character[] = [],
   ) {
     const cx = cellX + cellSize / 2;
@@ -50,7 +47,6 @@ export class TimedBreakableTrap extends TriggerObject {
     super(new Rectangle(cx - 30, cy - 30, 60, 60), false, affectedCharacters);
 
     this._container = container;
-    this._onGoingToBreak = onGoingToBreak;
 
     this._holeTrap = new InstantlyDieTrap(
       sheets,
@@ -117,16 +113,14 @@ export class TimedBreakableTrap extends TriggerObject {
     super.removeAffectedCharacter(character);
   }
 
-  protected _onTrigger(character: Character, deltaMS: number): void {
+  protected _onTrigger(_character: Character, deltaMS: number): void {
     if (this._breakState === BreakState.Idle) {
       this._breakState = BreakState.GoingToBreak;
       this._elapsed = 0;
-      this._currentTriggeringCharacter = character;
       return;
     }
 
     if (this._breakState === BreakState.GoingToBreak) {
-      this._currentTriggeringCharacter = character;
       this._elapsed += deltaMS;
     }
   }
@@ -135,7 +129,6 @@ export class TimedBreakableTrap extends TriggerObject {
     if (this._breakState === BreakState.GoingToBreak) {
       this._breakState = BreakState.Idle;
       this._elapsed = 0;
-      this._shakeElapsed = 0;
       this._coverSprite.texture = this._coverAnim.currentFrame;
     }
   }
@@ -153,11 +146,6 @@ export class TimedBreakableTrap extends TriggerObject {
         super.update(deltaMS);
         this._coverAnim.update(deltaMS);
         this._coverSprite.texture = this._coverAnim.currentFrame;
-        this._shakeElapsed += deltaMS;
-        if (this._shakeElapsed >= 25 && this._currentTriggeringCharacter) {
-          this._onGoingToBreak?.();
-          this._shakeElapsed = 0;
-        }
         if (this._elapsed >= BREAK_TIME_MS) {
           this._breakState = BreakState.Breaking;
           this._breakingAnim.reset();
