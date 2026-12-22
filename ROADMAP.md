@@ -69,9 +69,9 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
   alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-6 usano tutti l'atrio, l'ambientazione 3) e
-  dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
-- [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
+- [ ] I 18 livelli sono assegnati alle ambientazioni della discesa; il 18 usa la 1 finché il giardino in cenere non
+  c'è. Resta da dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
+- [ ] Ogni ambientazione: celle, muri, muri speciali, ingresso e uscita, decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
@@ -104,15 +104,9 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   leggevano. Dal 22/12/2026 il testo sta in un riquadro grande che resta anche andando avanti, e il diario è una pagina
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
-  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4, 5 e 6; i livelli nuovi li mettono da sé.
-
-## Porte apribili: da ripensare
-
-Francesco non è sicuro di tenere le porte che Mark apre e chiude (22/12/2026). Oggi le usano solo i livelli demo. Se
-restano, prima di metterle in un livello vero va rivisto lo Zombie davanti a una porta chiusa: provandolo (demo 5) fa
-cose strane. Se si tolgono, vanno via anche il tasto E, i muri dell'editor e le regole dei mostri sulle porte.
+  luccica a terra (oggetto Ricordo, 22/12/2026). Uno per livello, dal 2 al 17.
 
 ## Vincolo aperto
 
-I livelli non sono ancora tutti progettati (`TODO_UMANI_LIVELLI.md`): la sequenza delle ambientazioni dipende da quanti
-livelli ci saranno e da quali mostri usano.
+I livelli 7-18 sono bozze (`TODO_UMANI_LIVELLI.md`): i pezzi di un'ambientazione si contano solo dopo che Francesco ha
+provato i suoi livelli.

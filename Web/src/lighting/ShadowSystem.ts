@@ -118,7 +118,7 @@ export class ShadowSystem {
   lights: MarkLight[] = [];
   hulls: Hull[] = [];
 
-  /** Wall→hull pairs for dynamic enabled-state sync (e.g. interactive doors). */
+  /** Wall→hull pairs for dynamic enabled-state sync (cancello d'ingresso, muri rotti). */
   private _wallHullPairs: Array<{ wall: IWall; hull: Hull }> = [];
 
   ambientColor = 0x000000;
@@ -411,7 +411,7 @@ export class ShadowSystem {
       );
     }
 
-    // Sync hull enabled state from walls (handles interactive doors opening/closing)
+    // Sync hull enabled state from walls (cancello che si chiude, muri rotti, uscita)
     for (const { wall, hull } of this._wallHullPairs) {
       hull.enabled = wall.hullRects.length > 0;
     }

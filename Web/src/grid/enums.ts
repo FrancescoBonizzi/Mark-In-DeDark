@@ -37,7 +37,6 @@ export const enum WallTypes {
     Niente = 0,
     Occludente = 1,
     Fragile = 2,
-    Porta = 3,
     /** Il portone d'ingresso: nella sua cella parte Mark. */
     Ingresso = 5,
     /** Il portone d'uscita: la sua cella è l'uscita del livello. */

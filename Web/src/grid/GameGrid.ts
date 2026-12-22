@@ -16,7 +16,6 @@ import type { Pillar } from "./Pillar";
 import { createPillarsForCell } from "./PillarFactory";
 import { WallBreakable } from "./WallBreakable";
 import { WallEsteticDoor } from "./WallEsteticDoor";
-import { WallInteractiveDoor } from "./WallInteractiveDoor";
 import { Z_GROUND, zForMass } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
@@ -297,7 +296,7 @@ export class GameGrid {
    * Chiude la stanza verso il vuoto: su ogni lato di una cella percorribile che dà sul vuoto (o fuori dalla
    * griglia) e non ha un muro, mette il muro che la cella vuota di là ha su quel lato, o un muro normale. Le celle
    * vuote non costruiscono muri, quindi un muro scritto dalla loro parte passa alla stanza. Chi fa il livello
-   * disegna solo le pareti interne; un muro scritto (speciale, porta, ingresso…) resta quello che è.
+   * disegna solo le pareti interne; un muro scritto (speciale, fragile, ingresso…) resta quello che è.
    */
   private _withBorderWalls(col: number, row: number, data: CellData): CellData {
     if (!this._isRoomGround(col, row)) return data;
@@ -602,7 +601,7 @@ export class GameGrid {
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
     // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
-    // 1-3). Le ambientazioni a grana pixel (4-8, solo nei livelli demo, da rifare) li prendono lo stesso e si
+    // 1-3). Le ambientazioni a grana pixel (4-8, livelli 7-17, da rifare) li prendono lo stesso e si
     // illuminano male finché non vengono rifatte.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
@@ -871,122 +870,9 @@ export class GameGrid {
     }
   }
 
-  /** Nel livello c'è almeno una porta che Mark può aprire e chiudere. */
-  get hasInteractiveDoors(): boolean {
-    return this.allWalls.some((w) => w instanceof WallInteractiveDoor);
-  }
-
   /**
-   * Closes all interactive doors after grid initialization.
-   * Called once after the grid is built.
-   */
-  closeAllDoors(): void {
-    for (const wall of this.allWalls) {
-      if (wall instanceof WallInteractiveDoor) {
-        if (wall.isOpen) {
-          wall.close();
-          // Remove graph links for this door
-          this._setDoorPassability(wall, false);
-        }
-      }
-    }
-  }
-
-  /**
-   * Toggles the interactive door(s) adjacent to the given cell.
-   */
-  switchDoorIfAny(cell: GameCell | null): void {
-    if (!cell) return;
-
-    const doorsToggled = new Set<WallInteractiveDoor>();
-
-    // A door in the level file is stored only in ONE cell's walls map.
-    // Check both this cell's walls AND the mirror wall on each adjacent cell,
-    // so the door is reachable from either side.
-    const pairs: [LinkDirection, LinkDirection][] = [
-      [LinkDirection.NorthLink, LinkDirection.SouthLink],
-      [LinkDirection.SouthLink, LinkDirection.NorthLink],
-      [LinkDirection.EastLink, LinkDirection.WestLink],
-      [LinkDirection.WestLink, LinkDirection.EastLink],
-    ];
-
-    for (const [dir, opposite] of pairs) {
-      // Check this cell's own wall
-      const wall = cell.walls.get(dir);
-      if (wall instanceof WallInteractiveDoor && !doorsToggled.has(wall)) {
-        doorsToggled.add(wall);
-        if (wall.isOpen) {
-          wall.close();
-          this._setDoorPassability(wall, false);
-        } else {
-          wall.open();
-          this._setDoorPassability(wall, true);
-        }
-      }
-      // Check the neighbor's mirror wall (same physical door, stored on the other side)
-      const neighbor = this._cellInDirection(cell, dir);
-      if (neighbor) {
-        const mirrorWall = neighbor.walls.get(opposite);
-        if (
-          mirrorWall instanceof WallInteractiveDoor &&
-          !doorsToggled.has(mirrorWall)
-        ) {
-          doorsToggled.add(mirrorWall);
-          if (mirrorWall.isOpen) {
-            mirrorWall.close();
-            this._setDoorPassability(mirrorWall, false);
-          } else {
-            mirrorWall.open();
-            this._setDoorPassability(mirrorWall, true);
-          }
-        }
-      }
-    }
-
-  }
-
-  /** Returns true if the cell has at least one interactive door reachable from it (own walls or adjacent mirror walls). */
-  hasDoorOnCell(cell: GameCell): boolean {
-    const pairs: [LinkDirection, LinkDirection][] = [
-      [LinkDirection.NorthLink, LinkDirection.SouthLink],
-      [LinkDirection.SouthLink, LinkDirection.NorthLink],
-      [LinkDirection.EastLink, LinkDirection.WestLink],
-      [LinkDirection.WestLink, LinkDirection.EastLink],
-    ];
-    for (const [dir, opposite] of pairs) {
-      if (cell.walls.get(dir) instanceof WallInteractiveDoor) return true;
-      const neighbor = this._cellInDirection(cell, dir);
-      if (neighbor?.walls.get(opposite) instanceof WallInteractiveDoor)
-        return true;
-    }
-    return false;
-  }
-
-  private _setDoorPassability(
-    door: WallInteractiveDoor,
-    passable: boolean,
-  ): void {
-    // Find which two cells this door separates
-    const dir = door.direction;
-
-    for (const col of this._cells) {
-      for (const cell of col) {
-        if (!cell) continue;
-        if (cell.walls.get(dir) !== door) continue;
-
-        const neighbor = this._cellInDirection(cell, dir);
-        if (!neighbor) continue;
-
-        this._setOpen(cell, dir, neighbor, passable);
-        return;
-      }
-    }
-  }
-
-  /**
-   * Apre o chiude il passaggio fra due celle vicine, link e flag dei due lati: l'unico punto da cui passano porte,
-   * muri rotti e uscita. Verso un ostacolo non si apre mai: prima una porta aperta accanto a un ostacolo lo
-   * rimetteva nel grafo, e i percorsi ci passavano attraverso.
+   * Apre o chiude il passaggio fra due celle vicine, link e flag dei due lati: l'unico punto da cui passano muri
+   * rotti e uscita. Verso un ostacolo non si apre mai: tornerebbe nel grafo, e i percorsi ci passerebbero attraverso.
    */
   private _setOpen(cell: GameCell, dir: LinkDirection, neighbor: GameCell, open: boolean): void {
     const passable = open && !cell.isUnwalkable && !neighbor.isUnwalkable;

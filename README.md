@@ -10,7 +10,7 @@ Gratis, nel browser. Nessuna installazione, nessuna pubblicità, nessun tracciam
 
 _Mio padre mi ha stretto la mano troppo forte... come al solito._ Poi mi ha lasciato lì, davanti al portone di un castello buio, con in mano una sola candela: è la prova di coraggio che farà di Mark un adulto.
 
-Ti muovi nell'ombra, eviti i nemici che pattugliano le sale, trovi la chiave e raggiungi l'uscita prima di essere scoperto. Le candele sparse nei livelli si piazzano a terra come esca, per attirare, distrarre o bloccare i nemici: sono poche apposta, e ogni livello parte a inventario vuoto. Ci si muove con le frecce; Spazio posa una candela, E apre e chiude le porte, T apre il diario, Esc mette in pausa. La storia completa, dal progetto multiplayer su UDP dell'università a oggi, è sulla [pagina del progetto](https://imaginesoftware.it/open-source-projects/mark-in-dedark).
+Ti muovi nell'ombra, eviti i nemici che pattugliano le sale, trovi la chiave e raggiungi l'uscita prima di essere scoperto. Le candele sparse nei livelli si piazzano a terra come esca, per attirare, distrarre o bloccare i nemici: sono poche apposta, e ogni livello parte a inventario vuoto. Ci si muove con le frecce; Spazio posa una candela, T apre il diario, Esc mette in pausa. La storia completa, dal progetto multiplayer su UDP dell'università a oggi, è sulla [pagina del progetto](https://imaginesoftware.it/open-source-projects/mark-in-dedark).
 
 ![Il menù di Mark in DeDark](docs/screenshots/mark-in-dedark-menu.jpg)
 
@@ -20,7 +20,7 @@ Ogni nemico ha una sua personalità e un suo punto debole.
 
 - **Zombie**: pattuglia lento e meccanico, senza mai deviare. Basta studiarne il ritmo.
 - **Scheletro**: ti insegue se ti vede in linea retta. Esci dalla sua linea di vista e se ne andrà.
-- **Taurus**: carica in linea retta e sfonda i muri rompibili. Puoi indirizzarlo contro un muro, una trappola o gli altri nemici.
+- **Taurus**: carica in linea retta e sfonda i muri rompibili. Puoi indirizzarlo contro un muro o una trappola.
 - **Ghost**: attraversa i muri e attacca solo se ti muovi: se cammini vicino a lui ti segue, più veloce di te. Resta immobile e tornerà per la sua strada.
 - **Goblin**: sa sempre dove sei, e ti insegue senza sosta.
 

@@ -8,12 +8,16 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 2. Cerco di non farmi toccare dai mostri altrimenti muoio, ho bisogno di un giusto timing dei movimenti per passare in alcune aree
 3. Piazzo una candela per attirare/distrarre/bloccare alcuni mostri e superarli
 4. Piazzo una candela sulla trappola temporizzata così i mostri che si fermano per distruggerla fanno scattare la trappola e muoiono
-5. Piazzo una candela/attiro mostri facendomi seguire dietro alle porte che si aprono e si chiudono manualmente (tasto E) così li rinchiudo (quali sono i mostri che possono aprire le porte in autonomia?)
-6. Quando incontro lo skeleton, cerco di passare quando è di spalle e non sono in linea di vista, altrimenti mi insegue. Se mi insegue, devo uscire dalla sua linea di vista così non vedendomi più se ne va
-7. Attiro il Taurus in alcune direzioni per fargli rompere un muro
-8. Attiro il Taurus nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui (e altri mostri forse? Se non erro gli altri le evitano)
-9. Attiro il Taurus contro altri nemici così se li carica, li ammazza
-10. Sto fermo immobile quando il fantasma mi sta per attraversa, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco perché devo fare dei momenti in cui cammino e devi momenti in cui aspetto che mi attraversi e riprendo. (meccanica contro intruitiva ma per farla capire basta un testo)
+5. Quando incontro lo Scheletro, cerco di passare quando è di spalle e non sono in linea di vista, altrimenti mi insegue, più veloce di me. Se mi insegue giro un angolo: quando non mi vede più, se ne va. La prima volta l'angolo deve stare a un paio di passi
+6. Attiro il Taurus in alcune direzioni per fargli rompere un muro
+7. Attiro un mostro nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui. Vale per tutti, Taurus compreso, tranne il Ghost, che vola
+8. Sto fermo immobile quando il fantasma sta per attraversarmi, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco che devo alternare momenti in cui cammino e momenti in cui aspetto (meccanica controintuitiva, ma per farla capire basta un testo)
+
+## Misure
+
+- **Piccoli e densi**: 60-140 celle, da uno a due minuti e mezzo giocati bene. Verso la fine cresce la difficoltà, non la strada: non ci sono salvataggi a metà, e morire in fondo a un livello lungo fa rifare tutto.
+- **Candele**: quelle necessarie più una, così un errore è perdonato. Dove si passa anche senza se ne dà una sola, come aiuto: basta per un tentativo. Nessuna dove non servono (il solo Ghost non le insegue). Solo «La privazione» e «Il Ventre del Padre» danno quelle giuste e basta.
+- **Un livello insegna, il successivo combina.** La prima volta che una meccanica compare, è l'unico modo di passare e sbagliare i tempi non uccide.
 
 ## Trigger di testo / Come veicolare la storia
 
@@ -21,7 +25,7 @@ I trigger di testo popolano il diario (che si apre con il tasto T), e servono pe
 
 Un testo compare in un riquadro in basso la prima volta che Mark passa sulla cella; dopo si rilegge nel diario. Finché il riquadro è aperto i testi delle celle vicine si aggiungono sotto, e quando c'è stato il tempo di leggerli tutti si chiude in una volta: una frase si può spezzare su due o tre celle. Al massimo tre righe insieme, e un quarto testo aspetta che il primo sia stato letto: quindi non più di tre testi in celle vicine. Meglio frasi corte, una riga o due del riquadro (circa 100 caratteri). I tasti non si spiegano nei testi: li dice la riga in basso.
 
-Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Al massimo uno o due per livello, mai sui testi che servono a capire la storia.
+Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Ce n'è uno per livello, dal 2 al 17, e deve ripagare la deviazione: una cosa lasciata da qualcuno, che svela un fatto che la strada non dice. Cosa va in bianco e cosa in azzurro: `docs/STORIA.md`, «Il bianco e l'azzurro».
 
 Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
 

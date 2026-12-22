@@ -41,7 +41,8 @@ export class KillCandleAI implements IEnemyAI {
                 if (this._actions.length > 0) {
                     return this._actions.shift()!;
                 }
-                // Una porta chiusa a metà strada lo ferma prima: la candela non si spegne da un'altra cella.
+                // Candela posata nella cella che sta lasciando: finito il passo è già in quella accanto. Torna al giro, e
+                // da lì la ritrova.
                 if (!this._isOnCandleCell(enemy)) return enemy.setNewAI(this._nextAI);
                 // Arrived — kill the candle
                 this._candle.die(this._killDurationMS);

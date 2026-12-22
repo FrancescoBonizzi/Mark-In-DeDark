@@ -85,25 +85,23 @@ export function createPillarsForCell(
     // Rule 4: north's west blocked + west's north blocked → NW
     if (north && !north.westPassable && west && !west.northPassable) addNW();
 
-    // Rule 5: north blocked + east exists + east.north passable/destroyable + door guards → NE
+    // Rule 5: north blocked + east exists + east.north passable/destroyable → NE
     if (!cell.northPassable && east) {
         if (
-            !east.isNorthDoor &&
             (east.northPassable || east.northDestroyable) &&
             (!cell.northDestroyable || !east.northDestroyable) &&
-            east.links.get(LinkDirection.NorthLink)?.isSouthDoor === false
+            east.links.get(LinkDirection.NorthLink)
         ) {
             addNE();
         }
     }
 
-    // Rule 6: north blocked + west exists + west.north passable/destroyable + door guards → NW
+    // Rule 6: north blocked + west exists + west.north passable/destroyable → NW
     if (!cell.northPassable && west) {
         if (
-            !west.isNorthDoor &&
             (west.northPassable || west.northDestroyable) &&
             (!cell.northDestroyable || !west.northDestroyable) &&
-            west.links.get(LinkDirection.NorthLink)?.isSouthDoor === false
+            west.links.get(LinkDirection.NorthLink)
         ) {
             addNW();
         }

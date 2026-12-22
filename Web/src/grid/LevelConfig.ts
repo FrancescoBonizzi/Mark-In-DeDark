@@ -61,11 +61,6 @@ export interface LevelConfig {
     uscitaCatene: UscitaCatene;
     /** Le lanterne ai lati del portone d'uscita (sinistra, destra): al minimo finché non si prende la chiave. */
     uscitaLanterne: [UscitaLanterna, UscitaLanterna] | null;
-    wallDoor: Texture | null;
-    wallDoorNormal: Texture | null;
-    wallDoorUp: Texture | null;
-    doorFrames: Texture[];
-    doorFrameNormals: (Texture | null)[];
 }
 
 export interface GroundVariant {
@@ -229,16 +224,6 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         else specialWalls.push(null);
     }
 
-    const doorFrames: Texture[] = [];
-    const doorFrameNormals: (Texture | null)[] = [];
-    for (let n = 1; n <= 9; n++) {
-        const tex = tryGetTexture(sheets, `${p}/Door/door_${n}`);
-        if (tex) {
-            doorFrames.push(tex);
-            doorFrameNormals.push(tryGetTexture(sheets, `${p}/Door/door_${n}_normal`));
-        }
-    }
-
     return {
         ambientazioneId,
         mass,
@@ -277,11 +262,6 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         uscitaUpNormal: tryGetTexture(sheets, `${p}/wall_uscita_up_normal`),
         uscitaCatene: cateneUscita(sheets),
         uscitaLanterne: lanterneUscita(sheets, p),
-        wallDoor: tryGetTexture(sheets, `${p}/wall_door`),
-        wallDoorNormal: tryGetTexture(sheets, `${p}/wall_door_normal`),
-        wallDoorUp: tryGetTexture(sheets, `${p}/wall_door_up`),
-        doorFrames,
-        doorFrameNormals,
         ingressoChiusura: fotogrammi(sheets, `${p}/IngressoChiusura/wall_ingresso_chiusura`),
         uscitaApertura: fotogrammi(sheets, `${p}/UscitaApertura/wall_uscita_apertura`),
     };

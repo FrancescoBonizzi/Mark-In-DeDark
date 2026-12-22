@@ -61,7 +61,6 @@ export const WALL_ENTRIES: WallEntry[] = [
     { value: 15, label: 'Speciale 5', code: 'S5', color: '#EE82EE' },
     { value: 16, label: 'Speciale 6', code: 'S6', color: '#EE82EE' },
     { value: 2,  label: 'Fragile',    code: 'MB', color: '#FF0000' },
-    { value: 3,  label: 'Porta',      code: 'P',  color: '#0000FF' },
     { value: 5,  label: 'Ingresso',   code: 'I',  color: '#006868' },
     { value: 6,  label: 'Uscita',     code: 'U',  color: '#006868' },
 ];

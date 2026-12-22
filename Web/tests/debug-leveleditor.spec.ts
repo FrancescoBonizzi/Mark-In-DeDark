@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import * as fs from "fs";
 
+// Ogni prova scrive qui la sua console: la cartella è ignorata da git, quindi in un worktree nuovo non c'è.
+fs.mkdirSync("debug", { recursive: true });
+
 const LEVEL_EDITOR_URL = `http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/level-editor`;
 
 // ---------------------------------------------------------------------------
@@ -568,12 +571,11 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   expect(await page.locator('input[name="editor-tool-ground"][value="2"]').isDisabled()).toBe(false);
   // La trappola è la stessa in tutte le ambientazioni: sempre disponibile.
   expect(await page.locator('input[name="editor-tool-ground"][value="3"]').isDisabled()).toBe(false);
-  // Il giardino non disegna porte, ostacoli né arredi (nessun livello dell'ambientazione li usa): non si piazzano.
-  expect(await page.locator('input[name="editor-tool-wall"][value="3"]').isDisabled()).toBe(true);
+  // Il giardino non disegna ostacoli né arredi (nessun livello dell'ambientazione li usa): non si piazzano.
   for (const ostacolo of [13, 14, 15, 16, 17]) {
     expect(await page.locator(`#obj-radio-${ostacolo}`).isDisabled()).toBe(true);
   }
-  logs.push("[test] Ambientazione 1: speciali, fragile, porta, trappola e ostacoli bloccati, sentiero libero ✓");
+  logs.push("[test] Ambientazione 1: speciali, fragile e ostacoli bloccati, sentiero libero ✓");
 
   // L'atrio (ambientazione 3) ha il solco, la trappola, la lampada, le scarpe e gli arredi a muro: si piazzano. Gli
   // ostacoli no: scarpiera e panca sono diventate arredi a muro.

@@ -19,7 +19,7 @@ rituale, cioè qualcosa di Mark.
 Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
 diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la tocca è piombo:
 «La chiave è pesantissima.», «Sa di piombo.», «Sono diventato quello che volevano.». Esce, e il villaggio è in
-cenere: ha passato l'inferno per un mondo che non esiste più.
+cenere: è un uomo, e non c'è più nessuno a cui dirlo.
 
 Il gioco è un'allegoria dei messaggi di forza che i padri passano ai figli, quelli della manosfera: il padre lo
 manda giù, gli stringe la mano troppo forte, racconta la prova come necessaria, e forse non l'ha mai fatta
@@ -39,14 +39,35 @@ Lo stemma della casata è un paio di baffi d'oro su uno scudo rosso: l'eredità 
 portone c'è scritto «Qui si entra bambini, si esce uomini», e Mark lo legge prima di entrare. Dal livello 3 si è
 dentro il castello.
 
-La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi erano i bambini prima) è lore
-facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
-senza.
+La linea principale è questa, e si regge da sola. Sotto ce n'è una seconda, facoltativa, per chi gira di più: la
+raccontano i nastrini azzurri.
+
+## Il bianco e l'azzurro
+
+- **Testo bianco**: ciò che Mark vede e pensa lungo la strada. Serve a giocare o a capire la discesa.
+- **Nastrino azzurro**: una cosa lasciata lì da qualcun altro, che svela **un fatto che la strada non dice**. Mai un
+  pensiero di Mark, mai una massima, mai un aiuto per giocare.
+
+La prova per decidere: se togliendo il testo la storia non si capisce più, è bianco; se trovandolo non si scopre
+niente di nuovo, non merita un nastrino. Ce n'è uno per livello, dal 2 al 17.
 
 Dove c'è un ricordo da scoprire, a terra luccica un **nastrino azzurro** sciolto. È il fiocco che si appende alla porta
 quando nasce un maschio: i bambini della prova lo portavano addosso, e ognuno, prima di dimenticare, ha lasciato il suo
-in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro. Segna solo i testi facoltativi, mai quelli
-della linea principale.
+in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro.
+
+I nastrini seguono tre fili:
+
+- **Il fratello** (livelli 3, 6, 11, 12). È sceso prima di Mark e gli ha lasciato segni da nascondino, il loro gioco:
+  «conta fino a cento», una freccia «più giù», il cavallino uguale al suo. È il Ghost: si è nascosto così bene che
+  nessuno è più venuto a cercarlo. Il gioco non lo dice mai: chi raccoglie i nastrini lo capisce quando Mark finisce la
+  conta, «Tana per te». Il Ghost è l'unico mostro che Mark non può né uccidere né far cadere.
+- **Il padre** (livelli 4, 8, 13, 16, 17). Da bambino si è fermato all'atrio, e di notte suo padre è venuto a
+  riprenderselo di nascosto. Poi ha raccontato di avercela fatta, come tutti: in fondo al Ventre non c'è il nome di
+  nessuno dei padri. Per il fratello di Mark, invece, non è venuto nessuno.
+- **I bambini di prima** (livelli 2, 5, 7, 9, 10, 14, 15). Chi era ogni mostro prima di diventarlo.
+
+Che il padre abbia mentito lo scopre anche chi segue solo la strada: in fondo, fra i nomi di chi è arrivato, il suo non
+c'è. I nastrini dicono come è andata davvero.
 
 ## I mostri
 
@@ -54,23 +75,22 @@ Ogni mostro è un modo diverso di non avercela fatta.
 
 - **Zombie** (dal livello 3). Uno dei bambini scesi prima, che non ce l'ha fatta. Ha la stessa giacca verde
   di Mark, strappata. Nel livello 3 Mark la riconosce: «Ha la mia stessa giacca...», «Anche mio fratello
-  l'aveva, quando è sceso.», «...non può essere lui.».
+  l'aveva, quando è sceso.».
 - **Scheletro** (dalla galleria degli antenati, livello 7). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
   di candela come quella di Mark che arde di una fiamma viola.
-- **Taurus** (per ora solo nei livelli demo). La rabbia: bambini che, laggiù, si sono trasformati come unico
+- **Taurus** (dalla forgia, livello 9). La rabbia: bambini che, laggiù, si sono trasformati come unico
   modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.
   È un toro enorme dentro la giacca di Mark, che gli è scoppiata addosso: il cappuccio dietro il collo, le
   maniche a brandelli sulle zampe davanti. Carica in linea retta, sfonda i muri fragili e spegne le candele.
-- **Goblin** (per ora solo nei livelli demo). L'avidità di luce: un bambino che ha bruciato tutte le sue
+- **Goblin** (dal deposito della cera, livello 14). L'avidità di luce: un bambino che ha bruciato tutte le sue
   candele e da allora dà la caccia a quelle degli altri. Più piccolo di Mark; insegue Mark ovunque sia e spegne
   le candele che trova sulla sua strada.
-- **Ghost** (per ora solo nei livelli demo). La paura: un bambino che, laggiù, si è nascosto immobile al buio
+- **Ghost** (dalle celle del silenzio, livello 11). La paura: un bambino che, laggiù, si è nascosto immobile al buio
   così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
   chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Se Mark si muove a
   poche celle da lui, lo sente e lo segue, più veloce di lui, pulsando della sua luce; appena Mark si ferma, torna al suo giro.
 
 ## Da decidere
 
-- Se il fratello di Mark è uno dei mostri incontrati, e quale.
-- Come finisce la prova nel dettaglio: oggi la traccia è quella dei testi dei livelli 19 e 20 descritti in
+- Il finale nel dettaglio: la mappa è quella del livello 1 percorsa al contrario; i testi di oggi sono in
   `TODO_UMANI_LIVELLI.md`.

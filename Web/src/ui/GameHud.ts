@@ -10,10 +10,9 @@ const KEYS_BRIGHT_MS = 9000;
 export interface GameHudOptions extends Omit<GamePagesOptions, "onDiaryOpen"> {
   candleIcon: Texture;
   keyIcon: Texture;
-  /** Ciò che c'è nel livello: di una candela o di una porta che non ci sono non si parla. */
+  /** Ciò che c'è nel livello: di una candela che non c'è non si parla. */
   hasCandles: boolean;
   hasKey: boolean;
-  hasDoors: boolean;
 }
 
 /** Il disegno di uno sprite dell'atlas, senza il vuoto attorno, a un pixel per pixel di gioco. */
@@ -95,7 +94,6 @@ export class GameHud {
     this._diaryKey = keycap("T", "diario");
     this._keys.append(keycap("Frecce", "muovi"));
     if (options.hasCandles) this._keys.append(keycap("Spazio", "candela"));
-    if (options.hasDoors) this._keys.append(keycap("E", "porta"));
     this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
 
     parent.append(this._icons, this._keys, this._textBox.el);

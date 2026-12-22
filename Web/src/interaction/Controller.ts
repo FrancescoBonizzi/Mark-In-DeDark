@@ -3,7 +3,6 @@ import {CharacterActions} from "./CharacterActions.ts";
 /** Azioni che valgono una volta per pressione, non a ogni fotogramma in cui il tasto resta giù. */
 const ONE_SHOT_ACTIONS = new Set<CharacterActions>([
     CharacterActions.Candle,
-    CharacterActions.DoorSwitch,
 ]);
 
 /** Per `KeyboardEvent.key`; le lettere in minuscolo, così Maiusc e Bloc Maiusc non contano. */
@@ -17,7 +16,6 @@ const KEY_MAP: Record<string, CharacterActions> = {
     'a': CharacterActions.Left,
     'd': CharacterActions.Right,
     ' ': CharacterActions.Candle,
-    'e': CharacterActions.DoorSwitch,
 };
 
 const DIRECTION_TO_IDLE: Partial<Record<CharacterActions, CharacterActions>> = {
@@ -62,7 +60,7 @@ class Controller {
         else this._pressed.delete(e.code);
     };
 
-    /** Dimentica candela e porta premute mentre il gioco non leggeva i tasti: scatterebbero tutte alla ripresa. */
+    /** Dimentica le candele premute mentre il gioco non leggeva i tasti: scatterebbero tutte alla ripresa. */
     discardOneShots(): void {
         this._pendingOneShots = [];
     }
@@ -73,8 +71,8 @@ class Controller {
     };
 
     /**
-     * L'azione di questo fotogramma. Candela e porta passano davanti alle direzioni, o camminando non si potrebbero
-     * usare; fra le direzioni vale l'ultima premuta.
+     * L'azione di questo fotogramma. La candela passa davanti alle direzioni, o camminando non si potrebbe
+     * posare; fra le direzioni vale l'ultima premuta.
      */
     get currentAction(): CharacterActions {
         const oneShot = this._pendingOneShots.shift();

@@ -18,10 +18,10 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | 3 | Il corridoio dei passi | 3-6 | Zombie: obbedire | marmo a scacchiera crema e vino col solco consumato, calcare a corsi, panche e scarpe di bambino | `#beb3a5` `#510914` `#b5a48d` `#554c41` `#371415` |
 | 4 | La galleria degli antenati | 7-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
 | 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
-| 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
-| 7 | Il deposito della cera | 14-16 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
-| 8 | Il Ventre del Padre | 17-19 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
-| ↺ | Il giardino in cenere | 20 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
+| 6 | Le celle del silenzio | 11-12 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
+| 7 | Il deposito della cera | 13-15 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
+| 8 | Il Ventre del Padre | 16-17 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
+| ↺ | Il giardino in cenere | 18 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
 
 ## L'idea di ogni ambientazione
 
@@ -37,12 +37,12 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    nessuno ha mai osato guardare altrove».
 4. **La galleria degli antenati.** I ritratti dei padri hanno tutti la stessa faccia, e gli occhi bucati:
    dietro, qualcuno guarda. Lo sguardo è la meccanica dello Scheletro, che vede solo dritto.
-5. **La forgia.** I muri fragili sono «muri di carta»: mattoni incisi con le frasi dei padri, «non piangere»,
-   «stringi i denti». Il Taurus li sfonda: la forza che promettevano distrugge proprio quelle parole.
+5. **La forgia.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO»,
+   «FORTE». Il Taurus li sfonda: la forza che promettevano distrugge proprio quelle parole.
 6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate
    concrezioni di sale. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha
-   sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
+   sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 13 si chiama già «La privazione».
 8. **Il Ventre del Padre.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la
    chiave di piombo.
 9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
@@ -58,7 +58,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
-- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, porta, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
+- **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
 - **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»).
 - **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
 
@@ -85,7 +85,7 @@ Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, canc
 - **Pilastri**: statue di pietra coperte di neve, colonnine con vasi
 - **Muri speciali**: cancellata di ferro fra due siepi, arco di rami, siepe con un varco da cui si vede il castello illuminato, quando un livello li usa. La facciata del castello disegnata finora fra gli speciali del giardino (finestra con la grata, edera, neve al piede) la usava solo il livello 2: è del cortile
 - **Muro fragile**: siepe secca di rami intrecciati
-- **Porte**: cancelletti di ferro battuto; ingresso dal cancello principale; uscita dal cancello di ferro battuto fra due pilastri di pietra che dà sul cortile, con le sue lanterne (il portone di pietra del castello è del cortile)
+- **Ingresso e uscita**: cancelletti di ferro battuto; ingresso dal cancello principale; uscita dal cancello di ferro battuto fra due pilastri di pietra che dà sul cortile, con le sue lanterne (il portone di pietra del castello è del cortile)
 - **Ostacoli**: panchine innevate, fontana gelata, carriola abbandonata
 - **Bracieri**: lanterne da giardino su palo
 - **Decal**: impronte di bambini, foglie secche, rose morte nella neve
@@ -104,7 +104,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: pilastri di pietra con la neve in cima
 - **Muri speciali**: la facciata del castello attorno al portone d'uscita: 2 maschera coi baffi e il gancio vuoto sotto (accanto al portone), 3 lo stemma di famiglia: due baffi d'oro su uno scudo rosso sangue (una figura sola e grande, l'unica che a questa grana si legge; lo stemma scolpito grigio su grigio non si leggeva), 4 finestra con la grata. L'edera e la pietra con la neve al piede (5 e 6) sono state tolte perché nessun livello le usava: si ridisegnano quando un livello le chiede
 - **Muro fragile**: un muretto di pietre a secco, crollato a metà
-- **Porte**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
+- **Ingresso e uscita**: l'ingresso è lo stesso cancello fra i pilastri da cui il livello 1 esce, visto dal cortile, che si richiude alle spalle di Mark; l'uscita è il portone del castello, legno massiccio col battente di ferro, fra stipiti di pietra scolpita
 - **Ostacoli**: carri e botti innevati, un abbeveratoio gelato
 - **Bracieri**: lanterne di ferro appese ai muri
 - **Decal**: impronte di bambini che vanno tutte verso il portone, tracce di ruote nella neve
@@ -124,7 +124,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: gli stessi corsi del muro, un blocco per corso
 - **Muri speciali**, tutti interi: feritoia, grata, la nicchia con due paia di scarpe di bambino, la lapide «NON
   VOLTARTI», le crepe, l'arazzo
-- **Muro fragile e porte**: non ancora disegnati, i livelli 3-6 non li usano
+- **Muro fragile**: non ancora disegnato, i livelli 3-6 non lo usano
 - **Ingresso e uscita**: il portone del cortile visto da dentro; l'uscita di rovere scuro a pannelli, con due lampade a
   olio di bronzo
 - **Ostacoli**: nessuno. Arredi a muro: una panca di quercia col dorso alto (1) e una scarpiera di quercia alta quanto
@@ -143,28 +143,29 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: armature vuote su piedistallo
 - **Muri speciali**: cornici vuote: un ritratto tolto lascia un buco nel muro, e attraverso si vede la sala dopo
 - **Muro fragile**: il pannello dietro un ritratto caduto
-- **Porte**: a due battenti, con le cornici dorate
+- **Ingresso e uscita**: a due battenti, con le cornici dorate
 - **Ostacoli**: busti di marmo, vetrine di trofei (coppe, medaglie, teste di cervo), poltrone coperte
 - **Bracieri**: candelabri dorati a più bracci
 - **Decal**: aloni dove c'erano cornici tolte, cera dorata colata, ritratti caduti
 
 ### 5 · La forgia (livelli 9-10 · Taurus)
 
-**Elemento firma.** I muri fragili sono «muri di carta»: mattoni incisi con le frasi dei padri, «non piangere», «stringi i denti». Il Taurus li sfonda.
+**Elemento firma.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO», «FORTE». Il Taurus li sfonda, e Mark le legge prima che cadano.
 
-**La critica.** Statue di uomini dai muscoli enormi, crepate; armi alle pareti; sui mattoni «Non piangere», «Stringi i denti», «Un uomo non chiede aiuto», «Le lacrime sono da femmine». Il Taurus è dove porta tutto questo: forza senza direzione.
+**La critica.** Statue di uomini dai muscoli enormi, crepate; armi alle pareti; sui muri fragili «ZITTO» e «FORTE». Il Taurus è dove porta tutto questo: forza senza direzione.
 
 - **Pavimento**: lastre di ferro chiodate su terra battuta annerita
 - **Muri**: mattoni anneriti dal fumo, rastrelliere di attrezzi e armi
 - **Pilastri**: colonne di ghisa, incudini su ceppi
 - **Muri speciali**: grata della fucina, rastrelliere di armi aperte fra due stanze
-- **Muro fragile**: i mattoni incisi con le frasi: è il segno distintivo dell'ambientazione
-- **Porte**: grate di ferro a saracinesca
+- **Muro fragile**: una parola sola, corta e in maiuscolo, larga quasi quanto il muro («ZITTO», «FORTE»): a questa grana una
+  frase non si legge. Il modello disegna il muro con un campo liscio, le lettere le incide il codice
+- **Ingresso e uscita**: grate di ferro a saracinesca
 - **Ostacoli**: pesi, catene appese, sacchi di sabbia per allenarsi, mantici
 - **Bracieri**: le fucine, con brace arancio viva
 - **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli
 
-### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
+### 6 · Le celle del silenzio (livelli 11-12 · Ghost)
 
 **Elemento firma.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate concrezioni di sale.
 
@@ -175,12 +176,12 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: colonne di sale cristallizzato
 - **Muri speciali**: sbarre delle celle: dentro si vede chi è rimasto, e il Ghost può aspettare lì
 - **Muro fragile**: un muro di sale, friabile
-- **Porte**: porte basse, a misura di bambino, con lo spioncino
+- **Ingresso e uscita**: porte basse, a misura di bambino, con lo spioncino
 - **Ostacoli**: brande, secchi, catene a muro
 - **Bracieri**: lumi freddi e radi: l'unica ambientazione in cui la luce non è calda
 - **Decal**: tacche per contare i giorni, disegni da bambino sui muri (una casa, una mamma)
 
-### 7 · Il deposito della cera (livelli 14-16 · Goblin)
+### 7 · Il deposito della cera (livelli 13-15 · Goblin)
 
 **Elemento firma.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha sepolto i pavimenti.
 
@@ -191,12 +192,12 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: colonne di cera fusa, come stalagmiti
 - **Muri speciali**: scaffali passanti, con le candele da una parte e dall'altra
 - **Muro fragile**: un cumulo di cera solidificata
-- **Porte**: porte incrostate di cera
+- **Ingresso e uscita**: porte incrostate di cera
 - **Ostacoli**: candelabri giganti vuoti, ceste di mozziconi, calderoni per fondere
 - **Bracieri**: quasi nessuno: qualche calderone di cera che arde basso
 - **Decal**: stoppini bruciati, fuliggine, graffi di unghie nella cera
 
-### 8 · Il Ventre del Padre (livelli 17-19 · tutti i mostri)
+### 8 · Il Ventre del Padre (livelli 16-17 · tutti i mostri)
 
 **Elemento firma.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la chiave di piombo.
 
@@ -207,12 +208,12 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pilastri**: le colonne con le sagome dei bambini murati
 - **Muri speciali**: costole aperte: fra una e l'altra si vede oltre
 - **Muro fragile**: una parete sottile, quasi una membrana di pietra
-- **Porte**: varchi ad arco, come gole
+- **Ingresso e uscita**: varchi ad arco, come gole
 - **Ostacoli**: costole che spuntano dal pavimento, catene di piombo, l'altare della chiave
 - **Bracieri**: fuochi rossi e bassi
 - **Decal**: colature di piombo, impronte di mani di bambino nella pietra
 
-### ↺ · Il giardino in cenere (livello 20 · nessun mostro)
+### ↺ · Il giardino in cenere (livello 18 · nessun mostro)
 
 **Elemento firma.** Lo stesso cancello del livello 1, aperto. Nella cenere, solo le impronte di Mark: le prime che escono.
 

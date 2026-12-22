@@ -19,5 +19,4 @@
   - [ ] Passi del player
   - [ ] Passi dei mostri con volume legato alla distanza e direzionalità
   - [ ] Suono da gioco quando prendi il pacco di candele, quando prendi la chiave
-  - [ ] Suono quando apri e chiudi le porte
 - [ ] Chiedi all'AI consigli dopo aver comunque già impostato alcune cose
