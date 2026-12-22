@@ -750,6 +750,7 @@ export class ShadowSystem {
       lightSprite.position.copyFrom(centro);
       if (usaBagliore) {
         lightSprite.scale.set(light.lightMaskScale);
+        lightSprite.tint = light.glowTint;
       } else {
         lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
         // Sulla lightmap le luci si sommano al buio di fondo, quindi ognuna porta solo quanto lo supera: al centro
@@ -807,6 +808,7 @@ export class ShadowSystem {
         glow.x = light.position.x + light.deltaForGround.x;
         glow.y = light.position.y + light.deltaForGround.y;
         glow.scale.set(light.lightMaskScale);
+        glow.tint = light.glowTint;
         glow.blendMode = "add";
         glowContainer.addChild(glow);
       }

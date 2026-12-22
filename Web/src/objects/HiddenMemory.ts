@@ -16,6 +16,8 @@ const PAUSE_MS = 2600;
 const FADE_MS = 700;
 /** Appena sopra il buio: si nota passando vicino, non illumina la stanza. */
 const LIGHT_OPACITY = 0.05;
+/** Azzurro e scuro: pieno, sul marmo chiaro dell'atrio il bagliore è una chiazza bianca più forte del nastro. */
+const GLOW_TINT = 0x3a5674;
 /**
  * Il disegno ha la base alla riga dei piedi. Con un muro a sud, che copre la cella da metà in giù, non si vedrebbe:
  * lì il nastro sta nella metà alta.
@@ -74,6 +76,7 @@ export class HiddenMemory {
       distanceSquaredForWall: RIBBON_LIGHT_FALLOFF,
     });
     this.surroundingLight.lightMaskScale = 0.7;
+    this.surroundingLight.glowTint = GLOW_TINT;
     this.surroundingLight.wallOpacityFactor = RIBBON_LIGHT;
     this.surroundingLight.deltaForWall = { x: 0, y: 0 };
     this.surroundingLight.deltaForGround = { x: 0, y: 0 };

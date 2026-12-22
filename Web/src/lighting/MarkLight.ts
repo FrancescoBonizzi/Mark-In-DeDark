@@ -55,6 +55,8 @@ export class MarkLight {
   wallOpacityFactor = 1;
   /** Scale of the glow sprite for this light. */
   lightMaskScale = 2.0;
+  /** Colore e forza del bagliore a terra: bianco lo schiarisce del tutto, più scuro lo lascia nella penombra. */
+  glowTint = 0xffffff;
   /** Quota di intensità che il tremolio della fiamma toglie al massimo (0 = luce ferma). */
   flicker = 0;
 
