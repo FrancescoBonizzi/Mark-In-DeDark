@@ -5,6 +5,7 @@ import { GameTexts } from "./GameTexts";
 /** Tempo per leggere un testo, da quando compare: chi va avanti senza fermarsi lo legge lo stesso. */
 const READ_BASE_MS = 1500;
 const READ_PER_CHAR_MS = 50;
+const readMs = (text: string): number => READ_BASE_MS + READ_PER_CHAR_MS * text.length;
 /**
  * Celle vicine portano spesso le parti di una frase: restano una sopra l'altra. Oltre queste un testo aspetta che se ne
  * liberi una, così nessuno sparisce prima del suo tempo.
@@ -96,7 +97,6 @@ export class GameHud {
   /** I testi nell'ordine in cui Mark li ha letti la prima volta. */
   private _readOrder: string[] = [];
   private _elapsedMs = 0;
-  private _candles = 0;
   private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
 
@@ -128,21 +128,19 @@ export class GameHud {
   update(candlesLeft: number, hasKey: boolean): void {
     const count = String(candlesLeft);
     if (this._candleCount.textContent !== count) this._candleCount.textContent = count;
-    if (candlesLeft > this._candles) this._showFound(candlesLeft - this._candles);
     if (hasKey && !this._hasKey) {
       play(this._keySlot, "hud-voce--trovata");
       // Con la chiave in mano, «ci vuole una chiave» non è più vero.
       this._lines.find((l) => l.text === GameTexts.closedDoor)?.el.remove();
       this._dropRemovedLines();
     }
-    this._candles = candlesLeft;
     this._hasKey = hasKey;
     this._candleSlot.classList.toggle("hud-voce--spenta", candlesLeft === 0);
     this._keySlot.classList.toggle("hud-voce--spenta", !hasKey);
   }
 
-  /** Quante candele si sono appena raccolte: il numero sale accanto all'icona e svanisce. */
-  private _showFound(count: number): void {
+  /** Mark ha raccolto delle candele: quante, sale accanto all'icona e svanisce. */
+  foundCandles(count: number): void {
     play(this._candleSlot, "hud-voce--trovata");
     const el = document.createElement("span");
     el.className = "hud-aggiunta";
@@ -192,7 +190,11 @@ export class GameHud {
 
   /** Un commento di Mark su ciò che succede: non è storia, quindi non va nel diario e sta sempre dopo gli altri testi. */
   private _showRemark(text: string): void {
-    if (this._lines.some((l) => l.text === text)) return;
+    const shown = this._lines.find((l) => l.text === text);
+    if (shown) {
+      shown.leftMs = readMs(text);
+      return;
+    }
     this._readOrder = [...this._readOrder.filter((t) => t !== text), text];
     this._addLine(text, false);
   }
@@ -206,7 +208,7 @@ export class GameHud {
     const next = this._lines.findIndex((l) => this._readOrder.indexOf(l.text) > order);
     const at = next < 0 ? this._lines.length : next;
     this._textBox.insertBefore(el, this._lines[at]?.el ?? null);
-    this._lines.splice(at, 0, { el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, shown: false, onCell: true });
+    this._lines.splice(at, 0, { el, text, leftMs: readMs(text), shown: false, onCell: true });
     this._layoutLines();
   }
 

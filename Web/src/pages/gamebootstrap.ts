@@ -673,6 +673,7 @@ export async function initGame(
         ) {
           pack.collect();
           candlesManager?.addCandles(pack.count);
+          hud?.foundCandles(pack.count);
         }
         if (pack.isGone) {
           pack.destroy();
