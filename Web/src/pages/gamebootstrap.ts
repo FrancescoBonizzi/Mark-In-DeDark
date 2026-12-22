@@ -357,7 +357,7 @@ export async function initGame(
       0,
     );
     player.setCandlesManager(candlesManager);
-    player.onMessage = (text, color) => hud?.showMessage(text, color);
+    player.onNoCandles = () => hud?.noCandles();
 
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
@@ -651,7 +651,6 @@ export async function initGame(
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
           hud?.update(candlesManager?.leftCandles ?? 0, true);
-          hud?.showMessage(GameTexts.keyFound, "#ffd700");
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -674,7 +673,6 @@ export async function initGame(
         ) {
           pack.collect();
           candlesManager?.addCandles(pack.count);
-          hud?.showMessage(GameTexts.candlePackFound(pack.count), "#ffa500");
         }
         if (pack.isGone) {
           pack.destroy();
@@ -695,7 +693,6 @@ export async function initGame(
             hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
-            hud?.showMessage(GameTexts.levelCompleted, "#4ade80", true);
             const used = candlesManager?.playerUsedCandles ?? 0;
             sessionStorage.setItem(
               GAMEOVER_KEY,
@@ -709,7 +706,7 @@ export async function initGame(
             );
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
-            hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
+            hud?.noKey();
           }
         } else {
           lockedExitNotified = false;

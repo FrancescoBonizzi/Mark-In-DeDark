@@ -1,5 +1,6 @@
 import type { Texture } from "pixi.js";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
+import { GameTexts } from "./GameTexts";
 
 /** Tempo per leggere un testo, da quando compare: chi va avanti senza fermarsi lo legge lo stesso. */
 const READ_BASE_MS = 1500;
@@ -62,6 +63,13 @@ function iconFromTexture(texture: Texture): HTMLCanvasElement {
   return icon;
 }
 
+/** Fa partire da capo l'animazione di un'icona, anche se la precedente non è finita. */
+function play(slot: HTMLElement, animation: "hud-voce--trovata" | "hud-voce--manca"): void {
+  slot.classList.remove("hud-voce--trovata", "hud-voce--manca");
+  void slot.offsetWidth; // senza ricalcolo il browser non si accorge che la classe è stata tolta
+  slot.classList.add(animation);
+}
+
 function element(id: string): HTMLElement {
   const el = document.createElement("div");
   el.id = id;
@@ -69,8 +77,9 @@ function element(id: string): HTMLElement {
 }
 
 /**
- * L'interfaccia sopra il gioco: candele e chiave in alto, riga dei tasti in basso, testi di Mark, messaggi e le due
- * pagine che fermano tutto (`GamePages`). Sta in un riquadro grande come la canvas, e si misura in pixel di gioco
+ * L'interfaccia sopra il gioco: candele e chiave in alto, riga dei tasti in basso, testi di Mark e le due pagine che
+ * fermano tutto (`GamePages`). Ciò che succede lo dicono le icone, senza scritte: guizzano per ciò che si è trovato e
+ * tremano per ciò che manca. Sta in un riquadro grande come la canvas, e si misura in pixel di gioco
  * (`--px`, da `resize()` in gamebootstrap), così ha la stessa proporzione in ogni finestra.
  */
 export class GameHud {
@@ -82,12 +91,13 @@ export class GameHud {
   private readonly _keys = element("hud-tasti");
   private readonly _diaryKey: HTMLElement;
   private readonly _textBox = element("hud-testo");
-  private readonly _messages = element("hud-messaggi");
   private readonly _pages: GamePages;
   private _lines: TextLine[] = [];
   /** I testi nell'ordine in cui Mark li ha letti la prima volta. */
-  private readonly _readOrder: string[] = [];
+  private _readOrder: string[] = [];
   private _elapsedMs = 0;
+  private _candles = 0;
+  private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, options: GameHudOptions) {
@@ -107,7 +117,7 @@ export class GameHud {
     this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
 
     this._textBox.hidden = true;
-    parent.append(this._icons, this._keys, this._textBox, this._messages);
+    parent.append(this._icons, this._keys, this._textBox);
 
     this._pages = new GamePages(parent, {
       ...options,
@@ -118,8 +128,38 @@ export class GameHud {
   update(candlesLeft: number, hasKey: boolean): void {
     const count = String(candlesLeft);
     if (this._candleCount.textContent !== count) this._candleCount.textContent = count;
+    if (candlesLeft > this._candles) this._showFound(candlesLeft - this._candles);
+    if (hasKey && !this._hasKey) {
+      play(this._keySlot, "hud-voce--trovata");
+      // Con la chiave in mano, «ci vuole una chiave» non è più vero.
+      this._lines.find((l) => l.text === GameTexts.closedDoor)?.el.remove();
+      this._dropRemovedLines();
+    }
+    this._candles = candlesLeft;
+    this._hasKey = hasKey;
     this._candleSlot.classList.toggle("hud-voce--spenta", candlesLeft === 0);
     this._keySlot.classList.toggle("hud-voce--spenta", !hasKey);
+  }
+
+  /** Quante candele si sono appena raccolte: il numero sale accanto all'icona e svanisce. */
+  private _showFound(count: number): void {
+    play(this._candleSlot, "hud-voce--trovata");
+    const el = document.createElement("span");
+    el.className = "hud-aggiunta";
+    el.textContent = `+${count}`;
+    el.addEventListener("animationend", () => el.remove());
+    this._candleSlot.append(el);
+  }
+
+  /** Mark vuole posare una candela e non ne ha. */
+  noCandles(): void {
+    play(this._candleSlot, "hud-voce--manca");
+  }
+
+  /** Mark è all'uscita senza chiave: lo dice anche a parole, perché chi gioca poco non lo capirebbe dall'icona. */
+  noKey(): void {
+    play(this._keySlot, "hud-voce--manca");
+    this._showRemark(GameTexts.closedDoor);
   }
 
   /** Tempo che passa in partita: i testi scadono e la riga dei tasti si smorza. */
@@ -131,6 +171,10 @@ export class GameHud {
       if (line.leftMs <= 0 && !line.onCell) line.el.remove();
       line.onCell = false;
     }
+    this._dropRemovedLines();
+  }
+
+  private _dropRemovedLines(): void {
     this._lines = this._lines.filter((l) => l.el.isConnected);
     this._layoutLines();
   }
@@ -143,6 +187,17 @@ export class GameHud {
       return;
     }
     if (!this._readOrder.includes(text)) this._readOrder.push(text);
+    this._addLine(text, isMemory);
+  }
+
+  /** Un commento di Mark su ciò che succede: non è storia, quindi non va nel diario e sta sempre dopo gli altri testi. */
+  private _showRemark(text: string): void {
+    if (this._lines.some((l) => l.text === text)) return;
+    this._readOrder = [...this._readOrder.filter((t) => t !== text), text];
+    this._addLine(text, false);
+  }
+
+  private _addLine(text: string, isMemory: boolean): void {
     const el = document.createElement("div");
     el.textContent = text;
     if (isMemory) el.className = "hud-testo__ricordo";
@@ -172,17 +227,6 @@ export class GameHud {
     this._diaryKey.classList.add("tasto--nuovo");
   }
 
-  /** Un messaggio del gioco, in alto al centro: compare e svanisce da solo (`hud-messaggio` nel CSS). */
-  showMessage(text: string, color: string, isImportant = false): void {
-    if (this._messages.lastElementChild?.textContent === text) return;
-    const el = document.createElement("div");
-    el.className = "hud-messaggio" + (isImportant ? " hud-messaggio--importante" : "");
-    el.style.color = color;
-    el.textContent = text;
-    el.addEventListener("animationend", () => el.remove());
-    this._messages.append(el);
-  }
-
   /** La scritta del game over, grande al centro sopra Mark. */
   showGameOver(text: string): void {
     if (this._gameOverEl) return;
@@ -202,6 +246,6 @@ export class GameHud {
 
   destroy(): void {
     this._pages.destroy();
-    for (const el of [this._icons, this._keys, this._textBox, this._messages, this._gameOverEl]) el?.remove();
+    for (const el of [this._icons, this._keys, this._textBox, this._gameOverEl]) el?.remove();
   }
 }

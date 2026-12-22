@@ -5,7 +5,6 @@ import { GameGrid } from "../grid/GameGrid";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
-import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CANDLE_FLAME } from "../lighting/candleFlame";
@@ -67,7 +66,7 @@ export class Player extends Character {
   /** Il comando della porta dato a metà di un passo: si esegue all'arrivo nella cella. */
   private _doorSwitchPending = false;
   /** Called when the player tries to interact but gets a feedback message. */
-  onMessage: ((text: string, color: string) => void) | undefined = undefined;
+  onNoCandles: (() => void) | undefined = undefined;
 
   private _isExiting = false;
   /** Quanto Mark resta fermo sulla soglia prima di entrare: il tempo che le catene cadano e il portone si apra. */
@@ -236,7 +235,7 @@ export class Player extends Character {
       const cell = this.currentCell;
       if (this._candlesManager) {
         if (!this._candlesManager.doIHaveACandleLeft) {
-          this.onMessage?.(GameTexts.notEnoughCandles, "#ff6b6b");
+          this.onNoCandles?.();
         } else if (cell && !this._candlesManager.isThereACandle(cell)) {
           this._candlesManager.placeCandle(cell.centerX, cell.centerY);
         }

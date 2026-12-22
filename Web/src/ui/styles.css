@@ -218,6 +218,7 @@ canvas {
 }
 
 .hud-voce {
+  position: relative;
   display: flex;
   align-items: center;
   gap: calc(5 * var(--px));
@@ -230,6 +231,77 @@ canvas {
 .hud-voce--spenta {
   opacity: 0.4;
   filter: grayscale(1) brightness(0.7);
+}
+
+/* Trovata: un lampo e un saltello */
+.hud-voce--trovata {
+  animation: hudTrovata 0.9s steps(12);
+}
+
+@keyframes hudTrovata {
+  15% {
+    filter: brightness(2.6);
+    transform: translateY(calc(-5 * var(--px)));
+  }
+  35% {
+    filter: brightness(1.3);
+    transform: none;
+  }
+  50% {
+    filter: brightness(2.2);
+    transform: translateY(calc(-3 * var(--px)));
+  }
+}
+
+/* Manca: si accende per farsi riconoscere, trema e torna spenta */
+.hud-voce--manca {
+  animation: hudManca 0.9s;
+}
+
+@keyframes hudManca {
+  0%,
+  80% {
+    opacity: 1;
+    filter: none;
+    color: #ff6b6b;
+  }
+  10%,
+  30%,
+  50% {
+    transform: translateX(calc(-3 * var(--px)));
+  }
+  20%,
+  40%,
+  60% {
+    transform: translateX(calc(3 * var(--px)));
+  }
+  70% {
+    transform: none;
+  }
+}
+
+.hud-aggiunta {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  color: #ffb43c;
+  animation: hudAggiunta 1.8s ease-out forwards;
+}
+
+@keyframes hudAggiunta {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(10 * var(--px)));
+  }
+  15%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-8 * var(--px)));
+  }
 }
 
 .hud-icona {
@@ -304,43 +376,6 @@ canvas {
   color: #8fc8ff;
 }
 
-/* Messaggi del gioco: compaiono in alto, salgono e svaniscono */
-#hud-messaggi {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(60 * var(--px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(4 * var(--px));
-}
-
-.hud-messaggio {
-  font-size: calc(18 * var(--px));
-  animation: hudMessaggio 4s ease-out forwards;
-}
-
-.hud-messaggio--importante {
-  font-size: calc(28 * var(--px));
-}
-
-@keyframes hudMessaggio {
-  0% {
-    opacity: 0;
-    transform: translateY(calc(8 * var(--px)));
-  }
-  10%,
-  70% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(calc(-8 * var(--px)));
-  }
-}
-
 /* Scritta del game over: grande, sopra Mark, compare piano mentre il mondo va al nero */
 .hud-game-over {
   position: absolute;
@@ -372,12 +407,12 @@ canvas {
   pointer-events: auto;
 }
 
-/* Col gioco fermo testi e messaggi aspettano nascosti, e i messaggi riprendono da dov'erano */
-#game-ui:has(.pagina) :is(#hud-tasti, #hud-testo, #hud-messaggi) {
+/* Col gioco fermo i testi aspettano nascosti, e le icone finiscono il loro gesto alla ripresa */
+#game-ui:has(.pagina) :is(#hud-tasti, #hud-testo) {
   visibility: hidden;
 }
 
-#game-ui:has(.pagina) .hud-messaggio {
+#game-ui:has(.pagina) :is(.hud-voce, .hud-aggiunta) {
   animation-play-state: paused;
 }
 
