@@ -22,6 +22,8 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
 - **Interfaccia di gioco** (`src/ui/GameHud.ts`, `GamePages.ts`): HTML sopra la canvas, dentro `#game-ui`, che
   `resize()` tiene grande come la canvas. Le misure nel CSS sono in pixel di gioco: `calc(N * var(--px))`. Pausa (Esc) e
   diario (T) fermano il mondo: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
+- **Menu** (`src/ui/menuScene.ts`, `menuKeys.ts`): ogni pagina fuori dal gioco passa da `renderMenuScene`, che dà scena,
+  voci e tasti (frecce, Invio, Esc). Le scene (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`.
 
 ## Sprite e atlas
 
