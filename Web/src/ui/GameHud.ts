@@ -83,6 +83,8 @@ export class GameHud {
   private readonly _messages = element("hud-messaggi");
   private readonly _pages: GamePages;
   private _lines: TextLine[] = [];
+  /** I testi nell'ordine in cui Mark li ha letti la prima volta. */
+  private readonly _readOrder: string[] = [];
   private _elapsedMs = 0;
   private _gameOverEl: HTMLElement | null = null;
 
@@ -138,11 +140,16 @@ export class GameHud {
       shown.onCell = true;
       return;
     }
+    if (!this._readOrder.includes(text)) this._readOrder.push(text);
     const el = document.createElement("div");
     el.textContent = text;
     if (isMemory) el.className = "hud-testo__ricordo";
-    this._textBox.append(el);
-    this._lines.push({ el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, onCell: true });
+    // Chi torna indietro ritrova il testo al suo posto, sopra quelli letti dopo: in fondo la storia si leggerebbe a rovescio.
+    const order = this._readOrder.indexOf(text);
+    const next = this._lines.findIndex((l) => this._readOrder.indexOf(l.text) > order);
+    const at = next < 0 ? this._lines.length : next;
+    this._textBox.insertBefore(el, this._lines[at]?.el ?? null);
+    this._lines.splice(at, 0, { el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, onCell: true });
     this._layoutLines();
   }
 
