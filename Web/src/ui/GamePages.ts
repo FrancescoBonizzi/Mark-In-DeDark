@@ -1,4 +1,4 @@
-import { chooseWithPointer, moveChoice } from "./menuKeys";
+import { chooseWithPointer, keepChoice, moveChoice } from "./menuKeys";
 
 export interface DiaryEntry {
   text: string;
@@ -92,6 +92,7 @@ export class GamePages {
   private _buildPause(): HTMLElement {
     const page = element("pagina pagina--pausa");
     page.append(element("pagina__titolo", "Pausa"));
+    keepChoice(page);
     const voci: [string, () => void][] = [
       ["Riprendi", () => this._show(null)],
       ["Ricomincia il livello", this._options.onRestart],

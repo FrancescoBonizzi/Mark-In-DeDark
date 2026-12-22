@@ -1,5 +1,5 @@
 import { AssetsRoot } from "../assets/constants";
-import { isAudioUnlocked, unlockHowler } from "../services/AudioUnlocker";
+import { isAudioUnlocked, onAudioUnlock, unlockHowler } from "../services/AudioUnlocker";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
 import { menuLink, renderMenuScene } from "../ui/menuScene";
 import router from "./router";
@@ -26,8 +26,6 @@ export function renderMenuPage(container: HTMLElement) {
     audioButton.textContent = isAudioUnlocked() ? "Audio attivo" : "Attiva audio";
   };
   showState();
-  audioButton.addEventListener("click", async () => {
-    await unlockHowler();
-    showState();
-  });
+  onAudioUnlock(showState);
+  audioButton.addEventListener("click", unlockHowler);
 }

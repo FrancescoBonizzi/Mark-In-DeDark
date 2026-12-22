@@ -36,5 +36,16 @@ export const unlockHowler = async () => {
     Howler.mute(false);
 }
 
-export const isAudioUnlocked = (): boolean =>
-    Howler.ctx?.state === 'running';
+let unlocked = false;
+
+/** Una volta acceso resta acceso: dopo 30 secondi di silenzio Howler sospende il contesto, ma lo riapre da solo. */
+export const isAudioUnlocked = (): boolean => {
+    unlocked ||= Howler.ctx?.state === 'running';
+    return unlocked;
+}
+
+/** Chiama `onUnlock` quando l'audio si accende. */
+export const onAudioUnlock = (onUnlock: () => void): void => {
+    Howler.volume(); // apre il contesto, se non c'è ancora
+    if (Howler.ctx) Howler.ctx.onstatechange = () => { if (isAudioUnlocked()) onUnlock(); };
+}

@@ -15,6 +15,13 @@ export function chooseWithPointer(entry: HTMLElement): void {
   entry.addEventListener("pointermove", () => entry.focus());
 }
 
+/** Un clic a vuoto toglierebbe il focus, cioè la scelta, e Invio non farebbe più niente. */
+export function keepChoice(root: HTMLElement): void {
+  root.addEventListener("mousedown", (e) => {
+    if (!(e.target as Element).closest("a, button")) e.preventDefault();
+  });
+}
+
 /** Le voci da scegliere con le frecce. «Indietro» no: ha il suo tasto, Esc. */
 function menuEntries(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("a[href]:not([data-indietro]), button:not(:disabled)")];
@@ -32,6 +39,7 @@ export function startMenu(container: HTMLElement, path: string): void {
   root.dataset["menu"] = "";
   const entries = menuEntries(root);
   entries.forEach(chooseWithPointer);
+  keepChoice(root);
   const goingBack = previousPath.startsWith(path);
   (entries.find((e) => goingBack && e.getAttribute("href") === previousPath) ?? entries[0])?.focus();
   previousPath = path;
@@ -39,9 +47,14 @@ export function startMenu(container: HTMLElement, path: string): void {
 
 /** Una volta sola, all'avvio: vale per la pagina di menu aperta in quel momento, se ce n'è una. */
 export function wireMenuKeys(container: HTMLElement): void {
+  /** La pagina su cui si è premuto l'ultimo tasto. */
+  let pressedOn: HTMLElement | null = null;
   document.addEventListener("keydown", (e) => {
     const root = container.querySelector<HTMLElement>(":scope > [data-menu]");
     if (!root || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Chi arriva all'uscita con la freccia ancora premuta non deve far girare le voci della pagina che compare.
+    if (!e.repeat) pressedOn = root;
+    else if (pressedOn !== root) return;
     if (e.key === "ArrowDown" || e.key === "ArrowRight") moveChoice(root, 1);
     else if (e.key === "ArrowUp" || e.key === "ArrowLeft") moveChoice(root, -1);
     else if (e.key === "Escape" && !e.repeat) root.querySelector<HTMLElement>("[data-indietro]")?.click();
