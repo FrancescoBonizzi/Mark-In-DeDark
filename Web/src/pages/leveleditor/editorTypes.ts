@@ -101,6 +101,7 @@ export const OBJECT_ENTRIES: ObjectEntry[] = [
     { value: 15, label: 'OggettoPass.1',      emoji: '🏺' },
     { value: 16, label: 'Arredo a muro 1',    emoji: '🪑' },
     { value: 17, label: 'Arredo a muro 2',    emoji: '🗄' },
+    { value: 18, label: 'Ricordo (con testo)', emoji: '🎀' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -130,6 +131,7 @@ export const OBJECT_LABEL_MAP: Record<number, string> = {
     15: '🏺',
     16: '🪑',
     17: '🗄',
+    18: '🎀',
 };
 
 // Singleton: un solo esemplare per livello (Chiave=2, Goblin=7). Partenza e uscita le portano i muri Ingresso e

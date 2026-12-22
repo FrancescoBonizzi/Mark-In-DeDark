@@ -980,6 +980,30 @@ def prompt_pacchi(nome: str) -> str:
             "about a third of the image height. " + PIXEL_OGGETTO)
 
 
+# Il ricordo segreto (22/12/2026): il nastrino azzurro della storia (docs/STORIA.md), uno solo per tutte le ambientazioni,
+# a terra nella cella del testo facoltativo. Azzurro come il fiocco che si appende alla porta quando nasce un maschio.
+# Il pacco di candele è il riferimento del nastro e della grana: il suo fiocco è rosso, questo deve leggersi diverso.
+RICORDO = {
+    "fiocco": "ONE small baby-blue satin ribbon tied in a simple soft bow, lying on the floor as if someone had dropped "
+              "it: two round loops, a small knot in the middle and two long loose tails that curl on the ground, one "
+              "tail a little frayed at the end",
+    "sciolto": "ONE baby-blue satin ribbon that has come undone, lying on the floor in one loose wide S-shaped curl, "
+               "with one half-open loop left of the bow it used to be and two frayed ends",
+}
+
+
+def prompt_ricordo(nome: str) -> str:
+    return ("Pixel art game item for a dark top-down adventure game in three-quarter top-down view: " + RICORDO[nome]
+            + ". Wider than tall, about HALF of the image width, centered, with empty space all around. It is a child's "
+            "ribbon, tender and a little worn. Bright saturated sky blue with almost white highlights on the upper "
+            "left and a deeper blue in the folds, so it stands out on a dark floor. Same kind of ribbon and same pixel "
+            "size as the ribbon in the image, but BLUE: no candle, no red. Few big details, readable when small. "
+            "Chunky pixel art, drawn exactly as if the ribbon were only 28 pixels wide, then scaled up: every pixel a "
+            "perfect square of one flat color. NO black outline: the edges use the darkest blue. No gradients, no "
+            "dithering, no anti-aliasing, no blur, no text, no glow, no sparkles, no floor, no shadow, fully "
+            "transparent background, only the ribbon.")
+
+
 def scheda_mark() -> Image.Image:
     """Mark fermo di fronte ×12: la candela che ha in mano è il riferimento di cera e misura."""
     return rifatto("Player/player_front_iddle_1")()
@@ -1223,7 +1247,57 @@ def prompt_arredo_atrio(nome: str) -> str:
 
 
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
+# Le scene dei menu (22/12/2026): illustrazioni intere, non sprite. La grezza scelta diventa
+# public/assets/images/menu/<nome>.webp (qualità 88) senza riportarla alla griglia: ha più dettaglio del gioco, apposta.
+# Il lato sinistro resta buio per le voci (src/ui/menuScene.ts, dove sta anche il punto della fiamma di ogni scena).
+STILE_MENU = (
+    "Highly detailed pixel art title-screen illustration for a dark fairy-tale adventure video game, 16-bit era style "
+    "taken to high resolution: fine square pixels on a regular grid, as if the whole image were 640 pixels wide, limited "
+    "palette, crisp edges, no anti-aliasing, no blur, no photographic gradients (light falls off in visible pixel bands). "
+    "Wide 16:9 landscape composition. No text, no letters, no logo, no frame, no user interface. "
+    "The boy is exactly the character of the reference image: a 10-year-old with messy chestnut-brown hair, a green hooded "
+    "jacket, navy trousers and red-brown boots, holding a single lit white candle. "
+)
+SPAZIO_MENU = (
+    " The LEFT 45% of the image must stay very dark and calm, almost empty, because the title and the menu will be written "
+    "over it; everything important is on the right."
+)
+STENDARDO_MENU = "dark red heraldic banners with a simple golden curled moustache as their only emblem"
+# nome: (vista di Mark come riferimento, scena)
+SCENE_MENU = {
+    "castello": ("back", "Night, heavy snow falling. The boy, small and alone, seen from behind, stands in the snow in the "
+                 "lower right in front of an enormous, oppressive stone castle that rises beyond the top of the image. The "
+                 "great dark wooden gate is open just a crack and inside is pure black. Stone masks of grown men with big "
+                 f"moustaches hang on the facade around the gate, looking down at him, with {STENDARDO_MENU} below them. "
+                 "Only a line of small child footprints in the snow, going in, none coming out. The warm candle light is a "
+                 "small orange pool against cold blue moonlit snow and stone."),
+    "ombra": ("front", "Inside the castle: the boy stands at the lower right on a cream and wine-red checkered marble floor, "
+              "small, looking worried, his candle held up. Behind him, on a tall wall of grey-beige limestone blocks with "
+              f"{STENDARDO_MENU}, the candle casts HIS shadow, but the shadow is not that of a child: it is the huge, "
+              "looming, broad-shouldered silhouette of a grown man with a big moustache, bent over him, filling the wall. "
+              "Warm orange candle light, deep black corners."),
+    "discesa": ("back", "The boy, small, seen from behind, stands at the top of an immense stone staircase that descends, "
+                "turning, into a bottomless dark shaft inside an old castle. Far below, floor after floor, faint glows get "
+                "redder and dimmer; on the lower landings, almost hidden, tiny pairs of glowing yellow and violet eyes look "
+                "up at him. A child's lost shoe on a step. The stone arches down there look like ribs. His candle is the "
+                "only warm light."),
+}
+
+
+def mark_grande(vista: str):
+    def f() -> Image.Image:
+        fig = Image.open(QUI.parent / "grafica" / "fine" / "Player" / f"player_{vista}_iddle_1.png").convert("RGBA")
+        fig = fig.crop(fig.getbbox())
+        k = 900 // fig.height
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(fig.resize((fig.width * k, fig.height * k), Image.NEAREST), ((1024 - fig.width * k) // 2, 60))
+        return tela
+    return f
+
+
 ASSET = {
+    **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])
+       for n, (vista, scena) in SCENE_MENU.items()},
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
     **{f"a2-facciata-{n}": (prompt_facciata_cortile(n), "1024x1024",
                             [castello_pixel("wall_special_4"),
@@ -1315,6 +1389,7 @@ ASSET = {
         "pixel art"), "1024x1024",
         [rifatto("Grounds/ambientazione3/wall_uscita_closed"),
          rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2")]),
+    **{f"ricordo-{n}": (prompt_ricordo(n), "1024x1024", [rifatto("Objects/Candle/candle_pack_1")]) for n in RICORDO},
     **{f"candela-{n}": (prompt_candela(n), "1024x1024", [scheda_mark]) for n in CANDELE},
     **{f"pacchi-{n}": (prompt_pacchi(n), "1536x1024", [scheda_mark]) for n in PACCHI},
     **{f"a3-oggetto-{n}": (prompt_oggetto_atrio(n), "1024x1024",
@@ -1426,7 +1501,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|trappola)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

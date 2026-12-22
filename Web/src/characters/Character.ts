@@ -93,6 +93,8 @@ export abstract class Character {
   private _idleAfterArrival = false;
   /** Durata del passo in corso se è stato accorciato (hurryCurrentStep); null = la velocità del personaggio. */
   private _stepDurationMS: number | null = null;
+  /** Il passo in corso non si gira più indietro (commitToStep). */
+  private _stepCommitted = false;
 
   // Movement config
   protected readonly _canGoOverWalls: boolean;
@@ -272,7 +274,7 @@ export abstract class Character {
     this._recalculateZIndex();
 
     if (this.surroundingLight) {
-      this._updateLightPosition();
+      this._updateLightPosition(deltaMS);
       this.surroundingLight.update(deltaMS);
     }
   }
@@ -319,6 +321,16 @@ export abstract class Character {
     this._elapsedMS = 0;
     this._lerpAmount = 0;
     this._stepDurationMS = durationMS;
+  }
+
+  /**
+   * Il passo in corso arriva in fondo, senza potersi girare indietro e in `maxMs` al massimo: chi ha già un piede nel
+   * buco di una trappola non torna sull'orlo, e un mostro lento non ci cammina sopra a lungo.
+   */
+  commitToStep(maxMs: number): void {
+    if (!this.isMoving) return;
+    this._stepCommitted = true;
+    this.hurryCurrentStep(maxMs);
   }
 
   get state(): CharacterState {
@@ -375,7 +387,7 @@ export abstract class Character {
     this._isFallingInTrap = true;
     this._hideShadow();
     this._state = CharacterState.Dying;
-    // Snap to trap center
+    // Di solito è già al centro; ne sta fuori un mostro che si è fermato a colpire a metà di un passo.
     this._x = trapCenterX;
     this._y = trapCenterY;
     this._mainSprite.x = this._x;
@@ -454,6 +466,7 @@ export abstract class Character {
     this._nextY = this._y;
     this._elapsedMS = 0;
     this._stepDurationMS = null;
+    this._stepCommitted = false;
   }
 
   /** Plays the idle animation for a given direction action (used by Enemy.attack and ChargeDirectionAI). */
@@ -511,7 +524,7 @@ export abstract class Character {
 
     if (this.isMoving) {
       // Support direction reversal while moving
-      this._handleReversal(action);
+      if (!this._stepCommitted) this._handleReversal(action);
       return;
     }
 
@@ -577,6 +590,7 @@ export abstract class Character {
     this._lerpAmount = 0;
     this._elapsedMS = 0;
     this._stepDurationMS = null;
+    this._stepCommitted = false;
     this._state = movingState;
 
     this._playWalkAnimation(movingState);
@@ -796,7 +810,7 @@ export abstract class Character {
   // Torch
   // -------------------------------------------------------------------------
 
-  private _updateLightPosition(): void {
+  private _updateLightPosition(deltaMS: number): void {
     if (!this.surroundingLight || !this._torchOffsets) return;
     const offset = this._forDirection(this._torchOffsets);
     if (this._torchSpriteDeltas) {
@@ -805,15 +819,16 @@ export abstract class Character {
     this.surroundingLight.floorY = this._y + FEET_BELOW_CENTER;
     const targetX = this._x + offset.x;
     const targetY = this._y + offset.y;
+    const k = Numbers.lerpFactor(0.2, deltaMS);
     this.surroundingLight.position.x = lerp(
       this.surroundingLight.position.x,
       targetX,
-      0.2,
+      k,
     );
     this.surroundingLight.position.y = lerp(
       this.surroundingLight.position.y,
       targetY,
-      0.2,
+      k,
     );
   }
 

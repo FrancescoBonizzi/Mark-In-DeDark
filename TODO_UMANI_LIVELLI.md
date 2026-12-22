@@ -1,5 +1,8 @@
 # LEVEL_TASKS.md — Tracker livelli Mark In DeDark
 
+I testi sono stati riscritti il 22/12/2026: è Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Quelli
+segnati **Ricordo** sono facoltativi: fuori strada, con l'oggetto Ricordo nella stessa cella.
+
 ### Livello 6 — "L'esca" ⬜
 
 ambientazione 4 · La galleria degli antenati | **2 Zombie** | Meccanica: candela piazzata sulla trappola temporizzata = kill
@@ -7,13 +10,13 @@ ambientazione 4 · La galleria degli antenati | **2 Zombie** | Meccanica: candel
 **Bounding box:** 1315 righe × 3038 colonne
 **Candele:** 3
 
-Stretto corridoio con trappola temporizzata ben visibile. Gli zombie pattugliano dall'altra parte. L'unico modo per passare è piazzare una candela sulla trappola: lo zombie si ferma a distruggerla e viene colpito dalle lame.
+Stretto corridoio con trappola temporizzata ben visibile. Gli zombie pattugliano dall'altra parte. L'unico modo per passare è piazzare una candela sulla trappola: lo zombie si ferma a distruggerla, la copertura cede e lui cade.
 
 _Testi (ogni riga = trigger separato):_
 
-> "Se si ferma sulle lame, non si rialza." _(vedendo la trappola con zombie in pattuglia)_
-> "Devo dargli un motivo per fermarsi lì." _(stesso punto)_
-> "La luce li attira come la carne." _(dopo la prima uccisione riuscita)_
+> "Se si ferma lì sopra, il pavimento cede." _(vedendo la trappola con zombie in pattuglia)_
+> "Devo dargli un motivo per fermarsi." _(stesso punto)_
+> "Cercava la luce. Come me." _(dopo la prima uccisione riuscita)_
 
 ### Livello 7 — "I soldati di polvere" ⬜
 
@@ -26,9 +29,10 @@ Stanza aperta centrale per rendere evidente la visuale dello scheletro. Corridoi
 
 _Testi (ogni riga = trigger separato):_
 
-> "Pattugliano stanze vuote." _(entrando nella stanza)_
-> "Guardano dritto." _(vicino allo scheletro)_
-> "Solo dritto." _(passo successivo)_
+> "Fa la guardia a una stanza vuota." _(entrando nella stanza)_
+> "Guarda solo dritto." _(vicino allo scheletro)_
+> "Gli hanno insegnato così." _(passo successivo)_
+> **Ricordo:** "Tacche di carbone sul muro. Qualcuno contava i giorni, poi ha smesso." _(corridoio laterale)_
 
 ### Livello 8 — "La sorveglianza" ⬜
 
@@ -43,7 +47,7 @@ _Testi (ogni riga = trigger separato):_
 
 > "Qui coprono tutti i corridoi." _(nel corridoio centrale)_
 > "Quasi tutti." _(stesso punto)_
-> "Se non mi vede, mi dimentica." _(dopo aver rotto la linea di vista la prima volta)_
+> "Se non mi vede, mi dimentica. Come mio padre." _(dopo aver rotto la linea di vista la prima volta)_
 
 ### Livello 9 — "La rabbia cieca" ⬜
 
@@ -57,8 +61,8 @@ Corridoio principale con muro fragile visivamente distinto. Il Taurus pattuglia 
 _Testi (ogni riga = trigger separato):_
 
 > "Qualcosa respira dall'altra parte del muro." _(prima del muro fragile)_
-> "Non sa fermarsi." _(dopo il muro sfondato)_
-> "Tanta forza, così poca utilità." _(zona sicura dopo il muro)_
+> "Non sa fermarsi. Nessuno gliel'ha insegnato." _(dopo il muro sfondato)_
+> "Tutta quella forza, e non gli è servita per uscire." _(zona sicura dopo il muro)_
 
 ### Livello 10 — "I guardiani rotti" ⬜
 
@@ -71,9 +75,8 @@ ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: attirare il 
 
 _Testi (ogni riga = trigger separato):_
 
-> "Hanno costruito muri di carta." _(vicino al muro fragile strategico)_
-> "Già prima di lui si vedeva dove cedevano." _(stesso punto)_
-> "Basta mettersi dalla parte giusta." _(quando il player è in linea con il muro)_
+> "Questo muro ha già preso dei colpi." _(vicino al muro fragile strategico)_
+> "Se si arrabbia con me, lo apre lui." _(quando il player è in linea con il muro)_
 
 ### Livello 11 — "Il senso di colpa" ⬜
 
@@ -86,9 +89,10 @@ Arena centrale ampia con corridoi di accesso stretti da 1 cella. Livello volutam
 
 _Testi (ogni riga = trigger separato):_
 
-> "Immobile. Devo restare immobile." _(corridoio obbligato prima della stanza del Ghost)_
-> "Non guardarlo." _(entrando nella stanza)_
-> "Ombre che un tempo erano ragazzi come me." _(dopo il Ghost, zona sicura)_
+> "Se non mi muovo, non mi sente." _(corridoio obbligato prima della stanza del Ghost)_
+> "Fermo. Fermo. Fermo." _(entrando nella stanza)_
+> "Si è nascosto così bene che nessuno è più venuto a cercarlo." _(dopo il Ghost, zona sicura)_
+> **Ricordo:** "Un cavallino di legno, dietro una pietra. È ancora caldo di mani." _(vicolo prima della stanza del Ghost)_
 
 ### Livello 12 — "Fermo nel caos" ⬜
 
@@ -101,7 +105,7 @@ ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: G
 
 _Testi (ogni riga = trigger separato):_
 
-> "Non c'è risposta giusta." _(nella stanza centrale)_
+> "Se corro mi sente lui. Se sto fermo mi prendono loro." _(nella stanza centrale)_
 
 ### Livello 13 — "Il fuoco che trattiene" ⬜
 
@@ -123,13 +127,13 @@ ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: scarsit
 
 _Testi (ogni riga = trigger separato):_
 
-> "Un'ultima candela." _(sull'ultima candela disponibile)_
+> "L'ultima candela." _(sull'ultima candela disponibile)_
 > "Devo farla bastare." _(passo successivo)_
 > "Mio padre è davvero uscito di qua, o l'ha solo raccontato?" _(in una zona di pausa)_
-> "Se sapeva cosa c'era qua sotto, è un mostro." _(stesso punto)_
-> "Se non lo sapeva, è un bugiardo." _(stesso punto)_
+> "Se lo sapeva, è un mostro. Se non lo sapeva, è un bugiardo." _(stesso punto)_
+> **Ricordo:** "Una candela con un nome inciso. L'ha consumata fino all'ultima lettera." _(zona buia)_
 
-### Livello 15 — "L'odio" ⬜
+### Livello 15 — "La fame di luce" ⬜
 
 ambientazione 7 · Il deposito della cera | **1 Goblin** (da solo) | Meccanica: inseguitore onnisciente
 
@@ -140,8 +144,8 @@ Mappa ampia con corridoi larghi. Il Goblin è distante dallo spawn: il player ha
 
 _Testi (ogni riga = trigger separato):_
 
-> "Questo mi odia." _(vedendo il Goblin)_
-> "Sa sempre dove sono." _(qualche stanza dopo)_
+> "Non vuole me. Vuole la mia luce." _(vedendo il Goblin)_
+> "Ovunque vada, la vede." _(qualche stanza dopo)_
 
 ### Livello 16 — "Il cacciatore instancabile" ⬜
 
@@ -154,7 +158,7 @@ ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica:
 
 _Testi (ogni riga = trigger separato):_
 
-> "L'unica mossa vincente era non giocare." _(vicino all'uscita)_
+> "Ne ha bruciate tante, e ha ancora freddo." _(vicino all'uscita)_
 
 ### Livello 17 — "Tutto insieme" ⬜
 
@@ -167,8 +171,8 @@ ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus** |
 
 _Testi (ogni riga = trigger separato):_
 
-> "Questo è l'inferno della gente per bene." _(nella zona centrale)_
-> "Tutti morti, tutti in riga." _(stesso punto)_
+> "Tutti in riga, come ci volevano." _(nella zona centrale)_
+> "Nessuno di loro voleva scendere." _(stesso punto)_
 
 ### Livello 18 — "La prova definitiva" ⬜
 
@@ -181,8 +185,8 @@ ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1
 
 _Testi (ogni riga = trigger separato):_
 
-> "Sono tornato all'inizio." _(zona di ingresso, prima della mischia)_
-> "Solo che ora conosco il nome di ogni mostro." _(stesso punto)_
+> "Adesso so cos'erano, uno per uno." _(zona di ingresso, prima della mischia)_
+> "Avevano tutti la mia giacca." _(stesso punto)_
 
 ### Livello 19 — "Il Ventre del Padre" ⬜
 
@@ -210,6 +214,6 @@ Il giardino del livello 1, devastato: la neve è cenere, le siepi bruciate, il c
 
 _Testi (ogni riga = trigger separato):_
 
-> "Il cielo è grigio." _(appena fuori)_
-> "Il villaggio è in cenere." _(stesso punto)_
+> "Non è neve. È cenere." _(appena fuori)_
+> "Il villaggio non c'è più." _(stesso punto)_
 > "Ho passato l'inferno per un mondo che non esiste più." _(al centro dell'area — colpo finale)_

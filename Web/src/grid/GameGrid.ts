@@ -105,6 +105,7 @@ export class GameGrid {
   candlePlacements: CandlePlacement[] = [];
   trapPlacements: TrapPlacement[] = [];
   brazierPlacements: BrazierPlacement[] = [];
+  memoryPlacements: BrazierPlacement[] = [];
   environmentObjectPlacements: EnvironmentObjectPlacement[] = [];
   patrolPaths: PatrolPath[] = [];
 
@@ -112,7 +113,6 @@ export class GameGrid {
   readonly cellTriggerTexts = new Map<GameCell, string>();
 
   private _bloodTextures: readonly Texture[] = [];
-  private readonly _pathCache = new Map<string, GameCell[]>();
 
   constructor(
     bundle: GridBundle,
@@ -149,7 +149,6 @@ export class GameGrid {
     for (const cell of this._obstacleCells) cell.isUnwalkable = true;
     this._buildGraph();
     this._cleanDuplicates();
-    this._collectWallsAndPillars();
     this._addToContainer();
   }
 
@@ -386,6 +385,10 @@ export class GameGrid {
         this.brazierPlacements.push({ col, row });
         break;
 
+      case ObjectTypes.Ricordo:
+        this.memoryPlacements.push({ col, row });
+        break;
+
       case ObjectTypes.Zombie:
       case ObjectTypes.Scheletro:
       case ObjectTypes.Goblin:
@@ -552,6 +555,17 @@ export class GameGrid {
     }
   }
 
+  /** Le texture del terreno in uso nel livello, ognuna una volta. */
+  get groundTextures(): Set<Texture> {
+    const textures = new Set<Texture>();
+    for (const col of this._cells) {
+      for (const cell of col) {
+        if (cell?.groundSprite) textures.add(cell.groundSprite.texture);
+      }
+    }
+    return textures;
+  }
+
   private _cleanDuplicates(): void {
     // Collect all walls and pillars
     const allWalls: IWall[] = [];
@@ -567,10 +581,6 @@ export class GameGrid {
 
     this.allWalls = removeDuplicateWalls(allWalls);
     this.allPillars = removeDuplicatePillars(allPillars);
-  }
-
-  private _collectWallsAndPillars(): void {
-    // allWalls / allPillars already set in _cleanDuplicates
   }
 
   private _addToContainer(): void {
@@ -749,10 +759,6 @@ export class GameGrid {
     }
   }
 
-  invalidatePathCache(): void {
-    this._pathCache.clear();
-  }
-
   /** Converts a BFS cell path to a sequence of directional CharacterActions. */
   pathToActions(path: GameCell[]): CharacterActions[] {
     const actions: CharacterActions[] = [];
@@ -820,7 +826,6 @@ export class GameGrid {
     wall.break();
 
     this._setOpen(cell, dir, neighbor, true);
-    this._pathCache.clear();
   }
 
   private _actionToLinkDir(action: CharacterActions): LinkDirection | null {
@@ -853,7 +858,6 @@ export class GameGrid {
       if (!neighbor) continue;
 
       this._setOpen(exitCell, dir, neighbor, true);
-      this._pathCache.clear();
       return;
     }
   }
@@ -865,6 +869,11 @@ export class GameGrid {
         cell.updateWalls(deltaMS);
       }
     }
+  }
+
+  /** Nel livello c'è almeno una porta che Mark può aprire e chiudere. */
+  get hasInteractiveDoors(): boolean {
+    return this.allWalls.some((w) => w instanceof WallInteractiveDoor);
   }
 
   /**
@@ -881,7 +890,6 @@ export class GameGrid {
         }
       }
     }
-    this._pathCache.clear();
   }
 
   /**
@@ -935,7 +943,6 @@ export class GameGrid {
       }
     }
 
-    if (doorsToggled.size > 0) this._pathCache.clear();
   }
 
   /** Returns true if the cell has at least one interactive door reachable from it (own walls or adjacent mirror walls). */
@@ -1042,34 +1049,6 @@ export class GameGrid {
       case LinkDirection.WestLink:
         cell.westPassable = passable;
         break;
-    }
-  }
-
-  updateViewportCulling(
-    cameraX: number,
-    cameraY: number,
-    cameraW: number,
-    cameraH: number,
-  ): void {
-    const colMin = Math.max(0, Math.floor(cameraX / CELL_SIZE) - 1);
-    const colMax = Math.min(
-      this._bundle.columns - 1,
-      Math.ceil((cameraX + cameraW) / CELL_SIZE) + 1,
-    );
-    const rowMin = Math.max(0, Math.floor(cameraY / CELL_SIZE) - 1);
-    const rowMax = Math.min(
-      this._bundle.rows - 1,
-      Math.ceil((cameraY + cameraH) / CELL_SIZE) + 1,
-    );
-
-    for (let col = 0; col < this._bundle.columns; col++) {
-      for (let row = 0; row < this._bundle.rows; row++) {
-        const cell = this._cells[col]?.[row];
-        if (!cell) continue;
-        const visible =
-          col >= colMin && col <= colMax && row >= rowMin && row <= rowMax;
-        cell.setVisible(visible);
-      }
     }
   }
 }

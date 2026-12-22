@@ -2,9 +2,19 @@ import {Howl, Howler} from 'howler';
 
 class SoundManager {
     private sounds: Record<string, Howl> = {};
+    /** I suoni messi in pausa da `pauseAll`: per Howler anche uno finito è «in pausa», e ripartirebbe da capo. */
+    private pausedNames: string[] = [];
 
     constructor() {
         Howler.autoUnlock = true;
+    }
+
+    /**
+     * Apre l'audio del browser, che altrimenti Howler apre al primo suono: circa 100 ms di blocco, quindi va fatto
+     * durante il caricamento. Howler non ha un metodo apposta: lo apre la prima lettura del volume.
+     */
+    warmUp(): void {
+        Howler.volume();
     }
 
     play(name: string, src: string, options?: { loop?: boolean; volume?: number }): void {
@@ -25,6 +35,7 @@ class SoundManager {
     }
 
     stopAll(): void {
+        this.pausedNames = [];
         for (const key in this.sounds) {
             this.sounds[key]?.stop();
         }
@@ -32,17 +43,19 @@ class SoundManager {
 
     pauseAll(): void {
         for (const key in this.sounds) {
-            this.sounds[key]?.pause();
+            // Pausa di gioco e scheda nascosta possono fermare tutto due volte: uno già fermo non riparte doppio.
+            if (this.pausedNames.includes(key)) continue;
+            const sound = this.sounds[key]!;
+            // Uno ancora in caricamento non risulta in esecuzione, ma partirebbe appena pronto, a scheda nascosta.
+            if (!sound.playing() && sound.state() !== 'loading') continue;
+            sound.pause();
+            this.pausedNames.push(key);
         }
     }
 
     resumeAll(): void {
-        for (const key in this.sounds) {
-            const sound = this.sounds[key];
-            if (sound && (sound as any)._sounds?.some((s: any) => s._paused)) {
-                sound.play();
-            }
-        }
+        for (const key of this.pausedNames) this.sounds[key]?.play();
+        this.pausedNames = [];
     }
 }
 

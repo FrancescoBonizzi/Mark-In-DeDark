@@ -69,8 +69,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
   alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3, ma il 5 ha già gli Scheletri, che `docs/STORIA.md`
-  fa arrivare con la galleria) e
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
@@ -101,10 +100,17 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono:
 
 - Far capire bene tappe, mostri e idee delle ambientazioni mentre si passano i livelli è una bella sfida.
-- Il sistema di testi e diario non convince: alcuni giocatori passano sopra alle celle coi testi e non li
-  leggono.
-- I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) conviene renderli un po' visibili,
-  così viene voglia di andare a cercare da quella parte.
+- [x] Il sistema di testi e diario non convinceva: alcuni giocatori passavano sopra alle celle coi testi e non li
+  leggevano. Dal 22/12/2026 il testo sta in un riquadro grande che resta anche andando avanti, e il diario è una pagina
+  che ferma il gioco.
+- [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
+  luccica a terra (oggetto Ricordo, 22/12/2026). Oggi nei livelli 2, 3, 4 e 5; i livelli nuovi li mettono da sé.
+
+## Porte apribili: da ripensare
+
+Francesco non è sicuro di tenere le porte che Mark apre e chiude (22/12/2026). Oggi le usano solo i livelli demo. Se
+restano, prima di metterle in un livello vero va rivisto lo Zombie davanti a una porta chiusa: provandolo (demo 5) fa
+cose strane. Se si tolgono, vanno via anche il tasto E, i muri dell'editor e le regole dei mostri sulle porte.
 
 ## Vincolo aperto
 

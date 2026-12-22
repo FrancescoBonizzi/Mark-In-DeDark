@@ -16,7 +16,6 @@ export class CandlesManager {
     readonly candles: Candle[] = [];
 
     private _leftCandles = 0;
-    private _playerUsedCandles = 0;
 
     constructor(
         sheets: Spritesheet[],
@@ -33,7 +32,6 @@ export class CandlesManager {
     }
 
     get leftCandles(): number { return this._leftCandles; }
-    get playerUsedCandles(): number { return this._playerUsedCandles; }
     get doIHaveACandleLeft(): boolean { return this._leftCandles > 0; }
 
     addCandles(count: number): void {
@@ -70,8 +68,11 @@ export class CandlesManager {
         this.candles.push(candle);
         this._shadowSystem.addLight(candle.surroundingLight);
         this._leftCandles--;
-        this._playerUsedCandles++;
         return true;
+    }
+
+    updateFlames(deltaMS: number): void {
+        for (const candle of this.candles) candle.updateFlame(deltaMS);
     }
 
     update(deltaMS: number): void {

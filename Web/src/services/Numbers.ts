@@ -38,6 +38,14 @@ export default {
         return start + t * (end - start);
     },
 
+    /**
+     * Il peso di un lerp che insegue un bersaglio a ogni fotogramma, tarato a 60 Hz: con un peso fisso, su uno schermo a
+     * 120 Hz l'inseguimento va al doppio della velocità.
+     */
+    lerpFactor: (weightAt60Hz: number, deltaMS: number): number => {
+        return 1 - Math.pow(1 - weightAt60Hz, deltaMS * 60 / 1000);
+    },
+
     clamp01: (n: number) => Math.max(0, Math.min(1, n)),
 
     clamp: (n: number, min: number, max: number) => Math.max(min, Math.min(max, n)),

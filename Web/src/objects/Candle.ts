@@ -29,8 +29,8 @@ export class Candle {
     private _dyingElapsed = 0;
     private _DYING_DURATION_MS = 3000;
 
-    /** True when an enemy is already heading toward this candle (prevents double-targeting). */
-    isBeingFollowed = false;
+    /** Dice se il nemico che ha scelto questa candela la vuole ancora; lo imposta KillCandleAI. */
+    isStillFollowed: (() => boolean) | null = null;
 
     constructor(
         sheets: Spritesheet[],
@@ -80,6 +80,9 @@ export class Candle {
         this.collisionRectangle = new Rectangle(x - 24, y - 24, 48, 48);
     }
 
+    /** Un nemico ci sta andando: gli altri non la scelgono. Se lui muore o cambia idea, torna libera. */
+    get isBeingFollowed(): boolean { return this.isStillFollowed?.() ?? false; }
+
     get isAlive(): boolean { return !this._isDying || this._dyingElapsed < this._DYING_DURATION_MS; }
     get isDead(): boolean { return this._isDying && this._dyingElapsed >= this._DYING_DURATION_MS; }
 
@@ -90,13 +93,18 @@ export class Candle {
         this._DYING_DURATION_MS = durationMS;
     }
 
-    update(deltaMS: number): void {
-        if (this.isDead) return;
-
+    /** Solo la fiamma e la sua luce: a mondo fermo la candela tremola ma non si consuma. */
+    updateFlame(deltaMS: number): void {
         this._animation.update(deltaMS);
         this._sprite.texture = this._animation.currentFrame;
         this._normalSprite.texture = this._normalFrames[this._frames.indexOf(this._sprite.texture)] ?? this._normalFrames[0]!;
         this.surroundingLight.update(deltaMS);
+    }
+
+    update(deltaMS: number): void {
+        if (this.isDead) return;
+
+        this.updateFlame(deltaMS);
 
         if (this._isDying) {
             this._dyingElapsed += deltaMS;

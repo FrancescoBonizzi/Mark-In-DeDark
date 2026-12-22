@@ -1,15 +1,15 @@
-"""Anima i pezzi delle porte con Retro Diffusion, come le morti dei personaggi: cancello che si chiude e catene che cadono.
+"""Anima gli oggetti fermi con Retro Diffusion, come le morti dei personaggi: cancello che si chiude, catene che cadono,
+nastrino che luccica.
 
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene
+    animazione: cancello | catene | nastrino
 
-Il primo fotogramma è il pezzo in strumenti/riferimenti/porte-rd/ (il cancello aperto; il cancello del giardino con le
-catene arrugginite, comuni a tutte le uscite). Retro Diffusion ridisegna tutto il riquadro con pochi colori: il foglio
-scelto si porta nel gioco con `pulisci-immagini.py cancello` (nell'ambientazione) o `catene` (in Effects/Catene), che
-tengono solo ciò che si muove. Ogni
-generazione costa 25 centesimi (16 fotogrammi da 72×72).
+Il primo fotogramma è il pezzo in strumenti/riferimenti/ (il cancello aperto; il cancello del giardino con le
+catene arrugginite, comuni a tutte le uscite; il nastrino dei ricordi segreti). Retro Diffusion ridisegna tutto il riquadro
+con pochi colori: il foglio scelto si porta nel gioco con `pulisci-immagini.py cancello` (nell'ambientazione), `catene`
+(in Effects/Catene) o `nastrino` (in Objects/Ricordo), che tengono solo ciò che si muove. Ogni generazione costa 25 centesimi (16 fotogrammi da 72×72).
 """
 import base64
 import io
@@ -26,16 +26,22 @@ from PIL import Image
 QUI = Path(__file__).resolve().parent
 BASE = "https://api.retrodiffusion.ai/v2"
 ANIMAZIONI = {
-    "cancello": ("cancello-aperto.png",
+    "cancello": ("porte-rd/cancello-aperto.png",
                  "front view of an open wrought iron double gate between two hedge pillars; the two gate leaves swing "
                  "slowly shut on their hinges, smoothly, and close in the middle with a slam; the pillars and hedges "
                  "stay perfectly still, no camera move"),
     # Le catene comuni a tutte le uscite (Effects/Catene), animate sul cancello del giardino; il lucchetto non c'è:
     # svanisce a codice mentre cadono.
-    "catene": ("cancello-giardino-catene.png",
+    "catene": ("porte-rd/cancello-giardino-catene.png",
                "front view of a closed wrought iron gate between two snowy stone pillars, wrapped in two crossed thick "
                "rusty iron chains, no padlock; the chains go slack, slide down and fall to the ground in a heap; the "
                "gate and the pillars never move, no camera move"),
+    # Il ricordo segreto: il nastro non si muove, ci passa sopra un riflesso.
+    "nastrino": ("ricordo/nastrino.png",
+                 "a small baby-blue satin ribbon lying perfectly still on the ground; a soft white glint of light slides "
+                 "slowly along the satin from the left loop to the right end, then a tiny white four-pointed star "
+                 "sparkles once on the loop and fades away; the ribbon never moves and never changes shape, no glow, no "
+                 "smoke, no camera move"),
 }
 
 
@@ -55,7 +61,7 @@ def chiama(metodo: str, percorso: str, corpo: dict | None = None) -> dict:
 
 def corpo(animazione: str) -> dict:
     file, prompt = ANIMAZIONI[animazione]
-    im = Image.open(QUI / "riferimenti" / "porte-rd" / file).convert("RGBA")
+    im = Image.open(QUI / "riferimenti" / file).convert("RGBA")
     b = io.BytesIO()
     im.save(b, "PNG")
     return {"prompt": prompt, "prompt_style": "rd_advanced_animation__custom_action", "width": im.width,

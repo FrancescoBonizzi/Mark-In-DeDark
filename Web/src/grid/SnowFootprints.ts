@@ -1,4 +1,4 @@
-import { Renderer, Sprite, Spritesheet, Texture } from "pixi.js";
+import { Sprite, Spritesheet, Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
 import type { Character } from "../characters/Character";
 import { CharacterState } from "../characters/CharacterState";
@@ -60,7 +60,6 @@ function directionOf(state: CharacterState): Direction | null {
  */
 export class SnowFootprints {
   private readonly _grid: GameGrid;
-  private readonly _renderer: Renderer;
   private readonly _textures: Record<Direction, FootprintTextures>;
   private readonly _footprints: Footprint[] = [];
   private readonly _snowMasks = new Map<Texture, SnowMask>();
@@ -70,15 +69,16 @@ export class SnowFootprints {
   private _lastX: number | null = null;
   private _lastY: number | null = null;
 
-  constructor(sheets: Spritesheet[], grid: GameGrid, renderer: Renderer) {
+  constructor(sheets: Spritesheet[], grid: GameGrid) {
     this._grid = grid;
-    this._renderer = renderer;
     const load = (direction: Direction) => ({
       color: getTexture(sheets, `Effects/footprint_${direction}`),
       normal: getTexture(sheets, `Effects/footprint_${direction}_normal`),
       specular: getTexture(sheets, `Effects/footprint_${direction}_spec`),
     });
     this._textures = { up: load("up"), down: load("down"), left: load("left"), right: load("right") };
+    // Al caricamento: al primo passo la lettura dei pixel fermerebbe il gioco per un attimo.
+    for (const texture of grid.groundTextures) this._snowMask(texture);
   }
 
   update(deltaMS: number, walker: Character): void {
@@ -179,16 +179,25 @@ export class SnowFootprints {
    * comprese, ha il blu almeno 61 sopra il rosso; la ghiaia del giardino è grigio-bruna, col blu quasi mai sopra il
    * verde, e il lastricato del cortile è grigio freddo, col blu sopra il verde ma al massimo una trentina sopra il rosso
    * (misurato il 02/12/2026). Così le impronte restano sulla neve e non vanno sulla pietra spalata.
-   * Si legge dalla GPU una volta per texture.
+   * Si legge dall'immagine dell'atlas, una volta per texture.
    */
   private _snowMask(texture: Texture): SnowMask {
     const cached = this._snowMasks.get(texture);
     if (cached) return cached;
-    const { pixels, width, height } = this._renderer.extract.pixels(texture);
+    const { x, y, width: w, height: h } = texture.frame;
+    const r = texture.source.resolution;
+    const width = Math.round(w * r);
+    const height = Math.round(h * r);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(texture.source.resource as CanvasImageSource, Math.round(x * r), Math.round(y * r), width, height, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
     const snow = new Uint8Array(width * height);
     for (let i = 0; i < width * height; i++) {
-      const r = pixels[i * 4]!, g = pixels[i * 4 + 1]!, b = pixels[i * 4 + 2]!;
-      snow[i] = b > g && b - r > 45 && pixels[i * 4 + 3]! > 0 ? 1 : 0;
+      const red = pixels[i * 4]!, green = pixels[i * 4 + 1]!, blue = pixels[i * 4 + 2]!;
+      snow[i] = blue > green && blue - red > 45 && pixels[i * 4 + 3]! > 0 ? 1 : 0;
     }
     const mask = { width, height, snow };
     this._snowMasks.set(texture, mask);

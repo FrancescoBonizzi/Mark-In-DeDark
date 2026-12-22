@@ -5,7 +5,6 @@ import { GameGrid } from "../grid/GameGrid";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
-import { GameTexts } from "../ui/GameTexts";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CANDLE_FLAME } from "../lighting/candleFlame";
@@ -64,8 +63,10 @@ export class Player extends Character {
   protected override endsDyingItself = true;
   private _deathPlaying = false;
   private _candlesManager: CandlesManager | null = null;
+  /** Il comando della porta dato a metà di un passo: si esegue all'arrivo nella cella. */
+  private _doorSwitchPending = false;
   /** Called when the player tries to interact but gets a feedback message. */
-  onMessage: ((text: string, color: string) => void) | undefined = undefined;
+  onNoCandles: (() => void) | undefined = undefined;
 
   private _isExiting = false;
   /** Quanto Mark resta fermo sulla soglia prima di entrare: il tempo che le catene cadano e il portone si apra. */
@@ -73,7 +74,7 @@ export class Player extends Character {
   /** Da quanti ms Mark non è a metà di un passo: 0 mentre cammina. */
   private _msSinceStep = Infinity;
   private static readonly WIN_MOVE_RATE = 0.2; // px/ms, verso l'alto
-  // Fade from alpha 1 to 0 over ~1200ms (matches setTimeout(navigate, 1200))
+  // Svanisce in 1200 ms: la schermata finale arriva quando è sparito (`hasExited`).
   private static readonly WIN_FADE_RATE = 1 / 1200;
 
   constructor(
@@ -153,29 +154,29 @@ export class Player extends Character {
     return this._isExiting;
   }
 
-  /** Avvia l'animazione di vittoria.
-   *  exitCenterX: coordinata X del centro della porta — il player viene snappato
-   *  prima di iniziare l'animazione. */
-  win(exitCenterX: number, exitCenterY: number, waitMs = 0): void {
+  /**
+   * Mark esce: finisce il passo che lo porta al centro della cella d'uscita, resta sulla soglia finché non sono passati
+   * `waitMs` da adesso, poi entra nel portone svanendo.
+   */
+  win(waitMs = 0): void {
     if (this._isExiting) return;
     this._isExiting = true;
     this._winWaitMs = waitMs;
-    // Snap al centro della porta
-    this._x = exitCenterX;
-    this._y = exitCenterY;
-    this._animations.play(waitMs > 0 ? 'IdleUp' : 'WalkUp');
-    this._stopCurrentMovement();
-    // Fermo sulla soglia, l'ombra lo segue sulla soglia; quando sale svanendo nel portone si toglie, perché
-    // resterebbe sul pavimento senza di lui.
-    if (waitMs > 0) this._placeStillShadow('IdleUp', SHADOW_OFFSETS.up);
-    else this._hideShadow();
+    // Il tasto ancora premuto farebbe partire un altro passo all'arrivo, o girare indietro quello in corso.
+    super.handleInput(CharacterActions.Idle);
+  }
+
+  /** L'uscita è finita: Mark è svanito nel portone. */
+  get hasExited(): boolean {
+    return this._isExiting && this._mainSprite.alpha <= 0;
   }
 
   override update(deltaMS: number): void {
-    if (this._isExiting) {
+    if (this._isExiting && !this.isMoving) {
       this._updateWinAnimation(deltaMS);
       return;
     }
+    if (this._isExiting) this._winWaitMs -= deltaMS;
     super.update(deltaMS);
     this._msSinceStep = this.isMoving ? 0 : this._msSinceStep + deltaMS;
     if (this._deathPlaying && !this.isDead && this._animations.currentAnimation?.isFinished) this.finishDying();
@@ -186,12 +187,16 @@ export class Player extends Character {
 
     // Fermo sulla soglia, rivolto al portone, finché non si apre: la sua candela illumina le catene che cadono.
     if (this._winWaitMs > 0) {
+      this._animations.play('IdleUp');
+      this._setFlip(false);
+      this._placeStillShadow('IdleUp', SHADOW_OFFSETS.up);
       this._winWaitMs -= deltaMS;
-      if (this._winWaitMs <= 0) {
-        this._animations.play('WalkUp');
-        this._hideShadow();
-      }
       deltaMS = 0;
+    } else {
+      // Sale svanendo: l'ombra resterebbe sul pavimento senza di lui.
+      this._animations.play('WalkUp');
+      this._setFlip(false);
+      this._hideShadow();
     }
 
     this._y -= Player.WIN_MOVE_RATE * deltaMS;
@@ -218,19 +223,19 @@ export class Player extends Character {
   override handleInput(action: CharacterActions): void {
     if (this.isDead || this.isDying) return;
 
-    if (action === CharacterActions.DoorSwitch) {
+    if (action === CharacterActions.DoorSwitch) this._doorSwitchPending = true;
+    if (this._doorSwitchPending && !this.isMoving) {
+      this._doorSwitchPending = false;
       const cell = this.currentCell;
-      if (!this.isMoving && cell && this._grid.hasDoorOnCell(cell)) {
-        this._grid.switchDoorIfAny(cell);
-      }
-      return;
+      if (cell && this._grid.hasDoorOnCell(cell)) this._grid.switchDoorIfAny(cell);
     }
+    if (action === CharacterActions.DoorSwitch) return;
 
     if (action === CharacterActions.Candle) {
       const cell = this.currentCell;
       if (this._candlesManager) {
         if (!this._candlesManager.doIHaveACandleLeft) {
-          this.onMessage?.(GameTexts.notEnoughCandles, "#ff6b6b");
+          this.onNoCandles?.();
         } else if (cell && !this._candlesManager.isThereACandle(cell)) {
           this._candlesManager.placeCandle(cell.centerX, cell.centerY);
         }

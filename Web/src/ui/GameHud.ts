@@ -1,289 +1,253 @@
-const POPUP_LIFETIME_MS = 5000;
-const POPUP_FLOAT_PX = 80; // total upward travel over lifetime
-const HUD_BAR_H = 44; // px — altezza barra in basso
-const POPUP_START_Y_FROM_BOTTOM = HUD_BAR_H + 14; // px sopra la barra
+import type { Texture } from "pixi.js";
+import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
+import { GameTexts } from "./GameTexts";
 
-interface PopupEntry {
+/** Tempo per leggere un testo, da quando compare: chi va avanti senza fermarsi lo legge lo stesso. */
+const READ_BASE_MS = 1500;
+const READ_PER_CHAR_MS = 50;
+const readMs = (text: string): number => READ_BASE_MS + READ_PER_CHAR_MS * text.length;
+/**
+ * Celle vicine portano spesso le parti di una frase: restano una sopra l'altra. Oltre queste un testo aspetta che se ne
+ * liberi una, così nessuno sparisce prima del suo tempo.
+ */
+const MAX_LINES = 3;
+/** La riga dei tasti è piena all'inizio, poi si smorza: resta leggibile per chi la cerca. */
+const KEYS_BRIGHT_MS = 9000;
+
+export interface GameHudOptions extends Omit<GamePagesOptions, "onDiaryOpen"> {
+  candleIcon: Texture;
+  keyIcon: Texture;
+  /** Ciò che c'è nel livello: di una candela o di una porta che non ci sono non si parla. */
+  hasCandles: boolean;
+  hasKey: boolean;
+  hasDoors: boolean;
+}
+
+interface TextLine {
   el: HTMLElement;
-  startBottom: number;
-  elapsed: number;
   text: string;
+  leftMs: number;
+  /** È a schermo: ci resta finché non scade, anche se un testo più vecchio torna sopra di lui. */
+  shown: boolean;
+  /** Mark era sulla sua cella nell'ultimo fotogramma. */
+  onCell: boolean;
 }
 
-interface DiaryEntry {
-  text: string;
-  timestamp: number; // ms elapsed
-  read: boolean;
-  isEvent: boolean; // true = messaggio automatico di gioco, false = testo narrativo
+/** Il disegno di uno sprite dell'atlas, senza il vuoto attorno, a un pixel per pixel di gioco. */
+function iconFromTexture(texture: Texture): HTMLCanvasElement {
+  const { x, y, width, height } = texture.frame;
+  const r = texture.source.resolution;
+  const w = Math.round(width * r);
+  const h = Math.round(height * r);
+  const full = document.createElement("canvas");
+  full.width = w;
+  full.height = h;
+  const ctx = full.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(texture.source.resource as CanvasImageSource, Math.round(x * r), Math.round(y * r), w, h, 0, 0, w, h);
+  const alpha = ctx.getImageData(0, 0, w, h).data;
+  let left = w, right = -1, top = h, bottom = -1;
+  for (let i = 0; i < w * h; i++) {
+    if (alpha[i * 4 + 3] === 0) continue;
+    left = Math.min(left, i % w);
+    right = Math.max(right, i % w);
+    top = Math.min(top, Math.floor(i / w));
+    bottom = Math.max(bottom, Math.floor(i / w));
+  }
+  const icon = document.createElement("canvas");
+  icon.width = right - left + 1;
+  icon.height = bottom - top + 1;
+  icon.getContext("2d")!.drawImage(full, -left, -top);
+  icon.className = "hud-icona";
+  // Le misure in pixel di gioco le ingrandisce il CSS, come il resto dell'interfaccia (`--px`).
+  icon.style.setProperty("--w", String(icon.width));
+  icon.style.setProperty("--h", String(icon.height));
+  return icon;
 }
 
-/** In-game HUD overlay — barra retrò in basso + popup + diario narrativo. */
+/** Fa partire da capo l'animazione di un'icona, anche se la precedente non è finita. */
+function play(slot: HTMLElement, animation: "hud-voce--trovata" | "hud-voce--manca"): void {
+  slot.classList.remove("hud-voce--trovata", "hud-voce--manca");
+  void slot.offsetWidth; // senza ricalcolo il browser non si accorge che la classe è stata tolta
+  slot.classList.add(animation);
+}
+
+function element(id: string): HTMLElement {
+  const el = document.createElement("div");
+  el.id = id;
+  return el;
+}
+
+/**
+ * L'interfaccia sopra il gioco: candele e chiave in alto, riga dei tasti in basso, testi di Mark e le due pagine che
+ * fermano tutto (`GamePages`). Ciò che succede lo dicono le icone, senza scritte: guizzano per ciò che si è trovato e
+ * tremano per ciò che manca. Sta in un riquadro grande come la canvas, e si misura in pixel di gioco
+ * (`--px`, da `resize()` in gamebootstrap), così ha la stessa proporzione in ogni finestra.
+ */
 export class GameHud {
-  private readonly _el: HTMLElement;
-  private readonly _candlesEl: HTMLElement;
-  private readonly _keyEl: HTMLElement;
-  private readonly _levelEl: HTMLElement;
-  private readonly _popups: PopupEntry[] = [];
+  private readonly _parent: HTMLElement;
+  private readonly _icons = element("game-hud");
+  private readonly _candleSlot = document.createElement("span");
+  private readonly _candleCount = document.createElement("span");
+  private readonly _keySlot = document.createElement("span");
+  private readonly _keys = element("hud-tasti");
+  private readonly _diaryKey: HTMLElement;
+  private readonly _textBox = element("hud-testo");
+  private readonly _pages: GamePages;
+  private _lines: TextLine[] = [];
+  /** I testi nell'ordine in cui Mark li ha letti la prima volta. */
+  private _readOrder: string[] = [];
+  private _elapsedMs = 0;
+  private _hasKey = false;
+  private _gameOverEl: HTMLElement | null = null;
 
-  // Sviluppo A: testo cella attivo (fisso finché player è sulla cella)
-  private _cellTextEl: HTMLElement | null = null;
-  private _cellTextActive = false;
+  constructor(parent: HTMLElement, options: GameHudOptions) {
+    this._parent = parent;
 
-  // Sviluppo B: diario narrativo
-  private readonly _diary: DiaryEntry[] = [];
-  private _diaryOverlay: HTMLElement | null = null;
-  private _diaryBadge: HTMLElement | null = null;
-  private _diaryOpen = false;
-  private _unreadCount = 0;
+    this._candleSlot.className = "hud-voce";
+    this._candleSlot.append(iconFromTexture(options.candleIcon), this._candleCount);
+    this._keySlot.className = "hud-voce";
+    this._keySlot.append(iconFromTexture(options.keyIcon));
+    if (options.hasCandles) this._icons.append(this._candleSlot);
+    if (options.hasKey) this._icons.append(this._keySlot);
 
-  constructor(parent: HTMLElement, levelName: string) {
-    this._el = document.createElement("div");
-    this._el.id = "game-hud";
+    this._diaryKey = keycap("T", "diario");
+    this._keys.append(keycap("Frecce", "muovi"));
+    if (options.hasCandles) this._keys.append(keycap("Spazio", "candela"));
+    if (options.hasDoors) this._keys.append(keycap("E", "porta"));
+    this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
 
-    // Candele (sinistra)
-    this._candlesEl = document.createElement("span");
-    this._candlesEl.className = "hud-candles";
-    this._candlesEl.textContent = "🕯 0";
+    this._textBox.hidden = true;
+    parent.append(this._icons, this._keys, this._textBox);
 
-    // Stato chiave (centro)
-    this._keyEl = document.createElement("span");
-    this._keyEl.className = "hud-key";
-    this._keyEl.textContent = "";
-
-    // Nome livello + icona diario (destra)
-    const rightWrap = document.createElement("span");
-    rightWrap.className = "hud-right";
-
-    this._levelEl = document.createElement("span");
-    this._levelEl.className = "hud-level";
-    this._levelEl.textContent = levelName || `LIVELLO`;
-
-    this._diaryBadge = document.createElement("span");
-    this._diaryBadge.className = "hud-diary-badge";
-    this._diaryBadge.title = "Diario [T]";
-    this._diaryBadge.textContent = "✦";
-    this._diaryBadge.style.display = "none";
-    this._diaryBadge.addEventListener("click", () => this._toggleDiary());
-
-    rightWrap.appendChild(this._levelEl);
-    rightWrap.appendChild(this._diaryBadge);
-
-    // Specchietto tasti (sopra la barra)
-    const keysEl = document.createElement("div");
-    keysEl.id = "hud-keys-hint";
-    keysEl.innerHTML =
-      "<span>↑↓←→ muovi</span>" +
-      "<span>Spazio candela</span>" +
-      "<span>Ctrl porta</span>" +
-      "<span>T diario</span>";
-    parent.appendChild(keysEl);
-
-    this._el.appendChild(this._candlesEl);
-    this._el.appendChild(this._keyEl);
-    this._el.appendChild(rightWrap);
-    parent.appendChild(this._el);
-
-    // Diario overlay
-    this._diaryOverlay = document.createElement("div");
-    this._diaryOverlay.id = "hud-diary-overlay";
-    this._diaryOverlay.style.display = "none";
-    parent.appendChild(this._diaryOverlay);
-
-    // Tasto T / TAB per aprire/chiudere il diario
-    document.addEventListener("keydown", this._onKeyDown);
+    this._pages = new GamePages(parent, {
+      ...options,
+      onDiaryOpen: () => this._diaryKey.classList.remove("tasto--nuovo"),
+    });
   }
 
-  private readonly _onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === "t" || e.key === "T" || e.key === "Tab") {
-      e.preventDefault();
-      this._toggleDiary();
+  update(candlesLeft: number, hasKey: boolean): void {
+    const count = String(candlesLeft);
+    if (this._candleCount.textContent !== count) this._candleCount.textContent = count;
+    if (hasKey && !this._hasKey) {
+      play(this._keySlot, "hud-voce--trovata");
+      // Con la chiave in mano, «ci vuole una chiave» non è più vero.
+      this._lines.find((l) => l.text === GameTexts.closedDoor)?.el.remove();
+      this._dropRemovedLines();
     }
-  };
-
-  private _toggleDiary(): void {
-    this._diaryOpen = !this._diaryOpen;
-    if (!this._diaryOverlay) return;
-    if (this._diaryOpen) {
-      this._unreadCount = 0;
-      if (this._diaryBadge) this._diaryBadge.style.display = "none";
-      this._diary.forEach((e) => {
-        e.read = true;
-      });
-      this._renderDiary();
-      this._diaryOverlay.style.display = "flex";
-    } else {
-      this._diaryOverlay.style.display = "none";
-    }
+    this._hasKey = hasKey;
+    this._candleSlot.classList.toggle("hud-voce--spenta", candlesLeft === 0);
+    this._keySlot.classList.toggle("hud-voce--spenta", !hasKey);
   }
 
-  private _renderDiary(): void {
-    if (!this._diaryOverlay) return;
-    this._diaryOverlay.innerHTML = "";
-
-    const header = document.createElement("div");
-    header.className = "diary-header";
-    header.textContent = "— DIARIO —";
-    this._diaryOverlay.appendChild(header);
-
-    if (this._diary.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "diary-empty";
-      empty.textContent = "Nessun messaggio ancora.";
-      this._diaryOverlay.appendChild(empty);
-    } else {
-      for (const entry of this._diary) {
-        const row = document.createElement("div");
-        row.className = entry.isEvent
-          ? "diary-entry diary-entry--event"
-          : "diary-entry diary-entry--narrative";
-        row.textContent = entry.text;
-        this._diaryOverlay.appendChild(row);
-      }
-    }
-
-    const hint = document.createElement("div");
-    hint.className = "diary-hint";
-    hint.textContent = "[T] chiudi";
-    this._diaryOverlay.appendChild(hint);
+  /** Mark ha raccolto delle candele: quante, sale accanto all'icona e svanisce. */
+  foundCandles(count: number): void {
+    play(this._candleSlot, "hud-voce--trovata");
+    const el = document.createElement("span");
+    el.className = "hud-aggiunta";
+    el.textContent = `+${count}`;
+    el.addEventListener("animationend", () => el.remove());
+    this._candleSlot.append(el);
   }
 
-  update(candlesLeft: number, _elapsedMs: number, hasKey = false): void {
-    this._candlesEl.textContent = `🕯 ${candlesLeft}`;
-    if (hasKey) {
-      this._keyEl.textContent = "🗝 Hai la chiave, trova l'uscita";
-      this._keyEl.style.color = "#ffd700";
-    } else {
-      this._keyEl.textContent = "";
-    }
+  /** Mark vuole posare una candela e non ne ha. */
+  noCandles(): void {
+    play(this._candleSlot, "hud-voce--manca");
   }
 
-  private _gameOverEl: HTMLDivElement | null = null;
+  /** Mark è all'uscita senza chiave: lo dice anche a parole, perché chi gioca poco non lo capirebbe dall'icona. */
+  noKey(): void {
+    play(this._keySlot, "hud-voce--manca");
+    this._showRemark(GameTexts.closedDoor);
+  }
 
-  showMessage(text: string, color: string, isImportant = false): void {
-    // Deduplication: skip se l'ultimo popup attivo ha lo stesso testo
-    const last = this._popups[this._popups.length - 1];
-    if (last && last.text === text) return;
-
-    // Popup flottante sopra la barra
-    let startBottom = POPUP_START_Y_FROM_BOTTOM;
-    for (const p of this._popups) {
-      const top = p.startBottom + (isImportant ? 42 : 28);
-      if (top + 12 > startBottom) startBottom = top + 12;
+  /** Tempo che passa in partita: i testi scadono e la riga dei tasti si smorza. */
+  tick(deltaMs: number): void {
+    this._elapsedMs += deltaMs;
+    this._keys.classList.toggle("hud-tasti--smorzata", this._elapsedMs > KEYS_BRIGHT_MS);
+    for (const line of this._lines.filter((l) => l.shown)) {
+      line.leftMs -= deltaMs;
+      if (line.leftMs <= 0 && !line.onCell) line.el.remove();
+      line.onCell = false;
     }
+    this._dropRemovedLines();
+  }
 
+  private _dropRemovedLines(): void {
+    this._lines = this._lines.filter((l) => l.el.isConnected);
+    this._layoutLines();
+  }
+
+  /** Il testo della cella in cui Mark si trova. Va chiamato a ogni fotogramma: finché lui è lì, il testo non scade. */
+  showCellText(text: string, isMemory: boolean): void {
+    const shown = this._lines.find((l) => l.text === text);
+    if (shown) {
+      shown.onCell = true;
+      return;
+    }
+    if (!this._readOrder.includes(text)) this._readOrder.push(text);
+    this._addLine(text, isMemory);
+  }
+
+  /** Un commento di Mark su ciò che succede: non è storia, quindi non va nel diario e sta sempre dopo gli altri testi. */
+  private _showRemark(text: string): void {
+    const shown = this._lines.find((l) => l.text === text);
+    if (shown) {
+      shown.leftMs = readMs(text);
+      return;
+    }
+    this._readOrder = [...this._readOrder.filter((t) => t !== text), text];
+    this._addLine(text, false);
+  }
+
+  private _addLine(text: string, isMemory: boolean): void {
     const el = document.createElement("div");
-    el.className = "hud-popup" + (isImportant ? " important" : "");
-    el.style.color = color;
-    el.style.bottom = `${startBottom}px`;
-    el.style.top = "auto";
-    el.style.opacity = "0";
     el.textContent = text;
-    this._el.parentElement?.appendChild(el) ?? this._el.appendChild(el);
-
-    this._popups.push({ el, startBottom, elapsed: 0, text });
-
-    // Aggiungi al diario come evento automatico (colore secondario)
-    this._addToDiaryInternal(text, 0, true);
+    if (isMemory) el.className = "hud-testo__ricordo";
+    // Chi torna indietro ritrova il testo al suo posto, sopra quelli letti dopo: in fondo la storia si leggerebbe a rovescio.
+    const order = this._readOrder.indexOf(text);
+    const next = this._lines.findIndex((l) => this._readOrder.indexOf(l.text) > order);
+    const at = next < 0 ? this._lines.length : next;
+    this._textBox.insertBefore(el, this._lines[at]?.el ?? null);
+    this._lines.splice(at, 0, { el, text, leftMs: readMs(text), shown: false, onCell: true });
+    this._layoutLines();
   }
 
-  /** La scritta del game over, grande al centro sopra Mark: in basso, fra i popup, non si notava. */
+  private _layoutLines(): void {
+    let free = MAX_LINES - this._lines.filter((l) => l.shown).length;
+    for (const line of this._lines) {
+      if (!line.shown && free > 0) {
+        line.shown = true;
+        free--;
+      }
+      line.el.hidden = !line.shown;
+    }
+    this._textBox.hidden = this._lines.length === 0;
+  }
+
+  addToDiary(text: string, isMemory: boolean): void {
+    this._pages.addToDiary({ text, isMemory });
+    this._diaryKey.classList.add("tasto--nuovo");
+  }
+
+  /** La scritta del game over, grande al centro sopra Mark. */
   showGameOver(text: string): void {
     if (this._gameOverEl) return;
     const el = document.createElement("div");
     el.className = "hud-game-over";
     el.textContent = text;
-    this._el.parentElement?.appendChild(el) ?? this._el.appendChild(el);
+    this._parent.append(el);
     this._gameOverEl = el;
     // Il frame dopo, così la transizione parte da opacità 0
     requestAnimationFrame(() => el.classList.add("visible"));
-    this._addToDiaryInternal(text, 0, true);
   }
 
-  /** Sviluppo A: mostra testo fisso finché il player è sulla cella. */
-  showCellText(text: string): void {
-    if (this._cellTextActive && this._cellTextEl?.textContent === text) return;
-    this._removeCellText();
-
-    this._cellTextEl = document.createElement("div");
-    this._cellTextEl.className = "hud-cell-text";
-    this._cellTextEl.textContent = text;
-    this._el.parentElement?.appendChild(this._cellTextEl);
-    this._cellTextActive = true;
-  }
-
-  /** Sviluppo A: rimuove il testo fisso quando il player lascia la cella. */
-  hideCellText(): void {
-    this._removeCellText();
-  }
-
-  private _removeCellText(): void {
-    if (this._cellTextEl) {
-      this._cellTextEl.remove();
-      this._cellTextEl = null;
-    }
-    this._cellTextActive = false;
-  }
-
-  /** Sviluppo B: aggiunge un testo narrativo al diario. */
-  addToDiary(text: string, elapsedMs: number): void {
-    this._addToDiaryInternal(text, elapsedMs, false);
-  }
-
-  private _addToDiaryInternal(
-    text: string,
-    elapsedMs: number,
-    isEvent: boolean,
-  ): void {
-    // Non aggiungere duplicati consecutivi (stesso testo e stesso tipo)
-    const last = this._diary[this._diary.length - 1];
-    if (last && last.text === text && last.isEvent === isEvent) return;
-
-    this._diary.push({ text, timestamp: elapsedMs, read: false, isEvent });
-    this._unreadCount++;
-
-    if (this._diaryBadge) {
-      this._diaryBadge.style.display = "inline";
-    }
-
-    if (this._diaryOpen) {
-      this._renderDiary();
-    }
-  }
-
-  get isCellTextActive(): boolean {
-    return this._cellTextActive;
-  }
-  get cellTextContent(): string {
-    return this._cellTextEl?.textContent ?? "";
-  }
-
-  updatePopups(deltaMs: number): void {
-    for (let i = this._popups.length - 1; i >= 0; i--) {
-      const p = this._popups[i]!;
-      p.elapsed += deltaMs;
-
-      const t = Math.min(p.elapsed / POPUP_LIFETIME_MS, 1);
-      const alpha = 4 * t * (1 - t); // parabolic fade-in/out
-      const dy = t * POPUP_FLOAT_PX; // float upward
-
-      p.el.style.opacity = String(alpha);
-      p.el.style.bottom = `${p.startBottom + dy}px`;
-
-      if (p.elapsed >= POPUP_LIFETIME_MS) {
-        p.el.remove();
-        this._popups.splice(i, 1);
-      }
-    }
+  /** A partita finita non si mette più in pausa. */
+  disablePages(): void {
+    this._pages.disable();
   }
 
   destroy(): void {
-    document.removeEventListener("keydown", this._onKeyDown);
-    this._removeCellText();
-    this._diaryOverlay?.remove();
-    document.getElementById("hud-keys-hint")?.remove();
-    this._el.remove();
-    // Rimuovi eventuali popup rimasti
-    for (const p of this._popups) p.el.remove();
-    this._gameOverEl?.remove();
+    this._pages.destroy();
+    for (const el of [this._icons, this._keys, this._textBox, this._gameOverEl]) el?.remove();
   }
 }

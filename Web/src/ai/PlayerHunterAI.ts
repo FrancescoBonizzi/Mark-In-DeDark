@@ -25,6 +25,11 @@ export class PlayerHunterAI implements IEnemyAI {
         this._candlesManager = candlesManager;
     }
 
+    /** Tornando all'inseguimento: la strada in sospeso era calcolata da un'altra cella. */
+    resume(): void {
+        this._actions = [];
+    }
+
     update(enemy: Enemy, deltaMS: number): CharacterActions {
         // Check candles first
         const cell = enemy.currentCell;
@@ -32,7 +37,7 @@ export class PlayerHunterAI implements IEnemyAI {
             const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange, this._grid);
             if (result) {
                 // Subito, nello stesso fotogramma: aspettare il prossimo lascerebbe il nemico fermo per un fotogramma.
-                enemy.setNewAI(new KillCandleAI(result.candle, result.actions, this));
+                enemy.setNewAI(new KillCandleAI(enemy, result.candle, result.actions, this));
                 return enemy.currentAI.update(enemy, deltaMS);
             }
         }

@@ -17,9 +17,9 @@ Gli automi
 5|18|1|||0|0|0|0|
 5|19|1|||1|0|0|1|
 5|20|1|||6|1|0|0|
-6|6|1|15||1|1|0|1|Nessuno di loro ha mai trovato la strada fuori perché nessuno ha mai osato guardare altrove
+6|6|1|18||1|1|0|1|Nessuno ha trovato la strada. Nessuno ha osato cercarla.
 6|7|1|||0|0|0|0|Mio padre parlava di questo luogo come di una prova di forza necessaria...
-6|8|1|15||1|1|0|1|Preferiscono essere automi nel buio che uomini liberi nell'incerto
+6|8|1|18||1|1|0|1|Meglio obbedire al buio che scegliere da soli.
 6|9|1|||0|0|0|0|
 6|10|1|||0|0|0|0|
 6|11|1|||0|0|0|0|
@@ -32,9 +32,9 @@ Gli automi
 6|18|1|||0|0|0|0|
 6|19|1|||0|1|0|1|
 6|20|0|||1|0|0|0|
-7|6|1|||0|1|0|1|
-7|7|1|||0|0|0|0|...io vedo solo uomini che hanno accettato di marcire
-7|8|1|||0|1|0|1|
+7|6|1|15||0|1|0|1|
+7|7|1|||0|0|0|0|...io vedo solo bambini che hanno obbedito.
+7|8|1|15||0|1|0|1|
 7|9|1|||0|0|0|0|
 7|10|1|||0|0|0|0|
 7|11|1|||0|0|0|0|
@@ -76,7 +76,7 @@ Gli automi
 9|19|1|||0|0|0|0|
 9|20|1|12||16|1|0|0|
 10|6|1|||0|0|0|1|
-10|7|1|||0|0|0|0|Basta una piccola luce a terra per confonderli! (Premi SPAZIO)
+10|7|1|||0|0|0|0|Una luce a terra... forse la seguono.
 10|8|1|||0|0|0|0|
 10|9|1|5|Z-1-1|11|0|11|0|
 10|10|1|||12|0|12|0|

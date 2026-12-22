@@ -26,14 +26,14 @@ const LIGHT_TEX_SIZE = 256;
 const MAX_SHADOW_HULLS_PER_LIGHT = 180;
 const SHADOW_HULL_CULL_RADIUS_MULTIPLIER = 1.75;
 /**
- * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
- * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
- */
-/**
  * Quanto è alta la cima dei muri sopra il pavimento, in unità di mondo: la faccia di un muro a grana fine, 60 pixel di
  * gioco da 8/3. Più in alto di ogni fiamma, così la cima resta al buio.
  */
 const ALTEZZA_MURI = 160;
+/**
+ * La maschera delle ombre che taglia la luce su oggetti e pavimento sta a un quarto della risoluzione delle RT: letta
+ * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
+ */
 const SHADOW_MASK_DIVISOR = 4;
 
 interface RenderDebugConfig {
@@ -750,6 +750,7 @@ export class ShadowSystem {
       lightSprite.position.copyFrom(centro);
       if (usaBagliore) {
         lightSprite.scale.set(light.lightMaskScale);
+        lightSprite.tint = light.glowTint;
       } else {
         lightSprite.scale.set(light.radius / LIGHT_TEX_SIZE);
         // Sulla lightmap le luci si sommano al buio di fondo, quindi ognuna porta solo quanto lo supera: al centro
@@ -807,6 +808,7 @@ export class ShadowSystem {
         glow.x = light.position.x + light.deltaForGround.x;
         glow.y = light.position.y + light.deltaForGround.y;
         glow.scale.set(light.lightMaskScale);
+        glow.tint = light.glowTint;
         glow.blendMode = "add";
         glowContainer.addChild(glow);
       }

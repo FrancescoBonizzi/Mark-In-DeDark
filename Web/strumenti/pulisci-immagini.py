@@ -28,6 +28,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py massa <cartella dell'ambientazione> <grezza 1> <grezza 2[@x,y]> …
   python3 strumenti/pulisci-immagini.py catene grafica/fine/Effects/Catene <cartella delle catene grigie> <foglio RD della caduta> <portone su cui è animata>
   python3 strumenti/pulisci-immagini.py chiave <grezza> grafica/fine/Objects
+  python3 strumenti/pulisci-immagini.py nastrino <foglio RD di anima-porta.py nastrino> grafica/fine/Objects/Ricordo
   python3 strumenti/pulisci-immagini.py fiocchi grafica/fine/Effects
   python3 strumenti/pulisci-immagini.py lucchetto grafica/fine/Effects/Lucchetto <catene col lucchetto>
   python3 strumenti/pulisci-immagini.py cancello <cartella dell'ambientazione> <cancello chiuso disegnato> <foglio RD della chiusura>
@@ -1751,6 +1752,38 @@ def chiave(grezza: Path, cartella: Path) -> None:
     spec.save(cartella / "key_spec.png")
 
 
+# Il nastrino dei ricordi segreti (22/12/2026): sciolto, da genera-immagini.py ricordo-sciolto 20261222-082829-3
+# (`oggetto … 17 72 72 60`, in riferimenti/ricordo), col luccichio di anima-porta.py nastrino-20261222-082951-0bc487eb:
+# un riflesso che corre sul raso, poi una stellina. Dal dodicesimo fotogramma il foglio è di nuovo fermo.
+NASTRINO_FOTOGRAMMI = 11
+# Lucido del raso e della stellina (R = intensità, G = lucentezza): la stellina è luce, il raso ne riflette poca
+# o perde l'azzurro. La normal è piatta: la luce minima del nastro parte da lui.
+RASO_SPEC = (30, 6, 0, 255)
+LUCCICHIO_SPEC = (255, 1, 0, 255)
+
+
+def nastrino(foglio: Path, cartella: Path) -> None:
+    """`ricordo_1` è il nastro fermo del riferimento; gli altri gli mettono sopra solo i pixel quasi bianchi che il foglio
+    accende: Retro Diffusion ridisegna anche il nastro, e tremolerebbe."""
+    fermo = Image.open(Path(__file__).resolve().parent / "riferimenti" / "ricordo" / "nastrino.png").convert("RGBA")
+    normal_ferma = Image.new("RGBA", fermo.size)
+    normal_ferma.paste(FIAMMA_FONDO, mask=fermo.getchannel("A"))
+    spec_ferma = Image.new("RGBA", fermo.size)
+    spec_ferma.paste(RASO_SPEC, mask=fermo.getchannel("A"))
+    for i, fr in enumerate(fotogrammi_rd(foglio)[:NASTRINO_FOTOGRAMMI], 1):
+        im, normal, spec = fermo.copy(), normal_ferma.copy(), spec_ferma.copy()
+        if i > 1:
+            for y in range(fr.height):
+                for x in range(fr.width):
+                    c = fr.getpixel((x, y))
+                    if c[3] > 0 and min(c[:3]) > 205:
+                        im.putpixel((x, y), (*c[:3], 255))
+                        normal.putpixel((x, y), FIAMMA_FONDO)
+                        spec.putpixel((x, y), LUCCICHIO_SPEC)
+        _salva_con_normal(im, normal, cartella, f"ricordo_{i}")
+        spec.save(cartella / f"ricordo_{i}_spec.png")
+
+
 # Fiocchi di neve dello strato vicino alla camera, disegnati a mano: 3×3, a croce e a X, centro bianco e punte di un
 # azzurro chiaro. Il resto della neve è un pixel solo (`Effects/snowflake`).
 FIOCCHI_VICINI = {"snowflake_vicino_1": (".a.", "aba", ".a."), "snowflake_vicino_2": ("a.a", ".b.", "a.a")}
@@ -2378,6 +2411,8 @@ if __name__ == "__main__":
         massa(Path(sys.argv[2]), sys.argv[3:])
     elif len(sys.argv) == 6 and sys.argv[1] == "catene":
         catene(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "nastrino":
+        nastrino(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "chiave":
         chiave(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 3 and sys.argv[1] == "fiocchi":

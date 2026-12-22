@@ -17,13 +17,13 @@ const GROUND_TYPE_NAMES: Record<number, string> = {
     0: 'Vuoto', 1: 'Pavimento', 2: 'Sentiero', 3: 'Trappola',
 };
 
-const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17]);
+const VALID_OBJECT_TYPES = new Set([2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18]);
 
 const OBJECT_TYPE_NAMES: Record<number, string> = {
     2: 'Chiave', 4: 'Candele',
     5: 'Zombie', 6: 'Scheletro', 7: 'Goblin', 8: 'Taurus', 10: 'Ghost',
     12: 'Lucina', 13: 'OggettoNonPassabile1', 14: 'OggettoNonPassabile2',
-    15: 'OggettoPassabile1', 16: 'ArredoAMuro1', 17: 'ArredoAMuro2',
+    15: 'OggettoPassabile1', 16: 'ArredoAMuro1', 17: 'ArredoAMuro2', 18: 'Ricordo',
 };
 
 const ENEMY_TYPES = new Set([5, 6, 7, 8, 10]);
@@ -38,6 +38,15 @@ const WALL_TYPE_NAMES: Record<number, string> = {
     0: 'Niente', 1: 'Muro', 2: 'Fragile', 3: 'Porta', 5: 'Ingresso', 6: 'Uscita',
     11: 'Speciale1', 12: 'Speciale2', 13: 'Speciale3', 14: 'Speciale4', 15: 'Speciale5', 16: 'Speciale6',
 };
+
+/** Niente e porta. */
+const OPENABLE_WALLS = new Set([0, 3]);
+/** Con un Taurus nel livello anche il muro fragile: lo sfonda solo la sua carica. */
+const OPENABLE_WALLS_WITH_TAURUS = new Set([0, 2, 3]);
+const OBJECT_TAURUS = 8;
+const OBJECT_GHOST = 10;
+const OBJECT_RICORDO = 18;
+const UNPASSABLE_OBJECTS = new Set([13, 14]);
 
 const EXPECTED_ROWS = 25;
 const EXPECTED_COLS = 45;
@@ -57,6 +66,7 @@ interface CellEntry {
     wallRight: number;
     wallBottom: number;
     wallLeft: number;
+    text: string;
 }
 
 export interface ValidationResult {
@@ -74,6 +84,28 @@ function isInt(s: string): boolean {
 
 function manhattanDistance(r1: number, c1: number, r2: number, c2: number): number {
     return Math.abs(r1 - r2) + Math.abs(c1 - c2);
+}
+
+/** Le celle a cui si arriva camminando da `da`: fra due celle non ci deve essere un muro pieno, da nessuna delle due parti. */
+function celleRaggiungibili(da: CellEntry, celle: ReadonlyMap<string, CellEntry>, passaggi: ReadonlySet<number>): Set<CellEntry> {
+    const viste = new Set([da]);
+    const coda = [da];
+    for (let c = coda.pop(); c; c = coda.pop()) {
+        const vicine = [
+            [c.wallTop, celle.get(`${c.col},${c.row - 1}`), 'wallBottom'],
+            [c.wallBottom, celle.get(`${c.col},${c.row + 1}`), 'wallTop'],
+            [c.wallLeft, celle.get(`${c.col - 1},${c.row}`), 'wallRight'],
+            [c.wallRight, celle.get(`${c.col + 1},${c.row}`), 'wallLeft'],
+        ] as const;
+        for (const [muro, vicina, muroVicina] of vicine) {
+            if (!vicina || viste.has(vicina) || !WALKABLE_GROUND_TYPES.has(vicina.groundType)) continue;
+            if (!passaggi.has(muro) || !passaggi.has(vicina[muroVicina])) continue;
+            if (vicina.objectType !== null && UNPASSABLE_OBJECTS.has(vicina.objectType)) continue;
+            viste.add(vicina);
+            coda.push(vicina);
+        }
+    }
+    return viste;
 }
 
 // ---------------------------------------------------------------------------
@@ -270,6 +302,7 @@ export function validateLevel(text: string): ValidationResult {
             lineNumber, row, col, groundType, objectType, objectAdditionalData,
             wallTop: wallValues[0]!, wallRight: wallValues[1]!,
             wallBottom: wallValues[2]!, wallLeft: wallValues[3]!,
+            text: parts[9] ?? '',
         });
     }
 
@@ -319,6 +352,12 @@ export function validateLevel(text: string): ValidationResult {
     // Candele
     if (candles.length === 0) {
         addWarning('Nessun pacco di candele (OBJECT=4). Il gioco è praticamente ingiocabile senza luce.');
+    }
+
+    // Ricordi segreti: il nastrino segna un testo
+    const memories = parsedCells.filter(c => c.objectType === OBJECT_RICORDO);
+    for (const c of memories) {
+        if (c.text === '') addError(`Il ricordo (${c.row},${c.col}) non ha un testo: va messo nella cella di un testo.`);
     }
 
     // Dati candele
@@ -428,6 +467,37 @@ export function validateLevel(text: string): ValidationResult {
                 `Muro doppio tra (${cell.row},${cell.col}) lato ${sideLabel} e ` +
                 `(${adjRow},${adjCol}): stesso confine fisico definito due volte.`
             );
+        }
+    }
+
+    // Raggiungibilità: le porte si aprono, quindi contano come passaggi.
+    const passaggi = enemies.some(c => c.objectType === OBJECT_TAURUS) ? OPENABLE_WALLS_WITH_TAURUS : OPENABLE_WALLS;
+    if (players.length === 1) {
+        const raggiungibili = celleRaggiungibili(players[0]!, cellMap, passaggi);
+        for (const [celle, nome] of [[keys, 'La chiave'], [exits, 'L\'uscita']] as const) {
+            for (const c of celle) {
+                if (!raggiungibili.has(c)) addError(`${nome} (${c.row},${c.col}) non si raggiunge dall'ingresso: il livello non si può finire.`);
+            }
+        }
+        for (const c of candles) {
+            if (!raggiungibili.has(c)) addWarning(`Il pacco di candele (${c.row},${c.col}) non si raggiunge dall'ingresso.`);
+        }
+        for (const c of memories) {
+            if (!raggiungibili.has(c)) addWarning(`Il ricordo (${c.row},${c.col}) non si raggiunge dall'ingresso.`);
+        }
+    }
+
+    // Tappe di uno stesso giro separate da un muro: il mostro resta dov'è e colpisce a vuoto. Il Ghost passa i muri.
+    const giri = new Map<string, CellEntry[]>();
+    for (const c of enemies) {
+        if (c.objectType === OBJECT_GHOST || !waypointPattern.test(c.objectAdditionalData)) continue;
+        const giro = c.objectAdditionalData.slice(0, c.objectAdditionalData.lastIndexOf('-'));
+        giri.set(giro, [...(giri.get(giro) ?? []), c]);
+    }
+    for (const [giro, tappe] of giri) {
+        const raggiungibili = celleRaggiungibili(tappe[0]!, cellMap, passaggi);
+        for (const c of tappe) {
+            if (!raggiungibili.has(c)) addError(`Giro "${giro}": la tappa (${c.row},${c.col}) non si raggiunge dalla tappa (${tappe[0]!.row},${tappe[0]!.col}).`);
         }
     }
 

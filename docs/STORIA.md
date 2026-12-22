@@ -43,6 +43,11 @@ La linea principale è questa. Il resto (il fratello, il nastrino azzurro, chi e
 facoltativo, in testi sparsi e a volte nascosti nei livelli: arricchisce chi lo cerca, ma la storia si regge
 senza.
 
+Dove c'è un ricordo da scoprire, a terra luccica un **nastrino azzurro** sciolto. È il fiocco che si appende alla porta
+quando nasce un maschio: i bambini della prova lo portavano addosso, e ognuno, prima di dimenticare, ha lasciato il suo
+in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro. Segna solo i testi facoltativi, mai quelli
+della linea principale.
+
 ## I mostri
 
 Ogni mostro è un modo diverso di non avercela fatta.
@@ -50,7 +55,7 @@ Ogni mostro è un modo diverso di non avercela fatta.
 - **Zombie** (dal livello 3). Uno dei bambini scesi prima, che non ce l'ha fatta. Ha la stessa giacca verde
   di Mark, strappata. Nel livello 3 Mark la riconosce: «Ha la mia stessa giacca...», «Anche mio fratello
   l'aveva, quando è sceso.», «...non può essere lui.».
-- **Scheletro** (dal livello 5). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
+- **Scheletro** (dalla galleria degli antenati, livello 7). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
   di candela come quella di Mark che arde di una fiamma viola.
 - **Taurus** (per ora solo nei livelli demo). La rabbia: bambini che, laggiù, si sono trasformati come unico
   modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.

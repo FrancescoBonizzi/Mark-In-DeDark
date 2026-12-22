@@ -6,12 +6,13 @@ import {
   Text,
   Texture,
   TextureSource,
+  Ticker,
 } from "pixi.js";
 import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
-import { CELL_SIZE } from "../grid/GameCell";
+import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { SnowFootprints } from "../grid/SnowFootprints";
 import { loadAndParseLevel } from "../grid/GridLoader";
@@ -24,6 +25,7 @@ import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
 import { CandlesManager } from "../objects/CandlesManager";
 import { Exit } from "../objects/Exit";
+import { HiddenMemory } from "../objects/HiddenMemory";
 import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
@@ -64,6 +66,11 @@ let environmentObjects: (PassableObject | UnpassableObject | WallFurniture)[] = 
 let braziers: BrazierLit[] = [];
 let enemies: Enemy[] = [];
 let hud: GameHud | null = null;
+/** Il riquadro dell'interfaccia, grande come la canvas (resize). */
+let gameUi: HTMLDivElement | null = null;
+/** Una pagina (pausa o diario) copre il gioco: il mondo è fermo. */
+let paused = false;
+let memories = new Map<GameCell, HiddenMemory>();
 let elapsedMs = 0;
 let gameEnded = false;
 let playerDyingDetected = false;
@@ -75,11 +82,10 @@ let deathStartedMs = 0;
 /** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
 /**
- * Quanto manca, in tempo di gioco, al passaggio alla schermata finale; null finché la partita non è finita. Contato
- * col tempo delle animazioni (che PixiJS rallenta quando i fotogrammi sono pochi): con un timer in tempo reale, su un
- * computer lento la vittoria arrivava prima che il portone finisse di aprirsi.
+ * Morto Mark, quanto manca in tempo di gioco alla schermata finale; null finché è vivo. La vittoria non ne ha bisogno:
+ * finisce quando Mark è svanito nel portone.
  */
-let fineLivelloMs: number | null = null;
+let gameOverMs: number | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
@@ -164,7 +170,9 @@ export async function initGame(
   currentLevelId = parseInt(levelIdParam, 10) || 1;
   elapsedMs = 0;
   gameEnded = false;
-  fineLivelloMs = null;
+  paused = false;
+  memories = new Map();
+  gameOverMs = null;
   playerDyingDetected = false;
   deathOverlaySprite = null;
   deathFadePending = false;
@@ -199,7 +207,7 @@ export async function initGame(
 
   container.innerHTML = `
     <div id="game-wrapper">
-        <div id="game-container"></div>
+        <div id="game-container"><div id="game-ui"></div></div>
         <div id="orientation-overlay">
           <svg class="rotate-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -217,15 +225,18 @@ export async function initGame(
     return;
   }
 
+  gameUi = gameContainer.querySelector<HTMLDivElement>("#game-ui");
+
   orientationOverlay = container.querySelector<HTMLDivElement>(
     "#orientation-overlay",
   );
 
-  app = new Application();
+  const questaApp = new Application();
+  app = questaApp;
 
   TextureSource.defaultOptions.scaleMode = "nearest";
 
-  await app.init({
+  await questaApp.init({
     background: "#0a0a0a",
     width: GAME_W,
     height: GAME_H,
@@ -235,7 +246,7 @@ export async function initGame(
     resolution: 1,
   });
 
-  app.canvas.classList.add("game-canvas");
+  questaApp.canvas.classList.add("game-canvas");
 
   try {
     await (
@@ -245,12 +256,19 @@ export async function initGame(
     /* not supported on all browsers */
   }
 
+  // Uscendo (o rientrando) mentre PixiJS si avviava, app è già un'altra o null, e il contenitore non c'è più.
+  if (app !== questaApp || !gameContainer) {
+    // Ha ancora il renderer solo se destroyGame è passata prima che finisse di avviarsi.
+    if (questaApp.renderer) questaApp.destroy(true, { children: true });
+    return;
+  }
+
   resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(gameContainer);
   watchDevicePixelRatio();
   resize();
 
-  gameContainer.appendChild(app.canvas);
+  gameContainer.prepend(app.canvas);
 
   // La prima partita scarica circa 4 MB di sprite: senza una scritta il canvas resterebbe nero.
   const caricamento = new Text({
@@ -260,13 +278,14 @@ export async function initGame(
   caricamento.anchor.set(0.5);
   caricamento.position.set(GAME_W / 2, GAME_H / 2);
   app.stage.addChild(caricamento);
-  const questaApp = app;
 
   try {
     const [assets, bundle] = await Promise.all([
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
     ]);
+    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
+    SoundManagerInstance.warmUp();
     caricamento.destroy();
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
@@ -338,7 +357,7 @@ export async function initGame(
       0,
     );
     player.setCandlesManager(candlesManager);
-    player.onMessage = (text, color) => hud?.showMessage(text, color);
+    player.onNoCandles = () => hud?.noCandles();
 
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
@@ -354,7 +373,7 @@ export async function initGame(
           lightmap: levelCustomization.penumbraAmbientColor,
         },
       );
-      snowFootprints = new SnowFootprints(assets.spriteSheets, grid, app.renderer);
+      snowFootprints = new SnowFootprints(assets.spriteSheets, grid);
     }
 
     // CandlePacks from grid placements
@@ -384,6 +403,14 @@ export async function initGame(
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
+
+    for (const p of grid.memoryPlacements) {
+      const cell = grid.getCell(p.col, p.row);
+      if (!cell) continue;
+      const memory = new HiddenMemory(assets.spriteSheets, cell, grid.objectsContainer, grid.objectsNormalContainer);
+      shadowSystem.addLight(memory.surroundingLight);
+      memories.set(cell, memory);
+    }
 
     environmentObjects = grid.environmentObjectPlacements.flatMap(
       (placement): (PassableObject | UnpassableObject | WallFurniture)[] => {
@@ -514,10 +541,25 @@ export async function initGame(
     }
 
     // HUD
-    const gameWrapper =
-      container.querySelector<HTMLDivElement>("#game-wrapper");
-    if (gameWrapper) {
-      hud = new GameHud(gameWrapper, bundle.levelName);
+    if (gameUi) {
+      hud = new GameHud(gameUi, {
+        candleIcon: getTexture(assets.spriteSheets, "Objects/Candle/candle_1"),
+        keyIcon: getTexture(assets.spriteSheets, "Objects/key"),
+        hasCandles: grid.candlePlacements.length > 0,
+        hasKey: grid.hasKey,
+        hasDoors: grid.hasInteractiveDoors,
+        levelName: bundle.levelName,
+        memoryCount: memories.size,
+        onPauseChange: (value) => {
+          paused = value;
+          if (value) SoundManagerInstance.pauseAll();
+          else SoundManagerInstance.resumeAll();
+          // Lo Spazio che ha premuto «Riprendi» non posa una candela.
+          controller?.discardOneShots();
+        },
+        onRestart: () => void initGame(container, folder, levelIdParam),
+        onExit: () => { window.location.hash = "#/"; },
+      });
     }
 
     // Center camera on player start
@@ -529,25 +571,30 @@ export async function initGame(
 
     app.ticker.add((ticker) => {
       if (!camera || !grid || !player || !controller) return;
+      // Il mondo è fermo, ma la scena si ridisegna: ridimensionando la finestra la canvas si svuota.
+      if (paused) {
+        controller.discardOneShots();
+        return;
+      }
       const dt = ticker.deltaMS;
 
       // After game ends: keep rendering animations and popups until navigation
       if (gameEnded) {
-        if (fineLivelloMs !== null) {
-          fineLivelloMs -= dt;
-          if (fineLivelloMs <= 0) {
-            fineLivelloMs = null;
-            // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
-            navigateToGameOver();
-            return;
-          }
+        if (gameOverMs !== null) gameOverMs -= dt;
+        if (player.hasExited || (gameOverMs !== null && gameOverMs <= 0)) {
+          // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
+          navigateToGameOver();
+          return;
         }
-        hud?.updatePopups(dt);
         player.update(dt);
+        if (player.isExiting && exit) seguiConLaTelecamera(camera, exit.centerX, exit.centerY, dt);
         for (const enemy of enemies) enemy.update(dt);
         // Le catene del portone cadono mentre Mark esce.
         grid.exitDoor?.update(dt);
         exit?.update(dt);
+        for (const b of braziers) b.update(dt);
+        candlesManager?.update(dt);
+        aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
         snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
@@ -557,11 +604,15 @@ export async function initGame(
       }
 
       if (mostraUscita && exit) {
+        controller.discardOneShots();
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
         exit.update(dt);
         // Mark è fermo, ma la sua candela continua a tremare.
         player.surroundingLight?.update(dt);
-        camera.updateShake();
+        camera.updateShake(dt);
+        for (const b of braziers) b.update(dt);
+        candlesManager?.updateFlames(dt);
+        aggiornaScintille(player, ticker);
         // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
         snowingManager?.update(dt);
         if (shadowSystem) shadowSystem.update(app!, dt);
@@ -569,12 +620,8 @@ export async function initGame(
       }
 
       elapsedMs += dt;
-      hud?.update(
-        candlesManager?.leftCandles ?? 0,
-        elapsedMs,
-        key?.isCollected ?? false,
-      );
-      hud?.updatePopups(dt);
+      hud?.update(candlesManager?.leftCandles ?? 0, key?.isCollected ?? false);
+      hud?.tick(dt);
 
       // Input + player update
       player.handleInput(controller.currentAction);
@@ -603,6 +650,7 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
+          hud?.update(candlesManager?.leftCandles ?? 0, true);
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
@@ -619,11 +667,13 @@ export async function initGame(
         pack.update(dt);
         if (
           !pack.isCollected &&
+          !player.isDying &&
+          !player.isDead &&
           intersects(player.collisionRectangle, pack.collisionRectangle)
         ) {
           pack.collect();
           candlesManager?.addCandles(pack.count);
-          hud?.showMessage(GameTexts.candlePackFound(pack.count), "#ffa500");
+          hud?.foundCandles(pack.count);
         }
         if (pack.isGone) {
           pack.destroy();
@@ -641,24 +691,20 @@ export async function initGame(
           }
           if (exit.isOpen) {
             gameEnded = true;
+            hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
-            player.win(exit.centerX, exit.centerY, exit.unlockMs);
-            hud?.showMessage(GameTexts.levelCompleted, "#4ade80", true);
-            const used = candlesManager?.playerUsedCandles ?? 0;
+            player.win(exit.unlockMs);
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
                 folder: currentFolder,
                 levelId: currentLevelId,
                 isWin: true,
-                timeMs: Math.floor(elapsedMs),
-                candlesUsed: used,
               }),
             );
-            fineLivelloMs = 1200 + exit.unlockMs;
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
-            hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
+            hud?.noKey();
           }
         } else {
           lockedExitNotified = false;
@@ -681,8 +727,6 @@ export async function initGame(
             folder: currentFolder,
             levelId: currentLevelId,
             isWin: false,
-            timeMs: Math.floor(elapsedMs),
-            candlesUsed: candlesManager?.playerUsedCandles ?? 0,
           }),
         );
 
@@ -690,6 +734,7 @@ export async function initGame(
         // copriva l'attacco.
         deathFadePending = true;
         deathStartedMs = elapsedMs;
+        hud?.disablePages();
       }
 
       // I colpi hanno un limite: un attacco che non arrivasse mai in fondo lascerebbe Mark in piedi per sempre.
@@ -717,29 +762,22 @@ export async function initGame(
       // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        fineLivelloMs = DEAD_HOLD_MS;
+        gameOverMs = DEAD_HOLD_MS;
       }
 
       // Cell text triggers (tutorial / ambient hints)
-      // Sviluppo A: testo fisso finché player è sulla cella; B: aggiunge al diario
       const playerCell = player.currentCell;
-      if (hud) {
-        if (playerCell) {
-          const text = grid.cellTriggerTexts.get(playerCell);
-          if (text) {
-            hud.showCellText(text);
-            // Sviluppo B: prima volta su questa cella → aggiungi al diario
-            if (!triggeredCells.has(playerCell)) {
-              triggeredCells.add(playerCell);
-              hud.addToDiary(text, elapsedMs);
-            }
-          } else {
-            hud.hideCellText();
-          }
-        } else {
-          hud.hideCellText();
+      const text = playerCell && grid.cellTriggerTexts.get(playerCell);
+      if (hud && playerCell && text) {
+        const memory = memories.get(playerCell);
+        memory?.collect();
+        hud.showCellText(text, memory !== undefined);
+        if (!triggeredCells.has(playerCell)) {
+          triggeredCells.add(playerCell);
+          hud.addToDiary(text, memory !== undefined);
         }
       }
+      for (const m of memories.values()) m.update(dt);
 
       // Exit pulsation
       exit?.update(dt);
@@ -751,22 +789,10 @@ export async function initGame(
       grid.update(dt);
 
       // Camera follow
-      const z = camera.getZoom();
-      const targetX = player.worldCenter.x - GAME_W / 2 / z;
-      const targetY = player.worldCenter.y + GAME_H / 2 / z;
-      camera.x = Numbers.lerp(camera.x, targetX, 0.1);
-      camera.y = Numbers.lerp(camera.y, targetY, 0.1);
-      camera.updateShake();
+      seguiConLaTelecamera(camera, player.worldCenter.x, player.worldCenter.y, dt);
+      camera.updateShake(dt);
 
-      // Torch fire particles
-      if (torchFireParticles) {
-        // La fiamma resta finché Mark è intero: in piedi sotto i colpi la candela brucia ancora.
-        if (!player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.surroundingLight) {
-          const p = player.surroundingLight.position;
-          torchFireParticles.addParticles(new Point(p.x, p.y));
-        }
-        torchFireParticles.update(ticker);
-      }
+      aggiornaScintille(player, ticker);
 
       snowingManager?.update(dt);
 
@@ -783,7 +809,7 @@ export async function initGame(
         const isPortrait =
           orientationOverlay?.classList.contains("visible") ?? false;
         if (!isPortrait) app.ticker.start();
-        SoundManagerInstance.resumeAll();
+        if (!paused) SoundManagerInstance.resumeAll();
       }
     };
     document.addEventListener("visibilitychange", visibilityHandler);
@@ -793,7 +819,29 @@ export async function initGame(
   }
 }
 
-/** La telecamera che segue Mark: lo stesso bersaglio dell'inseguimento nel game loop. */
+/**
+ * Le scintille della candela di Mark: nascono finché lui è intero, anche in piedi sotto i colpi, e finché non svanisce
+ * nel portone.
+ */
+function aggiornaScintille(player: Player, ticker: Ticker): void {
+  if (!torchFireParticles) return;
+  const intero = !player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.mainSprite.alpha === 1;
+  if (intero && player.surroundingLight) {
+    const p = player.surroundingLight.position;
+    torchFireParticles.addParticles(new Point(p.x, p.y));
+  }
+  torchFireParticles.update(ticker);
+}
+
+/** Un passo dell'inseguimento: la telecamera si avvicina al punto senza raggiungerlo di colpo. */
+function seguiConLaTelecamera(camera: Camera, x: number, y: number, dt: number): void {
+  const target = cameraTarget(camera, x, y);
+  const k = Numbers.lerpFactor(0.1, dt);
+  camera.x = Numbers.lerp(camera.x, target.x, k);
+  camera.y = Numbers.lerp(camera.y, target.y, k);
+}
+
+/** Dove sta la telecamera quando inquadra questo punto. */
 function cameraTarget(camera: Camera, x: number, y: number): { x: number; y: number } {
   const z = camera.getZoom();
   return { x: x - GAME_W / 2 / z, y: y + GAME_H / 2 / z };
@@ -893,6 +941,13 @@ function resize() {
   app.canvas.style.height = shownH / dpr + "px";
   // Ridotta di un fattore non intero, una scala a scatti salterebbe righe e colonne: meglio sfumare.
   app.canvas.style.imageRendering = smooth ? "auto" : "pixelated";
+  if (gameUi) {
+    gameUi.style.left = app.canvas.style.left;
+    gameUi.style.top = app.canvas.style.top;
+    gameUi.style.width = app.canvas.style.width;
+    gameUi.style.height = app.canvas.style.height;
+    gameUi.style.setProperty("--px", `${shownW / dpr / GAME_PIXELS_W}px`);
+  }
   app.canvas.dataset.pixelSize = String(n);
   app.canvas.dataset.renderWidth = String(GAME_W);
   app.canvas.dataset.renderHeight = String(GAME_H);
@@ -916,8 +971,6 @@ function onDevicePixelRatioChange() {
 }
 
 export function destroyGame() {
-  // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
-  fineLivelloMs = null;
   if (!app) return;
 
   if (visibilityHandler) {
@@ -947,6 +1000,8 @@ export function destroyGame() {
   enemies = [];
   candlesManager?.destroy();
   candlesManager = null;
+  for (const memory of memories.values()) memory.destroy();
+  memories = new Map();
   for (const pack of candlePacks) pack.destroy();
   candlePacks = [];
   key?.destroy();
@@ -983,7 +1038,9 @@ export function destroyGame() {
   } catch {
     /* not supported on all browsers */
   }
-  app.destroy(true, { children: true });
+  // Senza renderer PixiJS si sta ancora avviando: la distrugge initGame appena finisce.
+  if (app.renderer) app.destroy(true, { children: true });
   app = null;
   gameContainer = null;
+  gameUi = null;
 }

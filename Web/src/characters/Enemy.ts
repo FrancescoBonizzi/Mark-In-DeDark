@@ -156,7 +156,7 @@ export abstract class Enemy extends Character {
      * since collision detection already confirmed the enemy is on the candle's cell.
      */
     protected killCandleLogic(candle: Candle): void {
-        this.setNewAI(new KillCandleAI(candle, [], this.currentAI, this._killCandleDurationMS));
+        this.setNewAI(new KillCandleAI(this, candle, [], this.currentAI, this._killCandleDurationMS));
     }
 
     // -------------------------------------------------------------------------
@@ -214,9 +214,11 @@ export abstract class Enemy extends Character {
             if (this._animations.currentAnimation?.isFinished) {
                 this.stopAttacking();
             }
-            // AI still runs for state transitions, but movement input is ignored
+            // Durante il colpo l'IA gira solo per i suoi cambi di stato e il passo si scarta; nel fotogramma in cui il
+            // colpo finisce il passo vale già, perché l'IA non lo richiede una seconda volta.
             if (!this.isMoving && !this.isDying) {
-                this.currentAI.update(this, deltaMS);
+                const action = this.currentAI.update(this, deltaMS);
+                if (!this.isAttacking) this.handleInput(action);
             }
             super.update(deltaMS);
             return;

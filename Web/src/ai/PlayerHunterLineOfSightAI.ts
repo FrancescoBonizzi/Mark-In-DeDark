@@ -53,12 +53,22 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
         this._candlesManager = candlesManager;
         this._patrolAI = patrolAI;
         this._actions = [...firstPath];
+        this._oldDestination = grid.getCellAtPixel(player.worldCenter.x, player.worldCenter.y) ?? null;
         this._originalSpeedMS = enemy.movementSpeedMS;
 
         // Speed up and tint
         enemy.movementSpeedMS = HUNTING_SPEED_MS;
         enemy.surroundingLight?.setTemporaryColor(RAGE_COLOR);
         SoundManagerInstance.play('patrolSeenYou', `${AssetsRoot}assets/sounds/effects/PatrolSeenYou.wav`, { volume: 0.7 });
+    }
+
+    /**
+     * Tornando all'inseguimento la strada in sospeso era calcolata da un'altra cella: si rifà fino all'ultima cella in
+     * cui ha visto Mark. Senza, girato in giù dopo il colpo, non vedrebbe Mark sopra di lui e rinuncerebbe.
+     */
+    resume(enemy: Enemy): void {
+        const cell = enemy.currentCell;
+        this._actions = (cell && this._oldDestination && this._grid.findActionsToPath(cell, this._oldDestination)) || [];
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {
@@ -70,7 +80,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                     const result = this._candlesManager.getNearestCandlePath(cell, enemy.nCellsCandleRange, this._grid);
                     if (result) {
                         // Subito, nello stesso fotogramma: aspettare il prossimo lascerebbe il nemico fermo per un fotogramma.
-                        enemy.setNewAI(new KillCandleAI(result.candle, result.actions, this));
+                        enemy.setNewAI(new KillCandleAI(enemy, result.candle, result.actions, this));
                         return enemy.currentAI.update(enemy, deltaMS);
                     }
                 }
