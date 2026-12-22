@@ -76,11 +76,10 @@ let deathStartedMs = 0;
 /** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
 /**
- * Quanto manca, in tempo di gioco, al passaggio alla schermata finale; null finché la partita non è finita. Contato
- * col tempo delle animazioni (che PixiJS rallenta quando i fotogrammi sono pochi): con un timer in tempo reale, su un
- * computer lento la vittoria arrivava prima che il portone finisse di aprirsi.
+ * Morto Mark, quanto manca in tempo di gioco alla schermata finale; null finché è vivo. La vittoria non ne ha bisogno:
+ * finisce quando Mark è svanito nel portone.
  */
-let fineLivelloMs: number | null = null;
+let gameOverMs: number | null = null;
 /** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
 const DEAD_HOLD_MS = 3000;
 let triggeredCells = new Set<object>();
@@ -165,7 +164,7 @@ export async function initGame(
   currentLevelId = parseInt(levelIdParam, 10) || 1;
   elapsedMs = 0;
   gameEnded = false;
-  fineLivelloMs = null;
+  gameOverMs = null;
   playerDyingDetected = false;
   deathOverlaySprite = null;
   deathFadePending = false;
@@ -541,14 +540,11 @@ export async function initGame(
 
       // After game ends: keep rendering animations and popups until navigation
       if (gameEnded) {
-        if (fineLivelloMs !== null) {
-          fineLivelloMs -= dt;
-          if (fineLivelloMs <= 0) {
-            fineLivelloMs = null;
-            // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
-            navigateToGameOver();
-            return;
-          }
+        if (gameOverMs !== null) gameOverMs -= dt;
+        if (player.hasExited || (gameOverMs !== null && gameOverMs <= 0)) {
+          // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
+          navigateToGameOver();
+          return;
         }
         hud?.updatePopups(dt);
         player.update(dt);
@@ -591,6 +587,7 @@ export async function initGame(
       );
       hud?.updatePopups(dt);
 
+        if (player.isExiting && exit) seguiConLaTelecamera(camera, exit.centerX, exit.centerY, dt);
       // Input + player update
       player.handleInput(controller.currentAction);
       player.update(dt);
@@ -660,7 +657,7 @@ export async function initGame(
           if (exit.isOpen) {
             gameEnded = true;
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
-            player.win(exit.centerX, exit.centerY, exit.unlockMs);
+            player.win(exit.unlockMs);
             hud?.showMessage(GameTexts.levelCompleted, "#4ade80", true);
             const used = candlesManager?.playerUsedCandles ?? 0;
             sessionStorage.setItem(
@@ -673,7 +670,6 @@ export async function initGame(
                 candlesUsed: used,
               }),
             );
-            fineLivelloMs = 1200 + exit.unlockMs;
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.showMessage(GameTexts.closedDoor, "#aaaaaa");
@@ -735,7 +731,7 @@ export async function initGame(
       // la partita finiva prima che si capisse cos'era successo.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
-        fineLivelloMs = DEAD_HOLD_MS;
+        gameOverMs = DEAD_HOLD_MS;
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -769,12 +765,7 @@ export async function initGame(
       grid.update(dt);
 
       // Camera follow
-      const z = camera.getZoom();
-      const targetX = player.worldCenter.x - GAME_W / 2 / z;
-      const targetY = player.worldCenter.y + GAME_H / 2 / z;
-      const k = Numbers.lerpFactor(0.1, dt);
-      camera.x = Numbers.lerp(camera.x, targetX, k);
-      camera.y = Numbers.lerp(camera.y, targetY, k);
+      seguiConLaTelecamera(camera, player.worldCenter.x, player.worldCenter.y, dt);
       camera.updateShake(dt);
 
       aggiornaScintille(player, ticker);
@@ -818,7 +809,15 @@ function aggiornaScintille(player: Player, ticker: Ticker): void {
   torchFireParticles.update(ticker);
 }
 
-/** La telecamera che segue Mark: lo stesso bersaglio dell'inseguimento nel game loop. */
+/** Un passo dell'inseguimento: la telecamera si avvicina al punto senza raggiungerlo di colpo. */
+function seguiConLaTelecamera(camera: Camera, x: number, y: number, dt: number): void {
+  const target = cameraTarget(camera, x, y);
+  const k = Numbers.lerpFactor(0.1, dt);
+  camera.x = Numbers.lerp(camera.x, target.x, k);
+  camera.y = Numbers.lerp(camera.y, target.y, k);
+}
+
+/** Dove sta la telecamera quando inquadra questo punto. */
 function cameraTarget(camera: Camera, x: number, y: number): { x: number; y: number } {
   const z = camera.getZoom();
   return { x: x - GAME_W / 2 / z, y: y + GAME_H / 2 / z };
@@ -941,8 +940,6 @@ function onDevicePixelRatioChange() {
 }
 
 export function destroyGame() {
-  // Uscendo prima che scatti, il passaggio alla schermata finale porterebbe lì da una partita nuova
-  fineLivelloMs = null;
   if (!app) return;
 
   if (visibilityHandler) {

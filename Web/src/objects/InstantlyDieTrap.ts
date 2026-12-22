@@ -6,6 +6,8 @@ import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
 import { TriggerObject } from "./TriggerObject";
 
 const FRAME_DURATION_MS = 60;
+/** Dal bordo del buco al centro Mark ci mette circa questo tempo; un mostro lento accelera, o camminerebbe sul vuoto. */
+const MAX_STEP_MS = 300;
 /**
  * Righe di pixel fra l'orlo anteriore della bocca del buco e il fondo della sua cella: chi cade si taglia lì. È
  * l'ultima riga di `TRAPPOLA_BOCCA` in `strumenti/pulisci-immagini.py`: un buco ridisegnato con un altro orlo cambia
@@ -61,6 +63,12 @@ export class InstantlyDieTrap extends TriggerObject {
   }
 
   protected _onTrigger(character: Character, _deltaMS: number): void {
+    if (character.isMoving) {
+      // Cade al centro del buco, dove arriva camminando; chi ne sta uscendo si salva.
+      const next = character.nextCell;
+      if (next && this._triggerArea.contains(next.centerX, next.centerY)) character.commitToStep(MAX_STEP_MS);
+      return;
+    }
     this._isPlaying = true;
     this._animation.reset();
     this._sprite.texture = this._animation.currentFrame;

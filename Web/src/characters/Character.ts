@@ -93,6 +93,8 @@ export abstract class Character {
   private _idleAfterArrival = false;
   /** Durata del passo in corso se è stato accorciato (hurryCurrentStep); null = la velocità del personaggio. */
   private _stepDurationMS: number | null = null;
+  /** Il passo in corso non si gira più indietro (commitToStep). */
+  private _stepCommitted = false;
 
   // Movement config
   protected readonly _canGoOverWalls: boolean;
@@ -321,6 +323,16 @@ export abstract class Character {
     this._stepDurationMS = durationMS;
   }
 
+  /**
+   * Il passo in corso arriva in fondo, senza potersi girare indietro e in `maxMs` al massimo: chi ha già un piede nel
+   * buco di una trappola non torna sull'orlo, e un mostro lento non ci cammina sopra a lungo.
+   */
+  commitToStep(maxMs: number): void {
+    if (!this.isMoving) return;
+    this._stepCommitted = true;
+    this.hurryCurrentStep(maxMs);
+  }
+
   get state(): CharacterState {
     return this._state;
   }
@@ -375,7 +387,7 @@ export abstract class Character {
     this._isFallingInTrap = true;
     this._hideShadow();
     this._state = CharacterState.Dying;
-    // Snap to trap center
+    // Di solito è già al centro; ne sta fuori un mostro che si è fermato a colpire a metà di un passo.
     this._x = trapCenterX;
     this._y = trapCenterY;
     this._mainSprite.x = this._x;
@@ -454,6 +466,7 @@ export abstract class Character {
     this._nextY = this._y;
     this._elapsedMS = 0;
     this._stepDurationMS = null;
+    this._stepCommitted = false;
   }
 
   /** Plays the idle animation for a given direction action (used by Enemy.attack and ChargeDirectionAI). */
@@ -511,7 +524,7 @@ export abstract class Character {
 
     if (this.isMoving) {
       // Support direction reversal while moving
-      this._handleReversal(action);
+      if (!this._stepCommitted) this._handleReversal(action);
       return;
     }
 
@@ -577,6 +590,7 @@ export abstract class Character {
     this._lerpAmount = 0;
     this._elapsedMS = 0;
     this._stepDurationMS = null;
+    this._stepCommitted = false;
     this._state = movingState;
 
     this._playWalkAnimation(movingState);
