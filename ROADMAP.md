@@ -78,7 +78,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [x] 1 · Il giardino (02/12/2026, PR #10 e #11)
   - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
   - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-5 (17/12/2026, PR #18): anche ostacoli e lampade a olio
-    dell'ambientazione, piazzabili dall'editor; il solco lo dipinge Francesco coi livelli
+    dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-5
   - [ ] 4 · La galleria degli antenati
   - [ ] 5 · La forgia
   - [ ] 6 · Le celle del silenzio
