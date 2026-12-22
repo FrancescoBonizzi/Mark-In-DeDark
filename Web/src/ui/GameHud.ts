@@ -25,6 +25,8 @@ interface TextLine {
   el: HTMLElement;
   text: string;
   leftMs: number;
+  /** È a schermo: ci resta finché non scade, anche se un testo più vecchio torna sopra di lui. */
+  shown: boolean;
   /** Mark era sulla sua cella nell'ultimo fotogramma. */
   onCell: boolean;
 }
@@ -124,7 +126,7 @@ export class GameHud {
   tick(deltaMs: number): void {
     this._elapsedMs += deltaMs;
     this._keys.classList.toggle("hud-tasti--smorzata", this._elapsedMs > KEYS_BRIGHT_MS);
-    for (const line of this._lines.slice(0, MAX_LINES)) {
+    for (const line of this._lines.filter((l) => l.shown)) {
       line.leftMs -= deltaMs;
       if (line.leftMs <= 0 && !line.onCell) line.el.remove();
       line.onCell = false;
@@ -149,12 +151,19 @@ export class GameHud {
     const next = this._lines.findIndex((l) => this._readOrder.indexOf(l.text) > order);
     const at = next < 0 ? this._lines.length : next;
     this._textBox.insertBefore(el, this._lines[at]?.el ?? null);
-    this._lines.splice(at, 0, { el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, onCell: true });
+    this._lines.splice(at, 0, { el, text, leftMs: READ_BASE_MS + READ_PER_CHAR_MS * text.length, shown: false, onCell: true });
     this._layoutLines();
   }
 
   private _layoutLines(): void {
-    this._lines.forEach((line, i) => { line.el.hidden = i >= MAX_LINES; });
+    let free = MAX_LINES - this._lines.filter((l) => l.shown).length;
+    for (const line of this._lines) {
+      if (!line.shown && free > 0) {
+        line.shown = true;
+        free--;
+      }
+      line.el.hidden = !line.shown;
+    }
     this._textBox.hidden = this._lines.length === 0;
   }
 
