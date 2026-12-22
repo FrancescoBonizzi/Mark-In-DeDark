@@ -78,14 +78,14 @@ Ogni mostro è un modo diverso di non avercela fatta.
   l'aveva, quando è sceso.».
 - **Scheletro** (dalla galleria degli antenati, livello 7). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
   di candela come quella di Mark che arde di una fiamma viola.
-- **Taurus** (per ora solo nei livelli demo). La rabbia: bambini che, laggiù, si sono trasformati come unico
+- **Taurus** (dalla forgia, livello 9). La rabbia: bambini che, laggiù, si sono trasformati come unico
   modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.
   È un toro enorme dentro la giacca di Mark, che gli è scoppiata addosso: il cappuccio dietro il collo, le
   maniche a brandelli sulle zampe davanti. Carica in linea retta, sfonda i muri fragili e spegne le candele.
-- **Goblin** (per ora solo nei livelli demo). L'avidità di luce: un bambino che ha bruciato tutte le sue
+- **Goblin** (dal deposito della cera, livello 14). L'avidità di luce: un bambino che ha bruciato tutte le sue
   candele e da allora dà la caccia a quelle degli altri. Più piccolo di Mark; insegue Mark ovunque sia e spegne
   le candele che trova sulla sua strada.
-- **Ghost** (per ora solo nei livelli demo). La paura: un bambino che, laggiù, si è nascosto immobile al buio
+- **Ghost** (dalle celle del silenzio, livello 11). La paura: un bambino che, laggiù, si è nascosto immobile al buio
   così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
   chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Se Mark si muove a
   poche celle da lui, lo sente e lo segue, più veloce di lui, pulsando della sua luce; appena Mark si ferma, torna al suo giro.

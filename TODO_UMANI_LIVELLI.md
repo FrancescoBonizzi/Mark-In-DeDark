@@ -63,7 +63,7 @@ La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si met
 _Testi (ogni riga = trigger separato):_
 
 > "In fondo alla sala c'è scritto «FORTE»." _(vicino al muro fragile)_
-> "Se si arrabbia con me, lo apre lui." _(in linea col muro)_
+> "Se si arrabbia con me, lo apre lui." _(entrando nella sala)_
 > **Ricordo (i bambini):** "Un tamburo di latta sfondato a pugni. Sotto, una scritta da grande: «bravo»." _(fuori strada)_
 
 ### Livello 11 — "Il senso di colpa" 🟨
@@ -104,10 +104,10 @@ Due varchi, ciascuno con uno Scheletro che copre tutto il corridoio: senza posar
 
 _Testi (ogni riga = trigger separato):_
 
-> "L'ultima candela." _(sull'ultima candela disponibile)_
-> "Devo farla bastare." _(passo successivo)_
 > "Mio padre è davvero uscito di qua, o l'ha solo raccontato?" _(nella pausa)_
 > "Se lo sapeva, è un mostro. Se non lo sapeva, è un bugiardo." _(passo successivo)_
+> "L'ultima candela." _(sull'ultima candela disponibile)_
+> "Devo farla bastare." _(davanti al secondo varco)_
 > **Ricordo (il padre):** "Una lettera mai spedita. Dice solo: «papà, tu come hai fatto?»." _(zona buia)_
 
 ### Livello 14 — "La fame di luce" 🟨
@@ -174,7 +174,7 @@ ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mos
 
 **Candele:** nessuna
 
-La mappa del livello 1 al contrario, 34 celle: Mark entra dal cancello e arriva dove il padre gli aveva stretto la mano. La neve è cenere, le siepi sono bruciate.
+La mappa del livello 1 al contrario, 34 celle: Mark entra dal cancello e arriva dove il padre gli aveva stretto la mano. La neve è cenere, le siepi sono bruciate. Mark esce da solo, uguale per tutti: aver trovato tutti i nastrini non cambia il finale (scelta di Francesco, 22/12/2026).
 
 _Testi (ogni riga = trigger separato):_
 
