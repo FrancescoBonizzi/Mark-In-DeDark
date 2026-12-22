@@ -131,7 +131,7 @@ class Camera {
 
     // Il mondo si sposta a passi di un pixel di gioco: la griglia dei pixel resta ferma rispetto allo
     // schermo invece di scivolare di mezzo pixel mentre la camera insegue. Anche lo scuotimento va a pixel
-    // di gioco interi, arrotondato per eccesso: uno scuotimento debole (la trappola a tempo) vale un pixel
+    // di gioco interi, arrotondato per eccesso: uno scuotimento debole (il cancello che si chiude) vale un pixel
     // invece di sparire.
     this._world.x = Math.round(screenX / GAME_PIXEL) * GAME_PIXEL + shakeStep(this._shakeOffsetX);
     this._world.y = Math.round(screenY / GAME_PIXEL) * GAME_PIXEL + shakeStep(this._shakeOffsetY);

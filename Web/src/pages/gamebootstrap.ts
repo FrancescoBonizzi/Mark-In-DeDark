@@ -506,7 +506,6 @@ export async function initGame(
         grid!.groundContainer,
         grid!.groundNormalContainer,
         grid!.groundSpecularContainer,
-        () => camera?.startShake(1),
         player ? [player] : [],
       );
     });
