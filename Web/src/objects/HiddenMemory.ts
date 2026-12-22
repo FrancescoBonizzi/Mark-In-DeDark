@@ -15,15 +15,16 @@ const FRAME_MS = 90;
 const PAUSE_MS = 2600;
 const FADE_MS = 700;
 /** Appena sopra il buio: si nota passando vicino, non illumina la stanza. */
-const LIGHT_OPACITY = 0.12;
+const LIGHT_OPACITY = 0.05;
 /**
  * Il disegno ha la base alla riga dei piedi. Con un muro a sud, che copre la cella da metà in giù, non si vedrebbe:
  * lì il nastro sta nella metà alta.
  */
 const LIFT = FEET_BELOW_CENTER + 2 * GAME_PIXEL_UNITS;
-/** Il nastro sta ai piedi del muro: forte su di lui, e spenta prima di arrivare a ciò che al muro è appeso. */
-const RIBBON_LIGHT = 4;
-const RIBBON_LIGHT_FALLOFF = 250;
+/** La luce sta bassa sul nastro: brilla lui più dell'alone a terra, e si spegne prima di ciò che è appeso al muro. */
+const LIGHT_Z = 18;
+const RIBBON_LIGHT = 8;
+const RIBBON_LIGHT_FALLOFF = 600;
 /** Mezza altezza del nastro: la luce parte da lì. */
 const RIBBON_HALF = 8 * GAME_PIXEL_UNITS;
 
@@ -63,7 +64,7 @@ export class HiddenMemory {
     this.surroundingLight = new MarkLight({
       x: cell.centerX,
       y: this._sprite.y + FEET_BELOW_CENTER - RIBBON_HALF,
-      z: 31,
+      z: LIGHT_Z,
       opacity: LIGHT_OPACITY,
       radius: 60,
       castsShadows: false,
