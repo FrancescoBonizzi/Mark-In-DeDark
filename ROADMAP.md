@@ -69,7 +69,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
   alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
-- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-5 usano tutti l'atrio, l'ambientazione 3) e
+- [ ] Riassegnare i livelli alle ambientazioni (oggi i livelli 3-6 usano tutti l'atrio, l'ambientazione 3) e
   dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, porte e decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
@@ -77,8 +77,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   catene e lucchetto sono comuni): sono la costante del gioco, vedi `docs/AMBIENTAZIONI.md`.
   - [x] 1 · Il giardino (02/12/2026, PR #10 e #11)
   - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
-  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-5 (17/12/2026, PR #18): anche ostacoli e lampade a olio
-    dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-5
+  - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-6 (17/12/2026, PR #18): anche ostacoli e lampade a olio
+    dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-6
   - [ ] 4 · La galleria degli antenati
   - [ ] 5 · La forgia
   - [ ] 6 · Le celle del silenzio
