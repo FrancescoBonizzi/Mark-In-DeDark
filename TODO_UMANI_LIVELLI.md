@@ -1,7 +1,7 @@
 # LEVEL_TASKS.md — Tracker livelli Mark In DeDark
 
 La campagna ha 18 livelli, tutti nel gioco. I primi 6 sono finiti; dal 7 al 18 (🟨) sono bozze con la grafica di prima,
-finite dal giocatore automatico ma ancora da provare a mano, e aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
+finite dal giocatore automatico; provati a mano il 7, l'8 e il 9, poi rifatti tutti (dal 7 al 17) sempre in avanti, senza ritorni («Il percorso» nelle linee guida), e sono da riprovare. Aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
 in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una, o una sola dove si passa anche senza.
 
 È Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Un trigger scatta su una cella, non su un evento:
@@ -14,7 +14,7 @@ ambientazione 4 · La galleria degli antenati | **2 Scheletri** | Meccanica: vis
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-Prima lo si guarda da fuori, da una cornice vuota: fa la guardia a una stanza e vede solo dritto. Un secondo gira nel corridoio che porta alla chiave, e l'uscita è dentro la stanza sorvegliata. Quando vede Mark è più veloce di lui (0,5 s per cella contro 0,6), quindi la prima volta c'è un angolo a due passi, e lì si impara a perderlo.
+Prima lo si guarda da fuori, da una cornice vuota: fa la guardia a una stanza e vede solo dritto. Si passa in due passi, da un angolo all'altro. Un secondo gira nel corridoio lungo, dove ci si nasconde dietro una grata e in una nicchia; chiave e uscita vengono dopo. Quando vede Mark è più veloce di lui (0,5 s per cella contro 0,6), quindi c'è sempre un angolo vicino, e lì si impara a perderlo.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -25,11 +25,11 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 8 — "La sorveglianza" 🟨
 
-ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: combinazione: due sguardi che si incrociano, angoli ciechi
+ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: combinazione: uno sguardo alla volta, poi lo Zombie
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-Corridoi incrociati, con angoli ciechi da trovare guardando i due giri. Lo Zombie serve a togliere il tempo per aspettare.
+La strada del primo Scheletro, con una nicchia dietro la grata a metà; un riposo con la candela; la strada del secondo, da attraversare; la corsia dello Zombie, poi chiave e uscita. I due Scheletri non si incontrano mai.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -39,26 +39,29 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 9 — "La rabbia cieca" 🟨
 
-ambientazione 5 · La forgia | **1 Taurus** | Meccanica: il Taurus carica in linea retta e sfonda i muri fragili
+ambientazione 5 · La forgia | **2 Taurus** | Meccanica: il Taurus carica in linea retta e sfonda i muri fragili
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-Il muro fragile in cima al corridoio ha incisa una parola sola, grande: «ZITTO» (da disegnare). Il Taurus è dall'altra parte: carica, il muro cede, e Mark lo vede succedere da un punto sicuro.
+Due corsie larghe due celle, ciascuna con un Taurus in fondo e il muro fragile in cima, fra due bracieri. La prima si attraversa per proseguire: il Taurus vede Mark, carica, lo manca e sfonda il muro da solo. Così si impara, senza dover indovinare. Oltre il muro c'è la seconda corsia, e quello lo si fa aprire apposta. Sul muro è incisa una parola sola, grande: «ZITTO» (da disegnare).
 
 _Testi (ogni riga = trigger separato):_
 
-> "In fondo c'è un muro con scritto «ZITTO». Dall'altra parte, qualcosa respira." _(prima del muro fragile)_
-> "Non sa fermarsi. Nessuno gliel'ha insegnato." _(dopo il muro sfondato)_
-> "Tutta quella forza, e non gli è servita per uscire." _(zona sicura dopo il muro)_
+> "C'è un muro con scritto «ZITTO». È pieno di crepe." _(prima della prima corsia)_
+> "Quando vede qualcosa, parte dritto. Nemmeno i muri lo fermano." _(dopo averla attraversata)_
+> "Non sa fermarsi. Nessuno gliel'ha insegnato." _(oltre il muro sfondato)_
+> "Un altro muro crepato. E un altro che respira." _(prima della seconda corsia)_
+> "Se mi vede da qui, lo apre lui." _(passo successivo)_
+> "Tutta quella forza, e non gli è servita per uscire." _(zona sicura dopo il secondo muro)_
 > **Ricordo (i bambini):** "Un quaderno a brandelli. La stessa riga cento volte: «i maschi non piangono»." _(fuori strada)_
 
 ### Livello 10 — "I guardiani rotti" 🟨
 
-ambientazione 5 · La forgia | **1 Taurus + 2 Zombie** | Meccanica: farsi caricare apposta, per aprirsi la strada
+ambientazione 5 · La forgia | **1 Taurus + 1 Zombie** | Meccanica: farsi caricare apposta, per aprirsi la strada
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si mette in linea fra le due colonne, si scansa dietro una e il Taurus lo apre. Il corridoio oltre il muro è in linea con la sala: al ritorno ci si passa quando il Taurus è da un'altra parte.
+La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si mette in linea fra le due colonne, si scansa dietro una e il Taurus lo apre. Oltre il muro c'è l'anello dello Zombie, e dopo l'uscita: nella sala non si torna.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -72,7 +75,7 @@ ambientazione 6 · Le celle del silenzio | **1 Ghost** | Meccanica: fermarsi per
 
 **Candele:** nessuna: il Ghost non le insegue
 
-Una stanza sola al centro, da attraversare a tratti. Semplice apposta: la tensione è stare fermi mentre passa.
+Una stanza sola al centro, da attraversare a tratti; chiave e uscita sono dall'altra parte. Semplice apposta: la tensione è stare fermi mentre passa.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -87,7 +90,7 @@ ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: c
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-La geometria offre sempre almeno un punto in cui fermarsi è sicuro. Il ricordo sta poco prima dell'uscita: è dove si chiude il filo del fratello.
+Due corsie, ciascuna col suo Zombie, e in mezzo il corridoio che il Ghost attraversa. La geometria offre sempre almeno un punto in cui fermarsi è sicuro. Il ricordo sta poco prima dell'uscita: è dove si chiude il filo del fratello.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -100,7 +103,7 @@ ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: pochiss
 
 **Candele:** quelle necessarie, e basta
 
-Due varchi, ciascuno con uno Scheletro che copre tutto il corridoio: senza posare una candela nella stanzetta ad anello non si passa, e le candele sono due. Tornando dalla chiave, invece, si segue lo Scheletro alle spalle. A metà c'è una pausa senza mostri: è lì che Mark si fa la domanda.
+Due varchi, ciascuno con uno Scheletro che copre tutto il corridoio: senza posare una candela nella rientranza non si passa, e le candele sono due. Chiave e uscita sono oltre il secondo. A metà c'è una pausa senza mostri: è lì che Mark si fa la domanda.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -116,12 +119,12 @@ ambientazione 7 · Il deposito della cera | **1 Goblin** | Meccanica: un insegui
 
 **Candele:** quelle necessarie più una
 
-Il Goblin è più lento di Mark (0,8 s per cella contro 0,6): in una mappa larga non farebbe paura. La chiave sta in fondo a un vicolo, così al ritorno la strada è sua. Ci si libera di lui con il trucco dell'Esca: candela sulla trappola.
+Il Goblin è più lento di Mark (0,8 s per cella contro 0,6): in una mappa larga non farebbe paura. Lo si aggira in un anello e si arriva alla trappola: candela sopra, e ci cade. La chiave sta in fondo a un vicolo di quattro celle: con lui ancora vivo non se ne esce. L'uscita è più avanti.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Non vuole me. Vuole la mia luce." _(vedendo il Goblin)_
-> "Ovunque vada, la vede." _(qualche stanza dopo)_
+> "Ovunque vada, la vede. Anche dove il pavimento non regge." _(prima della trappola)_
 > **Ricordo (i bambini):** "Una candela con un nome inciso. L'ha consumata fino all'ultima lettera." _(fuori strada)_
 
 ### Livello 15 — "Il cacciatore instancabile" 🟨
@@ -130,7 +133,7 @@ ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica:
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-Una griglia di corridoi da una cella e la chiave in un vicolo di tre: ci si entra solo con almeno sette celle di vantaggio, o lasciando una candela prima dell'imbocco.
+Il Goblin parte alle spalle, a cinque celle. Davanti due anelli, ciascuno con uno Zombie: si sceglie il lato libero senza potersi fermare. Chiave e uscita vengono dopo.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -143,7 +146,7 @@ ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-Stanza degli Zombie, anello dei due Scheletri, sala del Taurus, anello del Goblin con chiave e uscita. Il Goblin entra solo a metà: è chiuso dietro un muro fragile, e finché non ha una strada verso Mark gira a caso; lo libera il Taurus quando Mark si fa aprire la via.
+Stanza degli Zombie, corridoio del primo Scheletro con una nicchia a metà, strada del secondo, sala del Taurus, anello del Goblin con chiave e uscita. Il Goblin entra solo alla fine: è chiuso dietro un muro fragile, e finché non ha una strada verso Mark gira a caso; lo libera il Taurus quando Mark si fa aprire la via.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -157,7 +160,7 @@ ambientazione 8 · Il Ventre del Padre | **mix completo** | Meccanica: massima p
 
 **Candele:** quelle necessarie, e basta
 
-Corridoi tutti da una cella: Zombie e Ghost, il varco dello Scheletro (prima candela), i nomi e la chiave, la galleria del Taurus che apre il muro in fondo e libera il Goblin, da far cadere nella trappola (seconda candela). Prima della chiave, il muro coi nomi di chi è arrivato fin lì.
+Zombie e Ghost, il varco dello Scheletro (prima candela), la galleria del Taurus, larga due celle, che apre il muro in fondo e libera il Goblin: lo si fa cadere nella trappola (seconda candela) o si corre. Poi il muro coi nomi di chi è arrivato fin lì, la chiave e l'uscita.
 
 _Testi (ogni riga = trigger separato):_
 
