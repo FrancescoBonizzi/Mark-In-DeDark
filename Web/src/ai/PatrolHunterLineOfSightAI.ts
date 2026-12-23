@@ -11,7 +11,7 @@ import { checkLineOfSight } from './LineOfSight';
 
 /**
  * Patrols normally; switches to PlayerHunterLineOfSightAI when it spots the player
- * in a straight line (Skeleton AI).
+ * straight ahead (Skeleton AI): who walks beside him is not seen.
  */
 export class PatrolHunterLineOfSightAI extends PatrolAI implements IEnemyAI {
     private readonly _playerRef: Player;
@@ -37,6 +37,7 @@ export class PatrolHunterLineOfSightAI extends PatrolAI implements IEnemyAI {
             this._playerRef.worldCenter.x,
             this._playerRef.worldCenter.y,
             this._gridRef,
+            'ahead',
         );
 
         if (losPath !== null) {

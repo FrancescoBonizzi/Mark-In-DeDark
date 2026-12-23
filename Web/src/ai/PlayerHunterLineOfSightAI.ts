@@ -103,6 +103,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                         this._player.worldCenter.x,
                         this._player.worldCenter.y,
                         this._grid,
+                        'ahead',
                     );
                     if (losPath !== null) {
                         this._oldDestination = playerCell ?? null;

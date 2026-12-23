@@ -59,14 +59,14 @@ export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
     /** La direzione in cui caricare: verso Mark se lo vede, altrimenti verso la prima candela in vista. */
     private _chargeDirection(enemy: Enemy, fromCell: GameCell | null): CharacterActions | null {
         const player = this._playerRef.worldCenter;
-        const playerLoS = checkLineOfSight(enemy, player.x, player.y, this._gridRef, fromCell);
+        const playerLoS = checkLineOfSight(enemy, player.x, player.y, this._gridRef, 'aheadAndSides', fromCell);
         if (playerLoS !== null && playerLoS.length > 0) return playerLoS[0]!;
 
         for (const candle of this._candlesRef.candles) {
             if (!candle.isAlive) continue;
             const cx = candle.collisionRectangle.x + candle.collisionRectangle.width / 2;
             const cy = candle.collisionRectangle.y + candle.collisionRectangle.height / 2;
-            const candleLoS = checkLineOfSight(enemy, cx, cy, this._gridRef, fromCell);
+            const candleLoS = checkLineOfSight(enemy, cx, cy, this._gridRef, 'aheadAndSides', fromCell);
             if (candleLoS !== null && candleLoS.length > 0) return candleLoS[0]!;
         }
         return null;
