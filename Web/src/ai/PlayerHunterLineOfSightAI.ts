@@ -36,8 +36,10 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
     private readonly _originalSpeedMS: number;
     /** Last player cell seen. */
     private _oldDestination: GameCell | null = null;
-    /** Last action executed while following (used for same-cell push). */
-    private _lastAction: CharacterActions | null = null;
+    /** Direzione dell'ultimo passo dell'inseguimento. */
+    private _lastAction: CharacterActions | null;
+    /** Al primo sguardo dopo `resume`. */
+    private _looksWhereItWasGoing = false;
 
     constructor(
         enemy: Enemy,
@@ -52,6 +54,7 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
         this._candlesManager = candlesManager;
         this._patrolAI = patrolAI;
         this._actions = [...firstPath];
+        this._lastAction = firstPath[0] ?? null;
         this._oldDestination = grid.getCellAtPixel(player.worldCenter.x, player.worldCenter.y) ?? null;
         this._originalSpeedMS = enemy.movementSpeedMS;
 
@@ -63,11 +66,13 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
 
     /**
      * Tornando all'inseguimento la strada in sospeso era calcolata da un'altra cella: si rifà fino all'ultima cella in
-     * cui ha visto Mark. Senza, girato in giù dopo il colpo, non vedrebbe Mark sopra di lui e rinuncerebbe.
+     * cui ha visto Mark. Se ci sta già sopra (Mark ha posato la candela ai suoi piedi ed è scappato) guarda da dove
+     * inseguiva: il colpo lo lascia girato in giù, e rinuncerebbe con Mark dritto davanti a sé.
      */
     resume(enemy: Enemy): void {
         const cell = enemy.currentCell;
         this._actions = (cell && this._oldDestination && this._grid.findActionsToPath(cell, this._oldDestination)) || [];
+        this._looksWhereItWasGoing = this._actions.length === 0;
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {
@@ -103,7 +108,10 @@ export class PlayerHunterLineOfSightAI implements IEnemyAI {
                         this._player.worldCenter.y,
                         this._grid,
                         'ahead',
+                        enemyCell,
+                        this._looksWhereItWasGoing ? this._lastAction ?? undefined : undefined,
                     );
+                    this._looksWhereItWasGoing = false;
                     if (losPath !== null) {
                         this._oldDestination = playerCell ?? null;
                         this._actions = losPath;

@@ -38,6 +38,8 @@ export function checkLineOfSight(
     field: SightField,
     /** Da dove guarda: di base la cella in cui si trova; a metà passo, quella in cui sta arrivando. */
     fromCell: GameCell | null = enemy.currentCell,
+    /** Dove guarda, se non è dove è girato. */
+    facing: CharacterActions | undefined = FACING[enemy.state],
 ): CharacterActions[] | null {
     const enemyCell = fromCell;
     if (!enemyCell) return null;
@@ -54,7 +56,6 @@ export function checkLineOfSight(
     const toTarget = sameCol
         ? (targetCell.row < enemyCell.row ? CharacterActions.Up : CharacterActions.Down)
         : (targetCell.col < enemyCell.col ? CharacterActions.Left : CharacterActions.Right);
-    const facing = FACING[enemy.state];
     if (field === 'ahead' ? facing !== toTarget : facing !== undefined && BEHIND[facing] === toTarget) return null;
 
     // 3. Path must be a straight line (all actions the same direction)
