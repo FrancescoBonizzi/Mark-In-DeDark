@@ -17,6 +17,8 @@ export type Place = "snow" | "castle";
 const FAR_MS = [20_000, 45_000] as const;
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
+/** Fra la voce di un mostro e la successiva: in gruppo farebbero un coro, e non si capirebbe più da dove vengono. */
+const MIN_VOICE_GAP_MS = 3000;
 /** Il Ghost che segue Mark si sente di più. */
 const GHOST_FOLLOWING_GAIN = 1.8;
 
@@ -38,9 +40,10 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
     steps: new StepCounter(),
     stepSound,
     msSinceStep: Infinity,
-    voice: voice ? { ...voice, leftMs: between(voice.everyMs) } : null,
+    // La prima volta arriva presto: è il modo di accorgersi che c'è.
+    voice: voice ? { ...voice, leftMs: Math.random() * voice.everyMs[0] } : null,
   });
-  if (enemy instanceof Zombie) return make("zombieStep", { sound: "zombieMoan", everyMs: [6000, 14_000] });
+  if (enemy instanceof Zombie) return make("zombieStep", { sound: "zombieMoan", everyMs: [4000, 9000] });
   if (enemy instanceof Skeleton) return make("skeletonStep");
   if (enemy instanceof Taurus) return make("taurusStep");
   if (enemy instanceof Goblin) return make("goblinStep", { sound: "goblinVoice", everyMs: [3000, 6500] });
@@ -60,6 +63,7 @@ export class WorldSounds {
   private readonly _enemies: EnemySounds[];
   private readonly _ghosts: GhostEnemy[];
   private _farMs = between(FAR_MS);
+  private _msSinceVoice = Infinity;
 
   constructor(player: Player, enemies: readonly Enemy[], braziers: readonly { x: number; y: number }[], place: Place) {
     this._player = player;
@@ -84,6 +88,7 @@ export class WorldSounds {
 
     if (this._playerSteps.update(this._player)) sounds.play(this._place === "snow" ? "stepSnow" : "stepStone");
 
+    this._msSinceVoice += deltaMS;
     for (const e of this._enemies) {
       const { enemy, voice } = e;
       e.msSinceStep += deltaMS;
@@ -91,9 +96,11 @@ export class WorldSounds {
         e.msSinceStep = 0;
         sounds.play(e.stepSound, enemy.worldCenter);
       }
-      if (!voice || enemy.isDying || enemy.isDead) continue;
+      // Lontano da Mark il tempo della voce non passa: cadrebbe quasi sempre dove lui non la sente.
+      if (!voice || enemy.isDying || enemy.isDead || !sounds.isNearby(enemy.worldCenter)) continue;
       voice.leftMs -= deltaMS;
-      if (voice.leftMs > 0) continue;
+      if (voice.leftMs > 0 || this._msSinceVoice < MIN_VOICE_GAP_MS) continue;
+      this._msSinceVoice = 0;
       voice.leftMs = between(voice.everyMs);
       sounds.play(voice.sound, enemy.worldCenter);
     }

@@ -18,6 +18,8 @@ interface Playing {
 
 /** Oltre questa distanza da Mark un suono del mondo non si sente: poco più di quanto si vede ai lati. */
 const HEARING_UNITS = 8 * CELL_SIZE;
+/** Da qui in su un suono del mondo si nota sopra i passi di Mark: entro 6 celle e mezza. */
+const NEARBY_GAIN = 0.2;
 /** A questa distanza di lato un suono sta tutto da quella parte; mai del tutto, che in cuffia dà fastidio. */
 const PAN_UNITS = 6 * CELL_SIZE;
 const MAX_PAN = 0.7;
@@ -73,6 +75,11 @@ class SoundManager {
     } catch {
       // Memoria del browser bloccata: vale finché la pagina è aperta.
     }
+  }
+
+  /** Se da lì un suono arriva a Mark abbastanza forte da notarlo: circa quanto si vede ai lati. */
+  isNearby(at: Point): boolean {
+    return this._heardFrom(at).gain > NEARBY_GAIN;
   }
 
   /** Dove sta Mark: da lì si sentono i suoni del mondo. */
@@ -181,7 +188,7 @@ class SoundManager {
   private _heardFrom(at: Point): { gain: number; pan: number } {
     const dx = at.x - this._listener.x;
     const near = Math.max(0, 1 - Math.hypot(dx, at.y - this._listener.y) / HEARING_UNITS);
-    return { gain: near ** 1.6, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
+    return { gain: near, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
   }
 
   private _forget(playing: Playing): void {

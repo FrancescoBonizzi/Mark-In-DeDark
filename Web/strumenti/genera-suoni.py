@@ -20,8 +20,8 @@ SORGENTI = QUI / "suoni"
 USCITA = QUI / "public" / "assets" / "sounds"
 ELENCO = QUI / "src" / "generatedSounds.ts"
 SR = 44100
-# Il volume percepito a cui escono tutti, misurato sui 50 ms più forti; il picco resta sotto 0,89 (−1 dB).
-SONORITA = 0.16
+# Il volume percepito a cui escono tutti, in dB (`_sonorita`); il picco resta sotto 0,89 (−1 dB).
+SONORITA = -20
 PICCO = 0.89
 # In testa e in coda ai cicli resta un pezzo del giro: l'mp3 aggiunge un silenzio ai bordi, e il gioco ripete solo la parte
 # in mezzo (`LOOP_MARGIN_MS` in generatedSounds.ts).
@@ -467,20 +467,26 @@ def textAppears():
 # --- uscita --------------------------------------------------------------------------------------------------------
 
 def _sonorita(x):
-    """Il volume dei 50 ms più forti, pesato come l'orecchio: i gravi sotto 150 Hz contano poco."""
-    m = filtro(x, 150, 9000, 1)
-    n = int(0.05 * SR)
-    e = np.convolve(m ** 2, np.ones(n) / n, "same")
-    return np.sqrt(e.max())
+    """Quanto si sente, in dB: i 200 ms più forti (l'orecchio somma su quel tempo, e un colpo breve pare più piano), pesati
+    come in BS.1770 e con i gravi attenuati, perché le casse di un portatile non li rendono."""
+    F, f = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / SR)
+    z = np.exp(-2j * np.pi * f / 48000)  # i coefficienti della norma sono per 48 kHz
+    peso = np.abs((1.53512486 - 2.69169619 * z + 1.19839281 * z ** 2) / (1 - 1.69065929 * z + 0.73248077 * z ** 2))
+    m = np.fft.irfft(F * peso / np.sqrt(1 + (120 / np.maximum(f, 1e-3)) ** 2), len(x))
+    n = int(0.2 * SR)
+    return 10 * np.log10(np.convolve(m ** 2, np.ones(n) / n).max() + 1e-12)
 
 
 def pareggia(x):
-    x = x * SONORITA / (_sonorita(x) + 1e-9)
-    # Chi supera il picco si schiaccia morbido, invece di perdere volume tutto intero.
+    # Chi supera il picco si schiaccia morbido, invece di perdere volume tutto intero; poi si rimisura.
     ginocchio = PICCO * 0.6
-    sopra = np.abs(x) > ginocchio
-    x[sopra] = np.sign(x[sopra]) * (ginocchio + (PICCO - ginocchio) * np.tanh((np.abs(x[sopra]) - ginocchio) / (PICCO - ginocchio)))
-    return x
+    guadagno = 1.0
+    for _ in range(8):
+        y = x * guadagno
+        sopra = np.abs(y) > ginocchio
+        y[sopra] = np.sign(y[sopra]) * (ginocchio + (PICCO - ginocchio) * np.tanh((np.abs(y[sopra]) - ginocchio) / (PICCO - ginocchio)))
+        guadagno *= 10 ** ((SONORITA - _sonorita(y)) / 20)
+    return y
 
 
 def taglia_silenzio(x):
