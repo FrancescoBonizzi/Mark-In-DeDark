@@ -370,10 +370,9 @@ def goblinStep():
 
 @suono
 def goblinVoice():
-    # Annusa la luce: due o tre fiati corti e affamati.
-    fiati = [((0, 1.35), (0.17, 1.5), (0.33, 1.2)), ((0, 1.5), (0.14, 1.6)), ((0, 1.2), (0.2, 1.45), (0.33, 1.6), (0.46, 1.3))]
-    return [stanza(insieme(*[(t, filtro(reg("nose", p, g=0.9), 350, 6000)) for t, p in f], (f[-1][0] + 0.12, filtro(reg("breath_02", 1.4, g=0.5), 600, 7000))), 0.6, 0.18)
-            for f in fiati]
+    # Ridacchia al buio, piccolo e contento: ha visto una luce da prendersi. Si taglia fra una risata e l'altra.
+    risate = [("ghostly_cackle_laugh_1", 1.12, 0.53, 1.9), ("ghostly_cackle_laugh_1", 1.12, 1.9, 3.75), ("evil_cackle_laugh_1", 1.3, 4.98, 6.45)]
+    return [stanza(filtro(sfuma(reg(n, tono, da=da, a=a), 0.02, 0.15), 180, 4500), 1.8, 0.45, 3000, k) for k, (n, tono, da, a) in enumerate(risate)]
 
 
 @suono

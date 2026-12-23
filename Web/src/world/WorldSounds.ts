@@ -17,6 +17,8 @@ export type Place = "snow" | "castle";
 const FAR_MS = [20_000, 45_000] as const;
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
+/** La prima voce arriva appena il mostro è vicino: un Goblin che insegue raggiunge Mark in pochi secondi. */
+const FIRST_VOICE_MS = [0, 1000] as const;
 /** Fra la voce di un mostro e la successiva: in gruppo farebbero un coro, e non si capirebbe più da dove vengono. */
 const MIN_VOICE_GAP_MS = 3500;
 /** Il Ghost che segue Mark si sente di più. */
@@ -40,13 +42,12 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
     steps: new StepCounter(),
     stepSound,
     msSinceStep: Infinity,
-    // La prima volta arriva presto: è il modo di accorgersi che c'è.
-    voice: voice ? { ...voice, leftMs: Math.random() * voice.everyMs[0] } : null,
+    voice: voice ? { ...voice, leftMs: between(FIRST_VOICE_MS) } : null,
   });
   if (enemy instanceof Zombie) return make("zombieStep", { sound: "zombieMoan", everyMs: [4000, 9000] });
   if (enemy instanceof Skeleton) return make("skeletonStep");
   if (enemy instanceof Taurus) return make("taurusStep");
-  if (enemy instanceof Goblin) return make("goblinStep", { sound: "goblinVoice", everyMs: [3000, 6500] });
+  if (enemy instanceof Goblin) return make("goblinStep", { sound: "goblinVoice", everyMs: [5000, 10_000] });
   return null;
 }
 
