@@ -12,6 +12,10 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 ambientazioni dalla 4 in poi si fa per ultima e insieme (deciso il 23/12/2026): i pezzi da disegnare si contano dai livelli
 definitivi, e ridisegnarli dopo ogni cambio di livello sarebbe lavoro buttato. Suoni e segnale del muro fragile sono approvati.
 
+Intanto, in una PR sua: una **musica** molto di sottofondo nei soli livelli 1, 2 e 18, quelli all'aperto. Frasi rade del
+preludio in do diesis minore di Rachmaninov (la parte lenta; nel 18 la chiusa), fra lunghi silenzi. Francesco sceglie a
+orecchio fra il disco che incise nel 1919 e un pianoforte campionato; le incisioni del 1921 e del 1928 no, per i diritti.
+
 ## Decisioni prese
 
 - **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
