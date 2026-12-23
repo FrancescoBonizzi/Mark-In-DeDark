@@ -3,6 +3,15 @@ import { LinkDirection } from './enums';
 import type { IWall } from './IWall';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
 
+/** La normal di un pezzo: stesso posto, stessa profondità, visibile quando lo è lui. */
+function normalOf(sprite: Sprite, texture: Texture): Sprite {
+    const normal = new Sprite(texture);
+    normal.position.copyFrom(sprite.position);
+    normal.zIndex = sprite.zIndex;
+    normal.visible = sprite.visible;
+    return normal;
+}
+
 export class WallBreakable implements IWall {
     readonly direction: LinkDirection;
     readonly collisionRectangle: Rectangle;
@@ -13,6 +22,9 @@ export class WallBreakable implements IWall {
     private readonly _spriteIntact: Sprite;
     private readonly _spriteBrokenA: Sprite;
     private readonly _spriteBrokenB: Sprite | null;
+    /** Le normal del muro intero e dei pezzi rotti: senza, le luci non lo toccano e resta nero anche accanto a un braciere. */
+    private readonly _normalIntact: Sprite | null;
+    private readonly _normalsBroken: Sprite[];
     private _broken = false;
 
     constructor(
@@ -23,6 +35,9 @@ export class WallBreakable implements IWall {
         textureBrokenA: Texture,
         textureBrokenB: Texture | null,
         isVertical: boolean,
+        normalIntact: Texture | null,
+        normalBrokenA: Texture | null,
+        normalBrokenB: Texture | null,
     ) {
         this.direction = direction;
 
@@ -57,6 +72,12 @@ export class WallBreakable implements IWall {
             this._spriteBrokenB = null;
         }
 
+        this._normalIntact = normalIntact && normalOf(this._spriteIntact, normalIntact);
+        this._normalsBroken = [
+            normalBrokenA && normalOf(this._spriteBrokenA, normalBrokenA),
+            this._spriteBrokenB && normalBrokenB && normalOf(this._spriteBrokenB, normalBrokenB),
+        ].filter(s => s !== null);
+
         this.position = { x, y };
         this.centerPosition = {
             x: x + textureIntact.width / 2,
@@ -79,12 +100,17 @@ export class WallBreakable implements IWall {
         this._spriteIntact.visible = false;
         this._spriteBrokenA.visible = true;
         if (this._spriteBrokenB) this._spriteBrokenB.visible = true;
+        if (this._normalIntact) this._normalIntact.visible = false;
+        for (const s of this._normalsBroken) s.visible = true;
         this.hullRects = [];
     }
 
     update(_deltaMS: number): void { /* no tick logic */ }
 
-    addNormalToContainer(_container: Container): void { /* no normal map for breakable walls */ }
+    addNormalToContainer(container: Container): void {
+        if (this._normalIntact) container.addChild(this._normalIntact);
+        for (const s of this._normalsBroken) container.addChild(s);
+    }
 
     addToContainer(container: Container): void {
         container.addChild(this._spriteIntact);

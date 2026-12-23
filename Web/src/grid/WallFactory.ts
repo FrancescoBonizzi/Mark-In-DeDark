@@ -126,7 +126,12 @@ export function createWall(
                 return new WallFixed(direction, p.x, p.y, texture, offset, undefined, normalTexture ?? undefined);
             }
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
-            return new WallBreakable(direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert);
+            return new WallBreakable(
+                direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert,
+                vert ? config.wallVerticalBreakableNormal : config.wallHorizontalBreakableNormal,
+                vert ? config.wallVerticalBrokenANormal : config.wallHorizontalBrokenNormal,
+                vert ? config.wallVerticalBrokenBNormal : null,
+            );
         }
 
         case WallTypes.Ingresso: {
