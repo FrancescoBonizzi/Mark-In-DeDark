@@ -38,6 +38,8 @@ import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmi
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
+import { LevelMusic } from "../world/LevelMusic";
+import { LEVEL_FOLDERS } from "../generatedLevelManifest";
 import { WorldSounds } from "../world/WorldSounds";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
@@ -112,6 +114,7 @@ let collapseParticles: (WallDustParticleSystem | WallSparksParticleSystem)[] = [
 let snowingManager: SnowingManager | null = null;
 let snowFootprints: SnowFootprints | null = null;
 let worldSounds: WorldSounds | null = null;
+let levelMusic: LevelMusic | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
@@ -192,6 +195,7 @@ export async function initGame(
   snowingManager = null;
   snowFootprints = null;
   worldSounds = null;
+  levelMusic = null;
 
   if (!hasPhysicalKeyboard()) {
     container.innerHTML = `
@@ -558,7 +562,13 @@ export async function initGame(
       enemies,
       levelCustomization.isSnowing ? "snow" : "castle",
     );
-    const hasIronEntrance = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
+    const isOutdoors = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
+    if (isOutdoors) {
+      const levels = LEVEL_FOLDERS.find((f) => f.folder === currentFolder)?.levels;
+      const isLastLevel = levels?.[levels.length - 1]?.id === currentLevelId;
+      // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
+      levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
+    }
     if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
@@ -660,11 +670,11 @@ export async function initGame(
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
         // Dove l'ambientazione non ha i fotogrammi della chiusura il tonfo arriva prima che il cigolio finisca.
-        const stopCreaking = SoundManagerInstance.play(hasIronEntrance ? "gateCreak" : "doorCreak");
+        const stopCreaking = SoundManagerInstance.play(isOutdoors ? "gateCreak" : "doorCreak");
         grid.entranceDoor.setClosed(() => {
           camera?.startShake(1);
           stopCreaking();
-          SoundManagerInstance.play(hasIronEntrance ? "gateSlam" : "doorSlam");
+          SoundManagerInstance.play(isOutdoors ? "gateSlam" : "doorSlam");
         });
       }
 
@@ -729,6 +739,7 @@ export async function initGame(
             hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
+            levelMusic?.fadeOut();
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
@@ -819,6 +830,7 @@ export async function initGame(
       for (const b of braziers) b.update(dt);
 
       worldSounds?.update(dt);
+      levelMusic?.update();
 
       // Grid (portone, cancello, muri rotti)
       grid.update(dt);
@@ -1013,6 +1025,7 @@ export function destroyGame() {
     document.removeEventListener("visibilitychange", visibilityHandler);
     visibilityHandler = null;
   }
+  levelMusic?.fadeOut();
   SoundManagerInstance.stopAll();
   hud?.destroy();
   hud = null;
@@ -1027,6 +1040,7 @@ export function destroyGame() {
   snowFootprints?.destroy();
   snowFootprints = null;
   worldSounds = null;
+  levelMusic = null;
   player?.destroy();
   player = null;
   controller?.dispose();

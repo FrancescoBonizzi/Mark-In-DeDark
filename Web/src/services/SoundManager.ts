@@ -24,6 +24,9 @@ const NEARBY_GAIN = 0.2;
 const PAN_UNITS = 6 * CELL_SIZE;
 const MAX_PAN = 0.7;
 const STOP_FADE_MS = 90;
+/** Cominciando da metà di un pezzo: un attimo prima della nota, entrando piano, o si sente uno scatto. */
+const HALFWAY_LEAD_MS = 60;
+const HALFWAY_FADE_MS = 40;
 /** Usciti dalla partita, la coda di un suono (il portone che si apre, il game over) sfuma invece di troncarsi. */
 const LEAVE_FADE_MS = 900;
 /** Prima di richiedere di nuovo un file non arrivato: un suono in ciclo lo chiederebbe a ogni fotogramma. */
@@ -43,6 +46,7 @@ class SoundManager {
   private readonly _howls = new Map<SoundName, Howl[]>();
   private _playing: Playing[] = [];
   private _paused: Playing[] = [];
+  private _fading: Playing[] = [];
   private readonly _loops = new Map<SoundName, Playing>();
   private readonly _lastVariant = new Map<SoundName, number>();
   private _listener: Point = { x: 0, y: 0 };
@@ -86,6 +90,11 @@ class SoundManager {
     return this._heardFrom(at).gain > NEARBY_GAIN;
   }
 
+  /** Se il suono sta andando: in pausa no. */
+  isPlaying(name: SoundName): boolean {
+    return this._playing.some((p) => p.name === name);
+  }
+
   /** Dove sta Mark: da lì si sentono i suoni del mondo. */
   setListener(at: Point): void {
     this._listener = { x: at.x, y: at.y };
@@ -93,9 +102,9 @@ class SoundManager {
 
   /**
    * Suona una volta. Con `at` il suono viene da un punto del mondo: più piano se è lontano da Mark, e dal suo lato.
-   * Restituisce come fermarlo prima della fine.
+   * Restituisce come fermarlo prima della fine, sfumando in `fadeMs`.
    */
-  play(name: SoundName, at?: Point): () => void {
+  play(name: SoundName, at?: Point): (fadeMs?: number) => void {
     const nothing = () => {};
     // Prima del primo gesto Howler terrebbe da parte i suoni, e li farebbe partire tutti insieme.
     if (!isAudioUnlocked()) return nothing;
@@ -111,11 +120,22 @@ class SoundManager {
     if (heard.pan !== 0) howl.stereo(heard.pan, playing.id);
     this._playing.push(playing);
     howl.once("end", () => this._forget(playing), playing.id);
-    return () => {
+    return (fadeMs = STOP_FADE_MS) => {
       if (!this._playing.includes(playing)) return;
       this._forget(playing);
-      this._fadeOut(playing, STOP_FADE_MS);
+      this._fadeOut(playing, fadeMs);
     };
+  }
+
+  /** Come `play`, ma dalla frase che comincia a metà del pezzo. */
+  playFromHalfway(name: "musicTheme"): (fadeMs?: number) => void {
+    const stop = this.play(name);
+    const playing = this._playing.find((p) => p.name === name);
+    if (playing) {
+      playing.howl.seek((SOUND_FILES[name].halfwayMs - HALFWAY_LEAD_MS) / 1000, playing.id);
+      playing.howl.fade(0, SOUNDS[name].volume, HALFWAY_FADE_MS, playing.id);
+    }
+    return stop;
   }
 
   /**
@@ -152,6 +172,16 @@ class SoundManager {
     this._loops.clear();
   }
 
+  /** Chiude in fretta ciò che sta ancora sfumando dalla partita di prima. */
+  endFades(): void {
+    const fading = this._fading;
+    this._fading = [];
+    for (const p of fading) {
+      p.howl.off("fade", undefined, p.id);
+      this._fadeOut(p, STOP_FADE_MS);
+    }
+  }
+
   /** Pausa di gioco e scheda nascosta possono fermare tutto due volte: ciò che è già fermo non è più in `_playing`. */
   pauseAll(): void {
     const world = this._playing.filter((p) => !SOUNDS[p.name].isUi);
@@ -169,7 +199,7 @@ class SoundManager {
   private _load(name: SoundName): Howl[] {
     let howls = this._howls.get(name);
     if (!howls) {
-      const file: { variants?: number; loopMs?: number } = SOUND_FILES[name];
+      const file: { variants?: number; loopMs?: number; halfwayMs?: number } = SOUND_FILES[name];
       const names = file.variants ? Array.from({ length: file.variants }, (_, i) => `${name}_${i + 1}`) : [name];
       howls = names.map((n) => new Howl({
         src: [`${AssetsRoot}assets/sounds/${n}.mp3`],
@@ -197,9 +227,15 @@ class SoundManager {
     return { gain: near, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
   }
 
-  private _fadeOut({ howl, id }: Playing, ms: number): void {
-    howl.once("fade", () => howl.stop(id), id);
+  private _fadeOut(playing: Playing, ms: number): void {
+    const { howl, id } = playing;
+    this._fading.push(playing);
     howl.fade(howl.volume(id) as number, 0, ms, id);
+    // Dopo `fade`, che se il suono stava già sfumando dà per finita la sfumata di prima.
+    howl.once("fade", () => {
+      howl.stop(id);
+      this._fading = this._fading.filter((p) => p !== playing);
+    }, id);
   }
 
   private _forget(playing: Playing): void {

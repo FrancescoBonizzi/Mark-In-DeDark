@@ -3,7 +3,7 @@
 /** In testa e in coda a ogni ciclo c'è un pezzo del giro in più: si ripete solo la parte in mezzo. */
 export const LOOP_MARGIN_MS = 100;
 
-/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, e quanto dura il giro di quelli che si ripetono. */
+/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, quanto dura il giro di quelli che si ripetono, e dove comincia una frase a metà. */
 export const SOUND_FILES = {
     stepSnow: { variants: 6 },
     stepStone: { variants: 6 },
@@ -43,10 +43,12 @@ export const SOUND_FILES = {
     ghostLoop: { loopMs: 13300 },
     ghostFollows: {},
     strike: { variants: 3 },
+    musicTheme: { halfwayMs: 49200 },
+    musicEnding: {},
     menuMove: {},
     menuSelect: {},
     menuBack: {},
     diaryOpen: {},
     diaryClose: {},
     textAppears: {},
-} as const satisfies Record<string, { variants?: number; loopMs?: number }>;
+} as const satisfies Record<string, { variants?: number; loopMs?: number; halfwayMs?: number }>;

@@ -12,12 +12,12 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 ambientazioni dalla 4 in poi si fa per ultima e insieme (deciso il 23/12/2026): i pezzi da disegnare si contano dai livelli
 definitivi, e ridisegnarli dopo ogni cambio di livello sarebbe lavoro buttato. Suoni e segnale del muro fragile sono approvati.
 
-Intanto, in una PR sua: una **musica** molto di sottofondo nei soli livelli 1, 2 e 18, quelli all'aperto. Frasi rade del
-preludio in do diesis minore di Rachmaninov (la parte lenta; nel 18 la chiusa), fra lunghi silenzi. Francesco sceglie a
-orecchio fra il disco che incise nel 1919 e un pianoforte campionato; le incisioni del 1921 e del 1928 no, per i diritti.
-
 ## Decisioni prese
 
+- **La musica c'è solo all'aperto** (livelli 1, 2 e 18, dicembre 2026), di sottofondo: la parte lenta del preludio in do diesis
+  minore di Rachmaninov, che ricomincia fino alla fine del livello e uscendo sfuma; il 2 la prende da metà, il
+  18 comincia dalla chiusa. Suona un pianoforte campionato, scelto da Francesco a orecchio contro il disco che Rachmaninov
+  incise nel 1919. Le frasi rade fra lunghi silenzi, provate in partita, duravano troppo poco.
 - **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
   porzione di mondo. Riempie la finestra: a ingrandimento intero quando ci sta, altrimenti disegnata
   all'intero superiore e ridotta sfumando (in una finestra 1080p, a ×1 sarebbe stata minuscola; scelto in

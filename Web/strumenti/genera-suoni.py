@@ -155,6 +155,8 @@ def ciclo(x, sfumata=1.5):
 # Un suono è una funzione che restituisce una traccia o la lista delle sue varianti. Il nome è quello di sounds.ts.
 
 SUONI = {}
+# I pezzi in cui si può cominciare anche da metà: a quanti millesimi. Lo scrive il suono stesso.
+META = {}
 
 
 def suono(f):
@@ -412,6 +414,112 @@ def strike():
     return [stanza(insieme((0, filtro(reg(n, t), 60, 2500)), (0, tonfo(120, 55, 0.2) * 0.5)), 0.5, 0.12) for n, t in (("sfx100v2_hit_01", 0.8), ("sfx100v2_hit_02", 0.8), ("sfx100v2_hit_01", 0.68))]
 
 
+# Musica: il preludio in do diesis minore di Rachmaninov (op. 3 n. 2, 1892), solo la parte lenta
+
+NOTE = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
+# Una nota ogni tre semitoni, come le registrazioni di Upright Piano KW, che qui sono quelle suonate piano.
+REGISTRATE = {0: "C", 3: "Ds", 6: "Fs", 9: "A"}
+
+
+def nota(nome, secondi, forza):
+    """Una nota del pianoforte: la registrazione più vicina, al massimo un semitono più su o più giù. Lasciato il tasto si
+    spegne in poco più di mezzo secondo."""
+    m = NOTE[nome[:-1]] + 12 * (int(nome[-1]) + 1)
+    vicina = min(range(21, 109, 3), key=lambda k: abs(k - m))
+    x = _leggi(f"piano_{REGISTRATE[vicina % 12]}{vicina // 12 - 1}")
+    tono = 2 ** ((m - vicina) / 12)
+    x = np.interp(np.arange(0, min(len(x) - 1, (secondi + 1.2) * SR * tono), tono), np.arange(len(x)), x)
+    tasto = int(secondi * SR)
+    if len(x) > tasto:
+        x[tasto:] *= np.exp(-np.arange(len(x) - tasto) / SR * 6)
+    return sfuma(x, 0, 0.05) * forza
+
+
+def pianoforte(movimento, *accordi):
+    """Suona accordi (quando, quanto, forza, note), coi tempi in movimenti di `movimento` secondi, in una stanza lontana.
+    Le dita non cadono mai insieme al millesimo né con la stessa forza: senza, si sente la macchina."""
+    caso = np.random.default_rng(4)
+    pezzi = []
+    for quando, quanto, forza, note in accordi:
+        for i, n in enumerate(note.split()):
+            ritardo = i * 0.006 + caso.uniform(0, 0.008)
+            pezzi.append((quando * movimento + ritardo, nota(n, quanto * movimento, forza * caso.uniform(0.9, 1.1))))
+    return stanza(filtro(insieme(*pezzi), 45, 2600, 2), 3.2, 0.45, 2200)
+
+
+def ottave(n):
+    return f"{n}1 {n}2 {n}3"
+
+
+# Gli accordi sopra le ottave gravi. Il do diesis minore è la casa: ogni frase ci torna.
+DO_DIESIS_MINORE = "E3 G#3 C#4 E4 G#4 C#5"
+MI = "G#3 B3 E4 G#4 B4 E5"
+RE_DIESIS = "G3 A#3 D#4 G4 A#4 D#5"
+RE_SETTIMA = "F#3 C4 D4 F#4 A4 D5"
+RE = "F#3 A3 D4 F#4 A4 D5"
+FA_DIESIS_MINORE = "A3 C#4 F#4 A4 C#5 F#5"
+SOL_DIESIS_MINORE = "B3 D#4 G#4 B4 D#5 G#5"
+SI_SETTIMA = "F#3 A3 D#4 F#4 A4 D#5"
+SI_MINORE = "D3 F#3 B3 D4 F#4 B4"
+SOL_DIESIS_SETTIMA = "D#3 F#3 C4 D#4 F#4 C5"
+SOSPESO = "B3 C#4 G#4 B4 C#5 G#5"
+
+
+def tre_note(gravi, sopra, forza=1.0):
+    """Una battuta sulle tre note: le ottave gravi sui movimenti 1, 2 e 3, e cinque accordi in controtempo."""
+    tasti = [(k, (1.1, 1.1, 2)[k], (0.9, 0.85, 0.9)[k] * forza, g) for k, g in enumerate(gravi)]
+    return tasti + [(q, 0.48, 0.54 * forza, s) for q, s in zip((0.5, 1.5, 2.5, 3, 3.5), sopra)]
+
+
+def otto_accordi(sopra, forza=1.0):
+    """Una battuta di otto accordi, uno ogni mezzo movimento."""
+    return [(k / 2, 0.5, 0.56 * forza * (1 if k % 2 == 0 else 0.88), s) for k, s in enumerate(sopra)]
+
+
+@suono
+def musicTheme():
+    # Tutta la parte lenta, battute 1-14. Finisce in do diesis minore e si spegne, quindi può ricominciare da capo.
+    la, sol, do = ottave("A"), ottave("G#"), ottave("C#")
+    eco = (RE_SETTIMA, SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE)
+    # Quanto dura un movimento, e la battuta: rallenta dove la frase respira.
+    battute = [
+        (1.55, [(0, 1.05, 0.95, la), (1, 1.05, 0.9, sol), (2, 6, 0.95, do)]),
+        (1.55, [(2.5, 0.48, 0.5, DO_DIESIS_MINORE), (3, 0.48, 0.52, MI), (3.5, 0.48, 0.5, RE_DIESIS)]),
+        (1.55, tre_note((la, sol, do), (*eco, MI, RE_DIESIS))),
+        (1.5, tre_note((la, sol, do), (*eco, SOSPESO, FA_DIESIS_MINORE))),
+        (1.5, tre_note(("C2 C3 C4", ottave("B"), ottave("E")),
+                       ("F#3 A3 E4 F#4 A4 E5", SI_SETTIMA, MI, "D#4 E4 B4 D#5 E5 B5", "C#4 E4 A4 C#5 E5 A5"))),
+        (1.55, tre_note(("E2 E3 E4", "D#2 D#3 D#4"), ("A#3 C#4 G#4 A#4 C#5 G#5", "A#3 C#4 G4 A#4 C#5 G5", SOL_DIESIS_MINORE,
+                                                      "C#4 E4 A4 C#5 E5 A5", FA_DIESIS_MINORE)) + [(2, 4.5, 0.85, sol)]),
+        (1.5, otto_accordi((SOL_DIESIS_MINORE, MI, FA_DIESIS_MINORE, SI_SETTIMA, MI, MI, FA_DIESIS_MINORE, SI_SETTIMA))),
+        (1.6, otto_accordi((MI, DO_DIESIS_MINORE, SI_SETTIMA, SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE, DO_DIESIS_MINORE, MI, RE_DIESIS), 0.9)),
+        (1.55, tre_note((la, sol, do), (*eco, SOSPESO, FA_DIESIS_MINORE))),
+        (1.55, tre_note((la, sol), ("F#3 C4 E4 F#4 A4 E5", SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE, RE, SI_MINORE), 0.95) + [(2, 4.5, 0.8, "C#2 C#3")]),
+        (1.6, otto_accordi((DO_DIESIS_MINORE, "C#3 E3 A3 C#4 E4 A4", SI_MINORE, "B2 F#3 G#3 B3 D4 G#4", "C#3 F#3 A3 C#4 F#4 A4",
+                            "C#3 F#3 A3 C#4 F#4 A4", "E3 F#3 C#4 E4 F#4 C#5", SI_MINORE), 0.9)),
+        (1.6, tre_note(("G2 G3", "G#2 G#3", "C#2 C#3"),
+                       ("E3 A3 C#4 E4 A4", "D#3 F#3 G#3 C4 D#4 G#4", "G#2 E3 C#4", "B2 G#3 E4", "A#2 G3 D#4"))),
+        (1.65, tre_note((la, sol, do), ("F#3 C4 D4", "D#3 F#3 C4", "G#2 E3 C#4", "B2 G#3 E4", "A#2 G3 D#4"), 0.95)),
+        (1.8, tre_note((la, sol), ("F#3 C4 D4", "D#3 F#3 C4"), 0.85) + [(2, 5, 0.75, do), (2.5, 4.5, 0.45, "G#2 E3 C#4")]),
+    ]
+    inizio, accordi = 0.0, []
+    for k, (movimento, battuta) in enumerate(battute):
+        if k == 8:  # battuta 9: tornano le tre note, comincia una frase nuova
+            META["musicTheme"] = round(inizio * 1000)
+        accordi += [(inizio + quando * movimento, quanto * movimento, forza, note) for quando, quanto, forza, note in battuta]
+        inizio += 4 * movimento
+    return pianoforte(1, *accordi)
+
+
+@suono
+def musicEnding():
+    # Le ultime battute: la stessa ottava grave come una campana, e sopra un accordo che si spegne.
+    campane = ["E3 A3 C#4 E4 A4 C#5", "E3 A#3 C#4 E4 G#4 C#5", "E3 G3 C#4 E4 A4 C#5", "E3 F#3 A#3 C#4 E4 F#4 A#4 C#5", "D#3 F#3 A3 C#4 D#4 F#4 A4 C#5"]
+    rintocchi = [r for i, (a, grave, sopra) in enumerate(zip(campane, (0.8, 0.7, 0.6, 0.5, 0.42), (0.42, 0.38, 0.34, 0.29, 0.25)))
+                 for r in ((4 * i, 4, grave, ottave("C#")), (4 * i + 1, 3, sopra, a))]
+    return pianoforte(1.6, *rintocchi, (20, 7, 0.36, ottave("C#")), (21.2, 6, 0.21, DO_DIESIS_MINORE))
+
+
 # Menu e pagine
 
 @suono
@@ -454,7 +562,8 @@ def _sonorita(x):
     peso = np.abs((1.53512486 - 2.69169619 * z + 1.19839281 * z ** 2) / (1 - 1.69065929 * z + 0.73248077 * z ** 2))
     m = np.fft.irfft(F * peso / np.sqrt(1 + (120 / np.maximum(f, 1e-3)) ** 2), len(x))
     n = int(0.2 * SR)
-    return 10 * np.log10(np.convolve(m ** 2, np.ones(n) / n).max() + 1e-12)
+    somma = np.cumsum(np.pad(m ** 2, (n, n)))
+    return 10 * np.log10((somma[n:] - somma[:-n]).max() / n + 1e-12)
 
 
 def pareggia(x):
@@ -495,6 +604,8 @@ def genera(nome, f, cartella):
         print(f"{dove.name:26s} {len(x) / SR:5.2f} s  {dove.stat().st_size / 1024:5.0f} KB  picco {np.abs(x).max():.2f}")
     if ciclico:
         return f"{{ loopMs: {round((len(varianti[0]) / SR - 2 * MARGINE_CICLO) * 1000)} }}"
+    if nome in META:
+        return f"{{ halfwayMs: {META[nome]} }}"
     return f"{{ variants: {len(esito)} }}" if isinstance(esito, list) else "{}"
 
 
@@ -524,10 +635,10 @@ def main():
         "/** In testa e in coda a ogni ciclo c'è un pezzo del giro in più: si ripete solo la parte in mezzo. */",
         f"export const LOOP_MARGIN_MS = {round(MARGINE_CICLO * 1000)};",
         "",
-        "/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, e quanto dura il giro di quelli che si ripetono. */",
+        "/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, quanto dura il giro di quelli che si ripetono, e dove comincia una frase a metà. */",
         "export const SOUND_FILES = {",
         *righe,
-        "} as const satisfies Record<string, { variants?: number; loopMs?: number }>;",
+        "} as const satisfies Record<string, { variants?: number; loopMs?: number; halfwayMs?: number }>;",
         "",
     ]), encoding="utf-8")
 
