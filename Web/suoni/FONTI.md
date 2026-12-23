@@ -19,6 +19,7 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-deep-bone-crackbreak-sfx` | Zane Little Music | <https://opengameart.org/content/deep-bone-crackbreak-sfx> |
 | `oga-evil-cackle-laugh-1` | NocturnalVanguard | <https://opengameart.org/content/evil-cackle-laugh-1> |
 | `oga-fantozzis-footsteps-grasssand-stone` | qubodup | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> |
+| `oga-female-scream-1` | NocturnalVanguard | <https://opengameart.org/content/female-scream-1> |
 | `oga-ghost-breath` | qubodup | <https://opengameart.org/content/ghost-breath> |
 | `oga-ghostly-cackle-laugh-1` | NocturnalVanguard | <https://opengameart.org/content/ghostly-cackle-laugh-1> |
 | `oga-ghostly-humming` | NocturnalVanguard | <https://opengameart.org/content/ghostly-humming> |

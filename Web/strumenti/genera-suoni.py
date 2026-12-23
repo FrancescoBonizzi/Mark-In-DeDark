@@ -52,6 +52,13 @@ def reg(nome, tono=1.0, da=0.0, a=None, g=1.0):
     return sfuma(x, 0.002, min(0.03, len(x) / SR / 4)) * g
 
 
+def allunga(x, quanto):
+    """Più lungo `quanto` volte senza cambiare il tono."""
+    b = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={1 / quanto}", "-f", "f32le", "-"],
+                       input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(b, np.float32).astype(np.float64)
+
+
 def filtro(x, basso=None, alto=None, ordine=4):
     """Taglia sotto `basso` e sopra `alto` (Hz)."""
     F = np.fft.rfft(x)
@@ -215,14 +222,16 @@ def lockedDoor():
 
 @suono
 def markCaught():
-    # Il fiato che si spezza: nessun grido, è un bambino.
+    # Il fiato che si spezza: il grido arriva dopo, con la morte.
     return stanza(insieme((0, filtro(reg("breath_02", 1.15), 500, 6000)), (0.0, tonfo(110, 50, 0.4) * 0.6)), 0.8, 0.2)
 
 
 @suono
 def markDeath():
-    return stanza(insieme((0, filtro(reg("Deep Break 6", 0.85), 60, 1200)), (0.12, filtro(reg("creature_slime_02", 0.7, g=0.5), 80, 1500)),
-                          (0.35, soffio(0.5, 12) * 0.8), (0.0, tonfo(80, 36, 0.7) * 0.7)), 1.6, 0.35, 2000)
+    # Il grido sta sopra a tutto: sale, si tiene e si spezza. Sotto, il corpo che cede e la candela che si spegne.
+    grido = allunga(reg("female_scream_1", 1.1, da=0.62, a=1.4), 1.7)
+    corpo = insieme((0, filtro(reg("Deep Break 6", 0.85), 60, 1200)), (0.12, filtro(reg("creature_slime_02", 0.7, g=0.5), 80, 1500)), (0, tonfo(80, 36, 0.7) * 0.7))
+    return stanza(insieme((0, filtro(grido, 300, 7000)), (0.55, corpo * 0.3), (0.95, soffio(0.5, 12) * 0.3)), 1.8, 0.4, 3500)
 
 
 @suono
