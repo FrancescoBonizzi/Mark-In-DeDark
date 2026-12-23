@@ -14,14 +14,16 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-100-cc0-sfx-2` | rubberduck | <https://opengameart.org/content/100-cc0-sfx-2> |
 | `oga-42-snow-and-gravel-footsteps` | qubodup | <https://opengameart.org/content/42-snow-and-gravel-footsteps> |
 | `oga-50-rpg-sound-effects` | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> |
+| `oga-big-scary-troll-sounds` | Darsycho | <https://opengameart.org/content/big-scary-troll-sounds> |
 | `oga-bones-rattle` | congusbongus | <https://opengameart.org/content/bones-rattle> |
 | `oga-childrens-xylophone` | AntumDeluge | <https://opengameart.org/content/childrens-xylophone> |
 | `oga-deep-bone-crackbreak-sfx` | Zane Little Music | <https://opengameart.org/content/deep-bone-crackbreak-sfx> |
 | `oga-evil-cackle-laugh-1` | NocturnalVanguard | <https://opengameart.org/content/evil-cackle-laugh-1> |
 | `oga-fantozzis-footsteps-grasssand-stone` | qubodup | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> |
-| `oga-female-scream-1` | NocturnalVanguard | <https://opengameart.org/content/female-scream-1> |
 | `oga-ghost-breath` | qubodup | <https://opengameart.org/content/ghost-breath> |
 | `oga-ghostly-cackle-laugh-1` | NocturnalVanguard | <https://opengameart.org/content/ghostly-cackle-laugh-1> |
 | `oga-ghostly-humming` | NocturnalVanguard | <https://opengameart.org/content/ghostly-humming> |
+| `oga-gorilla-sounds` | AntumDeluge | <https://opengameart.org/content/gorilla-sounds> |
+| `oga-male-gruntyelling-sounds` | HaelDB | <https://opengameart.org/content/male-gruntyelling-sounds> |
 | `oga-tree-creaking` | AntumDeluge | <https://opengameart.org/content/tree-creaking> |
 | `oga-zombie-moans` | darsycho | <https://opengameart.org/content/zombie-moans> |

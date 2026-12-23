@@ -103,6 +103,11 @@ def stanza(x, coda=0.9, quanto=0.2, alto=3500, seme=1):
     return sfuma(np.pad(x, (0, n)) + bagnato * quanto, 0, 0.1)
 
 
+def graffia(x, quanto=3):
+    """Una voce spinta oltre il suo limite: satura e si fa roca."""
+    return np.tanh(x / (np.abs(x).max() + 1e-9) * quanto)
+
+
 def rumore(secondi, basso, alto, seme=0, ordine=3):
     x = filtro(np.random.default_rng(seme).normal(size=int(secondi * SR)), basso, alto, ordine)
     return x / np.abs(x).max()
@@ -228,10 +233,11 @@ def markCaught():
 
 @suono
 def markDeath():
-    # Il grido sta sopra a tutto: sale, si tiene e si spezza. Sotto, il corpo che cede e la candela che si spegne.
-    grido = allunga(reg("female_scream_1", 1.1, da=0.62, a=1.4), 1.7)
+    # Il grido sta sopra a tutto: si tiene, si incrina e cala. È la voce di un uomo alzata fino a quella di un bambino:
+    # quella di una donna, anche abbassata, resta femminile. Sotto, il corpo che cede e la candela che si spegne.
+    grido = allunga(reg("3yell9", 1.32), 1.3)
     corpo = insieme((0, filtro(reg("Deep Break 6", 0.85), 60, 1200)), (0.12, filtro(reg("creature_slime_02", 0.7, g=0.5), 80, 1500)), (0, tonfo(80, 36, 0.7) * 0.7))
-    return stanza(insieme((0, filtro(grido, 300, 7000)), (0.55, corpo * 0.3), (0.95, soffio(0.5, 12) * 0.3)), 1.8, 0.4, 3500)
+    return stanza(insieme((0, filtro(grido, 200, 6500)), (0.6, corpo * 0.3), (1.15, soffio(0.5, 12) * 0.3)), 1.8, 0.4, 3500)
 
 
 @suono
@@ -313,9 +319,11 @@ def trapCollapse():
 
 @suono
 def wallBreak():
-    return stanza(insieme((0, filtro(reg("explosion", 0.8, g=0.8), 40, 2500)), (0, filtro(reg("slam_02", 0.6), 45, 2500)), (0.05, filtro(reg("Deep Break 4", 0.7, g=0.8), 60, 4000)),
-                          (0.2, filtro(reg("stones_03", 0.75, g=0.7), 100, 5000)), (0.5, filtro(reg("stones_01", 0.7, g=0.5), 100, 4000)), (0.85, filtro(reg("stones_02", 0.8, g=0.35), 100, 4000)),
-                          (0, tonfo(100, 32, 0.9))), 1.8, 0.35, 2500)
+    # Più lungo e più chiaro dell'urto contro un muro che regge: lo schianto, i mattoni che piovono, gli ultimi che rotolano.
+    schianto = insieme((0, filtro(reg("explosion", 1.0), 90, 5000)), (0, filtro(reg("slam_02", 0.8), 80, 4000)), (0.03, filtro(reg("Deep Break 4", 0.9, g=0.8), 150, 6000)), (0, tonfo(110, 36, 0.8) * 0.8))
+    frana = [(0.12, "stones_03", 0.8, 1), (0.28, "stones_01", 0.9, 0.95), (0.45, "stones_02", 0.75, 0.85), (0.62, "stones_03", 1.05, 0.85),
+             (0.85, "stones_01", 1.15, 0.75), (1.1, "stones_02", 1.0, 0.6), (1.45, "item_stone_01", 0.9, 0.45), (1.75, "item_stone_01", 1.15, 0.3)]
+    return stanza(insieme((0, graffia(schianto, 1.6) * 0.9), *[(quando, filtro(reg(n, tono, g=g), 200, 7000)) for quando, n, tono, g in frana]), 1.6, 0.35, 3500)
 
 
 # Mostri
@@ -361,10 +369,12 @@ def taurusStep():
 
 @suono
 def taurusCharge():
-    # Un secondo, la preparazione della carica: sbuffa, poi il ringhio sale fino allo scatto.
-    ringhio = reg("roar_02", 0.72)
-    ringhio = ringhio[:int(0.95 * SR)] * inviluppo((0, 0.4), (0.7, 1), (0.95, 0.7))[:len(ringhio)]
-    return stanza(insieme((0, filtro(reg("nose", 0.5, g=0.8), 80, 3000)), (0.12, filtro(ringhio, 50, 2500)), (0.1, filtro(reg("grunt_06", 0.6, g=0.6), 50, 1500))), 0.6, 0.2)
+    # Uno sbuffo e subito il ruggito, che copre il secondo di preparazione e lo scatto. La rabbia sta fra 150 e 2000 Hz: più
+    # sotto le casse di un portatile non la rendono, e restava un brontolio.
+    ruggito = graffia(filtro(reg("troll-roars", 0.8, da=7.05, a=8.7), 90, 4000), 3.5)
+    gola = graffia(reg("gorilla_roar", 0.62, da=0, a=0.7), 2.5)
+    petto = reg("roar_02", 0.72)
+    return stanza(insieme((0, filtro(reg("nose", 0.6, g=0.7), 120, 3500)), (0.12, ruggito), (0.12, filtro(gola, 150, 3000) * 0.6), (0.9, filtro(gola, 150, 3000) * 0.5), (0.1, filtro(petto, 50, 800) * 0.5)), 0.9, 0.25, 2500)
 
 
 @suono
