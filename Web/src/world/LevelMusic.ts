@@ -19,6 +19,8 @@ export class LevelMusic {
   constructor(start: "beginning" | "halfway" | "ending") {
     this._pieces = start === "ending" ? ["musicEnding", "musicTheme"] : ["musicTheme"];
     this._startsHalfway = start === "halfway";
+    // Riprovando subito, la musica di prima starebbe ancora sfumando: suonerebbero in due, fuori tempo.
+    SoundManagerInstance.endFades();
   }
 
   update(): void {

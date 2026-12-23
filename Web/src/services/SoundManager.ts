@@ -46,6 +46,7 @@ class SoundManager {
   private readonly _howls = new Map<SoundName, Howl[]>();
   private _playing: Playing[] = [];
   private _paused: Playing[] = [];
+  private _fading: Playing[] = [];
   private readonly _loops = new Map<SoundName, Playing>();
   private readonly _lastVariant = new Map<SoundName, number>();
   private _listener: Point = { x: 0, y: 0 };
@@ -171,6 +172,16 @@ class SoundManager {
     this._loops.clear();
   }
 
+  /** Chiude in fretta ciò che sta ancora sfumando dalla partita di prima. */
+  endFades(): void {
+    const fading = this._fading;
+    this._fading = [];
+    for (const p of fading) {
+      p.howl.off("fade", undefined, p.id);
+      this._fadeOut(p, STOP_FADE_MS);
+    }
+  }
+
   /** Pausa di gioco e scheda nascosta possono fermare tutto due volte: ciò che è già fermo non è più in `_playing`. */
   pauseAll(): void {
     const world = this._playing.filter((p) => !SOUNDS[p.name].isUi);
@@ -216,9 +227,15 @@ class SoundManager {
     return { gain: near, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
   }
 
-  private _fadeOut({ howl, id }: Playing, ms: number): void {
-    howl.once("fade", () => howl.stop(id), id);
+  private _fadeOut(playing: Playing, ms: number): void {
+    const { howl, id } = playing;
+    this._fading.push(playing);
     howl.fade(howl.volume(id) as number, 0, ms, id);
+    // Dopo `fade`, che se il suono stava già sfumando dà per finita la sfumata di prima.
+    howl.once("fade", () => {
+      howl.stop(id);
+      this._fading = this._fading.filter((p) => p !== playing);
+    }, id);
   }
 
   private _forget(playing: Playing): void {
