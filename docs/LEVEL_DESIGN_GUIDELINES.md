@@ -92,7 +92,7 @@ I pacchi di candele non hanno una luce loro: al buio si vedono solo se qualcosa 
 - **Spegne candele:** sì, caricandole quando le vede in linea retta
 - **Vede il giocatore:** sì, su linea orizzontale o verticale, davanti e ai lati; non alle spalle
 - **Tempi:** un secondo di preparazione, poi 0,1 s per cella: correre via lungo la sua linea non basta mai, bisogna uscirne di lato
-- **Come si usa:** il corridoio in cui carica è largo 2 celle, o ha una rientranza ogni 2-3; mai un corridoio lungo da una cella. Il muro fragile sta in fondo alla sua linea, con un braciere accanto: al buio non si legge
+- **Come si usa:** il corridoio in cui carica è largo 2 celle, o ha una rientranza ogni 2-3; mai un corridoio lungo da una cella. Il muro fragile sta in fondo alla sua linea, con un braciere per lato e mai davanti: fa luce da sé dalle crepe, ma il giocatore deve notarlo da lontano
 - **Luce propria:** sì
 
 ### Ghost

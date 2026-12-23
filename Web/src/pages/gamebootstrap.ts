@@ -14,6 +14,7 @@ import { Player } from "../characters/Player";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
 import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
+import { WallBreakable } from "../grid/WallBreakable";
 import { SnowFootprints } from "../grid/SnowFootprints";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
@@ -33,6 +34,7 @@ import { UnpassableObject } from "../objects/UnpassableObject";
 import { WallFurniture } from "../objects/WallFurniture";
 import { SnowingManager } from "../particleEmitters/SnowingManager";
 import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSystem";
+import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmitters/WallDustParticleSystem";
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
@@ -105,6 +107,8 @@ let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
+/** Polvere e scintille dei muri fragili: solo nei livelli che ne hanno. */
+let collapseParticles: (WallDustParticleSystem | WallSparksParticleSystem)[] = [];
 let snowingManager: SnowingManager | null = null;
 let snowFootprints: SnowFootprints | null = null;
 let worldSounds: WorldSounds | null = null;
@@ -365,6 +369,18 @@ export async function initGame(
 
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
+
+    const fragileWalls = grid.allWalls.filter((w) => w instanceof WallBreakable);
+    if (fragileWalls.length > 0) {
+      const particles = [new WallDustParticleSystem(camera), new WallSparksParticleSystem(camera)];
+      collapseParticles = particles;
+      for (const wall of fragileWalls) {
+        shadowSystem.addLight(wall.emberLight);
+        wall.onCollapse = (x, y) => {
+          for (const p of particles) p.addParticles(new Point(x, y));
+        };
+      }
+    }
 
     if (levelCustomization.isSnowing) {
       snowingManager = new SnowingManager(
@@ -840,6 +856,7 @@ export async function initGame(
  * nel portone.
  */
 function aggiornaScintille(player: Player, ticker: Ticker): void {
+  for (const p of collapseParticles) p.update(ticker);
   if (!torchFireParticles) return;
   const intero = !player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.mainSprite.alpha === 1;
   if (intero && player.surroundingLight) {
@@ -998,6 +1015,8 @@ export function destroyGame() {
   hud = null;
   deathOverlaySprite = null;
   deathFadePending = false;
+  for (const p of collapseParticles) p.dispose();
+  collapseParticles = [];
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

@@ -93,10 +93,11 @@ export class ChargeDirectionAI implements IEnemyAI {
 
                     // Check if passable
                     if (!this._grid.isPassableWithAction(cell, this._direction)) {
-                        // Hit a wall — break it if breakable
-                        this._grid.breakWall(cell, this._direction);
-                        SoundManagerInstance.play('taurusImpact', enemy.worldCenter);
-                        this._onShake?.(15);
+                        // Il crollo si deve distinguere dall'urto contro un muro che resta in piedi: un suono solo, il
+                        // suo, e una scossa più forte.
+                        const collapsed = this._grid.breakWall(cell, this._direction);
+                        SoundManagerInstance.play(collapsed ? 'wallBreak' : 'taurusImpact', enemy.worldCenter);
+                        this._onShake?.(collapsed ? 32 : 15);
                         this._transitionToStunned(enemy);
                         return CharacterActions.Idle;
                     }

@@ -611,7 +611,8 @@ export class GameGrid {
     };
     for (const wall of this.allWalls) {
       const laterale = wall.direction === LinkDirection.EastLink || wall.direction === LinkDirection.WestLink;
-      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, laterale ? "cima" : "altezza");
+      // Il muro fragile di lato si vede solo dalla cima, ma la sua luce esce dalle crepe: al buio non si riconoscerebbe.
+      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, !laterale ? "altezza" : wall instanceof WallBreakable ? "piede" : "cima");
       wall.addNormalToContainer(this.objectsNormalContainer);
     }
     for (const pillar of this.allPillars) {
@@ -809,22 +810,38 @@ export class GameGrid {
 
   /**
    * La carica del Taurus contro il muro nella direzione data: rompe solo un muro fragile, che resta disegnato rotto,
-   * e apre il passaggio. Prima apriva qualunque muro e lasciava disegnato intero anche quello fragile.
+   * e apre il passaggio. Una parete fragile larga più celle crolla tutta: rotta a metà, dal lato ancora intero sembra
+   * che non sia successo niente. Restituisce se il muro ha ceduto.
    */
-  breakWall(cell: GameCell, direction: CharacterActions): void {
+  breakWall(cell: GameCell, direction: CharacterActions): boolean {
     const dir = this._actionToLinkDir(direction);
-    if (dir === null) return;
+    if (dir === null || !this._fragileWall(cell, dir)) return false;
 
+    // La parete corre di traverso al colpo.
+    const [x, y] = this._dirDelta(dir);
+    const cellAt = (i: number) => {
+      const c = this.getCell(cell.col + Math.abs(y) * i, cell.row + Math.abs(x) * i);
+      return c && this._fragileWall(c, dir) ? c : null;
+    };
+    let first = 0;
+    let last = 0;
+    while (cellAt(first - 1)) first--;
+    while (cellAt(last + 1)) last++;
+
+    for (let i = first; i <= last; i++) {
+      const c = cellAt(i)!;
+      this._fragileWall(c, dir)!.break({ x, y }, i > first, i < last);
+      this._setOpen(c, dir, this._cellInDirection(c, dir)!, true);
+    }
+    return true;
+  }
+
+  /** Il muro fragile ancora intero da questo lato della cella. Il muro fra due celle sta su una delle due, dal suo lato. */
+  private _fragileWall(cell: GameCell, dir: LinkDirection): WallBreakable | null {
     const neighbor = this._cellInDirection(cell, dir);
-    if (!neighbor) return;
-    const opposite = this._opposite(dir);
-
-    // Il muro fra due celle sta su una delle due, dal suo lato.
-    const wall = cell.walls.get(dir) ?? neighbor.walls.get(opposite);
-    if (!(wall instanceof WallBreakable)) return;
-    wall.break();
-
-    this._setOpen(cell, dir, neighbor, true);
+    if (!neighbor) return null;
+    const wall = cell.walls.get(dir) ?? neighbor.walls.get(this._opposite(dir));
+    return wall instanceof WallBreakable && !wall.isBroken ? wall : null;
   }
 
   private _actionToLinkDir(action: CharacterActions): LinkDirection | null {

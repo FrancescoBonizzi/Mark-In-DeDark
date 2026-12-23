@@ -47,10 +47,10 @@ Due corsie larghe due celle, ciascuna con un Taurus in fondo e il muro fragile i
 
 _Testi (ogni riga = trigger separato):_
 
-> "C'è un muro con scritto «ZITTO». È pieno di crepe." _(prima della prima corsia)_
+> "C'è un muro con scritto «ZITTO». Dalle crepe esce una luce rossa." _(prima della prima corsia)_
 > "Quando vede qualcosa, parte dritto. Nemmeno i muri lo fermano." _(dopo averla attraversata)_
 > "Non sa fermarsi. Nessuno gliel'ha insegnato." _(oltre il muro sfondato)_
-> "Un altro muro crepato. E un altro che respira." _(prima della seconda corsia)_
+> "Un altro muro che brucia dentro. E un altro che respira." _(prima della seconda corsia)_
 > "Se mi vede da qui, lo apre lui." _(passo successivo)_
 > "Tutta quella forza, e non gli è servita per uscire." _(zona sicura dopo il secondo muro)_
 > **Ricordo (i bambini):** "Un quaderno a brandelli. La stessa riga cento volte: «i maschi non piangono»." _(fuori strada)_
