@@ -65,7 +65,6 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   strike: { volume: EVENT },
 
   // Luoghi
-  brazierLoop: { volume: BACKGROUND },
   castleFar: { volume: BACKGROUND },
 
   // Menu e pagine

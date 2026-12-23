@@ -540,7 +540,6 @@ export async function initGame(
     worldSounds = new WorldSounds(
       player,
       enemies,
-      braziers.map((b) => b.surroundingLight.position),
       levelCustomization.isSnowing ? "snow" : "castle",
     );
     const hasIronEntrance = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;

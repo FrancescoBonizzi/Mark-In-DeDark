@@ -18,7 +18,7 @@ const FAR_MS = [20_000, 45_000] as const;
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
 /** Fra la voce di un mostro e la successiva: in gruppo farebbero un coro, e non si capirebbe più da dove vengono. */
-const MIN_VOICE_GAP_MS = 3000;
+const MIN_VOICE_GAP_MS = 3500;
 /** Il Ghost che segue Mark si sente di più. */
 const GHOST_FOLLOWING_GAIN = 1.8;
 
@@ -51,24 +51,22 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
 }
 
 /**
- * I suoni che non nascono da un evento ma dallo stare in un posto: i bracieri, i passi di tutti e le voci dei mostri.
+ * I suoni che non nascono da un evento ma dallo stare in un posto: i passi di tutti e le voci dei mostri.
  * Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte. Niente vento né aria di fondo:
  * il silenzio fa la tensione.
  */
 export class WorldSounds {
   private readonly _player: Player;
   private readonly _place: Place;
-  private readonly _braziers: readonly { x: number; y: number }[];
   private readonly _playerSteps = new StepCounter();
   private readonly _enemies: EnemySounds[];
   private readonly _ghosts: GhostEnemy[];
   private _farMs = between(FAR_MS);
   private _msSinceVoice = Infinity;
 
-  constructor(player: Player, enemies: readonly Enemy[], braziers: readonly { x: number; y: number }[], place: Place) {
+  constructor(player: Player, enemies: readonly Enemy[], place: Place) {
     this._player = player;
     this._place = place;
-    this._braziers = braziers;
     this._enemies = enemies.flatMap((e) => soundsOf(e) ?? []);
     this._ghosts = enemies.filter((e) => e instanceof GhostEnemy);
   }
@@ -76,7 +74,6 @@ export class WorldSounds {
   update(deltaMS: number): void {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
-    if (this._braziers.length > 0) sounds.loop("brazierLoop", this._braziers);
 
     if (this._place === "castle") {
       this._farMs -= deltaMS;

@@ -52,21 +52,6 @@ def reg(nome, tono=1.0, da=0.0, a=None, g=1.0):
     return sfuma(x, 0.002, min(0.03, len(x) / SR / 4)) * g
 
 
-def allunga(x, quanto):
-    """Più lungo `quanto` volte senza cambiare il tono."""
-    b = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={1 / quanto}", "-f", "f32le", "-"],
-                       input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
-    return np.frombuffer(b, np.float32).astype(np.float64)
-
-
-def scivola(x, da, a):
-    """Il tono passa da `da` ad `a` lungo il suono, con un tremolio leggero: una voce che non ce la fa a stare ferma."""
-    n = int(2 * len(x) / (da + a))
-    passo = np.linspace(da, a, n) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * np.arange(n) / SR))
-    dove = np.cumsum(passo)
-    return sfuma(np.interp(dove[dove < len(x) - 1], np.arange(len(x)), x), 0.03, 0.12)
-
-
 def filtro(x, basso=None, alto=None, ordine=4):
     """Taglia sotto `basso` e sopra `alto` (Hz)."""
     F = np.fft.rfft(x)
@@ -335,17 +320,10 @@ def zombieStep():
 
 @suono
 def zombieMoan():
-    # Un bambino che si lamenta piano, non un mostro che ruggisce (docs/STORIA.md): la voce sta fra 300 e 420 Hz. Sotto i
-    # 250 diventa quella di un adulto.
-    def lamento(da, a, quanto):
-        return scivola(allunga(reg("ooh"), quanto), da, a)
-    fiato = reg("breath", 1.3, g=0.12)
-    versi = [
-        [(0, lamento(1.5, 1.2, 1.9)), (0.1, fiato)],
-        [(0, lamento(1.4, 1.3, 1.1) * 0.7), (0.75, lamento(1.55, 1.2, 1.6)), (0.8, fiato)],
-        [(0, lamento(1.3, 1.5, 1.6)), (0.05, fiato)],
-    ]
-    return [stanza(filtro(insieme(*v), 200, 4500), 1.5, 0.35, 3500, k) for k, v in enumerate(versi)]
+    # Un lamento lungo e grave, di chi cammina da troppo tempo. Corto o acuto sembra il verso di un cane.
+    pezzi = [(0.33, 2.47), (3.69, 5.95), (6.68, 8.65), (11.7, 14.19)]
+    return [stanza(filtro(sfuma(reg("darsycho__zombie-moans", 0.92, da=da, a=a), 0.12, 0.3), 70, 2800), 1.5, 0.35, 2200, k)
+            for k, (da, a) in enumerate(pezzi)]
 
 
 @suono
@@ -417,11 +395,6 @@ def strike():
 
 
 # Luoghi
-
-@suono
-def brazierLoop():
-    return ciclo(filtro(reg("fire", a=14), 180, 9000) + 0.15 * rumore(14, 120, 500, 50), 1.5)
-
 
 @suono
 def castleFar():

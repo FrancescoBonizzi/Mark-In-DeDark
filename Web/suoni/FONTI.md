@@ -18,7 +18,7 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-childrens-xylophone` | AntumDeluge | <https://opengameart.org/content/childrens-xylophone> |
 | `oga-deep-bone-crackbreak-sfx` | Zane Little Music | <https://opengameart.org/content/deep-bone-crackbreak-sfx> |
 | `oga-fantozzis-footsteps-grasssand-stone` | qubodup | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> |
-| `oga-fireplace-sound-loop` | PagDev | <https://opengameart.org/content/fireplace-sound-loop> |
 | `oga-ghost-breath` | qubodup | <https://opengameart.org/content/ghost-breath> |
 | `oga-ghostly-humming` | NocturnalVanguard | <https://opengameart.org/content/ghostly-humming> |
 | `oga-tree-creaking` | AntumDeluge | <https://opengameart.org/content/tree-creaking> |
+| `oga-zombie-moans` | darsycho | <https://opengameart.org/content/zombie-moans> |

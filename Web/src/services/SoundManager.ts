@@ -117,7 +117,7 @@ class SoundManager {
 
   /**
    * Un suono che si ripete, da richiamare a ogni fotogramma. Viene dalla più vicina a Mark fra le
-   * `sources` (molti bracieri sono un suono solo). `gain` lo alza o lo abbassa.
+   * `sources` (due Ghost sono un suono solo). `gain` lo alza o lo abbassa.
    */
   loop(name: SoundName, sources: readonly Point[], gain = 1): void {
     let heard = { gain: 0, pan: 0 };
