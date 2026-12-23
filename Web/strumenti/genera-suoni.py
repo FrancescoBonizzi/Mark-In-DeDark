@@ -155,6 +155,8 @@ def ciclo(x, sfumata=1.5):
 # Un suono è una funzione che restituisce una traccia o la lista delle sue varianti. Il nome è quello di sounds.ts.
 
 SUONI = {}
+# I pezzi in cui si può cominciare anche da metà: a quanti millesimi. Lo scrive il suono stesso.
+META = {}
 
 
 def suono(f):
@@ -501,7 +503,9 @@ def musicTheme():
         (1.8, tre_note((la, sol), ("F#3 C4 D4", "D#3 F#3 C4"), 0.85) + [(2, 5, 0.75, do), (2.5, 4.5, 0.45, "G#2 E3 C#4")]),
     ]
     inizio, accordi = 0.0, []
-    for movimento, battuta in battute:
+    for k, (movimento, battuta) in enumerate(battute):
+        if k == 8:  # battuta 9: tornano le tre note, comincia una frase nuova
+            META["musicTheme"] = round(inizio * 1000)
         accordi += [(inizio + quando * movimento, quanto * movimento, forza, note) for quando, quanto, forza, note in battuta]
         inizio += 4 * movimento
     return pianoforte(1, *accordi)
@@ -600,6 +604,8 @@ def genera(nome, f, cartella):
         print(f"{dove.name:26s} {len(x) / SR:5.2f} s  {dove.stat().st_size / 1024:5.0f} KB  picco {np.abs(x).max():.2f}")
     if ciclico:
         return f"{{ loopMs: {round((len(varianti[0]) / SR - 2 * MARGINE_CICLO) * 1000)} }}"
+    if nome in META:
+        return f"{{ halfwayMs: {META[nome]} }}"
     return f"{{ variants: {len(esito)} }}" if isinstance(esito, list) else "{}"
 
 
@@ -629,10 +635,10 @@ def main():
         "/** In testa e in coda a ogni ciclo c'è un pezzo del giro in più: si ripete solo la parte in mezzo. */",
         f"export const LOOP_MARGIN_MS = {round(MARGINE_CICLO * 1000)};",
         "",
-        "/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, e quanto dura il giro di quelli che si ripetono. */",
+        "/** I suoni in `public/assets/sounds/`: quante varianti ha ognuno, quanto dura il giro di quelli che si ripetono, e dove comincia una frase a metà. */",
         "export const SOUND_FILES = {",
         *righe,
-        "} as const satisfies Record<string, { variants?: number; loopMs?: number }>;",
+        "} as const satisfies Record<string, { variants?: number; loopMs?: number; halfwayMs?: number }>;",
         "",
     ]), encoding="utf-8")
 

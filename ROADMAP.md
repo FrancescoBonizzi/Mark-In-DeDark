@@ -15,9 +15,9 @@ definitivi, e ridisegnarli dopo ogni cambio di livello sarebbe lavoro buttato. S
 ## Decisioni prese
 
 - **La musica c'è solo all'aperto** (livelli 1, 2 e 18, dicembre 2026), di sottofondo: la parte lenta del preludio in do diesis
-  minore di Rachmaninov, che ricomincia fino alla fine del livello; il 18 comincia dalla chiusa. Suona un pianoforte
-  campionato, scelto da Francesco a orecchio contro il disco che Rachmaninov incise nel 1919. Le frasi rade fra lunghi silenzi,
-  provate in partita, duravano troppo poco.
+  minore di Rachmaninov, che ricomincia fino alla fine del livello e uscendo sfuma; il 2 la prende da metà, il
+  18 comincia dalla chiusa. Suona un pianoforte campionato, scelto da Francesco a orecchio contro il disco che Rachmaninov
+  incise nel 1919. Le frasi rade fra lunghi silenzi, provate in partita, duravano troppo poco.
 - **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
   porzione di mondo. Riempie la finestra: a ingrandimento intero quando ci sta, altrimenti disegnata
   all'intero superiore e ridotta sfumando (in una finestra 1080p, a ×1 sarebbe stata minuscola; scelto in

@@ -565,7 +565,9 @@ export async function initGame(
     const isOutdoors = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
     if (isOutdoors) {
       const levels = LEVEL_FOLDERS.find((f) => f.folder === currentFolder)?.levels;
-      levelMusic = new LevelMusic(levels?.[levels.length - 1]?.id === currentLevelId);
+      const isLastLevel = levels?.[levels.length - 1]?.id === currentLevelId;
+      // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
+      levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }
     if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
@@ -737,6 +739,7 @@ export async function initGame(
             hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
+            levelMusic?.fadeOut();
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
@@ -827,7 +830,7 @@ export async function initGame(
       for (const b of braziers) b.update(dt);
 
       worldSounds?.update(dt);
-      levelMusic?.update(dt);
+      levelMusic?.update();
 
       // Grid (portone, cancello, muri rotti)
       grid.update(dt);
@@ -1022,6 +1025,7 @@ export function destroyGame() {
     document.removeEventListener("visibilitychange", visibilityHandler);
     visibilityHandler = null;
   }
+  levelMusic?.fadeOut();
   SoundManagerInstance.stopAll();
   hud?.destroy();
   hud = null;
