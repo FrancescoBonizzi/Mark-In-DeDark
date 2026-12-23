@@ -3,20 +3,21 @@ import { SOUND_FILES } from "../generatedSounds";
 export type SoundName = keyof typeof SOUND_FILES;
 
 export interface SoundSettings {
-  /** Uno dei quattro livelli qui sotto. */
+  /** Uno dei livelli qui sotto. */
   volume: number;
   /** Suono di menu e pagine: la pausa non lo ferma, e uscire dalla partita non lo tronca. */
   isUi?: boolean;
 }
 
 /**
- * I livelli del missaggio, circa 4 dB uno dall'altro. I file escono dal generatore con la stessa sonorità, quindi due suoni
+ * I livelli del missaggio, circa 4 dB uno dall'altro; la musica sta appena sotto l'ultimo. I file escono dal generatore con la stessa sonorità, quindi due suoni
  * dello stesso livello si sentono uguali: un suono fuori posto cambia livello, non prende un numero suo.
  */
 const WARNING = 0.6; // pericolo, o qualcosa di grosso
 const EVENT = 0.38; // è successo qualcosa
 const DETAIL = 0.24; // gesti piccoli e passi dei mostri
 const BACKGROUND = 0.15; // ciò che si sente di continuo
+const MUSIC = 0.13;
 
 /** Tutti i suoni del gioco. Li genera `strumenti/genera-suoni.py`; qui si decide quanto si sente ognuno. */
 export const SOUNDS: Record<SoundName, SoundSettings> = {
@@ -65,9 +66,8 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   strike: { volume: EVENT },
 
   // Musica, nei livelli all'aperto (`LevelMusic`)
-  musicOpening: { volume: BACKGROUND },
-  musicPhrase: { volume: BACKGROUND },
-  musicEnding: { volume: BACKGROUND },
+  musicTheme: { volume: MUSIC },
+  musicEnding: { volume: MUSIC },
 
   // Menu e pagine
   menuMove: { volume: BACKGROUND, isUi: true },

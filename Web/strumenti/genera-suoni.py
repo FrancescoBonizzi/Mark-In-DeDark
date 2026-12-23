@@ -449,34 +449,62 @@ def ottave(n):
     return f"{n}1 {n}2 {n}3"
 
 
-# Gli accordi della mano sopra le ottave gravi. Il do diesis minore è la casa: ogni frase ci torna.
+# Gli accordi sopra le ottave gravi. Il do diesis minore è la casa: ogni frase ci torna.
 DO_DIESIS_MINORE = "E3 G#3 C#4 E4 G#4 C#5"
 MI = "G#3 B3 E4 G#4 B4 E5"
-RE = "F#3 C4 D4 F#4 A4 D5"
+RE_DIESIS = "G3 A#3 D#4 G4 A#4 D#5"
+RE_SETTIMA = "F#3 C4 D4 F#4 A4 D5"
+RE = "F#3 A3 D4 F#4 A4 D5"
 FA_DIESIS_MINORE = "A3 C#4 F#4 A4 C#5 F#5"
 SOL_DIESIS_MINORE = "B3 D#4 G#4 B4 D#5 G#5"
 SI_SETTIMA = "F#3 A3 D#4 F#4 A4 D#5"
+SI_MINORE = "D3 F#3 B3 D4 F#4 B4"
 SOL_DIESIS_SETTIMA = "D#3 F#3 C4 D#4 F#4 C5"
+SOSPESO = "B3 C#4 G#4 B4 C#5 G#5"
+
+
+def tre_note(gravi, sopra, forza=1.0):
+    """Una battuta sulle tre note: le ottave gravi sui movimenti 1, 2 e 3, e cinque accordi in controtempo."""
+    tasti = [(k, (1.1, 1.1, 2)[k], (0.9, 0.85, 0.9)[k] * forza, g) for k, g in enumerate(gravi)]
+    return tasti + [(q, 0.48, 0.54 * forza, s) for q, s in zip((0.5, 1.5, 2.5, 3, 3.5), sopra)]
+
+
+def otto_accordi(sopra, forza=1.0):
+    """Una battuta di otto accordi, uno ogni mezzo movimento."""
+    return [(k / 2, 0.5, 0.56 * forza * (1 if k % 2 == 0 else 0.88), s) for k, s in enumerate(sopra)]
 
 
 @suono
-def musicOpening():
-    # Le tre note con cui comincia, e basta.
-    return pianoforte(1.55, (0, 1.05, 1, ottave("A")), (1, 1.05, 0.95, ottave("G#")), (2, 6, 1, ottave("C#")))
-
-
-@suono
-def musicPhrase():
-    return [
-        # Le tre note con gli accordi in controtempo (battuta 3).
-        pianoforte(1.6, (0, 1.1, 0.9, ottave("A")), (0.5, 0.45, 0.42, RE), (1, 1.1, 0.85, ottave("G#")),
-                   (1.5, 0.45, 0.42, SOL_DIESIS_SETTIMA), (2, 5, 0.9, ottave("C#")), (2.5, 4.5, 0.42, DO_DIESIS_MINORE)),
-        # Gli accordi che scendono (battute 7 e 8).
-        pianoforte(1.5, (0, 0.5, 0.46, SOL_DIESIS_MINORE), (0.5, 0.5, 0.38, MI), (1, 0.5, 0.42, FA_DIESIS_MINORE),
-                   (1.5, 0.5, 0.36, SI_SETTIMA), (2, 0.5, 0.4, MI), (2.5, 0.5, 0.38, MI), (3, 0.5, 0.4, FA_DIESIS_MINORE),
-                   (3.5, 0.5, 0.34, SI_SETTIMA), (4, 0.5, 0.38, MI), (4.5, 0.5, 0.32, DO_DIESIS_MINORE),
-                   (5, 0.55, 0.34, SI_SETTIMA), (5.6, 0.6, 0.27, SOL_DIESIS_SETTIMA), (6.3, 4, 0.29, DO_DIESIS_MINORE)),
+def musicTheme():
+    # Tutta la parte lenta, battute 1-14. Finisce in do diesis minore e si spegne, quindi può ricominciare da capo.
+    la, sol, do = ottave("A"), ottave("G#"), ottave("C#")
+    eco = (RE_SETTIMA, SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE)
+    # Quanto dura un movimento, e la battuta: rallenta dove la frase respira.
+    battute = [
+        (1.55, [(0, 1.05, 0.95, la), (1, 1.05, 0.9, sol), (2, 6, 0.95, do)]),
+        (1.55, [(2.5, 0.48, 0.5, DO_DIESIS_MINORE), (3, 0.48, 0.52, MI), (3.5, 0.48, 0.5, RE_DIESIS)]),
+        (1.55, tre_note((la, sol, do), (*eco, MI, RE_DIESIS))),
+        (1.5, tre_note((la, sol, do), (*eco, SOSPESO, FA_DIESIS_MINORE))),
+        (1.5, tre_note(("C2 C3 C4", ottave("B"), ottave("E")),
+                       ("F#3 A3 E4 F#4 A4 E5", SI_SETTIMA, MI, "D#4 E4 B4 D#5 E5 B5", "C#4 E4 A4 C#5 E5 A5"))),
+        (1.55, tre_note(("E2 E3 E4", "D#2 D#3 D#4"), ("A#3 C#4 G#4 A#4 C#5 G#5", "A#3 C#4 G4 A#4 C#5 G5", SOL_DIESIS_MINORE,
+                                                      "C#4 E4 A4 C#5 E5 A5", FA_DIESIS_MINORE)) + [(2, 4.5, 0.85, sol)]),
+        (1.5, otto_accordi((SOL_DIESIS_MINORE, MI, FA_DIESIS_MINORE, SI_SETTIMA, MI, MI, FA_DIESIS_MINORE, SI_SETTIMA))),
+        (1.6, otto_accordi((MI, DO_DIESIS_MINORE, SI_SETTIMA, SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE, DO_DIESIS_MINORE, MI, RE_DIESIS), 0.9)),
+        (1.55, tre_note((la, sol, do), (*eco, SOSPESO, FA_DIESIS_MINORE))),
+        (1.55, tre_note((la, sol), ("F#3 C4 E4 F#4 A4 E5", SOL_DIESIS_SETTIMA, DO_DIESIS_MINORE, RE, SI_MINORE), 0.95) + [(2, 4.5, 0.8, "C#2 C#3")]),
+        (1.6, otto_accordi((DO_DIESIS_MINORE, "C#3 E3 A3 C#4 E4 A4", SI_MINORE, "B2 F#3 G#3 B3 D4 G#4", "C#3 F#3 A3 C#4 F#4 A4",
+                            "C#3 F#3 A3 C#4 F#4 A4", "E3 F#3 C#4 E4 F#4 C#5", SI_MINORE), 0.9)),
+        (1.6, tre_note(("G2 G3", "G#2 G#3", "C#2 C#3"),
+                       ("E3 A3 C#4 E4 A4", "D#3 F#3 G#3 C4 D#4 G#4", "G#2 E3 C#4", "B2 G#3 E4", "A#2 G3 D#4"))),
+        (1.65, tre_note((la, sol, do), ("F#3 C4 D4", "D#3 F#3 C4", "G#2 E3 C#4", "B2 G#3 E4", "A#2 G3 D#4"), 0.95)),
+        (1.8, tre_note((la, sol), ("F#3 C4 D4", "D#3 F#3 C4"), 0.85) + [(2, 5, 0.75, do), (2.5, 4.5, 0.45, "G#2 E3 C#4")]),
     ]
+    inizio, accordi = 0.0, []
+    for movimento, battuta in battute:
+        accordi += [(inizio + quando * movimento, quanto * movimento, forza, note) for quando, quanto, forza, note in battuta]
+        inizio += 4 * movimento
+    return pianoforte(1, *accordi)
 
 
 @suono
@@ -530,7 +558,8 @@ def _sonorita(x):
     peso = np.abs((1.53512486 - 2.69169619 * z + 1.19839281 * z ** 2) / (1 - 1.69065929 * z + 0.73248077 * z ** 2))
     m = np.fft.irfft(F * peso / np.sqrt(1 + (120 / np.maximum(f, 1e-3)) ** 2), len(x))
     n = int(0.2 * SR)
-    return 10 * np.log10(np.convolve(m ** 2, np.ones(n) / n).max() + 1e-12)
+    somma = np.cumsum(np.pad(m ** 2, (n, n)))
+    return 10 * np.log10((somma[n:] - somma[:-n]).max() / n + 1e-12)
 
 
 def pareggia(x):
@@ -582,7 +611,7 @@ def main():
         cartella = Path(argomenti[i + 1])
         del argomenti[i:i + 2]
     if cartella is None and argomenti:
-        raise SystemExit("Nel gioco si scrivono tutti insieme, in mezzo minuto: per provarne alcuni serve --in CARTELLA.")
+        raise SystemExit("Nel gioco si scrivono tutti insieme, in pochi secondi: per provarne alcuni serve --in CARTELLA.")
     if cartella:
         cartella.mkdir(parents=True, exist_ok=True)
         for n, f in SUONI.items():

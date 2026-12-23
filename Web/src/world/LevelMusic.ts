@@ -1,35 +1,34 @@
 import { SoundManagerInstance } from "../services/SoundInstance";
 import type { SoundName } from "../services/sounds";
 
-/** Quando comincia la prima frase, entrati nel livello. */
-const FIRST_MS = 2000;
-/** Il silenzio fra una frase e l'altra. */
-const SILENCE_MS = [20_000, 40_000] as const;
+/** Quando comincia, entrati nel livello. */
+const START_MS = 2000;
 
 /**
- * Il pianoforte dei livelli all'aperto: una frase ogni tanto e lunghi silenzi, mai un ciclo. Prima le tre note con cui il
- * preludio comincia, poi le altre frasi a caso; nell'ultimo livello solo la chiusa.
+ * Il pianoforte dei livelli all'aperto: la parte lenta del preludio, che finita ricomincia fino alla fine del livello. L'ultimo
+ * livello comincia dalla chiusa, e poi le alterna.
  */
 export class LevelMusic {
-  private _next: SoundName;
-  private _current: SoundName | null = null;
-  private _leftMs = FIRST_MS;
+  private readonly _pieces: readonly SoundName[];
+  private _index = 0;
+  private _isStarted = false;
+  private _waitMs = START_MS;
 
   constructor(isLastLevel: boolean) {
-    this._next = isLastLevel ? "musicEnding" : "musicOpening";
+    this._pieces = isLastLevel ? ["musicEnding", "musicTheme"] : ["musicTheme"];
   }
 
   update(deltaMS: number): void {
-    // Il silenzio si conta da quando la frase è finita.
-    if (this._current && SoundManagerInstance.isPlaying(this._current)) return;
-    this._current = null;
-    this._leftMs -= deltaMS;
-    if (this._leftMs > 0) return;
-    SoundManagerInstance.play(this._next);
-    // Ancora in scarico, o audio del browser ancora chiuso: riprova al prossimo fotogramma.
-    if (!SoundManagerInstance.isPlaying(this._next)) return;
-    this._current = this._next;
-    if (this._next === "musicOpening") this._next = "musicPhrase";
-    this._leftMs = SILENCE_MS[0] + Math.random() * (SILENCE_MS[1] - SILENCE_MS[0]);
+    this._waitMs -= deltaMS;
+    if (this._waitMs > 0) return;
+    const piece = this._pieces[this._index]!;
+    if (SoundManagerInstance.isPlaying(piece)) {
+      this._isStarted = true;
+      return;
+    }
+    // Non è ancora partito se il file è in scarico o l'audio del browser è chiuso: allora si riprova lo stesso pezzo.
+    if (this._isStarted) this._index = (this._index + 1) % this._pieces.length;
+    this._isStarted = false;
+    SoundManagerInstance.play(this._pieces[this._index]!);
   }
 }
