@@ -6,6 +6,7 @@ import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CANDLE_FLAME } from "../lighting/candleFlame";
 
@@ -125,6 +126,7 @@ export class Player extends Character {
   playDeath(): void {
     if (!this.isDying || this._deathPlaying) return;
     this._deathPlaying = true;
+    SoundManagerInstance.play("markDeath");
     this._hideShadow();
     this._setFlip(false);
     this._animations.forcePlay("Dying");

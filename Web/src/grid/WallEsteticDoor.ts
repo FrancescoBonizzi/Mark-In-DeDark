@@ -1,4 +1,6 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { SoundManagerInstance } from '../services/SoundInstance';
+import type { SoundName } from '../services/sounds';
 import { LinkDirection } from './enums';
 import type { IWall } from './IWall';
 import type { Fotogrammi, UscitaCatene } from './LevelConfig';
@@ -137,6 +139,10 @@ export class WallEsteticDoor implements IWall {
         this.hullRects = [ombra];
     }
 
+    /** Il rumore dei battenti che si aprono: dipende da cosa sono fatti. */
+    openSound: SoundName = 'doorOpen';
+    private _isOpening = false;
+
     get isOpen(): boolean { return this._isOpen; }
 
     /** Quanto dura `unlock`: catene che cadono e svaniscono, col lucchetto che svanisce, battenti che si aprono. */
@@ -205,6 +211,7 @@ export class WallEsteticDoor implements IWall {
             return;
         }
         this._unlockMs = 0;
+        if (this._chainsSprite) SoundManagerInstance.play('chainsFall');
     }
 
     update(deltaMS: number): void {
@@ -239,6 +246,10 @@ export class WallEsteticDoor implements IWall {
         }
         for (const s of [this._padlockSprite, this._padlockNormalSprite, this._chainsSprite, this._chainsNormalSprite]) {
             if (s) s.visible = false;
+        }
+        if (!this._isOpening) {
+            this._isOpening = true;
+            SoundManagerInstance.play(this.openSound);
         }
         // I battenti si aprono, poi il portone è aperto.
         const i = Math.floor((t - this._fineCateneMs) / FOTOGRAMMA_APERTURA_MS);

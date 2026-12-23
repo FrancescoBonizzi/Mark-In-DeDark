@@ -5,6 +5,7 @@ import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
 import { CANDLE_FLAME } from '../lighting/candleFlame';
+import { SoundManagerInstance } from '../services/SoundInstance';
 import { FEET_BELOW_CENTER } from '../world/pixelGrid';
 
 
@@ -28,6 +29,7 @@ export class Candle {
     private _isDying = false;
     private _dyingElapsed = 0;
     private _DYING_DURATION_MS = 3000;
+    private _stopDyingSound: (() => void) | null = null;
 
     /** Dice se il nemico che ha scelto questa candela la vuole ancora; lo imposta KillCandleAI. */
     isStillFollowed: (() => boolean) | null = null;
@@ -91,6 +93,8 @@ export class Candle {
         if (this._isDying) return;
         this._isDying = true;
         this._DYING_DURATION_MS = durationMS;
+        // Spenta in un colpo (Ghost, carica del Taurus) si sente solo il soffio.
+        if (durationMS >= 1000) this._stopDyingSound = SoundManagerInstance.play('candleDying', this.surroundingLight.position);
     }
 
     /** Solo la fiamma e la sua luce: a mondo fermo la candela tremola ma non si consuma. */
@@ -113,6 +117,10 @@ export class Candle {
             this._sprite.alpha = alpha;
             syncNormalTwin(this._sprite, this._normalSprite);
             this.surroundingLight.opacity = alpha;
+            if (this.isDead) {
+                this._stopDyingSound?.();
+                SoundManagerInstance.play('candleOut', this.surroundingLight.position);
+            }
         }
     }
 

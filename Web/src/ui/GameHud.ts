@@ -1,5 +1,6 @@
 import type { Texture } from "pixi.js";
 import type { GameCell } from "../grid/GameCell";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
 import { GameTexts } from "./GameTexts";
 import { TextBox } from "./TextBox";
@@ -152,6 +153,7 @@ export class GameHud {
   onCellText(cell: GameCell, text: string, isMemory: boolean): void {
     if (!this._thought.has(cell)) {
       this._thought.add(cell);
+      SoundManagerInstance.play(isMemory ? "memoryFound" : "textAppears");
       this._textBox.show(text, isMemory);
       this._pages.addToDiary({ text, isMemory });
       this._diaryKey.classList.add("tasto--nuovo");

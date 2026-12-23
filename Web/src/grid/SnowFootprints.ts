@@ -3,14 +3,12 @@ import { getTexture } from "../assets/AssetsLoader";
 import type { Character } from "../characters/Character";
 import { CharacterState } from "../characters/CharacterState";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS, toGamePixel } from "../world/pixelGrid";
-import { CELL_SIZE } from "./GameCell";
+import { StepCounter } from "../world/StepCounter";
 import type { GameGrid } from "./GameGrid";
 import { Z_GROUND_FOOTPRINTS } from "./ZIndexCalculator";
 
 /** La neve che cade riempie un'impronta in questo tempo: sbiadisce piano fino a sparire. */
 const FILL_SECONDS = 120;
-/** Due passi per cella, come il ciclo di camminata di Mark (Player.ts). */
-const STEP_UNITS = CELL_SIZE / 2;
 /** Mezza distanza fra i due piedi, di traverso al passo, in pixel di gioco. */
 const FOOT_SPREAD = 3;
 
@@ -63,11 +61,8 @@ export class SnowFootprints {
   private readonly _textures: Record<Direction, FootprintTextures>;
   private readonly _footprints: Footprint[] = [];
   private readonly _snowMasks = new Map<Texture, SnowMask>();
-  /** Distanza da percorrere prima del prossimo passo: il primo cade a un quarto di cella. */
-  private _untilNextStep = STEP_UNITS / 2;
+  private readonly _steps = new StepCounter();
   private _leftFoot = false;
-  private _lastX: number | null = null;
-  private _lastY: number | null = null;
 
   constructor(sheets: Spritesheet[], grid: GameGrid) {
     this._grid = grid;
@@ -95,21 +90,9 @@ export class SnowFootprints {
       for (const sprite of footprint.sprites) sprite.alpha = alpha;
     }
 
-    const { x, y } = walker.worldCenter;
     const direction = directionOf(walker.state);
-    if (direction === null || walker.isDying || walker.isDead || walker.isFallingInTrap || this._lastX === null) {
-      // Ripartendo, il primo passo cade di nuovo a un quarto di cella.
-      if (direction === null) this._untilNextStep = STEP_UNITS / 2;
-      this._lastX = x;
-      this._lastY = y;
-      return;
-    }
-
-    this._untilNextStep -= Math.hypot(x - this._lastX, y - (this._lastY ?? y));
-    this._lastX = x;
-    this._lastY = y;
-    if (this._untilNextStep > 0) return;
-    this._untilNextStep += STEP_UNITS;
+    if (!this._steps.update(walker) || direction === null) return;
+    const { x, y } = walker.worldCenter;
     this._leftFoot = !this._leftFoot;
 
     // Il piede sinistro sta a sinistra di chi cammina: guardando in giù è a destra sullo schermo.

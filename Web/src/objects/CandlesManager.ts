@@ -4,6 +4,7 @@ import { GameCell } from '../grid/GameCell';
 import { CELL_SIZE } from '../grid/GameCell';
 import { ShadowSystem } from '../lighting/ShadowSystem';
 import { GameGrid } from '../grid/GameGrid';
+import { SoundManagerInstance } from '../services/SoundInstance';
 import { CharacterActions } from '../interaction/CharacterActions';
 
 /** Manages placed candles and the player's candle inventory. */
@@ -68,6 +69,7 @@ export class CandlesManager {
         this.candles.push(candle);
         this._shadowSystem.addLight(candle.surroundingLight);
         this._leftCandles--;
+        SoundManagerInstance.play('candlePlace');
         return true;
     }
 

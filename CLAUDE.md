@@ -25,6 +25,15 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
 - **Menu** (`src/ui/menuScene.ts`, `menuKeys.ts`): ogni pagina fuori dal gioco passa da `renderMenuScene`, che dà scena,
   voci e tasti (frecce, Invio, Esc). Le scene (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`.
 
+## Suoni
+
+Gli mp3 in `Web/public/assets/sounds/` e `Web/src/generatedSounds.ts` sono generati, non si toccano a mano: li fa
+`strumenti/genera-suoni.py` (stesso `.venv` degli sprite, più `numpy`; serve `ffmpeg`) dalle registrazioni CC0 in
+`Web/suoni/` e da sintesi. Si committano insieme. Una registrazione nuova si aggiunge a `Web/suoni/FONTI.md`, solo se
+la licenza permette di ridistribuirla. Un suono è una funzione `@suono` del generatore più il suo volume in
+`src/services/sounds.ts`. In gioco: `SoundManagerInstance.play(nome, posizione)` nel punto dell'evento; passi e voci
+dei mostri li fa `src/world/WorldSounds.ts`.
+
 ## Sprite e atlas
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza

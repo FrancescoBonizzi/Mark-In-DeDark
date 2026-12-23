@@ -8,8 +8,8 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 2. Cerco di non farmi toccare dai mostri altrimenti muoio, ho bisogno di un giusto timing dei movimenti per passare in alcune aree
 3. Piazzo una candela per attirare/distrarre/bloccare alcuni mostri e superarli
 4. Piazzo una candela sulla trappola temporizzata così i mostri che si fermano per distruggerla fanno scattare la trappola e muoiono
-5. Quando incontro lo Scheletro, cerco di passare quando è di spalle e non sono in linea di vista, altrimenti mi insegue, più veloce di me. Se mi insegue giro un angolo: quando non mi vede più, se ne va. La prima volta l'angolo deve stare a un paio di passi
-6. Attiro il Taurus in alcune direzioni per fargli rompere un muro
+5. Quando incontro lo Scheletro, cerco di passare quando non guarda verso di me: vede solo dritto davanti a sé, quindi gli si passa anche di fianco. Se mi vede mi insegue, più veloce di me. Se mi insegue giro un angolo: quando non mi vede più, se ne va. La prima volta l'angolo deve stare a un paio di passi
+6. Attiro il Taurus in alcune direzioni per fargli rompere un muro. Prima lo vedo succedere: il primo muro si apre da solo mentre passo, il secondo lo apro apposta
 7. Attiro un mostro nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui. Vale per tutti, Taurus compreso, tranne il Ghost, che vola
 8. Sto fermo immobile quando il fantasma sta per attraversarmi, così mi passa attraverso. Se camminiamo insieme, muoio. Quindi capisco che devo alternare momenti in cui cammino e momenti in cui aspetto (meccanica controintuitiva, ma per farla capire basta un testo)
 
@@ -18,6 +18,19 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 - **Piccoli e densi**: 60-140 celle, da uno a due minuti e mezzo giocati bene. Verso la fine cresce la difficoltà, non la strada: non ci sono salvataggi a metà, e morire in fondo a un livello lungo fa rifare tutto.
 - **Candele**: quelle necessarie più una, così un errore è perdonato. Dove si passa anche senza se ne dà una sola, come aiuto: basta per un tentativo. Nessuna dove non servono (il solo Ghost non le insegue). Solo «La privazione» e «Il Ventre del Padre» danno quelle giuste e basta.
 - **Un livello insegna, il successivo combina.** La prima volta che una meccanica compare, è l'unico modo di passare e sbagliare i tempi non uccide.
+
+## Il percorso (dal livello 7 in poi)
+
+- **Sempre avanti.** Un ostacolo superato non si risupera: chiave e uscita stanno in fondo, una dopo l'altra. Tornare indietro dopo la fatica di arrivare è frustrante. Si torna sui propri passi solo per un ricordo, o per il vicolo corto della chiave quando il vicolo è la prova.
+- **La difficoltà sale a gradini piccoli.** Il primo ostacolo di un livello è più facile dell'ultimo del livello prima, e mai due nemici addosso al primo incrocio.
+- **Una meccanica nuova si vede prima di doverla usare.** Il giocatore non sa ciò che sa chi ha fatto il livello: se per proseguire serve un gesto mai visto, pensa di essere bloccato. La prima volta succede da sé, camminando dove si camminerebbe comunque, e senza rischio; la seconda è lui a farla succedere.
+- **Fra un riparo e l'altro, poca strada.** Un riparo è un posto dove si può aspettare per sempre: una nicchia, una cornice con la grata, un angolo. Nei passaggi a tempo, fra due ripari:
+  - al massimo 8-10 celle allo scoperto;
+  - il momento buono dura almeno 2 secondi all'inizio di un livello, almeno 1,2 dopo, e si riconosce guardando (il nemico si gira, sparisce dietro un angolo);
+  - si aspetta al massimo una dozzina di secondi.
+
+  Da dove vengono: 8 celle con 5 secondi di margine, dietro la grata del livello 7, sono state giudicate un buon tempismo; 9 celle con 1,2 secondi, come primo ostacolo, troppo ostiche; 23 celle senza ripari, impossibili.
+- **Il ricordo si prende dove si può respirare**: mai in un vicolo con un inseguitore alle spalle, né sulla strada di un nemico.
 
 ## Trigger di testo / Come veicolare la storia
 
@@ -68,16 +81,18 @@ I pacchi di candele non hanno una luce loro: al buio si vedono solo se qualcosa 
 
 ### Scheletro
 
-- **Personalità:** patrugliante con visuale lineare — ti insegue se ti vede in linea retta
+- **Personalità:** patrugliante con visuale lineare — ti insegue se ti vede in linea retta, e basta un angolo per seminarlo
 - **Spegne candele:** sì, se sono nel suo raggio di ricerca
-- **Vede il giocatore:** sì, su linea orizzontale o verticale senza ostacoli
+- **Vede il giocatore:** sì, ma solo dritto davanti a sé, senza ostacoli in mezzo: né di fianco né alle spalle, nemmeno mentre insegue
 - **Luce propria:** sì
 
 ### Taurus
 
 - **Personalità:** guardiano lento che carica in linea retta quando ti vede. Abbatte i muri rompibili nella sua traiettoria.
 - **Spegne candele:** sì, caricandole quando le vede in linea retta
-- **Vede il giocatore:** sì, solo su linea orizzontale o verticale
+- **Vede il giocatore:** sì, su linea orizzontale o verticale, davanti e ai lati; non alle spalle
+- **Tempi:** un secondo di preparazione, poi 0,1 s per cella: correre via lungo la sua linea non basta mai, bisogna uscirne di lato
+- **Come si usa:** il corridoio in cui carica è largo 2 celle, o ha una rientranza ogni 2-3; mai un corridoio lungo da una cella. Il muro fragile sta in fondo alla sua linea, con un braciere per lato e mai davanti: fa luce da sé dalle crepe, ma il giocatore deve notarlo da lontano
 - **Luce propria:** sì
 
 ### Ghost

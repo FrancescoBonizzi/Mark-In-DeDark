@@ -3,6 +3,7 @@ import { SpriteAnimation } from "../animation/SpriteAnimation";
 import { getTexture } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
 import { TriggerObject } from "./TriggerObject";
 
@@ -30,6 +31,8 @@ export class TimedBreakableTrap extends TriggerObject {
   private readonly _lightMapSprites: Sprite[] = [];
 
   private readonly _container: Container;
+  private readonly _center: { x: number; y: number };
+  private _stopCracking: (() => void) | null = null;
 
   constructor(
     sheets: Spritesheet[],
@@ -47,6 +50,7 @@ export class TimedBreakableTrap extends TriggerObject {
     super(new Rectangle(cx - 30, cy - 30, 60, 60), false, affectedCharacters);
 
     this._container = container;
+    this._center = { x: cx, y: cy };
 
     this._holeTrap = new InstantlyDieTrap(
       sheets,
@@ -116,6 +120,7 @@ export class TimedBreakableTrap extends TriggerObject {
   protected _onTrigger(_character: Character, deltaMS: number): void {
     if (this._breakState === BreakState.Idle) {
       this._breakState = BreakState.GoingToBreak;
+      this._stopCracking = SoundManagerInstance.play("trapCrack", this._center);
       this._elapsed = 0;
       return;
     }
@@ -128,6 +133,7 @@ export class TimedBreakableTrap extends TriggerObject {
   protected override _onTriggerLeft(): void {
     if (this._breakState === BreakState.GoingToBreak) {
       this._breakState = BreakState.Idle;
+      this._stopCracking?.();
       this._elapsed = 0;
       this._coverSprite.texture = this._coverAnim.currentFrame;
     }
@@ -148,6 +154,8 @@ export class TimedBreakableTrap extends TriggerObject {
         this._coverSprite.texture = this._coverAnim.currentFrame;
         if (this._elapsed >= BREAK_TIME_MS) {
           this._breakState = BreakState.Breaking;
+          this._stopCracking?.();
+          SoundManagerInstance.play("trapCollapse", this._center);
           this._breakingAnim.reset();
           this._coverSprite.texture = this._breakingAnim.currentFrame;
           this._brokenSprite.visible = true;

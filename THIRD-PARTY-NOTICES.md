@@ -35,3 +35,9 @@ SOFTWARE.
 - File: `Web/public/assets/fonts/VT323-latin.woff2`
 - Autore: Peter Hull
 - Licenza: SIL Open Font License 1.1, testo in [`OFL-vt323.txt`](Web/public/assets/fonts/OFL-vt323.txt)
+
+## Registrazioni degli effetti sonori
+
+- File: `Web/suoni/`, da cui `Web/strumenti/genera-suoni.py` ricava `Web/public/assets/sounds/`
+- Autori e pagine di ognuna: [`Web/suoni/FONTI.md`](Web/suoni/FONTI.md)
+- Licenza: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.it)

@@ -6,6 +6,16 @@ riferimento; i personaggi con OpenAI per il primo frame (l'originale rifatto con
 Diffusion per tutte le animazioni, che Francesco rivede segnalando i frame da rigenerare. Gli originali dei primi sprite sono nel
 backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
+## Prossimo passo
+
+**Francesco prova a mano tutti i livelli**, dal 1 al 18, e si correggono finché non sono definitivi. La grafica delle
+ambientazioni dalla 4 in poi si fa per ultima e insieme (deciso il 23/12/2026): i pezzi da disegnare si contano dai livelli
+definitivi, e ridisegnarli dopo ogni cambio di livello sarebbe lavoro buttato. Suoni e segnale del muro fragile sono approvati.
+
+Intanto, in una PR sua: una **musica** molto di sottofondo nei soli livelli 1, 2 e 18, quelli all'aperto. Frasi rade del
+preludio in do diesis minore di Rachmaninov (la parte lenta; nel 18 la chiusa), fra lunghi silenzi. Francesco sceglie a
+orecchio fra il disco che incise nel 1919 e un pianoforte campionato; le incisioni del 1921 e del 1928 no, per i diritti.
+
 ## Decisioni prese
 
 - **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
@@ -105,8 +115,3 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
   luccica a terra (oggetto Ricordo, 22/12/2026). Uno per livello, dal 2 al 17.
-
-## Vincolo aperto
-
-I livelli 7-18 sono bozze (`TODO_UMANI_LIVELLI.md`): i pezzi di un'ambientazione si contano solo dopo che Francesco ha
-provato i suoi livelli.

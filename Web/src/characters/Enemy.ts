@@ -7,6 +7,7 @@ import type { Player } from './Player';
 import type { CandlesManager } from '../objects/CandlesManager';
 import type { Candle } from '../objects/Candle';
 import type { IEnemyAI } from '../ai/IEnemyAI';
+import { SoundManagerInstance } from '../services/SoundInstance';
 import { IdleAI } from '../ai/IdleAI';
 import { KillCandleAI } from '../ai/KillCandleAI';
 import { ChargeDirectionAI } from '../ai/ChargeDirectionAI';
@@ -170,6 +171,7 @@ export abstract class Enemy extends Character {
         if (this._gameFinished) {
             if (this._killStrikesLeft > 0 && this.isAttacking && this._animations.currentAnimation?.isFinished) {
                 this._killStrikesLeft--;
+                SoundManagerInstance.play('strike');
                 this._animations.forcePlay(this._animations.currentName);
             }
             super.update(deltaMS);
@@ -202,6 +204,8 @@ export abstract class Enemy extends Character {
             this._drawInFrontOf = this._player;
             this._killStrikesLeft = this._killStrikes - 1;
             this._player.die();
+            SoundManagerInstance.play('markCaught');
+            SoundManagerInstance.play('strike');
             this.currentAI = new IdleAI();
             this._gameFinished = true;
             this._stopCurrentMovement();

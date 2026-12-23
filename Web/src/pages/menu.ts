@@ -1,6 +1,7 @@
 import { AssetsRoot } from "../assets/constants";
 import { isAudioUnlocked, onAudioUnlock, unlockHowler } from "../services/AudioUnlocker";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { menuLink, renderMenuScene } from "../ui/menuScene";
 import router from "./router";
 
@@ -23,9 +24,15 @@ export function renderMenuPage(container: HTMLElement) {
   // Il browser accende l'audio solo dopo un gesto: qualunque tasto o clic basta, il pulsante lo dice a chi lo cerca.
   const audioButton = container.querySelector<HTMLButtonElement>("#audio-button")!;
   const showState = () => {
-    audioButton.textContent = isAudioUnlocked() ? "Audio attivo" : "Attiva audio";
+    audioButton.textContent = isAudioUnlocked() && !SoundManagerInstance.isMuted ? "Audio attivo" : "Attiva audio";
   };
   showState();
   onAudioUnlock(showState);
-  audioButton.addEventListener("click", unlockHowler);
+  audioButton.addEventListener("click", () => {
+    // Prima di tutto: Safari accende l'audio solo dentro il gesto.
+    void unlockHowler();
+    // Chi li ha spenti dalla pausa li ritrova anche da qui.
+    if (SoundManagerInstance.isMuted) SoundManagerInstance.setMuted(false);
+    showState();
+  });
 }

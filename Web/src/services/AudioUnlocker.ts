@@ -32,8 +32,6 @@ export const unlockHowler = async () => {
         try { src.start(0); } catch {}
         src.disconnect();
     }
-
-    Howler.mute(false);
 }
 
 let unlocked = false;

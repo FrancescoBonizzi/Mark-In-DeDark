@@ -4,7 +4,6 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameGrid } from '../grid/GameGrid';
 import type { CandlesManager } from '../objects/CandlesManager';
 import { SoundManagerInstance } from '../services/SoundInstance';
-import { AssetsRoot } from '../assets/constants';
 
 const CHARGE_SPEED_MS = 100;       // 0.1s per cell
 const START_DURATION_MS = 1000;    // Wind-up time
@@ -55,7 +54,7 @@ export class ChargeDirectionAI implements IEnemyAI {
 
         // Play charge wind-up animation
         enemy.playAnimationIfExists(this._chargeAnimName(), this._direction === CharacterActions.Left);
-        SoundManagerInstance.play('taurusCharge', `${AssetsRoot}assets/sounds/effects/TaurusStartingCharge.wav`, { volume: 0.6 });
+        SoundManagerInstance.play('taurusCharge', enemy.worldCenter);
     }
 
     update(enemy: Enemy, deltaMS: number): CharacterActions {
@@ -94,9 +93,11 @@ export class ChargeDirectionAI implements IEnemyAI {
 
                     // Check if passable
                     if (!this._grid.isPassableWithAction(cell, this._direction)) {
-                        // Hit a wall — break it if breakable
-                        this._grid.breakWall(cell, this._direction);
-                        this._onShake?.(15);
+                        // Il crollo si deve distinguere dall'urto contro un muro che resta in piedi: un suono solo, il
+                        // suo, e una scossa più forte.
+                        const collapsed = this._grid.breakWall(cell, this._direction);
+                        SoundManagerInstance.play(collapsed ? 'wallBreak' : 'taurusImpact', enemy.worldCenter);
+                        this._onShake?.(collapsed ? 32 : 15);
                         this._transitionToStunned(enemy);
                         return CharacterActions.Idle;
                     }
