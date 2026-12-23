@@ -2,7 +2,6 @@
 
     strumenti/.venv/bin/python strumenti/genera-suoni.py                                # tutti, nel gioco
     strumenti/.venv/bin/python strumenti/genera-suoni.py --in CARTELLA [key ghost]      # prove: chi comincia così
-    strumenti/.venv/bin/python strumenti/genera-suoni.py --in CARTELLA --alternative    # le versioni da confrontare
 
 Servono numpy (`pip install numpy`) e ffmpeg. Scrive `public/assets/sounds/<nome>.mp3` (o `<nome>_K.mp3`, se il suono
 ha varianti) e `src/generatedSounds.ts`, con le varianti e la durata dei cicli. I file escono tutti con la stessa
@@ -32,18 +31,18 @@ MARGINE_CICLO = 0.1
 # --- mattoni -------------------------------------------------------------------------------------------------------
 
 @lru_cache(None)
-def _leggi(nome, canali):
+def _leggi(nome):
     trovati = [p for p in SORGENTI.rglob(nome + ".*")]
     if len(trovati) != 1:
         raise SystemExit(f"{nome}: {len(trovati)} sorgenti in {SORGENTI}")
-    b = subprocess.run(["ffmpeg", "-v", "error", "-i", str(trovati[0]), "-ac", str(canali), "-ar", str(SR), "-f", "f32le", "-"],
+    b = subprocess.run(["ffmpeg", "-v", "error", "-i", str(trovati[0]), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                        capture_output=True, check=True).stdout
-    return np.frombuffer(b, np.float32).astype(np.float64).reshape(-1, canali)
+    return np.frombuffer(b, np.float32).astype(np.float64)
 
 
 def reg(nome, tono=1.0, da=0.0, a=None, g=1.0):
     """Una registrazione, a picco 1: `tono` 0.5 = un'ottava sotto e lunga il doppio; `da` e `a` in secondi, prima del tono."""
-    x = _leggi(nome, 1)[:, 0]
+    x = _leggi(nome)
     x = x[int(da * SR):None if a is None else int(a * SR)]
     if tono != 1.0:
         x = np.interp(np.arange(0, len(x) - 1, tono), np.arange(len(x)), filtro(x, alto=min(20000, 20000 / tono)))
@@ -53,26 +52,40 @@ def reg(nome, tono=1.0, da=0.0, a=None, g=1.0):
     return sfuma(x, 0.002, min(0.03, len(x) / SR / 4)) * g
 
 
+def allunga(x, quanto):
+    """Più lungo `quanto` volte senza cambiare il tono."""
+    b = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={1 / quanto}", "-f", "f32le", "-"],
+                       input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(b, np.float32).astype(np.float64)
+
+
+def scivola(x, da, a):
+    """Il tono passa da `da` ad `a` lungo il suono, con un tremolio leggero: una voce che non ce la fa a stare ferma."""
+    n = int(2 * len(x) / (da + a))
+    passo = np.linspace(da, a, n) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * np.arange(n) / SR))
+    dove = np.cumsum(passo)
+    return sfuma(np.interp(dove[dove < len(x) - 1], np.arange(len(x)), x), 0.03, 0.12)
+
+
 def filtro(x, basso=None, alto=None, ordine=4):
     """Taglia sotto `basso` e sopra `alto` (Hz)."""
-    F = np.fft.rfft(x, axis=0)
+    F = np.fft.rfft(x)
     f = np.fft.rfftfreq(len(x), 1 / SR)
     m = np.ones_like(f)
     if basso:
         m *= 1 / np.sqrt(1 + (basso / np.maximum(f, 1e-3)) ** (2 * ordine))
     if alto:
         m *= 1 / np.sqrt(1 + (f / alto) ** (2 * ordine))
-    return np.fft.irfft(F * (m if x.ndim == 1 else m[:, None]), len(x), axis=0)
+    return np.fft.irfft(F * m, len(x))
 
 
 def sfuma(x, entra=0.005, esce=0.05):
     x = x.copy()
     n, m = min(len(x), int(entra * SR)), min(len(x), int(esce * SR))
-    forma = (slice(None),) + (None,) * (x.ndim - 1)
     if n:
-        x[:n] *= np.linspace(0, 1, n)[forma]
+        x[:n] *= np.linspace(0, 1, n)
     if m:
-        x[-m:] *= (np.linspace(1, 0, m) ** 1.5)[forma]
+        x[-m:] *= np.linspace(1, 0, m) ** 1.5
     return x
 
 
@@ -136,33 +149,19 @@ def ciclo(x, sfumata=1.5):
     # Un giro lungo un numero intero di centesimi di secondo, così in millisecondi è esatto.
     x = x[:n + (len(x) - n) // (SR // 100) * (SR // 100)]
     t = np.linspace(0, np.pi / 2, n)
-    if x.ndim == 2:
-        t = t[:, None]
     corpo = x[:-n].copy()
     corpo[:n] = corpo[:n] * np.sin(t) + x[-n:] * np.cos(t)
     return np.concatenate([corpo[-m:], corpo, corpo[:m]])
-
-
-def stereo(sinistra, destra):
-    n = min(len(sinistra), len(destra))
-    return np.stack([sinistra[:n], destra[:n]], axis=1)
 
 
 # --- i suoni -------------------------------------------------------------------------------------------------------
 # Un suono è una funzione che restituisce una traccia o la lista delle sue varianti. Il nome è quello di sounds.ts.
 
 SUONI = {}
-ALTERNATIVE = {}
 
 
 def suono(f):
     SUONI[f.__name__] = f
-    return f
-
-
-def alternativa(f):
-    """Una versione scartata, o ancora da scegliere: esce solo con --alternative."""
-    ALTERNATIVE[f.__name__] = f
     return f
 
 
@@ -336,9 +335,17 @@ def zombieStep():
 
 @suono
 def zombieMoan():
-    # Voce acuta e rallentata: un bambino che si lamenta piano, non un mostro che ruggisce (docs/STORIA.md).
-    return [stanza(filtro(insieme((0, reg("ooh", t)), (0.1, reg("breath", 0.5, g=0.3))), 120, 2600), 1.5, 0.45, 2500, k)
-            for k, t in enumerate((0.72, 0.62, 0.8))]
+    # Un bambino che si lamenta piano, non un mostro che ruggisce (docs/STORIA.md): la voce sta fra 300 e 420 Hz. Sotto i
+    # 250 diventa quella di un adulto.
+    def lamento(da, a, quanto):
+        return scivola(allunga(reg("ooh"), quanto), da, a)
+    fiato = reg("breath", 1.3, g=0.12)
+    versi = [
+        [(0, lamento(1.5, 1.2, 1.9)), (0.1, fiato)],
+        [(0, lamento(1.4, 1.3, 1.1) * 0.7), (0.75, lamento(1.55, 1.2, 1.6)), (0.8, fiato)],
+        [(0, lamento(1.3, 1.5, 1.6)), (0.05, fiato)],
+    ]
+    return [stanza(filtro(insieme(*v), 200, 4500), 1.5, 0.35, 3500, k) for k, v in enumerate(versi)]
 
 
 @suono
@@ -393,9 +400,8 @@ def goblinVoice():
 
 @suono
 def ghostLoop():
-    # Un fiato lontano che non finisce mai.
-    x = np.concatenate([reg("ghostbreath", 0.7), reg("ghostbreath", 0.62)[::-1]])
-    return ciclo(stanza(filtro(x, 250, 3000), 2.5, 0.8, 2500), 1.2)
+    # Canticchia a bocca chiusa, come chi si fa coraggio nel nascondiglio.
+    return ciclo(stanza(filtro(reg("ghostly_humming", 1.5, da=14, a=32), 180, 2200), 2.5, 0.7, 2200), 1.2)
 
 
 @suono
@@ -415,43 +421,6 @@ def strike():
 @suono
 def brazierLoop():
     return ciclo(filtro(reg("fire", a=14), 180, 9000) + 0.15 * rumore(14, 120, 500, 50), 1.5)
-
-
-def _vento(nome, da):
-    return filtro(reg(nome, 0.8, da=da, a=da + 21), 60, 2500)
-
-
-@suono
-def windLoop():
-    return ciclo(stereo(_vento("wind1", 0), _vento("wind3", 0)), 3)
-
-
-def _castello(secondi=24):
-    """Aria ferma sotto la pietra: un fondo grave che respira piano, e uno spiffero."""
-    t = np.arange(int(secondi * SR)) / SR
-    canali = []
-    for k in (0, 1):
-        fondo = rumore(secondi, 30, 140, 60 + k, 2) * (0.8 + 0.2 * np.sin(2 * np.pi * t / 12 + k))
-        spiffero = rumore(secondi, 280, 700, 70 + k) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 8 + 2 * k)) ** 2
-        canali.append(fondo + 0.16 * spiffero)
-    return stereo(*canali)
-
-
-@suono
-def castleLoop():
-    return ciclo(_castello(), 3)
-
-
-@suono
-def wombLoop():
-    # Il Ventre del Padre: lo stesso fondo, e sotto un cuore lento, 45 battiti al minuto.
-    x = _castello(24 + 3)
-    battito = filtro(insieme((0, tonfo(62, 38, 0.4)), (0.3, tonfo(54, 34, 0.45) * 0.7)), None, 160)
-    cuore = np.zeros(len(x))
-    for k in range(int(27 / (4 / 3))):
-        i = int(k * 4 / 3 * SR)
-        cuore[i:i + len(battito)] += battito[:len(cuore) - i]
-    return ciclo(x * 0.7 + cuore[:, None] * 0.8, 3)
 
 
 @suono
@@ -495,29 +464,11 @@ def textAppears():
     return filtro(reg("paper_03", 0.9), 400, 6000)
 
 
-# Le versioni da confrontare
-
-@alternativa
-def zombieMoan_mostro():
-    return stanza(filtro(reg("monster_04", 0.85), 50, 1500), 1.5, 0.4, 1800)
-
-
-@alternativa
-def ghostLoop_ninnananna():
-    # Canticchia piano, come chi si fa coraggio nel nascondiglio.
-    return ciclo(stanza(filtro(reg("ghostly_humming", 1.5, da=14, a=32), 180, 2200), 2.5, 0.7, 2200), 1.2)
-
-
-@alternativa
-def memoryFound_soffio():
-    return stanza(insieme((0, filtro(reg("ghostbreath", 1.4, da=0.8, a=2.4, g=0.6), 500, 5000)), (0.2, filtro(reg("gong_01", 1.8, g=0.5), 600, 4000))), 2.2, 0.5, 4500)
-
-
 # --- uscita --------------------------------------------------------------------------------------------------------
 
 def _sonorita(x):
     """Il volume dei 50 ms più forti, pesato come l'orecchio: i gravi sotto 150 Hz contano poco."""
-    m = filtro(x if x.ndim == 1 else x.mean(axis=1), 150, 9000, 1)
+    m = filtro(x, 150, 9000, 1)
     n = int(0.05 * SR)
     e = np.convolve(m ** 2, np.ones(n) / n, "same")
     return np.sqrt(e.max())
@@ -534,15 +485,14 @@ def pareggia(x):
 
 def taglia_silenzio(x):
     """La coda che non si sente più."""
-    e = np.abs(x if x.ndim == 1 else x.max(axis=1))
+    e = np.abs(x)
     ultimo = np.nonzero(e > e.max() * 0.004)[0][-1]
     return sfuma(x[:ultimo + 1], 0, 0.03)
 
 
 def scrivi(x, dove):
-    canali = 1 if x.ndim == 1 else 2
     with tempfile.NamedTemporaryFile(suffix=".mp3") as t:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(canali), "-i", "-", "-map_metadata", "-1",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-map_metadata", "-1",
                         "-c:a", "libmp3lame", "-q:a", "5", "-fflags", "+bitexact", t.name], input=x.astype(np.float32).tobytes(), check=True)
         dove.write_bytes(Path(t.name).read_bytes())
 
@@ -569,15 +519,11 @@ def main():
         i = argomenti.index("--in")
         cartella = Path(argomenti[i + 1])
         del argomenti[i:i + 2]
-    quali = SUONI
-    if "--alternative" in argomenti:
-        argomenti.remove("--alternative")
-        quali = ALTERNATIVE
-    if cartella is None and (argomenti or quali is ALTERNATIVE):
+    if cartella is None and argomenti:
         raise SystemExit("Nel gioco si scrivono tutti insieme, in pochi secondi: per provarne alcuni serve --in CARTELLA.")
     if cartella:
         cartella.mkdir(parents=True, exist_ok=True)
-        for n, f in quali.items():
+        for n, f in SUONI.items():
             if not argomenti or any(n.startswith(a) for a in argomenti):
                 genera(n, f, cartella)
         return

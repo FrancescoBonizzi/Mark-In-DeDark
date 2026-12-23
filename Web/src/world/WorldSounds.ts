@@ -10,10 +10,9 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import type { SoundName } from "../services/sounds";
 import { StepCounter } from "./StepCounter";
 
-/** Il luogo del livello, per il fondo e per i passi di Mark. */
-export type Place = "snow" | "castle" | "womb";
+/** Il luogo del livello: decide i passi di Mark e se si sente il castello che si assesta. */
+export type Place = "snow" | "castle";
 
-const PLACE_LOOP: Record<Place, SoundName> = { snow: "windLoop", castle: "castleLoop", womb: "wombLoop" };
 /** Ogni quanto si sente qualcosa di lontano nel castello, in ms. */
 const FAR_MS = [20_000, 45_000] as const;
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
@@ -49,8 +48,9 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
 }
 
 /**
- * I suoni che non nascono da un evento ma dallo stare in un posto: il fondo del luogo, i bracieri, i passi di tutti e le
- * voci dei mostri. Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte.
+ * I suoni che non nascono da un evento ma dallo stare in un posto: i bracieri, i passi di tutti e le voci dei mostri.
+ * Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte. Niente vento né aria di fondo:
+ * il silenzio fa la tensione.
  */
 export class WorldSounds {
   private readonly _player: Player;
@@ -72,10 +72,9 @@ export class WorldSounds {
   update(deltaMS: number): void {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
-    sounds.loop(PLACE_LOOP[this._place]);
     if (this._braziers.length > 0) sounds.loop("brazierLoop", this._braziers);
 
-    if (this._place !== "snow") {
+    if (this._place === "castle") {
       this._farMs -= deltaMS;
       if (this._farMs <= 0) {
         this._farMs = between(FAR_MS);

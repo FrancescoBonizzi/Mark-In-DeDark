@@ -23,6 +23,15 @@ const PAN_UNITS = 6 * CELL_SIZE;
 const MAX_PAN = 0.7;
 const STOP_FADE_MS = 90;
 const LOOP_SPRITE = "loop";
+const MUTED_KEY = "mark-suoni-spenti";
+
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 class SoundManager {
   private readonly _howls = new Map<SoundName, Howl[]>();
@@ -31,12 +40,14 @@ class SoundManager {
   private readonly _loops = new Map<SoundName, Playing>();
   private readonly _lastVariant = new Map<SoundName, number>();
   private _listener: Point = { x: 0, y: 0 };
+  private _isMuted = readMuted();
 
   /**
    * I suoni dei menu, all'avvio e prima di ogni pagina: su un audio a 48 kHz il primo suono creato fa chiudere e
    * riaprire il contesto a Howler, e chi l'aveva già preso (`onAudioUnlock`) ascolterebbe quello chiuso.
    */
   loadUi(): void {
+    Howler.mute(this._isMuted);
     for (const name of Object.keys(SOUND_FILES) as SoundName[]) if (SOUNDS[name].isUi) this._load(name);
   }
 
@@ -47,6 +58,21 @@ class SoundManager {
   warmUp(): void {
     Howler.volume();
     for (const name of Object.keys(SOUND_FILES) as SoundName[]) this._load(name);
+  }
+
+  get isMuted(): boolean {
+    return this._isMuted;
+  }
+
+  /** Spegne o riaccende tutti i suoni, anche per le prossime volte. Da spenti continuano muti: riaccesi, sono al punto giusto. */
+  setMuted(muted: boolean): void {
+    this._isMuted = muted;
+    Howler.mute(muted);
+    try {
+      localStorage.setItem(MUTED_KEY, muted ? "1" : "0");
+    } catch {
+      // Memoria del browser bloccata: vale finché la pagina è aperta.
+    }
   }
 
   /** Dove sta Mark: da lì si sentono i suoni del mondo. */
@@ -83,17 +109,14 @@ class SoundManager {
   }
 
   /**
-   * Un suono che si ripete, da richiamare a ogni fotogramma. Con `sources` viene dalla più vicina a Mark (molti bracieri
-   * sono un suono solo); senza, è dappertutto. `gain` lo alza o lo abbassa.
+   * Un suono che si ripete, da richiamare a ogni fotogramma. Viene dalla più vicina a Mark fra le
+   * `sources` (molti bracieri sono un suono solo). `gain` lo alza o lo abbassa.
    */
-  loop(name: SoundName, sources?: readonly Point[], gain = 1): void {
-    let heard = { gain: 1, pan: 0 };
-    if (sources) {
-      heard = { gain: 0, pan: 0 };
-      for (const at of sources) {
-        const h = this._heardFrom(at);
-        if (h.gain > heard.gain) heard = h;
-      }
+  loop(name: SoundName, sources: readonly Point[], gain = 1): void {
+    let heard = { gain: 0, pan: 0 };
+    for (const at of sources) {
+      const h = this._heardFrom(at);
+      if (h.gain > heard.gain) heard = h;
     }
     let playing = this._loops.get(name);
     if (!playing) {
@@ -104,7 +127,7 @@ class SoundManager {
       this._playing.push(playing);
     }
     playing.howl.volume(Math.min(1, SOUNDS[name].volume * heard.gain * gain), playing.id);
-    if (sources) playing.howl.stereo(heard.pan, playing.id);
+    playing.howl.stereo(heard.pan, playing.id);
   }
 
   /** Ferma tutto ciò che è della partita: i suoni di menu finiscono. */

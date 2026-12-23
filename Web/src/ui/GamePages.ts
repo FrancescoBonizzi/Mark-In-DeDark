@@ -98,9 +98,15 @@ export class GamePages {
     page.append(element("pagina__titolo", "Pausa"));
     keepChoice(page);
     const resume = () => this._show(null);
-    const voci: [string, () => void][] = [
+    const soundLabel = () => SoundManagerInstance.isMuted ? "Accendi i suoni" : "Spegni i suoni";
+    const toggleSounds = (button: HTMLElement) => {
+      SoundManagerInstance.setMuted(!SoundManagerInstance.isMuted);
+      button.textContent = soundLabel();
+    };
+    const voci: [string, (button: HTMLElement) => void][] = [
       ["Riprendi", resume],
       ["Ricomincia il livello", this._options.onRestart],
+      [soundLabel(), toggleSounds],
       ["Torna al menu", this._options.onExit],
     ];
     for (const [label, action] of voci) {
@@ -109,7 +115,7 @@ export class GamePages {
       button.textContent = label;
       button.addEventListener("click", () => {
         if (action !== resume) SoundManagerInstance.play("menuSelect");
-        action();
+        action(button);
       });
       chooseWithPointer(button);
       page.append(button);

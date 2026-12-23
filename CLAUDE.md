@@ -32,7 +32,7 @@ Gli mp3 in `Web/public/assets/sounds/` e `Web/src/generatedSounds.ts` sono gener
 `Web/suoni/` e da sintesi. Si committano insieme. Una registrazione nuova si aggiunge a `Web/suoni/FONTI.md`, solo se
 la licenza permette di ridistribuirla. Un suono è una funzione `@suono` del generatore più il suo volume in
 `src/services/sounds.ts`. In gioco: `SoundManagerInstance.play(nome, posizione)` nel punto dell'evento; passi, voci
-dei mostri, bracieri e fondo del luogo li fa `src/world/WorldSounds.ts`.
+dei mostri e bracieri li fa `src/world/WorldSounds.ts`.
 
 ## Sprite e atlas
 

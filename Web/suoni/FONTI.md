@@ -22,4 +22,3 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-ghost-breath` | qubodup | <https://opengameart.org/content/ghost-breath> |
 | `oga-ghostly-humming` | NocturnalVanguard | <https://opengameart.org/content/ghostly-humming> |
 | `oga-tree-creaking` | AntumDeluge | <https://opengameart.org/content/tree-creaking> |
-| `oga-wind1` | lukerustltd | <https://opengameart.org/content/wind1> |

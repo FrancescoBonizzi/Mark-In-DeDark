@@ -57,9 +57,6 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
 
   // Luoghi
   brazierLoop: { volume: 0.22 },
-  windLoop: { volume: 0.2 },
-  castleLoop: { volume: 0.16 },
-  wombLoop: { volume: 0.24 },
   castleFar: { volume: 0.22 },
 
   // Menu e pagine

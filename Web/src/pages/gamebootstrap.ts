@@ -111,7 +111,6 @@ let worldSounds: WorldSounds | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
-const WOMB_ID = 8;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -542,7 +541,7 @@ export async function initGame(
       player,
       enemies,
       braziers.map((b) => b.surroundingLight.position),
-      levelCustomization.isSnowing ? "snow" : bundle.ambientazioneId === WOMB_ID ? "womb" : "castle",
+      levelCustomization.isSnowing ? "snow" : "castle",
     );
     const hasIronEntrance = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
     if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
