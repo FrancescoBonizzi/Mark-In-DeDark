@@ -5,6 +5,7 @@ import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
 import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
 
@@ -119,6 +120,7 @@ export class Exit {
   turnOn(): void {
     if (this._isLit) return;
     this._isLit = true;
+    SoundManagerInstance.play("lanternsLit");
     for (const l of this._lanterne) l.sprite.texture = l.accesa;
     this.surroundingLight.enabled = true;
     this.surroundingLight.opacity = OPACITA_ACCESA;

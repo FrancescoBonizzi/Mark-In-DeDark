@@ -36,6 +36,7 @@ import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSy
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
+import { WorldSounds } from "../world/WorldSounds";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import Camera from "../world/Camera";
@@ -106,6 +107,11 @@ let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 let snowingManager: SnowingManager | null = null;
 let snowFootprints: SnowFootprints | null = null;
+let worldSounds: WorldSounds | null = null;
+/** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
+const GARDEN_ID = 1;
+const COURTYARD_ID = 2;
+const WOMB_ID = 8;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -182,6 +188,7 @@ export async function initGame(
   environmentObjects = [];
   snowingManager = null;
   snowFootprints = null;
+  worldSounds = null;
 
   if (!hasPhysicalKeyboard()) {
     container.innerHTML = `
@@ -278,12 +285,12 @@ export async function initGame(
   app.stage.addChild(caricamento);
 
   try {
+    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
+    SoundManagerInstance.warmUp();
     const [assets, bundle] = await Promise.all([
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
     ]);
-    // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
-    SoundManagerInstance.warmUp();
     caricamento.destroy();
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
@@ -352,7 +359,10 @@ export async function initGame(
       0,
     );
     player.setCandlesManager(candlesManager);
-    player.onNoCandles = () => hud?.noCandles();
+    player.onNoCandles = () => {
+      hud?.noCandles();
+      SoundManagerInstance.play("candleEmpty");
+    };
 
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
@@ -528,6 +538,14 @@ export async function initGame(
       enemy.onDeath = (x, y) => grid!.applyBloodDecal(x, y);
       registerEnemyOnFloorTraps(enemy);
     }
+    worldSounds = new WorldSounds(
+      player,
+      enemies,
+      braziers.map((b) => b.surroundingLight.position),
+      levelCustomization.isSnowing ? "snow" : bundle.ambientazioneId === WOMB_ID ? "womb" : "castle",
+    );
+    const hasIronEntrance = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
+    if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
         "[gamebootstrap] no lights registered after initialization; frame will appear black.",
@@ -587,6 +605,7 @@ export async function initGame(
         exit?.update(dt);
         for (const b of braziers) b.update(dt);
         candlesManager?.update(dt);
+        worldSounds?.update(dt);
         aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
         snowingManager?.update(dt);
@@ -625,7 +644,11 @@ export async function initGame(
       if (!ingressoChiuso && player.currentCell && grid.entranceDoor &&
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
-        grid.entranceDoor.setClosed(() => camera?.startShake(1));
+        SoundManagerInstance.play(hasIronEntrance ? "gateCreak" : "doorCreak");
+        grid.entranceDoor.setClosed(() => {
+          camera?.startShake(1);
+          SoundManagerInstance.play(hasIronEntrance ? "gateSlam" : "doorSlam");
+        });
       }
 
       // Enemies
@@ -643,6 +666,7 @@ export async function initGame(
         // Non mentre muore: la telecamera andrebbe all'uscita sopra un Mark già preso.
         if (!player.isDying && !player.isDead && intersects(playerRect, key.collisionRectangle)) {
           key.collect();
+          SoundManagerInstance.play("keyPickup");
           hud?.update(candlesManager?.leftCandles ?? 0, true);
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
@@ -665,6 +689,7 @@ export async function initGame(
           intersects(player.collisionRectangle, pack.collisionRectangle)
         ) {
           pack.collect();
+          SoundManagerInstance.play("candlePickup");
           candlesManager?.addCandles(pack.count);
           hud?.foundCandles(pack.count);
         }
@@ -698,6 +723,7 @@ export async function initGame(
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.noKey();
+            SoundManagerInstance.play("lockedDoor");
           }
         } else {
           lockedExitNotified = false;
@@ -756,6 +782,7 @@ export async function initGame(
       if (player.isDead && !gameEnded) {
         gameEnded = true;
         gameOverMs = DEAD_HOLD_MS;
+        SoundManagerInstance.play("gameOver");
       }
 
       // Cell text triggers (tutorial / ambient hints)
@@ -773,6 +800,8 @@ export async function initGame(
 
       // Braziers
       for (const b of braziers) b.update(dt);
+
+      worldSounds?.update(dt);
 
       // Grid (portone, cancello, muri rotti)
       grid.update(dt);
@@ -977,6 +1006,7 @@ export function destroyGame() {
   snowingManager = null;
   snowFootprints?.destroy();
   snowFootprints = null;
+  worldSounds = null;
   player?.destroy();
   player = null;
   controller?.dispose();

@@ -1,62 +1,169 @@
-import {Howl, Howler} from 'howler';
+import { Howl, Howler } from "howler";
+import { AssetsRoot } from "../assets/constants";
+import { LOOP_MARGIN_MS, SOUND_FILES } from "../generatedSounds";
+import { CELL_SIZE } from "../grid/GameCell";
+import { isAudioUnlocked } from "./AudioUnlocker";
+import { SOUNDS, type SoundName } from "./sounds";
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Playing {
+  name: SoundName;
+  howl: Howl;
+  id: number;
+}
+
+/** Oltre questa distanza da Mark un suono del mondo non si sente: poco più di quanto si vede ai lati. */
+const HEARING_UNITS = 8 * CELL_SIZE;
+/** A questa distanza di lato un suono sta tutto da quella parte; mai del tutto, che in cuffia dà fastidio. */
+const PAN_UNITS = 6 * CELL_SIZE;
+const MAX_PAN = 0.7;
+const STOP_FADE_MS = 90;
+const LOOP_SPRITE = "loop";
 
 class SoundManager {
-    private sounds: Record<string, Howl> = {};
-    /** I suoni messi in pausa da `pauseAll`: per Howler anche uno finito è «in pausa», e ripartirebbe da capo. */
-    private pausedNames: string[] = [];
+  private readonly _howls = new Map<SoundName, Howl[]>();
+  private _playing: Playing[] = [];
+  private _paused: Playing[] = [];
+  private readonly _loops = new Map<SoundName, Playing>();
+  private readonly _lastVariant = new Map<SoundName, number>();
+  private _listener: Point = { x: 0, y: 0 };
 
-    constructor() {
-        Howler.autoUnlock = true;
-    }
+  /**
+   * I suoni dei menu, all'avvio e prima di ogni pagina: su un audio a 48 kHz il primo suono creato fa chiudere e
+   * riaprire il contesto a Howler, e chi l'aveva già preso (`onAudioUnlock`) ascolterebbe quello chiuso.
+   */
+  loadUi(): void {
+    for (const name of Object.keys(SOUND_FILES) as SoundName[]) if (SOUNDS[name].isUi) this._load(name);
+  }
 
-    /**
-     * Apre l'audio del browser, che altrimenti Howler apre al primo suono: circa 100 ms di blocco, quindi va fatto
-     * durante il caricamento. Howler non ha un metodo apposta: lo apre la prima lettura del volume.
-     */
-    warmUp(): void {
-        Howler.volume();
-    }
+  /**
+   * Apre l'audio del browser, che altrimenti Howler apre al primo suono (circa 100 ms di blocco), e scarica tutti i
+   * suoni: va fatto durante il caricamento. Howler non ha un metodo apposta: lo apre la prima lettura del volume.
+   */
+  warmUp(): void {
+    Howler.volume();
+    for (const name of Object.keys(SOUND_FILES) as SoundName[]) this._load(name);
+  }
 
-    play(name: string, src: string, options?: { loop?: boolean; volume?: number }): void {
-        if (!this.sounds[name]) {
-            this.sounds[name] = new Howl({
-                src: [src],
-                loop: options?.loop ?? false,
-                volume: options?.volume ?? 1,
-                onloaderror: () => { delete this.sounds[name]; },
-            });
-        }
-        if (this.sounds[name]?.playing()) return;
-        this.sounds[name]?.play();
-    }
+  /** Dove sta Mark: da lì si sentono i suoni del mondo. */
+  setListener(at: Point): void {
+    this._listener = { x: at.x, y: at.y };
+  }
 
-    stop(name: string): void {
-        this.sounds[name]?.stop();
-    }
+  /**
+   * Suona una volta. Con `at` il suono viene da un punto del mondo: più piano se è lontano da Mark, e dal suo lato.
+   * Restituisce come fermarlo prima della fine.
+   */
+  play(name: SoundName, at?: Point): () => void {
+    const nothing = () => {};
+    // Prima del primo gesto Howler terrebbe da parte i suoni, e li farebbe partire tutti insieme.
+    if (!isAudioUnlocked()) return nothing;
+    const heard = at ? this._heardFrom(at) : { gain: 1, pan: 0 };
+    if (heard.gain === 0) return nothing;
+    const howls = this._load(name);
+    const howl = howls[this._pickVariant(name, howls.length)]!;
+    // Ancora in scarico: arriverebbe in ritardo su ciò che si vede.
+    if (howl.state() !== "loaded") return nothing;
 
-    stopAll(): void {
-        this.pausedNames = [];
-        for (const key in this.sounds) {
-            this.sounds[key]?.stop();
-        }
-    }
+    const playing: Playing = { name, howl, id: howl.play() };
+    howl.volume(SOUNDS[name].volume * heard.gain, playing.id);
+    if (heard.pan !== 0) howl.stereo(heard.pan, playing.id);
+    this._playing.push(playing);
+    howl.once("end", () => this._forget(playing), playing.id);
+    return () => {
+      if (!this._playing.includes(playing)) return;
+      this._forget(playing);
+      howl.once("fade", () => howl.stop(playing.id), playing.id);
+      howl.fade(howl.volume(playing.id) as number, 0, STOP_FADE_MS, playing.id);
+    };
+  }
 
-    pauseAll(): void {
-        for (const key in this.sounds) {
-            // Pausa di gioco e scheda nascosta possono fermare tutto due volte: uno già fermo non riparte doppio.
-            if (this.pausedNames.includes(key)) continue;
-            const sound = this.sounds[key]!;
-            // Uno ancora in caricamento non risulta in esecuzione, ma partirebbe appena pronto, a scheda nascosta.
-            if (!sound.playing() && sound.state() !== 'loading') continue;
-            sound.pause();
-            this.pausedNames.push(key);
-        }
+  /**
+   * Un suono che si ripete, da richiamare a ogni fotogramma. Con `sources` viene dalla più vicina a Mark (molti bracieri
+   * sono un suono solo); senza, è dappertutto. `gain` lo alza o lo abbassa.
+   */
+  loop(name: SoundName, sources?: readonly Point[], gain = 1): void {
+    let heard = { gain: 1, pan: 0 };
+    if (sources) {
+      heard = { gain: 0, pan: 0 };
+      for (const at of sources) {
+        const h = this._heardFrom(at);
+        if (h.gain > heard.gain) heard = h;
+      }
     }
+    let playing = this._loops.get(name);
+    if (!playing) {
+      const howl = this._load(name)[0]!;
+      if (heard.gain === 0 || !isAudioUnlocked() || howl.state() !== "loaded") return;
+      playing = { name, howl, id: howl.play(LOOP_SPRITE) };
+      this._loops.set(name, playing);
+      this._playing.push(playing);
+    }
+    playing.howl.volume(Math.min(1, SOUNDS[name].volume * heard.gain * gain), playing.id);
+    if (sources) playing.howl.stereo(heard.pan, playing.id);
+  }
 
-    resumeAll(): void {
-        for (const key of this.pausedNames) this.sounds[key]?.play();
-        this.pausedNames = [];
+  /** Ferma tutto ciò che è della partita: i suoni di menu finiscono. */
+  stopAll(): void {
+    for (const p of [...this._playing, ...this._paused]) {
+      if (!SOUNDS[p.name].isUi) p.howl.stop(p.id);
     }
+    this._playing = this._playing.filter((p) => SOUNDS[p.name].isUi);
+    this._paused = [];
+    this._loops.clear();
+  }
+
+  /** Pausa di gioco e scheda nascosta possono fermare tutto due volte: ciò che è già fermo non è più in `_playing`. */
+  pauseAll(): void {
+    const world = this._playing.filter((p) => !SOUNDS[p.name].isUi);
+    for (const p of world) p.howl.pause(p.id);
+    this._paused.push(...world);
+    this._playing = this._playing.filter((p) => SOUNDS[p.name].isUi);
+  }
+
+  resumeAll(): void {
+    for (const p of this._paused) p.howl.play(p.id);
+    this._playing.push(...this._paused);
+    this._paused = [];
+  }
+
+  private _load(name: SoundName): Howl[] {
+    let howls = this._howls.get(name);
+    if (!howls) {
+      const file: { variants?: number; loopMs?: number } = SOUND_FILES[name];
+      const names = file.variants ? Array.from({ length: file.variants }, (_, i) => `${name}_${i + 1}`) : [name];
+      howls = names.map((n) => new Howl({
+        src: [`${AssetsRoot}assets/sounds/${n}.mp3`],
+        ...(file.loopMs ? { sprite: { [LOOP_SPRITE]: [LOOP_MARGIN_MS, file.loopMs, true] as [number, number, boolean] } } : {}),
+      }));
+      this._howls.set(name, howls);
+    }
+    return howls;
+  }
+
+  /** Una variante a caso, mai la stessa due volte di fila: un passo ripetuto uguale suona finto. */
+  private _pickVariant(name: SoundName, count: number): number {
+    if (count === 1) return 0;
+    const last = this._lastVariant.get(name);
+    let k = Math.floor(Math.random() * (last === undefined ? count : count - 1));
+    if (last !== undefined && k >= last) k++;
+    this._lastVariant.set(name, k);
+    return k;
+  }
+
+  private _heardFrom(at: Point): { gain: number; pan: number } {
+    const dx = at.x - this._listener.x;
+    const near = Math.max(0, 1 - Math.hypot(dx, at.y - this._listener.y) / HEARING_UNITS);
+    return { gain: near ** 1.6, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
+  }
+
+  private _forget(playing: Playing): void {
+    this._playing = this._playing.filter((p) => p !== playing);
+  }
 }
 
 export default SoundManager;

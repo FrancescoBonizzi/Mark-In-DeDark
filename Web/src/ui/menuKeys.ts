@@ -1,10 +1,18 @@
+import { SoundManagerInstance } from "../services/SoundInstance";
+
 /** Sposta la scelta fra le voci di `root`, girando in tondo: ce n'è sempre una sola accesa, quella col focus. */
 export function moveChoice(root: HTMLElement, step: number): void {
   const entries = menuEntries(root);
   if (entries.length === 0) return;
   const current = entries.indexOf(document.activeElement as HTMLElement);
   const next = current < 0 ? (step > 0 ? 0 : entries.length - 1) : (current + step + entries.length) % entries.length;
-  entries[next]!.focus();
+  choose(entries[next]!);
+}
+
+function choose(entry: HTMLElement): void {
+  if (document.activeElement === entry) return;
+  entry.focus();
+  SoundManagerInstance.play("menuMove");
 }
 
 /**
@@ -12,7 +20,7 @@ export function moveChoice(root: HTMLElement, step: number): void {
  * scelta alla prima voce.
  */
 export function chooseWithPointer(entry: HTMLElement): void {
-  entry.addEventListener("pointermove", () => entry.focus());
+  entry.addEventListener("pointermove", () => choose(entry));
 }
 
 /** Un clic a vuoto toglierebbe il focus, cioè la scelta, e Invio non farebbe più niente. */
@@ -47,6 +55,11 @@ export function startMenu(container: HTMLElement, path: string): void {
 
 /** Una volta sola, all'avvio: vale per la pagina di menu aperta in quel momento, se ce n'è una. */
 export function wireMenuKeys(container: HTMLElement): void {
+  // In cattura: la voce cliccata cambia pagina, e il menu non c'è più quando il clic risale.
+  container.addEventListener("click", (e) => {
+    const entry = (e.target as Element).closest<HTMLElement>("[data-menu] a, [data-menu] button");
+    if (entry) SoundManagerInstance.play(entry.hasAttribute("data-indietro") ? "menuBack" : "menuSelect");
+  }, true);
   /** La pagina su cui si è premuto l'ultimo tasto. */
   let pressedOn: HTMLElement | null = null;
   document.addEventListener("keydown", (e) => {

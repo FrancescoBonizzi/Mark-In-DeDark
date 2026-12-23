@@ -8,6 +8,7 @@ import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
 import { FEET_BELOW_CENTER } from "../world/pixelGrid";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import Numbers from "../services/Numbers";
 import { CharacterState } from "./CharacterState";
 const lerp = Numbers.lerp;
@@ -385,6 +386,7 @@ export abstract class Character {
     // Già morente (Mark colpito, poi in pezzi) non cade: i pezzi resterebbero fermi a mezz'aria.
     if (this.isDead || this.isDying || this._isFallingInTrap) return;
     this._isFallingInTrap = true;
+    SoundManagerInstance.play("fall", { x: trapCenterX, y: trapCenterY });
     this._hideShadow();
     this._state = CharacterState.Dying;
     // Di solito è già al centro; ne sta fuori un mostro che si è fermato a colpire a metà di un passo.

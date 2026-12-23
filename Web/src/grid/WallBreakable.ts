@@ -1,4 +1,5 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { SoundManagerInstance } from '../services/SoundInstance';
 import { LinkDirection } from './enums';
 import type { IWall } from './IWall';
 import { Z_OVERALL, zForWall } from './ZIndexCalculator';
@@ -97,6 +98,7 @@ export class WallBreakable implements IWall {
     break(): void {
         if (this._broken) return;
         this._broken = true;
+        SoundManagerInstance.play('wallBreak', this.centerPosition);
         this._spriteIntact.visible = false;
         this._spriteBrokenA.visible = true;
         if (this._spriteBrokenB) this._spriteBrokenB.visible = true;

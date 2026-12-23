@@ -4,6 +4,7 @@ import type { Enemy } from '../characters/Enemy';
 import type { GameGrid } from '../grid/GameGrid';
 import type { GameCell } from '../grid/GameCell';
 import type { Player } from '../characters/Player';
+import { SoundManagerInstance } from '../services/SoundInstance';
 import { resumeWaypointIndex } from './patrolRoute';
 
 /** Se Mark si muove entro queste celle (orizzontale più verticale, attraverso i muri), il Ghost lo segue. */
@@ -63,6 +64,7 @@ export class PatrolGhostAI implements IEnemyAI {
         if (enemyCell && playerCell && this._player.isWalking && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
             if (!this._following) {
                 this._following = true;
+                SoundManagerInstance.play('ghostFollows', enemy.worldCenter);
                 this._patrolSpeedMS = enemy.movementSpeedMS;
                 enemy.movementSpeedMS = FOLLOW_SPEED_MS;
             }

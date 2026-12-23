@@ -1,3 +1,4 @@
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { chooseWithPointer, keepChoice, moveChoice } from "./menuKeys";
 
 export interface DiaryEntry {
@@ -76,7 +77,8 @@ export class GamePages {
   };
 
   private _show(page: Page | null): void {
-    const wasPaused = this._page !== null;
+    const previous = this._page;
+    const wasPaused = previous !== null;
     this._pageEl?.remove();
     this._pageEl = null;
     this._page = page;
@@ -86,6 +88,8 @@ export class GamePages {
       if (page === "diario") this._options.onDiaryOpen();
       (this._pageEl.querySelector("button") ?? this._pageEl.querySelector<HTMLElement>("[tabindex]"))?.focus();
     }
+    const before = previous === "diario" ? "diaryClose" : "menuBack";
+    SoundManagerInstance.play(page === null ? before : page === "diario" ? "diaryOpen" : "menuSelect");
     if (wasPaused !== (page !== null)) this._options.onPauseChange(page !== null);
   }
 
@@ -93,8 +97,9 @@ export class GamePages {
     const page = element("pagina pagina--pausa");
     page.append(element("pagina__titolo", "Pausa"));
     keepChoice(page);
+    const resume = () => this._show(null);
     const voci: [string, () => void][] = [
-      ["Riprendi", () => this._show(null)],
+      ["Riprendi", resume],
       ["Ricomincia il livello", this._options.onRestart],
       ["Torna al menu", this._options.onExit],
     ];
@@ -102,7 +107,10 @@ export class GamePages {
       const button = document.createElement("button");
       button.className = "pagina__voce";
       button.textContent = label;
-      button.addEventListener("click", action);
+      button.addEventListener("click", () => {
+        if (action !== resume) SoundManagerInstance.play("menuSelect");
+        action();
+      });
       chooseWithPointer(button);
       page.append(button);
     }
