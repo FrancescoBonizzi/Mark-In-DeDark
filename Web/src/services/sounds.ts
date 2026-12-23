@@ -64,6 +64,11 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   ghostFollows: { volume: WARNING },
   strike: { volume: EVENT },
 
+  // Musica, nei livelli all'aperto (`LevelMusic`)
+  musicOpening: { volume: BACKGROUND },
+  musicPhrase: { volume: BACKGROUND },
+  musicEnding: { volume: BACKGROUND },
+
   // Menu e pagine
   menuMove: { volume: BACKGROUND, isUi: true },
   menuSelect: { volume: DETAIL, isUi: true },

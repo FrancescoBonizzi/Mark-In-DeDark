@@ -86,6 +86,11 @@ class SoundManager {
     return this._heardFrom(at).gain > NEARBY_GAIN;
   }
 
+  /** Se il suono sta andando: in pausa no. */
+  isPlaying(name: SoundName): boolean {
+    return this._playing.some((p) => p.name === name);
+  }
+
   /** Dove sta Mark: da lì si sentono i suoni del mondo. */
   setListener(at: Point): void {
     this._listener = { x: at.x, y: at.y };

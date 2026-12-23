@@ -412,6 +412,82 @@ def strike():
     return [stanza(insieme((0, filtro(reg(n, t), 60, 2500)), (0, tonfo(120, 55, 0.2) * 0.5)), 0.5, 0.12) for n, t in (("sfx100v2_hit_01", 0.8), ("sfx100v2_hit_02", 0.8), ("sfx100v2_hit_01", 0.68))]
 
 
+# Musica: il preludio in do diesis minore di Rachmaninov (op. 3 n. 2, 1892), solo la parte lenta
+
+NOTE = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
+# Una nota ogni tre semitoni, come le registrazioni di Upright Piano KW, che qui sono quelle suonate piano.
+REGISTRATE = {0: "C", 3: "Ds", 6: "Fs", 9: "A"}
+
+
+def nota(nome, secondi, forza):
+    """Una nota del pianoforte: la registrazione più vicina, al massimo un semitono più su o più giù. Lasciato il tasto si
+    spegne in poco più di mezzo secondo."""
+    m = NOTE[nome[:-1]] + 12 * (int(nome[-1]) + 1)
+    vicina = min(range(21, 109, 3), key=lambda k: abs(k - m))
+    x = _leggi(f"piano_{REGISTRATE[vicina % 12]}{vicina // 12 - 1}")
+    tono = 2 ** ((m - vicina) / 12)
+    x = np.interp(np.arange(0, min(len(x) - 1, (secondi + 1.2) * SR * tono), tono), np.arange(len(x)), x)
+    tasto = int(secondi * SR)
+    if len(x) > tasto:
+        x[tasto:] *= np.exp(-np.arange(len(x) - tasto) / SR * 6)
+    return sfuma(x, 0, 0.05) * forza
+
+
+def pianoforte(movimento, *accordi):
+    """Suona accordi (quando, quanto, forza, note), coi tempi in movimenti di `movimento` secondi, in una stanza lontana.
+    Le dita non cadono mai insieme al millesimo né con la stessa forza: senza, si sente la macchina."""
+    caso = np.random.default_rng(4)
+    pezzi = []
+    for quando, quanto, forza, note in accordi:
+        for i, n in enumerate(note.split()):
+            ritardo = i * 0.006 + caso.uniform(0, 0.008)
+            pezzi.append((quando * movimento + ritardo, nota(n, quanto * movimento, forza * caso.uniform(0.9, 1.1))))
+    return stanza(filtro(insieme(*pezzi), 45, 2600, 2), 3.2, 0.45, 2200)
+
+
+def ottave(n):
+    return f"{n}1 {n}2 {n}3"
+
+
+# Gli accordi della mano sopra le ottave gravi. Il do diesis minore è la casa: ogni frase ci torna.
+DO_DIESIS_MINORE = "E3 G#3 C#4 E4 G#4 C#5"
+MI = "G#3 B3 E4 G#4 B4 E5"
+RE = "F#3 C4 D4 F#4 A4 D5"
+FA_DIESIS_MINORE = "A3 C#4 F#4 A4 C#5 F#5"
+SOL_DIESIS_MINORE = "B3 D#4 G#4 B4 D#5 G#5"
+SI_SETTIMA = "F#3 A3 D#4 F#4 A4 D#5"
+SOL_DIESIS_SETTIMA = "D#3 F#3 C4 D#4 F#4 C5"
+
+
+@suono
+def musicOpening():
+    # Le tre note con cui comincia, e basta.
+    return pianoforte(1.55, (0, 1.05, 1, ottave("A")), (1, 1.05, 0.95, ottave("G#")), (2, 6, 1, ottave("C#")))
+
+
+@suono
+def musicPhrase():
+    return [
+        # Le tre note con gli accordi in controtempo (battuta 3).
+        pianoforte(1.6, (0, 1.1, 0.9, ottave("A")), (0.5, 0.45, 0.42, RE), (1, 1.1, 0.85, ottave("G#")),
+                   (1.5, 0.45, 0.42, SOL_DIESIS_SETTIMA), (2, 5, 0.9, ottave("C#")), (2.5, 4.5, 0.42, DO_DIESIS_MINORE)),
+        # Gli accordi che scendono (battute 7 e 8).
+        pianoforte(1.5, (0, 0.5, 0.46, SOL_DIESIS_MINORE), (0.5, 0.5, 0.38, MI), (1, 0.5, 0.42, FA_DIESIS_MINORE),
+                   (1.5, 0.5, 0.36, SI_SETTIMA), (2, 0.5, 0.4, MI), (2.5, 0.5, 0.38, MI), (3, 0.5, 0.4, FA_DIESIS_MINORE),
+                   (3.5, 0.5, 0.34, SI_SETTIMA), (4, 0.5, 0.38, MI), (4.5, 0.5, 0.32, DO_DIESIS_MINORE),
+                   (5, 0.55, 0.34, SI_SETTIMA), (5.6, 0.6, 0.27, SOL_DIESIS_SETTIMA), (6.3, 4, 0.29, DO_DIESIS_MINORE)),
+    ]
+
+
+@suono
+def musicEnding():
+    # Le ultime battute: la stessa ottava grave come una campana, e sopra un accordo che si spegne.
+    campane = ["E3 A3 C#4 E4 A4 C#5", "E3 A#3 C#4 E4 G#4 C#5", "E3 G3 C#4 E4 A4 C#5", "E3 F#3 A#3 C#4 E4 F#4 A#4 C#5", "D#3 F#3 A3 C#4 D#4 F#4 A4 C#5"]
+    rintocchi = [r for i, (a, grave, sopra) in enumerate(zip(campane, (0.8, 0.7, 0.6, 0.5, 0.42), (0.42, 0.38, 0.34, 0.29, 0.25)))
+                 for r in ((4 * i, 4, grave, ottave("C#")), (4 * i + 1, 3, sopra, a))]
+    return pianoforte(1.6, *rintocchi, (20, 7, 0.36, ottave("C#")), (21.2, 6, 0.21, DO_DIESIS_MINORE))
+
+
 # Menu e pagine
 
 @suono
@@ -506,7 +582,7 @@ def main():
         cartella = Path(argomenti[i + 1])
         del argomenti[i:i + 2]
     if cartella is None and argomenti:
-        raise SystemExit("Nel gioco si scrivono tutti insieme, in pochi secondi: per provarne alcuni serve --in CARTELLA.")
+        raise SystemExit("Nel gioco si scrivono tutti insieme, in mezzo minuto: per provarne alcuni serve --in CARTELLA.")
     if cartella:
         cartella.mkdir(parents=True, exist_ok=True)
         for n, f in SUONI.items():
