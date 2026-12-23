@@ -614,8 +614,8 @@ export async function initGame(
         player.update(dt);
         if (player.isExiting && exit) seguiConLaTelecamera(camera, exit.centerX, exit.centerY, dt);
         for (const enemy of enemies) enemy.update(dt);
-        // Le catene del portone cadono mentre Mark esce.
-        grid.exitDoor?.update(dt);
+        // Le catene del portone cadono mentre Mark esce, e i mattoni di un muro appena sfondato finiscono a terra.
+        grid.update(dt);
         exit?.update(dt);
         for (const b of braziers) b.update(dt);
         candlesManager?.update(dt);
@@ -633,6 +633,7 @@ export async function initGame(
         controller.discardOneShots();
         aggiornaMostraUscita(mostraUscita, exit, camera, player, dt);
         exit.update(dt);
+        grid.update(dt);
         // Mark è fermo, ma la sua candela continua a tremare.
         player.surroundingLight?.update(dt);
         camera.updateShake(dt);
@@ -658,9 +659,11 @@ export async function initGame(
       if (!ingressoChiuso && player.currentCell && grid.entranceDoor &&
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
-        SoundManagerInstance.play(hasIronEntrance ? "gateCreak" : "doorCreak");
+        // Dove l'ambientazione non ha i fotogrammi della chiusura il tonfo arriva prima che il cigolio finisca.
+        const stopCreaking = SoundManagerInstance.play(hasIronEntrance ? "gateCreak" : "doorCreak");
         grid.entranceDoor.setClosed(() => {
           camera?.startShake(1);
+          stopCreaking();
           SoundManagerInstance.play(hasIronEntrance ? "gateSlam" : "doorSlam");
         });
       }

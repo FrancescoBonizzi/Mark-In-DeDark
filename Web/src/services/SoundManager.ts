@@ -24,6 +24,10 @@ const NEARBY_GAIN = 0.2;
 const PAN_UNITS = 6 * CELL_SIZE;
 const MAX_PAN = 0.7;
 const STOP_FADE_MS = 90;
+/** Usciti dalla partita, la coda di un suono (il portone che si apre, il game over) sfuma invece di troncarsi. */
+const LEAVE_FADE_MS = 900;
+/** Prima di richiedere di nuovo un file non arrivato: un suono in ciclo lo chiederebbe a ogni fotogramma. */
+const RETRY_MS = 2000;
 const LOOP_SPRITE = "loop";
 const MUTED_KEY = "mark-suoni-spenti";
 
@@ -110,8 +114,7 @@ class SoundManager {
     return () => {
       if (!this._playing.includes(playing)) return;
       this._forget(playing);
-      howl.once("fade", () => howl.stop(playing.id), playing.id);
-      howl.fade(howl.volume(playing.id) as number, 0, STOP_FADE_MS, playing.id);
+      this._fadeOut(playing, STOP_FADE_MS);
     };
   }
 
@@ -139,9 +142,11 @@ class SoundManager {
 
   /** Ferma tutto ciò che è della partita: i suoni di menu finiscono. */
   stopAll(): void {
-    for (const p of [...this._playing, ...this._paused]) {
-      if (!SOUNDS[p.name].isUi) p.howl.stop(p.id);
+    const loops = [...this._loops.values()];
+    for (const p of this._playing) {
+      if (!SOUNDS[p.name].isUi) this._fadeOut(p, loops.includes(p) ? STOP_FADE_MS : LEAVE_FADE_MS);
     }
+    for (const p of this._paused) p.howl.stop(p.id);
     this._playing = this._playing.filter((p) => SOUNDS[p.name].isUi);
     this._paused = [];
     this._loops.clear();
@@ -168,6 +173,7 @@ class SoundManager {
       const names = file.variants ? Array.from({ length: file.variants }, (_, i) => `${name}_${i + 1}`) : [name];
       howls = names.map((n) => new Howl({
         src: [`${AssetsRoot}assets/sounds/${n}.mp3`],
+        onloaderror: () => setTimeout(() => this._howls.delete(name), RETRY_MS),
         ...(file.loopMs ? { sprite: { [LOOP_SPRITE]: [LOOP_MARGIN_MS, file.loopMs, true] as [number, number, boolean] } } : {}),
       }));
       this._howls.set(name, howls);
@@ -189,6 +195,11 @@ class SoundManager {
     const dx = at.x - this._listener.x;
     const near = Math.max(0, 1 - Math.hypot(dx, at.y - this._listener.y) / HEARING_UNITS);
     return { gain: near, pan: Math.max(-1, Math.min(1, dx / PAN_UNITS)) * MAX_PAN };
+  }
+
+  private _fadeOut({ howl, id }: Playing, ms: number): void {
+    howl.once("fade", () => howl.stop(id), id);
+    howl.fade(howl.volume(id) as number, 0, ms, id);
   }
 
   private _forget(playing: Playing): void {
