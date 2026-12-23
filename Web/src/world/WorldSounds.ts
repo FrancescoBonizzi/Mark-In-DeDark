@@ -10,11 +10,9 @@ import { SoundManagerInstance } from "../services/SoundInstance";
 import type { SoundName } from "../services/sounds";
 import { StepCounter } from "./StepCounter";
 
-/** Il luogo del livello: decide i passi di Mark e se si sente il castello che si assesta. */
+/** Il luogo del livello: decide i passi di Mark. */
 export type Place = "snow" | "castle";
 
-/** Ogni quanto si sente qualcosa di lontano nel castello, in ms. */
-const FAR_MS = [20_000, 45_000] as const;
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
 /** La prima voce arriva appena il mostro è vicino: un Goblin che insegue raggiunge Mark in pochi secondi. */
@@ -53,8 +51,8 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
 
 /**
  * I suoni che non nascono da un evento ma dallo stare in un posto: i passi di tutti e le voci dei mostri.
- * Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte. Niente vento né aria di fondo:
- * il silenzio fa la tensione.
+ * Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte. Niente vento, aria di
+ * fondo né rumori lontani: il silenzio fa la tensione, e ogni rumore che si sente viene da qualcosa che c'è.
  */
 export class WorldSounds {
   private readonly _player: Player;
@@ -62,7 +60,6 @@ export class WorldSounds {
   private readonly _playerSteps = new StepCounter();
   private readonly _enemies: EnemySounds[];
   private readonly _ghosts: GhostEnemy[];
-  private _farMs = between(FAR_MS);
   private _msSinceVoice = Infinity;
 
   constructor(player: Player, enemies: readonly Enemy[], place: Place) {
@@ -75,14 +72,6 @@ export class WorldSounds {
   update(deltaMS: number): void {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
-
-    if (this._place === "castle") {
-      this._farMs -= deltaMS;
-      if (this._farMs <= 0) {
-        this._farMs = between(FAR_MS);
-        sounds.play("castleFar");
-      }
-    }
 
     if (this._playerSteps.update(this._player)) sounds.play(this._place === "snow" ? "stepSnow" : "stepStone");
 

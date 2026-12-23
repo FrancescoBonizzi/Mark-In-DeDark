@@ -25,5 +25,4 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-ghostly-humming` | NocturnalVanguard | <https://opengameart.org/content/ghostly-humming> |
 | `oga-gorilla-sounds` | AntumDeluge | <https://opengameart.org/content/gorilla-sounds> |
 | `oga-male-gruntyelling-sounds` | HaelDB | <https://opengameart.org/content/male-gruntyelling-sounds> |
-| `oga-tree-creaking` | AntumDeluge | <https://opengameart.org/content/tree-creaking> |
 | `oga-zombie-moans` | darsycho | <https://opengameart.org/content/zombie-moans> |

@@ -43,7 +43,6 @@ export const SOUND_FILES = {
     ghostLoop: { loopMs: 13300 },
     ghostFollows: {},
     strike: { variants: 3 },
-    castleFar: { variants: 3 },
     menuMove: {},
     menuSelect: {},
     menuBack: {},

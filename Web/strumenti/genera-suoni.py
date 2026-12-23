@@ -412,17 +412,6 @@ def strike():
     return [stanza(insieme((0, filtro(reg(n, t), 60, 2500)), (0, tonfo(120, 55, 0.2) * 0.5)), 0.5, 0.12) for n, t in (("sfx100v2_hit_01", 0.8), ("sfx100v2_hit_02", 0.8), ("sfx100v2_hit_01", 0.68))]
 
 
-# Luoghi
-
-@suono
-def castleFar():
-    # Il castello che si assesta, lontano: un legno, un portone, una goccia.
-    goccia = np.sin(2 * np.pi * np.cumsum(inviluppo((0, 900), (0.03, 1500), (0.12, 1600))) / SR) * inviluppo((0, 0), (0.004, 1), (0.12, 0))
-    return [stanza(filtro(reg("tree_creak", 0.7, da=2.6, a=4.2), 100, 1500), 2.5, 0.9, 1500),
-            stanza(filtro(reg("doorClose_4", 0.55), 40, 500), 3.0, 1.0, 700),
-            stanza(insieme((0, goccia), (0.42, goccia * 0.4)), 2.5, 0.7, 3000)]
-
-
 # Menu e pagine
 
 @suono

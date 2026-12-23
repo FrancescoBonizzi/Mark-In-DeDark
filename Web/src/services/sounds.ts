@@ -64,9 +64,6 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   ghostFollows: { volume: WARNING },
   strike: { volume: EVENT },
 
-  // Luoghi
-  castleFar: { volume: BACKGROUND },
-
   // Menu e pagine
   menuMove: { volume: BACKGROUND, isUi: true },
   menuSelect: { volume: DETAIL, isUi: true },
