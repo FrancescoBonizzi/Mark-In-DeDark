@@ -19,6 +19,9 @@ const OPACITA_ACCESA = 0.5;
  * l'ambientazione non ha le lanterne. Una luce sola al centro del portone, come quella accesa.
  */
 const OPACITA_MINIMO = 0.12;
+/** Quanto la fiamma di una lanterna illumina sé stessa, accesa e al minimo. */
+const FIAMMA_ACCESA = 1;
+const FIAMMA_MINIMO = 0.35;
 
 /**
  * La zona d'uscita. Nasce con una luce flebile, e con le lanterne al minimo dove
@@ -28,6 +31,8 @@ const OPACITA_MINIMO = 0.12;
 export class Exit {
   readonly collisionRectangle: Rectangle;
   readonly surroundingLight: MarkLight;
+  /** Una lucina su ogni fiamma: quella al centro del portone le prende di striscio e le lascerebbe nere. */
+  readonly flameLights: MarkLight[] = [];
   readonly centerX: number;
   readonly centerY: number;
 
@@ -103,6 +108,7 @@ export class Exit {
         container.addChild(sprite);
         if (l.normal) createNormalTwin(sprite, l.normal, normalContainer);
         this._lanterne.push({ sprite, accesa: l.accesa });
+        this.flameLights.push(lucinaDellaFiamma(sprite));
       }
       // Con le lanterne la luce sui muri parte da loro, appese alla facciata poco davanti alla faccia: sullo schermo
       // è il piede del portone. Più a nord starebbe dietro la faccia, che guarda verso chi gioca, e non la
@@ -122,6 +128,7 @@ export class Exit {
     this._isLit = true;
     SoundManagerInstance.play("lanternsLit");
     for (const l of this._lanterne) l.sprite.texture = l.accesa;
+    for (const l of this.flameLights) l.opacity = FIAMMA_ACCESA;
     this.surroundingLight.enabled = true;
     this.surroundingLight.opacity = OPACITA_ACCESA;
   }
@@ -146,4 +153,24 @@ export class Exit {
       Math.sin(this._pulseTimer * Exit.PULSE_SPEED) * Exit.PULSE_AMP;
     this.surroundingLight.update(deltaMS);
   }
+}
+
+/** Arriva alla lanterna e poco oltre: a terra e sul portone la luce la fa quella dell'uscita. */
+function lucinaDellaFiamma(lanterna: Sprite): MarkLight {
+  const luce = new MarkLight({
+    x: lanterna.x + lanterna.width / 2,
+    y: lanterna.y + lanterna.height * 0.4,
+    z: 20,
+    opacity: FIAMMA_MINIMO,
+    radius: 50,
+    color1: 0xffcc88,
+    color2: 0xffaa55,
+    castsShadows: false,
+    distanceSquared: 1,
+    distanceSquaredForWall: 500,
+  });
+  luce.lightMaskScale = 0.35;
+  luce.deltaForWall = { x: 0, y: 0 };
+  luce.deltaForGround = { x: 0, y: 0 };
+  return luce;
 }

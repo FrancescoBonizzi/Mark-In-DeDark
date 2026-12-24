@@ -523,6 +523,7 @@ export async function initGame(
       grid.objectsNormalContainer,
     );
     shadowSystem.addLight(exit.surroundingLight);
+    for (const l of exit.flameLights) shadowSystem.addLight(l);
 
     // Il cancello d'ingresso è aperto finché Mark non ne esce: poi si richiude alle spalle (vedi il game loop).
     grid.entranceDoor?.setOpen();
