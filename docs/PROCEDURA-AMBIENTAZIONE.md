@@ -102,7 +102,9 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
-   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`.
+   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`. Il vano aperto dev'essere
+   trasparente, perché oltre la porta il gioco disegna il pavimento (`GameGrid`): se il modello l'ha dipinto di nero, per ultimo
+   `vano-trasparente <cartella dell'ambientazione>`.
 3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
 4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.

@@ -8,15 +8,15 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Prossimo passo
 
-**Francesco prova a mano tutti i livelli**, dal 1 al 18, e si correggono finché non sono definitivi. La grafica delle
+**Francesco prova a mano tutti i livelli**, dal 1 al 21, e si correggono finché non sono definitivi. La grafica delle
 ambientazioni dalla 4 in poi si fa per ultima e insieme (deciso il 23/12/2026): i pezzi da disegnare si contano dai livelli
 definitivi, e ridisegnarli dopo ogni cambio di livello sarebbe lavoro buttato. Suoni e segnale del muro fragile sono approvati.
 
 ## Decisioni prese
 
-- **La musica c'è solo all'aperto** (livelli 1, 2 e 18, dicembre 2026), di sottofondo: la parte lenta del preludio in do diesis
+- **La musica c'è solo all'aperto** (livelli 1, 2 e 21, dicembre 2026), di sottofondo: la parte lenta del preludio in do diesis
   minore di Rachmaninov, che ricomincia fino alla fine del livello e uscendo sfuma; il 2 la prende da metà, il
-  18 comincia dalla chiusa. Suona un pianoforte campionato, scelto da Francesco a orecchio contro il disco che Rachmaninov
+  21 comincia dalla chiusa. Suona un pianoforte campionato, scelto da Francesco a orecchio contro il disco che Rachmaninov
   incise nel 1919. Le frasi rade fra lunghi silenzi, provate in partita, duravano troppo poco.
 - **Area visibile 960×540 pixel di gioco** (prima 640×360: Mark a 32 pixel non reggeva il dettaglio), stessa
   porzione di mondo. Riempie la finestra: a ingrandimento intero quando ci sta, altrimenti disegnata
@@ -79,7 +79,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   un corridoio largo una cella). Glielo segnala lui per primo, con ciò che i livelli di oggi hanno di stonato rispetto
   alla scheda in `docs/AMBIENTAZIONI.md`, e aspetta: i pezzi da disegnare si contano dai livelli pronti
   (`docs/PROCEDURA-AMBIENTAZIONE.md` §0).
-- [ ] I 18 livelli sono assegnati alle ambientazioni della discesa; il 18 usa la 1 finché il giardino in cenere non
+- [ ] I 21 livelli sono assegnati alle ambientazioni della discesa; il 21 usa la 1 finché il giardino in cenere non
   c'è. Resta da dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, ingresso e uscita, decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
@@ -114,4 +114,4 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   leggevano. Dal 22/12/2026 il testo sta in un riquadro grande che resta anche andando avanti, e il diario è una pagina
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
-  luccica a terra (oggetto Ricordo, 22/12/2026). Uno per livello, dal 2 al 17.
+  luccica a terra (oggetto Ricordo, 22/12/2026). Uno per livello, dal 2 al 20, e tre nel finale.

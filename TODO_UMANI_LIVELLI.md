@@ -1,7 +1,7 @@
 # LEVEL_TASKS.md — Tracker livelli Mark In DeDark
 
-La campagna ha 18 livelli, tutti nel gioco. I primi 6 sono finiti; dal 7 al 18 (🟨) sono bozze con la grafica di prima,
-finite dal giocatore automatico; provati a mano il 7, l'8 e il 9, poi rifatti tutti (dal 7 al 17) sempre in avanti, senza ritorni («Il percorso» nelle linee guida), e sono da riprovare. Aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
+La campagna ha 21 livelli, tutti nel gioco. I primi 6 sono finiti; dal 7 al 21 (🟨) sono bozze con la grafica di prima,
+finite dal giocatore automatico. Francesco li ha provati il 24/12/2026: approvati 9, 12, 13, 14, 19, 20 e 21; da riprovare 7, 8, 10, 16 e 17, cambiati dopo la prova, e 11, 15 e 18, nuovi. Aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
 in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una, o una sola dove si passa anche senza.
 
 È Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Un trigger scatta su una cella, non su un evento:
@@ -25,11 +25,11 @@ _Testi (ogni riga = trigger separato):_
 
 ### Livello 8 — "La sorveglianza" 🟨
 
-ambientazione 4 · La galleria degli antenati | **2 Scheletri + 1 Zombie** | Meccanica: combinazione: uno sguardo alla volta, poi lo Zombie
+ambientazione 4 · La galleria degli antenati | **1 Scheletro + 1 Zombie** | Meccanica: combinazione: prima uno sguardo, poi lo Zombie
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-La strada del primo Scheletro, con una nicchia dietro la grata a metà; un riposo con la candela; la strada del secondo, da attraversare; la corsia dello Zombie, poi chiave e uscita. I due Scheletri non si incontrano mai.
+La strada dello Scheletro, con una nicchia dietro la grata a metà; un riposo con la candela; la corsia dello Zombie, poi chiave e uscita. Un ostacolo per tipo: il secondo Scheletro, uguale al primo, stancava.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -61,7 +61,7 @@ ambientazione 5 · La forgia | **1 Taurus + 1 Zombie** | Meccanica: farsi carica
 
 **Candele:** una sola, d'aiuto: si passa anche senza
 
-La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si mette in linea fra le due colonne, si scansa dietro una e il Taurus lo apre. Oltre il muro c'è l'anello dello Zombie, e dopo l'uscita: nella sala non si torna.
+La strada è chiusa da un muro con scritto «FORTE» (da disegnare): Mark si mette in linea fra le due colonne, si scansa dietro una e il Taurus lo apre. Oltre il muro ci sono l'anello dello Zombie, la chiave e l'uscita: ci si arriva solo di lì, e nella sala non si torna.
 
 _Testi (ogni riga = trigger separato):_
 
@@ -69,7 +69,22 @@ _Testi (ogni riga = trigger separato):_
 > "Se si arrabbia con me, lo apre lui." _(entrando nella sala)_
 > **Ricordo (i bambini):** "Un tamburo di latta sfondato a pugni. Sotto, una scritta da grande: «bravo»." _(fuori strada)_
 
-### Livello 11 — "Il senso di colpa" 🟨
+### Livello 11 — "Trattieni il fiato" 🟨
+
+ambientazione 6 · Le celle del silenzio | **2 Ghost** | Meccanica: stare fermi e farsi attraversare
+
+**Candele:** nessuna: il Ghost non le insegue
+
+Un corridoio largo una cella, e il Ghost che lo percorre tutto: non c'è altro modo che fermarsi e lasciarsi passare attraverso. Poi una stanza sicura, e un secondo che taglia la strada della chiave passando dai muri. La prima volta che un Ghost sente Mark, qui e nelle altre celle, compare anche «Mi ha sentito. Se mi fermo, mi perde.»; chi muore preso da lui legge sotto il game over «Prende solo chi si muove.».
+
+_Testi (ogni riga = trigger separato):_
+
+> "Viene dritto verso di me, e non c'è altra strada." _(all'inizio del corridoio)_
+> "Se non mi muovo, non mi sente." _(passo successivo)_
+> "Mi è passato attraverso. Era freddo, e tremava." _(nella stanza sicura)_
+> **Ricordo (il fratello):** "Numeri incisi nel muro. È la conta di mio fratello: si ferma a trentuno, e poi ricomincia." _(nella stanza sicura)_
+
+### Livello 12 — "Il senso di colpa" 🟨
 
 ambientazione 6 · Le celle del silenzio | **1 Ghost** | Meccanica: fermarsi per sopravvivere
 
@@ -79,12 +94,12 @@ Una stanza sola al centro, da attraversare a tratti; chiave e uscita sono dall'a
 
 _Testi (ogni riga = trigger separato):_
 
-> "Se non mi muovo, non mi sente." _(corridoio obbligato prima della stanza)_
+> "Qui può arrivare da ogni parte." _(corridoio obbligato prima della stanza)_
 > "Fermo. Fermo. Fermo." _(entrando nella stanza)_
 > "Si è nascosto così bene che nessuno è più venuto a cercarlo." _(dopo il Ghost, zona sicura)_
 > **Ricordo (il fratello):** "Un cavallino di legno. Ne avevamo due uguali." _(vicolo prima della stanza)_
 
-### Livello 12 — "Fermo nel caos" 🟨
+### Livello 13 — "Fermo nel caos" 🟨
 
 ambientazione 6 · Le celle del silenzio | **1 Ghost + 2 Zombie** | Meccanica: combinazione: gli Zombie costringono a muoversi, il Ghost a stare fermi
 
@@ -97,7 +112,7 @@ _Testi (ogni riga = trigger separato):_
 > "Se corro mi sente lui. Se sto fermo mi prendono loro." _(nella stanza centrale)_
 > **Ricordo (il fratello):** "Il nastrino di mio fratello. Novantanove, cento. Tana per te: adesso puoi uscire." _(poco prima dell'uscita)_
 
-### Livello 13 — "La privazione" 🟨
+### Livello 14 — "La privazione" 🟨
 
 ambientazione 7 · Il deposito della cera | **2 Scheletri** | Meccanica: pochissime candele
 
@@ -113,34 +128,65 @@ _Testi (ogni riga = trigger separato):_
 > "Devo farla bastare." _(davanti al secondo varco)_
 > **Ricordo (il padre):** "Una lettera mai spedita. Dice solo: «papà, tu come hai fatto?»." _(zona buia)_
 
-### Livello 14 — "La fame di luce" 🟨
+### Livello 15 — "Chi si ferma cade" 🟨
+
+ambientazione 7 · Il deposito della cera | **1 Zombie + 1 Scheletro** | Meccanica: la candela sulla trappola, obbligatoria
+
+**Candele:** tre: ne basta una
+
+Una lastra sulla strada dello Zombie, che si può anche solo schivare: serve a ricordare come funziona. Poi la chiave, in fondo a un vicolo di nove celle che lo Scheletro percorre tutto: distrarlo non dà il tempo di entrare e uscire, bisogna farlo cadere nella lastra accanto all'imbocco. La si raggiunge senza passare davanti a lui.
+
+_Testi (ogni riga = trigger separato):_
+
+> "Una lastra crepata. Chi ci si ferma sopra, cade." _(prima della prima lastra)_
+> "Un corridoio solo, e se lo tiene lui." _(prima della sala)_
+> "Era un bambino. E io gli preparo una trappola." _(passo successivo)_
+> "Non fa più la guardia a niente." _(nel vicolo della chiave)_
+> **Ricordo (i bambini):** "Una corda che scende in una botola. In cima, due candele consumate: l'ha aspettato a lungo." _(sotto la sala)_
+
+### Livello 16 — "La fame di luce" 🟨
 
 ambientazione 7 · Il deposito della cera | **1 Goblin** | Meccanica: un inseguitore che sa sempre dove sei
 
 **Candele:** quelle necessarie più una
 
-Il Goblin è più lento di Mark (0,8 s per cella contro 0,6): in una mappa larga non farebbe paura. Lo si aggira in un anello e si arriva alla trappola: candela sopra, e ci cade. La chiave sta in fondo a un vicolo di quattro celle: con lui ancora vivo non se ne esce. L'uscita è più avanti.
+Il Goblin è più lento di Mark (0,8 s per cella contro 0,6): in una mappa larga non farebbe paura. Lo si aggira in un anello e si arriva alla trappola, in una saletta fra due bracieri: candela sopra, e ci cade. La chiave sta in fondo a un vicolo di quattro celle: con lui ancora vivo non se ne esce. L'uscita è più avanti.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Non vuole me. Vuole la mia luce." _(vedendo il Goblin)_
-> "Ovunque vada, la vede. Anche dove il pavimento non regge." _(prima della trappola)_
+> "Vede solo la luce. Non guarda dove mette i piedi." _(prima della trappola)_
 > **Ricordo (i bambini):** "Una candela con un nome inciso. L'ha consumata fino all'ultima lettera." _(fuori strada)_
 
-### Livello 15 — "Il cacciatore instancabile" 🟨
+### Livello 17 — "Il cacciatore instancabile" 🟨
 
-ambientazione 7 · Il deposito della cera | **1 Goblin + 2 Zombie** | Meccanica: combinazione: gli Zombie occupano le vie di fuga
+ambientazione 7 · Il deposito della cera | **1 Goblin + 3 Zombie** | Meccanica: combinazione: gli Zombie occupano le vie di fuga
 
-**Candele:** una sola, d'aiuto: si passa anche senza
+**Candele:** due, d'aiuto: si passa anche senza, ma di misura
 
-Il Goblin parte alle spalle, a cinque celle. Davanti due anelli, ciascuno con uno Zombie: si sceglie il lato libero senza potersi fermare. Chiave e uscita vengono dopo.
+Il Goblin parte alle spalle, a cinque celle. Davanti due anelli: nel primo uno Zombie, e si sceglie il lato libero; nel secondo due, opposti, e bisogna aspettare il momento col Goblin che arriva. La chiave sta in fondo a un vicolo di quattro celle: ci si entra solo con abbastanza vantaggio, o lasciandogli una candela.
 
 _Testi (ogni riga = trigger separato):_
 
 > "Ne ha bruciate tante, e ha ancora freddo." _(vicino all'uscita)_
 > **Ricordo (i bambini):** "Mozziconi in fila, dal più lungo al più corto. Li contava per addormentarsi." _(fuori strada)_
 
-### Livello 16 — "Tutti in riga" 🟨
+### Livello 18 — "Una buca per due" 🟨
+
+ambientazione 7 · Il deposito della cera | **1 Goblin + 1 Zombie + 1 Scheletro** | Meccanica: il buco resta aperto, e chi insegue ci cammina dentro
+
+**Candele:** quelle necessarie più una
+
+Il ponte verso i livelli del Ventre. Il Goblin parte alle spalle, uno Zombie taglia il corridoio, e si arriva a una sala con una lastra sola. La candela ci fa cadere il Goblin; il corridoio della chiave però lo tiene uno Scheletro, e distrarlo non basta a passare tranquilli. La soluzione non è scritta: mettersi in linea con lui dall'altra parte del buco. Quando vede Mark corre dritto, e ci finisce dentro.
+
+_Testi (ogni riga = trigger separato):_
+
+> "Non smette mai. Nemmeno io." _(all'inizio)_
+> "Una lastra sola, e loro sono due." _(prima della sala)_
+> "Correva verso di me. Non ha guardato per terra." _(nel corridoio dello Scheletro)_
+> **Ricordo (i bambini):** "Due nomi legati con lo stesso nastrino. Sono scesi per mano." _(sopra la sala)_
+
+### Livello 19 — "Tutti in riga" 🟨
 
 ambientazione 8 · Il Ventre del Padre | **2 Zombie + 2 Scheletri + 1 Taurus + 1 Goblin** | Meccanica: tutti insieme, una stanza alla volta
 
@@ -154,7 +200,7 @@ _Testi (ogni riga = trigger separato):_
 > "Nessuno di loro voleva scendere." _(passo successivo)_
 > **Ricordo (il padre):** "L'elenco dei prossimi. C'è il mio nome, e l'inchiostro è vecchio di anni." _(fuori strada)_
 
-### Livello 17 — "Il Ventre del Padre" 🟨
+### Livello 20 — "Il Ventre del Padre" 🟨
 
 ambientazione 8 · Il Ventre del Padre | **mix completo** | Meccanica: massima pressione, spazi stretti
 
@@ -171,7 +217,7 @@ _Testi (ogni riga = trigger separato):_
 > "Sono diventato quello che volevano." _(vicino all'uscita)_
 > **Ricordo (il padre):** "Li ho letti tutti. Di quelli che ci mandano qui, nemmeno uno." _(in fondo al muro dei nomi)_
 
-### Livello 18 — "Il giardino vuoto" 🟨
+### Livello 21 — "Il giardino vuoto" 🟨
 
 ambientazione «Il giardino in cenere» (`docs/AMBIENTAZIONI.md`) | **Nessun mostro** | Meccanica: finale narrativo
 
@@ -185,3 +231,6 @@ _Testi (ogni riga = trigger separato):_
 > "Non è neve. È cenere." _(al centro)_
 > "Qui mi aveva stretto la mano." _(dove c'era il padre)_
 > "Sono un uomo. Non c'è più nessuno a cui dirlo." _(ultima cella)_
+> **Ricordo (il padre):** "Una cassetta di chiavi di piombo, tutte uguali. Nessuna ha mai aperto niente." _(vicino all'ingresso)_
+> **Ricordo (la madre):** "Impronte di donna fino al cancello. Vanno e tornano, vanno e tornano. Poi non tornano più." _(al centro)_
+> **Ricordo (il padre):** "La giacca di mio padre. Nella tasca c'è ancora il suo nastrino azzurro." _(vicino all'uscita)_

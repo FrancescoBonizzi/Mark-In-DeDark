@@ -542,6 +542,7 @@ export async function initGame(
         player ? [player] : [],
       );
     });
+    for (const t of traps) shadowSystem.addLight(t.surroundingLight);
 
     // Blood decal texture
     grid.setBloodDecalTextures(
