@@ -8,7 +8,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Prossimo passo
 
-**La grafica delle ambientazioni dalla 4 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
+**La grafica delle ambientazioni dalla 5 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
 Francesco il 24/12/2026: i pezzi da disegnare si contano da lì. Suoni, musica e segnale del muro fragile sono approvati.
 
 ## Decisioni prese
@@ -45,7 +45,7 @@ Francesco il 24/12/2026: i pezzi da disegnare si contano da lì. Suoni, musica e
 Fatte e unite su `main`, col dettaglio nella storia di git: pixel art vera a misura nativa (fasi 1 e 1bis),
 motore a 960×540 (pilota), i sei personaggi rifatti con la loro storia in `docs/STORIA.md`, la morte di Mark e la
 sua ombra, calcolata dalla candela frame per frame (fase 3).
-Le conversioni automatiche della fase 1bis (pilastri dell'ambientazione 4 a grana pixel, pacchi di candele, oggetti non
+Le conversioni automatiche della fase 1bis (pacchi di candele, oggetti non
 attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è nella fase 4.
 
 ### 4. Ambienti
@@ -83,7 +83,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [x] 2 · Il cortile del castello (02/12/2026, PR #13 e #14)
   - [x] 3 · Il corridoio dei passi, l'atrio dei livelli 3-6 (17/12/2026, PR #18): anche ostacoli e lampade a olio
     dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-6
-  - [ ] 4 · La galleria degli antenati
+  - [x] 4 · La galleria degli antenati, livelli 7-8 (24/12/2026): tutta di damasco e noce, senza pietra; gli ostacoli
+    della scheda non sono disegnati, perché i suoi livelli non ne hanno
   - [ ] 5 · La forgia
   - [ ] 6 · Le celle del silenzio
   - [ ] 7 · Il deposito della cera
@@ -93,7 +94,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   sempre un po' alti e coprono parte della stanza sotto. Se c'è un modo sensato di abbassarli, o di mostrarne meno, la
   scena si leggerebbe meglio.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
-  tutto ha la stessa mano: i pilastri dell'ambientazione 4 a grana pixel con la sua ambientazione; pacchi di candele, oggetti non
+  tutto ha la stessa mano: pacchi di candele, oggetti non
   attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
   dell'uscita non si ridisegnano: sono comuni a tutte le ambientazioni (`Effects/Catene/`, `Effects/Lucchetto/`).
   Fatti (03/12/2026): la chiave dei livelli, d'ottone con l'impugnatura a baffi dello stemma (`Objects/key`), e i
