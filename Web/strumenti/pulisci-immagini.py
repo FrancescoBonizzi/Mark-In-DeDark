@@ -17,6 +17,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
   python3 strumenti/pulisci-immagini.py marmo <cartella dell'ambientazione>   (pavimento di marmo: PAVIMENTO_MARMO)
+  python3 strumenti/pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4   (tutta la galleria dalle grezze scelte, luce compresa)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
@@ -315,7 +316,26 @@ VETRO_SPENTO = (52, 58, 74)  # vetro di notte senza fiamma dietro: scuro e fredd
 FIAMMELLA = 0.55  # la candela al minimo: la colonna della fiamma tiene i suoi colori, a questa luminosità
 
 
-def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False) -> None:
+def candela_al_minimo(accesa: Image.Image) -> Image.Image:
+    """Il braccio con la candela scoperta (la galleria): non c'è vetro da spegnere, la fiamma si riduce a una goccia sullo
+    stoppino, coi suoi colori."""
+    out = accesa.copy()
+    po = out.load()
+    # la fiamma finisce dove comincia lo stoppino, il primo pixel scuro sotto il suo punto più chiaro: la cera è calda e
+    # chiara come lei, e il colore non le divide
+    cx, cy = max(((x, y) for y in range(out.height) for x in range(out.width) if e_fiamma(po[x, y]) and y < out.height // 2),
+                 key=lambda q: (luminanza(po[q]), q[1]))
+    centro, fondo = min(((x, y) for x in range(cx - 2, cx + 3) for y in range(cy, out.height)
+                         if po[x, y][3] and luminanza(po[x, y]) < 90), key=lambda q: (q[1], abs(q[0] - cx)))
+    fiamma = [(x, y) for y in range(fondo + 1) for x in range(out.width) if e_fiamma(po[x, y])]
+    for x, y in fiamma:
+        largo = {0: 1, 1: 1, 2: 1, 3: 0, 4: 0}.get(fondo - y, -1)
+        if abs(x - centro) > largo:
+            po[x, y] = (0, 0, 0, 0)
+    return out
+
+
+def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scoperta: bool = False) -> None:
     """La lanterna del portone d'uscita accesa (com'è disegnata) e al minimo: il vetro acceso diventa vetro scuro,
     e resta solo la colonna della candela, smorzata. È la sorgente della luce flebile che il portone fa prima della
     chiave. Normal dalla sagoma, una per tutte e due. Con `lampada` (la lampada a olio dell'atrio) il vetro è solo il
@@ -333,6 +353,8 @@ def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False) -> N
         # lanterna di ferro sembrava una bottiglia
         cima = [pa[x, y] for y in range(min(y for _, y in fiamma)) for x in range(accesa.width) if pa[x, y][3] >= 128]
         vetro_spento = tuple(round(sum(c[i] for c in cima) / len(cima) * .7) for i in range(3))
+    if scoperta:
+        spenta, fiamma = candela_al_minimo(accesa), []
     for x, y in fiamma:
         c = pa[x, y]
         if x == candela:
@@ -1049,6 +1071,241 @@ def marmo(cartella: Path) -> None:
     print(f"pavimento_1..{VARIANTI_MARMO}: marmo a {disposizione}, {len(materiali)} materiali")
 
 
+# Il parquet della galleria degli antenati (ambientazione 4): il modello disegna il legno, una tavola senza giunture
+# (`genera-immagini.py a4-legno-…`); la spina di pesce la compone il codice. Le tavole sono in diagonale: sugli assi
+# u = x + y, v = x - y sono rettangoli PARQUET_LUNGA × PARQUET_LARGA, e il disegno si ripete ogni cella perché
+# entrambe le misure dividono CELLA. Una tavola che attraversa il bordo della cella è la stessa in tutte le varianti,
+# altrimenti si spezzerebbe a ogni giuntura: cambiano solo quelle tutte dentro.
+PARQUET_LARGA, PARQUET_LUNGA = 12, 36  # lungo le diagonali: circa 8 × 25 pixel di gioco
+PARQUET_VARIANTI = 8
+COLORI_PARQUET = 16
+PARQUET_TONO = (.86, 1.1)  # ogni tavola ha un tono suo, o la spina di pesce al buio non si legge
+LUCIDO_PARQUET = 70  # cera vecchia: meno del marmo dell'atrio (LUCIDO_MARMO)
+# Rovere color miele per il pavimento (scelta di Francesco, 24/12/2026); le cime dei muri sono di noce, come le boiserie.
+PARQUET_LEGNO = {4: [f"a4-legno-miele/{f}" for f in ("20261224-161912-1.png", "20261224-161912-2.png")]}
+CIME_LEGNO = {4: [f"a4-legno-noce/{f}" for f in ("20261224-161904-1.png", "20261224-161909-2.png")]}
+
+
+def tavola_del_parquet(x: int, y: int) -> tuple[tuple[int, int, int], int, int]:
+    """La tavola del pixel (x, y), anche fuori dalla cella: (verso, angolo u, angolo v), e il punto lungo e di traverso."""
+    w, l = PARQUET_LARGA, PARQUET_LUNGA
+    u, v = x + y, x - y
+    # Il reticolo della spina di pesce è generato da (w, w) e (l, -l); ogni passo ha una tavola per verso.
+    for m in range((u - v) // (2 * l) - 2, (u - v) // (2 * l) + 3):
+        for verso, (a, b), (lu, lv) in ((0, (0, 0), (l, w)), (1, (0, w), (w, l))):
+            for k in range((u - m * l - a) // w - l // w, (u - m * l - a) // w + 1):
+                u0, v0 = k * w + m * l + a, k * w - m * l + b
+                if u0 <= u < u0 + lu and v0 <= v < v0 + lv:
+                    du, dv = u - u0, v - v0
+                    return (verso, u0, v0), (du if verso == 0 else dv), (dv if verso == 0 else du)
+    raise AssertionError(f"nessuna tavola in {x, y}")
+
+
+def parquet(cartella: Path) -> None:
+    """`Pavimento/pavimento_1..PARQUET_VARIANTI` con normal e specular, dal legno dell'ambientazione (PARQUET_LEGNO)."""
+    import random
+    numero = int(cartella.name.removeprefix("ambientazione"))
+    grezze = [Path(__file__).resolve().parent / ".grezze" / g for g in PARQUET_LEGNO[numero]]
+    celle = [Image.open(g).convert("RGB").crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA))
+             .resize((CELLA, CELLA), Image.BOX) for g in grezze]
+    foglio = Image.new("RGB", (CELLA * len(celle), CELLA))
+    for i, c in enumerate(celle):
+        foglio.paste(c, (i * CELLA, 0))
+    foglio = foglio.quantize(colors=COLORI_PARQUET, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    sorgenti = [foglio.crop((i * CELLA, 0, (i + 1) * CELLA, CELLA)) for i in range(len(celle))]
+    fuga = tuple(round(v * .5) for v in min(foglio.get_flattened_data(), key=sum))
+
+    # Le tavole della cella: quella che esce da un lato rientra dall'altro, quindi ha un nome solo.
+    pixel = {}
+    attraversa = set()
+    for y in range(CELLA):
+        for x in range(CELLA):
+            (verso, u0, v0), lungo, largo = tavola_del_parquet(x, y)
+            # spostarsi di una cella in x somma (CELLA, CELLA) a (u, v), in y (CELLA, -CELLA)
+            x0, y0 = (u0 + v0) // 2, (u0 - v0) // 2
+            nome = (verso, x0 % CELLA, y0 % CELLA)
+            pixel[x, y] = (nome, lungo, largo)
+            if (x0 // CELLA, y0 // CELLA) != (0, 0):
+                attraversa.add(nome)
+    uscita = cartella / "Pavimento"
+    uscita.mkdir(parents=True, exist_ok=True)
+    for vecchio in uscita.glob("pavimento_*.png"):
+        vecchio.unlink()
+    nomi = sorted({n for n, _, _ in pixel.values()})
+    diag = 2 ** -.5  # un passo di u o v è mezza diagonale di pixel
+
+    def taglio(caso):
+        lungo_px, largo_px = int(PARQUET_LUNGA * diag) + 1, int(PARQUET_LARGA * diag) + 1
+        return (caso.choice(sorgenti), caso.randrange(CELLA - lungo_px), caso.randrange(CELLA - largo_px),
+                caso.uniform(*PARQUET_TONO))
+
+    fissi = {n: taglio(random.Random(f"fissa {n}")) for n in nomi}
+    for k in range(1, PARQUET_VARIANTI + 1):
+        tagli = {n: fissi[n] if n in attraversa else taglio(random.Random(f"{k} {n}")) for n in nomi}
+        cella = Image.new("RGB", (CELLA, CELLA))
+        normal = Image.new("RGB", (CELLA, CELLA), codifica_normal(0, 0, 1))
+        spec = Image.new("RGB", (CELLA, CELLA), (LUCIDO_PARQUET,) * 3)
+        for (x, y), (nome, lungo, largo) in pixel.items():
+            if lungo == 0 or largo == 0:
+                cella.putpixel((x, y), fuga)
+                spec.putpixel((x, y), (0, 0, 0))
+                continue
+            im, ox, oy, tono = tagli[nome]
+            c = im.getpixel((ox + int(lungo * diag), oy + int(largo * diag)))
+            cella.putpixel((x, y), tuple(min(255, round(v * tono)) for v in c))
+            # il bordo lungo guarda la fuga accanto: verso v (o u) decrescente da un lato, crescente dall'altro
+            lato = -1 if largo in (1, 2) else 1 if largo >= PARQUET_LARGA - 2 else 0
+            if lato:
+                s = lato * SMUSSO * diag
+                nx, ny = (s, -s) if nome[0] == 0 else (s, s)  # v cresce verso destra-alto, u verso destra-basso
+                normal.putpixel((x, y), codifica_normal(nx, ny, 1.0))
+                spec.putpixel((x, y), (LUCIDO_PARQUET // 2,) * 3)
+        cella.save(uscita / f"pavimento_{k}.png")
+        normal.save(uscita / f"pavimento_{k}_normal.png")
+        spec.save(uscita / f"pavimento_{k}_spec.png")
+    print(f"pavimento_1..{PARQUET_VARIANTI}: parquet a spina di pesce, {len(nomi)} tavole, "
+          f"{len(nomi) - len(attraversa)} cambiano da una variante all'altra")
+
+
+CIMA_GALLERIA_ASSE = 24  # le assi di noce che chiudono i muri visti dall'alto, larghe quanto il muro verticale
+
+
+# La galleria degli antenati, tutta: pezzo → grezza scelta (`genera-immagini.py a4-…`). Il muro è il damasco scelto da
+# Francesco (24/12/2026); quasi sempre intero, a volte macchiato, di rado strappato: il gioco sceglie a sorte fra i file.
+GALLERIA_MURI = ["a4-muro-damasco/20261224-161913-1.png"] * 3 + ["a4-muro-consumata-macchie/20261224-162710-1.png",
+                 "a4-muro-consumata-macchie/20261224-162708-2.png", "a4-muro-consumata-strappo/20261224-162712-1.png"]
+GALLERIA_PILASTRO = "a4-pilastro/20261224-162700-2.png"
+GALLERIA_SPECIALI = {1: "a4-speciale-1/20261224-162719-2.png", 2: "a4-speciale-2/20261224-162718-2.png",
+                     3: "a4-speciale-3/20261224-162714-1.png", 4: "a4-speciale-4/20261224-162718-2.png"}
+GALLERIA_PORTE = {"ingresso": ("a4-porta-wall_ingresso_closed/20261224-162714-1.png",
+                               "a4-porta-wall_ingresso_open/20261224-162822-2.png"),
+                  "uscita": ("a4-porta-wall_uscita_closed/20261224-162708-1.png",
+                             "a4-porta-wall_uscita_open/20261224-162822-2.png")}
+GALLERIA_LUCINA = "a4-oggetto-lucina/20261224-162658-2.png"
+GALLERIA_LANTERNA = "a4-oggetto-lanterna/20261224-162658-1.png"
+GALLERIA_CADUTO = "a4-oggetto-object_passable_1/20261224-162704-2.png"
+
+
+def galleria(cartella: Path) -> None:
+    """Tutta l'ambientazione 4 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import shutil
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    if cartella.exists():
+        shutil.rmtree(cartella)
+    parquet(cartella)
+    cime_galleria(cartella)
+    muro = cartella / "RandomWalls" / "wall_horizontal_1.png"
+    for k, g in enumerate(GALLERIA_MURI, 1):
+        # i bordi di tutti i pezzi sono quelli del primo, così si affiancano in qualunque ordine
+        pezzo_atrio(grezze / g, cartella / "RandomWalls" / f"wall_horizontal_{k}.png", muro if k > 1 else None)
+    pezzo_stretto(grezze / GALLERIA_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
+    for k, g in GALLERIA_SPECIALI.items():
+        pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", muro, intaglio=True)
+    # il drappo del lutto: accanto a un candelabro la luce moltiplica i colori fino a quasi quattro volte, e il nero
+    # disegnato diventava un lenzuolo grigio
+    drappo = cartella / "SpecialWalls" / "wall_special_4.png"
+    im = Image.open(drappo).convert("RGBA")
+    im.putdata([tuple(round(v * .55) for v in c[:3]) + (c[3],) if max(c[:3]) - min(c[:3]) < 16 else c
+                for c in im.get_flattened_data()])
+    im.save(drappo)
+    for porta, (chiusa, aperta) in GALLERIA_PORTE.items():
+        nome = f"galleria-{porta}"
+        c, a = (cartella / f"wall_{porta}_{stato}.png" for stato in ("closed", "open"))
+        pezzo_atrio(grezze / chiusa, c, intaglio=True)
+        pezzo_atrio(grezze / aperta, a, intaglio=True)
+        porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
+        # l'arco che passa davanti a Mark sotto la porta: solo ciò che sta fermo, fino a dove l'arco arriva agli stipiti
+        im, tela = Image.open(c).convert("RGBA"), Image.new("RGBA", ARCO_TELA)
+        for y in range(FERMI_PORTE[nome][3]):
+            for x in range(CELLA):
+                if fermo_porta(nome, x, y):
+                    tela.putpixel((x, y + ARCO_SOPRA), im.getpixel((x, y)))
+        tela.save(cartella / f"wall_{porta}_up.png")
+    with tempfile.TemporaryDirectory() as t:
+        oggetto(grezze / GALLERIA_LUCINA, Path(t) / "lucina.png", 56, (48, 80), 64)
+        lucina(Path(t) / "lucina.png", cartella)
+        oggetto(grezze / GALLERIA_LANTERNA, Path(t) / "lanterna.png", 24, (32, 32), 28)
+        # la piastra sullo stipite e la candela verso la tappezzeria: sull'oro dello stipite la fiamma non si vedeva
+        lanterna = Path(t) / "lanterna.png"
+        Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)
+        lanterna_portone(lanterna, cartella, scoperta=True)
+    oggetto(grezze / GALLERIA_CADUTO, cartella / "Objects" / "object_passable_1.png", 42, (72, 80), 50)  # in alto: nei due livelli il muro a sud ne copriva metà
+    luce(cartella)
+    vano_trasparente(cartella)
+
+
+def pezzo_stretto(grezza: Path, uscita: Path, largo: int) -> None:
+    """Come `pezzo_atrio`, per un pezzo più stretto della cella: l'ingombro è tutto ciò che non è magenta."""
+    im = Image.open(grezza).convert("RGBA")
+    magenta = lambda c: c[0] > 170 and c[2] > 170 and c[1] < 110
+    maschera = Image.new("L", im.size)
+    maschera.putdata([0 if magenta(c) else 255 for c in im.get_flattened_data()])
+    im = im.crop(maschera.getbbox())
+    passo_x, passo_y = im.width / largo, im.height / CELLA
+    out = Image.new("RGBA", (largo, CELLA))
+    for j in range(CELLA):
+        for i in range(largo):
+            cs = list(im.crop((int(i * passo_x) + 2, int(j * passo_y) + 2, int((i + 1) * passo_x) - 2,
+                               int((j + 1) * passo_y) - 2)).get_flattened_data())
+            pieni = [c for c in cs if not magenta(c)]
+            if len(pieni) * 2 < len(cs):
+                continue
+            k = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in pieni).most_common(1)[0][0]
+            sel = [c for c in pieni if (c[0] // 8, c[1] // 8, c[2] // 8) == k]
+            out.putpixel((i, j), tuple(sum(c[t] for c in sel) // len(sel) for t in range(3)) + (255,))
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    out.save(uscita)
+
+
+def cime_galleria(cartella: Path) -> None:
+    """`RandomWalls/wall_vertical_1..2` e `Massa/massa_1..4`: la cima dei muri della galleria vista dall'alto, assi di
+    noce scure come la fascia in cima ai pezzi di muro. Ogni bordo della cella è una fuga, come in `massa_atrio`,
+    così le varianti si affiancano in qualunque ordine. Normal e lucido: `luce`."""
+    import random
+    numero = int(cartella.name.removeprefix("ambientazione"))
+    sorgenti = [Image.open(Path(__file__).resolve().parent / ".grezze" / g).convert("RGB")
+                .crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)).resize((CELLA, CELLA), Image.BOX)
+                .quantize(colors=COLORI_PARQUET, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+                for g in CIME_LEGNO[numero]]
+    fuga = (16, 9, 8, 255)
+
+    def asse(caso, w: int) -> Image.Image:
+        y = caso.randrange(CELLA - CIMA_GALLERIA_ASSE + 1)
+        im = caso.choice(sorgenti).crop((0, y, CELLA, y + CIMA_GALLERIA_ASSE))
+        if caso.random() < .5:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        x, t = caso.randrange(CELLA - w + 1), TONO_CIMA * caso.uniform(.9, 1.1)
+        im = im.crop((x, 0, x + w, CIMA_GALLERIA_ASSE)).point(lambda v: round(v * t)).convert("RGBA")
+        for x in range(w):
+            im.putpixel((x, 0), fuga)
+        for y in range(CIMA_GALLERIA_ASSE):
+            im.putpixel((0, y), fuga)
+        return im
+
+    muri, massa_dir = cartella / "RandomWalls", cartella / "Massa"
+    for d, schema in ((muri, "wall_vertical_*.png"), (massa_dir, "massa_*.png")):
+        d.mkdir(parents=True, exist_ok=True)
+        for vecchio in d.glob(schema):
+            vecchio.unlink()
+    for k in range(1, 3):
+        im = asse(random.Random(20 + k), CELLA).transpose(Image.ROTATE_270)
+        for y in range(CELLA):  # i due fianchi
+            im.putpixel((0, y), fuga)
+            im.putpixel((CIMA_GALLERIA_ASSE - 1, y), fuga)
+        im.save(muri / f"wall_vertical_{k}.png")
+    for k in range(1, 5):
+        caso = random.Random(60 + k)
+        im = Image.new("RGBA", (CELLA, CELLA))
+        for y0 in range(0, CELLA, CIMA_GALLERIA_ASSE):
+            taglio = caso.choice((CELLA, 24, 36, 48))
+            im.paste(asse(caso, taglio), (0, y0))
+            if taglio < CELLA:
+                im.paste(asse(caso, CELLA - taglio), (taglio, y0))
+        im.save(massa_dir / f"massa_{k}.png")
+    print(f"cime dei muri di noce: {muri}, {massa_dir}")
+
+
 # I muri dell'atrio (ambientazione 3): il modello disegna solo la pietra, un blocco senza fughe (`genera-immagini.py
 # a3-pietra-…`); i corsi li compone il codice, come le lastre del pavimento. Generati interi, i pezzi uscivano più larghi
 # che alti e con le fughe larghe come piastrelle. Misure dei pezzi di prima × 1,5: cima di 12 righe vista dall'alto, poi
@@ -1274,9 +1531,11 @@ SOTTO_I_PILASTRI = 15  # le colonne di ogni lato che un pilastro può coprire
 REGOLA_INCISA = ["NON", "VOLTARTI"]
 
 
-def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bool = False) -> None:
+def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bool = False, intaglio: bool = False) -> None:
     """Un pezzo dell'atrio disegnato dal modello (`genera-immagini.py a3-…`) alla griglia di 72: blocchi fissi, colore
-    prevalente, magenta trasparente. Con `muro`, le due colonne per lato tornano quelle del muro di partenza."""
+    prevalente, magenta trasparente. Con `muro`, le due colonne per lato tornano quelle del muro di partenza. Con
+    `intaglio` l'oro prende la media del blocco: gli ori intagliati hanno foglie più fini di un pixel di gioco, e il colore
+    prevalente ne faceva puntini."""
     magenta = lambda c: c[0] > 170 and c[2] > 170 and c[1] < 110
     im = Image.open(grezza).convert("RGBA")
     px = im.load()
@@ -1300,6 +1559,8 @@ def pezzo_atrio(grezza: Path, uscita: Path, muro: Path | None = None, regola: bo
                 continue  # si vede oltre
             k = Counter((c[0] // 8, c[1] // 8, c[2] // 8) for c in pieni).most_common(1)[0][0]
             sel = [c for c in pieni if (c[0] // 8, c[1] // 8, c[2] // 8) == k]
+            if intaglio and sum(c[2] < c[0] * .45 and c[1] > c[0] * .55 for c in pieni) * 2 > len(pieni):
+                sel = pieni
             out.putpixel((i, j), tuple(sum(c[t] for c in sel) // len(sel) for t in range(3)) + (255,))
     if regola:
         incidi_regola(out, bordi)
@@ -1902,12 +2163,20 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 # colore come la siepe del giardino: pietra grigia, ferro e legno scuri si confondono, e gli stipiti ridisegnati da Retro
 # Diffusion tremavano. Per ogni porta: (colonna dove finisce lo stipite sinistro, colonna dove comincia il destro,
 # righe dell'arco sopra i battenti).
-FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12)}
+# Con una quarta misura l'arco è curvo (le porte della galleria): la terza è la riga dell'arco al centro, la quarta quella
+# dove arriva agli stipiti; il battente che gira tiene la cima curva.
+FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
+               "galleria-ingresso": (12, 60, 9, 17), "galleria-uscita": (12, 60, 10, 21)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
-    sx, dx, arco = FERMI_PORTE[porta]
-    return x < sx or x >= dx or y < arco
+    sx, dx, arco, *spalla = FERMI_PORTE[porta]
+    if x < sx or x >= dx:
+        return True
+    if spalla:
+        meta = (dx - sx) / 2
+        arco = spalla[0] - (spalla[0] - arco) * (1 - ((x + .5 - sx - meta) / meta) ** 2) ** .5
+    return y < arco
 
 
 def con_fermo_del_chiuso(porta: str, chiuso: Image.Image, altro: Image.Image) -> Image.Image:
@@ -1929,8 +2198,14 @@ def fotogrammi_porta(porta: str, c: Image.Image, a: Image.Image) -> list[Image.I
     cardine, cioè si stringe verso il suo stipite (colonne tolte a passo regolare, mai sfumate), sopra il pezzo aperto
     (che sotto ha il buio e i battenti spalancati). I fogli di Retro Diffusion ridisegnavano i battenti con un'altra
     trama, o non arrivavano ad aperto: fra il pezzo disegnato e il primo o l'ultimo fotogramma c'era uno scatto."""
-    sx, dx, arco = FERMI_PORTE[porta]
+    sx, dx, arco = FERMI_PORTE[porta][:3]
     mezzo = (sx + dx) // 2
+    fisso = c
+    c = c.copy()
+    for y in range(c.height):  # i pixel dell'arco curvo dentro il riquadro dei battenti non girano con loro
+        for x in range(sx, dx):
+            if y >= arco and fermo_porta(porta, x, y):
+                c.putpixel((x, y), (0, 0, 0, 0))
     sinistro = c.crop((sx, arco, mezzo, c.height))
     destro = c.crop((mezzo, arco, dx, c.height))
     out = []
@@ -1942,7 +2217,7 @@ def fotogrammi_porta(porta: str, c: Image.Image, a: Image.Image) -> list[Image.I
             w = max(1, round(battente.width * largo))
             stretto = battente.resize((w, battente.height), Image.NEAREST)
             f.alpha_composite(stretto, (cardine if cardine == sx else cardine - w, arco))
-        out.append(f)
+        out.append(con_fermo_del_chiuso(porta, fisso, f))
     return out
 
 
@@ -2147,6 +2422,8 @@ MATERIALI = {
     "ottone": (1.0, 16, 2.0), "ruggine": (0.6, 6, 2.0), "ferro": (0.45, 12, 1.5), "fiamma": (0.0, 1, 0.5),
     "neve": (0.5, 12, 0.6), "pietra": (0.08, 6, 1.0), "legno": (0.05, 4, 0.8), "foglie": (0.03, 4, 0.8),
     "senza lucido": (0.0, 1, 1.0), "marmo": (0.35, 14, 0.8),
+    # l'oro annerito delle cornici: col lucido dell'ottone, accanto a una lampada una cornice intera diventava bianca
+    "oro vecchio": (0.3, 12, 0.6),
 }
 SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # La faccia di un muro non è verticale pura: nella vista di tre quarti la riga di schermo di un pixel di faccia somma la
@@ -2216,6 +2493,19 @@ PEZZI_LUCE = {1: [  # il giardino
     ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "calcare", False, True),
     # la lana dell'arazzo non luccica; la base "stoffa" non distingue la pietra attorno, quindi niente smussi
     ("SpecialWalls/wall_special_6", ("righe", CIMA_MURO), "stoffa", False, False),
+], 4: [  # la galleria degli antenati: tappezzeria, boiserie di noce, oro annerito
+    ("RandomWalls/wall_vertical_*", "tutto", "legno", False, False),
+    ("RandomWalls/wall_horizontal_*", ("righe", CIMA_MURO), "galleria", False, False),
+    ("RandomPillars/pillar_*", ("righe", CIMA_MURO), "galleria", False, False),
+    ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "galleria", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("wall_ingresso_*", None, "galleria", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "galleria", False, False),
+    ("wall_uscita_*", None, "galleria", False, False),
+    ("UscitaApertura/wall_uscita_apertura_*", None, "galleria", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+    ("Objects/Brazier/brazier", None, "senza lucido", True, False),
+    ("Objects/object_passable_1", "tutto", "galleria", False, False),
 ]}
 
 
@@ -2232,6 +2522,10 @@ def materiale_luce(c, base: str) -> str:
     lum = luminanza(c)
     if base == "stoffa":  # l'arazzo: il filo d'oro luccica un poco, la lana no
         return "ottone" if r > b + 40 and lum > 110 else "senza lucido"
+    if base == "galleria":  # tappezzeria opaca, legno, oro: l'oro ha tanto verde quanto rosso, il legno la metà
+        if b < r * .4 and g > r * .6 and lum > 70:  # il viso dei ritratti ha più blu
+            return "oro vecchio"
+        return "senza lucido" if r > g * 3 else "legno"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
         return "marmo" if r > g + 40 and lum < 100 else "pietra"
     if base == "porta-atrio":  # ingresso e uscita dell'atrio: calcare, zoccolo di marmo, battenti di legno, ferro e ottone
@@ -2482,6 +2776,8 @@ if __name__ == "__main__":
         massa_atrio(Path(sys.argv[2]), sys.argv[3])
     elif len(sys.argv) in (4, 5) and sys.argv[1] == "muri-atrio" and sys.argv[4:] in ([], ["zoccolo"]):
         muri_atrio(Path(sys.argv[2]), sys.argv[3], sys.argv[4:] == ["zoccolo"])
+    elif len(sys.argv) == 3 and sys.argv[1] == "galleria":
+        galleria(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "marmo":
         marmo(Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "neve":

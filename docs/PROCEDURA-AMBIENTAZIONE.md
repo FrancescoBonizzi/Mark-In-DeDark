@@ -88,6 +88,10 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    i primi e gli ultimi 15 pixel del pezzo.
 3. Si guarda tutto in partita prima di andare avanti.
 
+Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione dalle grezze scelte, luce e vano
+trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
+`GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma.
+
 Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
 verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
 
@@ -97,7 +101,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. Ingresso aperto e chiuso, uscita chiusa, aperta e arco: `porta-wall_ingresso_*`, `porta-wall_uscita_*`.
 2. Il cancello che si chiude: `anima-porta.py genera cancello` (Retro Diffusion, 0,25 $), poi
-   `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
+   `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE` (per un arco curvo, anche la riga a cui scende ai lati). Ogni porta
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
    pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`. Il vano aperto dev'essere
@@ -105,7 +109,9 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    `vano-trasparente <cartella dell'ambientazione>`.
 3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
-4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.
+   Gli ori intagliati hanno foglie più fini di un pixel di gioco: `pezzo_atrio(…, intaglio=True)`, o vengono a puntini.
+4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`. La fiamma sta
+   dal lato del muro, non davanti allo stipite; la sua lucina la mette il gioco (`Exit.ts`).
 
 ## 4. Massa, lucina e oggetti
 

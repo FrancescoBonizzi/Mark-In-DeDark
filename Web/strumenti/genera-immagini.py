@@ -1246,6 +1246,171 @@ def prompt_arredo_atrio(nome: str) -> str:
             "gradients, no dithering, no anti-aliasing, no blur, no text, no shadow on the floor.")
 
 
+# Ambientazione 4, la galleria degli antenati (scheda in docs/AMBIENTAZIONI.md): la stanza più ricca del castello, dove i
+# padri si fanno guardare. Prefisso «a4-». Il parquet si genera come legno, una tavola sola senza giunture: la spina di
+# pesce la compone il codice, così le tavole combaciano fra le celle, come le lastre dell'atrio.
+A4_LEGNO = (
+    "Pixel art texture for a dark top-down adventure game, seen from straight above: the flat face of one single wide "
+    "plank of {legno}, waxed, filling the whole image edge to edge, with the grain running HORIZONTALLY from the left "
+    "edge to the right edge, with no joints, no nails, no border, no frame. Evenly lit with NO reflections, NO "
+    "highlights, NO light gradient: the game adds the light itself. Long soft grain lines of different thickness, one "
+    "or two small knots, soft streaks of darker and lighter tone, as in real old wood. Calm: it is a floor, not a "
+    "centerpiece. VERY FINE pixel art, drawn exactly as if the whole image were only 72 pixels wide and 72 pixels "
+    "tall, then scaled up: every single pixel is a perfect square of one flat color about 14 image pixels wide. No "
+    "outline, no gradients, no dithering, no anti-aliasing, no blur, no text."
+)
+A4_LEGNI = {
+    "noce": "warm mid-brown walnut",
+    "miele": "old honey-brown oak darkened by age",
+}
+
+# I muri: la sagoma e le misure sono quelle del muro dell'atrio (cima scura vista dall'alto, faccia, piede), cambia la
+# materia. Proposte da confrontare in scena prima di sceglierne una.
+A4_MURI = {
+    "damasco": "covered with old BORDEAUX RED DAMASK wallpaper with a big, simple, tone-on-tone floral damask motif, "
+               "only slightly lighter than its ground, repeated exactly three times across the piece; at the foot a low "
+               "wainscot of dark walnut, one sixth of the height, with a thin tarnished gold moulding along its top",
+    "boiserie": "covered in its lower half by tall dark walnut WAINSCOT PANELS, exactly three square raised panels across "
+                "the piece with carved mouldings, topped by a tarnished gold rail; the upper half is plain old bordeaux "
+                "red velvet wallpaper with a faint tone-on-tone pattern",
+    "righe": "covered with old wallpaper in wide vertical STRIPES, bordeaux red and darker oxblood, exactly six stripes "
+             "across the piece, each pair separated by a very thin tarnished gold line; at the foot a low wainscot of "
+             "dark walnut, one sixth of the height, with a thin tarnished gold moulding along its top",
+}
+
+
+def prompt_muro_galleria(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of "
+            "a stone wall of an old castle, with a dark band on top (the top of the wall seen from above). Redraw it as "
+            "a piece of the wall of the portrait gallery of the same castle, " + A4_MURI[nome] + ". No stone, no "
+            "blocks, no pictures, no furniture. The dark band on top stays in the same place and just as tall, but it "
+            "is now dark walnut wood. Rich, realistic pixel art with real volume: mouldings have a lit side and a "
+            "shaded side, ambient occlusion under the top band and above the wainscot, the wallpaper a little faded "
+            "and worn. Soft diffuse light from above, no shiny highlights, no cast light: the game adds its own light. "
+            "Keep EXACTLY the size and the position of the piece. The piece repeats side by side with itself: what "
+            "leaves its right edge comes back on its left edge. VERY FINE pixel art, drawn exactly as if this piece "
+            "were only 72 pixels wide and 72 pixels tall, then scaled up 12 times: every pixel a perfect square of one "
+            "flat color. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, flat pure magenta "
+            "#FF00FF outside the piece.")
+
+
+# Il muro scelto da Francesco (24/12/2026): il damasco, senza mattoni né pietra da nessuna parte. Tutto il resto della
+# galleria si disegna su quel pezzo. `consumata` è lo stesso muro con la tappezzeria vecchia, per non ripeterlo uguale.
+A4_CONSUMATA = {
+    "strappo": "one long strip of the wallpaper has come unglued near the top and curls down, showing a narrow patch of "
+               "bare dark wood boards behind it",
+    "macchie": "the wallpaper is stained by old damp: two or three large soft darker blotches run down from the top band, "
+               "and one small tear shows dark wood behind it",
+}
+VOLUME = ("Rich, realistic pixel art with real volume and depth: recesses fall into shadow, carved edges have a lit side "
+          "and a shaded side, ambient occlusion in the corners, several tones for every material. Soft diffuse light from "
+          "above, no shiny highlights, no cast light: the game adds its own light. ")
+GRANA_72 = ("VERY FINE pixel art, drawn exactly as if this piece were only 72 pixels wide and 72 pixels tall, then scaled up "
+            "12 times: every pixel a perfect square of one flat color. No outline, no gradients, no dithering, no "
+            "anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
+
+# I quattro muri speciali che i livelli 7 e 8 usano (scheda 4). Il ritratto del padre è sempre lo stesso disegno: hanno
+# tutti la stessa faccia, coi baffi dello stemma della casata.
+CORNICE = "a BIG heavy carved picture frame of tarnished old gold, exactly centered, three fifths of the piece wide"
+A4_SPECIALI = {
+    "1": CORNICE + " and almost as tall as the wallpaper: an EMPTY frame. The picture is gone and so is the wall behind it: "
+         "the whole inside of the frame is a rectangular hole that goes right THROUGH the wall, with the dark cut edge of "
+         "the wall thickness visible along its top and left inner sides. Fill the hole with flat pure magenta #FF00FF",
+    "2": CORNICE + " and almost as tall as the wallpaper, with an old oil portrait of a WOMAN, a mother, bust, in a pale blue "
+         "dress with a white collar and dark hair gathered up, on a dark background. Her FACE has been violently SCRAPED "
+         "AWAY: where the face was there is only one big raw pale patch of bare canvas with a few rough scratches across "
+         "it. No eyes, no mouth, no features. No blood",
+    "3": CORNICE + " and almost as tall as the wallpaper, with an old oil portrait of a stern FATHER, a grown man, only head "
+         "and shoulders, the head BIG, filling half of the picture height: pale face, hard square jaw, a huge dark handlebar "
+         "moustache, black hair combed flat, black coat with a white collar, on a dark brown background. His two EYES are "
+         "CUT OUT of the canvas: two clean pure black holes, big and clearly visible, as if someone could look through "
+         "them from behind",
+    "4": CORNICE + " and almost as tall as the wallpaper, covered by a heavy BLACK mourning cloth draped over it, hanging in "
+         "deep soft vertical folds with slightly lighter charcoal edges; the cloth hides the whole picture except the "
+         "gold frame's top edge and its two bottom corners, which stick out",
+}
+
+
+def muro_galleria() -> Image.Image:
+    return rifatto("Grounds/ambientazione4/RandomWalls/wall_horizontal_1", sfondo=MAGENTA)()
+
+
+def prompt_pezzo_galleria(cosa: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of the "
+            "wall of the portrait gallery of an old castle: a dark walnut band on top (the top of the wall seen from "
+            "above), bordeaux damask wallpaper, a low walnut wainscot at the foot. Draw the SAME piece with " + cosa + ". "
+            + VOLUME + "Keep EXACTLY the dark top band, the wallpaper pattern and colors, the wainscot, the size and the "
+            "position of the piece, and keep everything unchanged near the left and right edges, so pieces join side by "
+            "side. No stone, no bricks. " + GRANA_72)
+
+
+# Il pilastro: una lesena di noce. La scheda diceva armature vuote, ma il gioco mette un pilastro a ogni angolo dei muri, e
+# una figura in piedi a ogni angolo, al buio, si scambierebbe per un mostro.
+A4_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the first image is only the "
+               "shape to keep, a narrow square pillar. Redraw it with EXACTLY the same silhouette, size and position as a "
+               "carved PILASTER of dark walnut, the kind that ends a wall in the portrait gallery of the second image: the "
+               "same dark walnut band on top as the wall, just as tall; under it a small carved capital with a thin line "
+               "of tarnished gold; a tall plain shaft with ONE long recessed panel; at the foot a square base as tall as "
+               "the wainscot of the wall. Sober, no figures, no flowers. Same wood colors and pixel size as the second "
+               "image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
+
+
+def sagoma_pilastro() -> Image.Image:
+    tela = Image.new("RGBA", (1024, 1024), MAGENTA)
+    tela.paste((92, 70, 58, 255), (332, 80, 692, 944))
+    tela.paste((44, 32, 28, 255), (332, 80, 692, 224))
+    return tela
+
+
+# Ingresso e uscita: le due porte a battenti fra stipiti intagliati come cornici di quadro. I battenti dell'uscita sono quasi neri
+# perché catene di ruggine e lucchetto d'ottone ci si leggano sopra.
+A4_PORTE = {
+    "wall_ingresso_closed": "between the jambs, a tall double door of dark walnut seen from the inside, CLOSED, meeting in "
+                            "the middle, two plain recessed panels on each leaf, small black iron handles",
+    "wall_uscita_closed": "between the jambs, a tall solemn double door of EBONY, very dark brown, almost black, CLOSED, "
+                          "meeting in the middle, with three deep recessed panels on each leaf edged by a darker "
+                          "moulding, small black iron ring handles; NO gold on the leaves",
+}
+A4_STIPITI = {"wall_ingresso_closed": "jambs and arch are carved dark walnut with a thin line of tarnished gold",
+              "wall_uscita_closed": "jambs and arch are a huge heavy PICTURE FRAME of tarnished old gold, carved with leaves, "
+                                    "as if the doorway itself were a portrait"}
+
+
+def prompt_porta_galleria(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the portrait gallery of an "
+            "old castle: a great doorway in the wall. Keep EXACTLY the silhouette, size and position of the first image, "
+            "which is only the shape to keep: the two jambs, the arch on top, the doorway between them. The "
+            + A4_STIPITI[nome] + "; " + A4_PORTE[nome] + ". No stone. The wood, the gold and the wainscot at the foot of the "
+            "jambs like the wall of the second image. " + VOLUME + GRANA_72)
+
+
+OGGETTO_GALLERIA = ("Same style, palette and level of detail as the reference image (a wall of the same gallery, walnut, "
+                    "bordeaux and tarnished gold). " + VOLUME + "The object is small in the image, about {largo} of the image "
+                    "{lato}, centered, with empty space all around. Chunky pixel art: every pixel a perfect square of one "
+                    "flat color, about 10 image pixels wide. No outline, no gradients, no dithering, no anti-aliasing, no "
+                    "blur, no text, no wall, no floor, no shadow, no light halo, fully transparent background.")
+# Bronzo scuro e non oro, come nell'atrio: `lucina` e `lanterna-portone` riconoscono la fiamma dai caldi chiari.
+A4_OGGETTI = {
+    "lucina": ("a tall standing floor CANDELABRUM, as tall as a child: a slender turned stand of very dark aged bronze, almost "
+               "black, on three small curled feet, and at the top THREE short curved arms, each with one thick pale wax "
+               "candle and a warm orange-yellow flame, the middle one a little higher; the three flames are big and close "
+               "together", "HALF", "height"),
+    "object_passable_1": ("a big old PORTRAIT that has FALLEN from the wall and lies flat on the floor, face up, seen from above "
+                          "at three-quarter view, turned a little askew: a heavy tarnished gold frame broken at one corner, "
+                          "with a splinter of frame lying beside it, and a dark canvas with a long torn flap; on the canvas "
+                          "the pale face of a man with a big dark moustache, his eyes two black holes", "HALF", "width"),
+    "lanterna": ("a small WALL SCONCE of very dark aged bronze, almost black, the kind fixed beside a door indoors: a small wall "
+                 "plate on the left, a short curled arm going to the right, and at its end a little cup with one thick "
+                 "pale wax candle and a warm orange-yellow flame, big and bright. No glass, no snow", "A QUARTER", "height"),
+}
+
+
+def prompt_oggetto_galleria(nome: str) -> str:
+    cosa, largo, lato = A4_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the portrait "
+            "gallery of an old castle: " + cosa + ". " + OGGETTO_GALLERIA.format(largo=largo, lato=lato))
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 # Le scene dei menu (22/12/2026): illustrazioni intere, non sprite. La grezza scelta diventa
 # public/assets/images/menu/<nome>.webp (qualità 88) senza riportarla alla griglia: ha più dettaglio del gioco, apposta.
@@ -1400,6 +1565,25 @@ ASSET = {
     **{f"a3-speciale-{n}": (prompt_speciale_atrio(n), "1024x1024",
                             [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
        for n in A3_SPECIALI},
+    **{f"a4-legno-{k}": (A4_LEGNO.format(legno=v), "1024x1024", []) for k, v in A4_LEGNI.items()},
+    **{f"a4-muro-{n}": (prompt_muro_galleria(n), "1024x1024",
+                        [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A4_MURI},
+    **{f"a4-muro-consumata-{n}": (prompt_pezzo_galleria("the wallpaper worn by age: " + v), "1024x1024", [muro_galleria])
+       for n, v in A4_CONSUMATA.items()},
+    **{f"a4-speciale-{n}": (prompt_pezzo_galleria(v), "1024x1024", [muro_galleria]) for n, v in A4_SPECIALI.items()},
+    "a4-pilastro": (A4_PILASTRO, "1024x1024", [sagoma_pilastro, muro_galleria]),
+    **{f"a4-porta-{n}": (prompt_porta_galleria(n), "1024x1024", [pezzo_pixel_72(n), muro_galleria]) for n in A4_PORTE},
+    **{f"a4-porta-{n.replace('closed', 'open')}": (
+        "The image shows a doorway with a closed double door between two carved jambs. Draw the SAME piece with the SAME "
+        "door, but its two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a steep angle so it "
+        "looks narrow, and through the opening only pure black darkness, down to the bottom of the opening. Jambs, arch, "
+        "wood, gold, colors, size, position and pixel size exactly as in the image. No outline, no gradients, no "
+        "dithering, no anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.",
+        "1024x1024", [grezza_scelta(f"a4-porta-{n}", scelta)])
+       for n, scelta in (("wall_ingresso_closed", "20261224-162714-1.png"),
+                         ("wall_uscita_closed", "20261224-162708-1.png"))},
+    **{f"a4-oggetto-{n}": (prompt_oggetto_galleria(n), "1024x1024", [muro_galleria]) for n in A4_OGGETTI},
     "trappola-lastra": (TRAPPOLA, "1024x1024",
                         [rifatto("crepata", sfondo=MAGENTA, cartella=RIFERIMENTI / "trappola")]),
     "trappola-pozzo": (TRAPPOLA_POZZO, "1024x1024", [rifatto("Grounds/trap/trap_1", sfondo=MAGENTA)]),
@@ -1499,9 +1683,9 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 
 # Gli id di pavimento, sentiero e texture di pietra (anche con il prefisso di un'ambientazione, «aN-») sono immagini
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
-# speciali e porte sono pieni solo nell'atrio, dove il magenta segna il trasparente; il cancello del giardino
+# speciali e porte sono pieni solo negli interni (atrio e galleria), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

@@ -138,15 +138,18 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 **La critica.** Le donne sono cancellate: i ritratti di madri e mogli hanno il volto raschiato, o sono girati contro il muro, e nell'albero di famiglia restano solo uomini. Alcune cornici dei padri hanno un drappo nero e date troppo vicine fra loro.
 
-- **Pavimento**: parquet scuro a spina di pesce, passatoia di velluto rosso
-- **Muri**: tappezzeria bordeaux, ritratti in cornici d'oro annerito
-- **Pilastri**: armature vuote su piedistallo
-- **Muri speciali**: cornici vuote: un ritratto tolto lascia un buco nel muro, e attraverso si vede la sala dopo
+- **Pavimento**: parquet di rovere color miele a spina di pesce, in diagonale
+- **Muri**: damasco bordeaux con lo zoccolo di noce, cima e massa di assi di noce. Niente pietra né mattoni in tutta la
+  galleria (scelta di Francesco): ogni pezzo è disegnato sul damasco
+- **Pilastri**: lesene di noce col capitello dorato. Un'armatura a ogni angolo si scambierebbe per un mostro
+- **Muri speciali**: 1 la cornice vuota, un ritratto tolto che lascia un buco da cui si vede la sala dopo; 2 il ritratto
+  di donna col volto raschiato; 3 il padre coi baffi e gli occhi bucati, il più ripetuto; 4 il ritratto col drappo nero
 - **Muro fragile**: il pannello dietro un ritratto caduto
-- **Ingresso e uscita**: a due battenti, con le cornici dorate
-- **Ostacoli**: busti di marmo, vetrine di trofei (coppe, medaglie, teste di cervo), poltrone coperte
-- **Bracieri**: candelabri dorati a più bracci
-- **Decal**: aloni dove c'erano cornici tolte, cera dorata colata, ritratti caduti
+- **Ingresso e uscita**: a due battenti: di noce l'ingresso, d'ebano in una cornice d'oro l'uscita, dove le catene si
+  leggono. Ai lati, bracci di bronzo con una candela scoperta
+- **Ostacoli** (nessuno nei livelli 7-8, non disegnati): busti di marmo, vetrine di trofei (coppe, medaglie, teste di cervo), poltrone coperte
+- **Bracieri**: candelabri di bronzo a tre candele
+- **Decal**: tappezzeria macchiata o strappata, ritratti caduti
 
 ### 5 · La forgia (livelli 9-10 · Taurus)
 
