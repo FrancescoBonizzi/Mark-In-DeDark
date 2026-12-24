@@ -37,10 +37,10 @@ export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
     }
 
     override update(enemy: Enemy, deltaMS: number): CharacterActions {
-        const direction = this._chargeDirection(enemy, enemy.currentCell);
-        if (direction !== null) {
+        const target = this._chargeTarget(enemy, enemy.currentCell);
+        if (target !== null) {
             return enemy.setNewAI(
-                new ChargeDirectionAI(direction, this._gridRef, this._candlesRef, this, enemy, this._onShake),
+                new ChargeDirectionAI(target.direction, this._gridRef, this._candlesRef, this, enemy, this._onShake, target.isPlayer),
             );
         }
         return super.update(enemy, deltaMS);
@@ -51,23 +51,23 @@ export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
      * all'arrivo `update` fa partire la carica. Prima reagiva solo al centro della cella, fino a 1,5 s dopo.
      */
     whileMoving(enemy: Enemy): void {
-        if (this._chargeDirection(enemy, enemy.nextCell) !== null) {
+        if (this._chargeTarget(enemy, enemy.nextCell) !== null) {
             enemy.hurryCurrentStep(HURRY_STEP_MS);
         }
     }
 
     /** La direzione in cui caricare: verso Mark se lo vede, altrimenti verso la prima candela in vista. */
-    private _chargeDirection(enemy: Enemy, fromCell: GameCell | null): CharacterActions | null {
+    private _chargeTarget(enemy: Enemy, fromCell: GameCell | null): { direction: CharacterActions; isPlayer: boolean } | null {
         const player = this._playerRef.worldCenter;
         const playerLoS = checkLineOfSight(enemy, player.x, player.y, this._gridRef, 'aheadAndSides', fromCell);
-        if (playerLoS !== null && playerLoS.length > 0) return playerLoS[0]!;
+        if (playerLoS !== null && playerLoS.length > 0) return { direction: playerLoS[0]!, isPlayer: true };
 
         for (const candle of this._candlesRef.candles) {
             if (!candle.isAlive) continue;
             const cx = candle.collisionRectangle.x + candle.collisionRectangle.width / 2;
             const cy = candle.collisionRectangle.y + candle.collisionRectangle.height / 2;
             const candleLoS = checkLineOfSight(enemy, cx, cy, this._gridRef, 'aheadAndSides', fromCell);
-            if (candleLoS !== null && candleLoS.length > 0) return candleLoS[0]!;
+            if (candleLoS !== null && candleLoS.length > 0) return { direction: candleLoS[0]!, isPlayer: false };
         }
         return null;
     }

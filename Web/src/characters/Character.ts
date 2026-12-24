@@ -324,6 +324,18 @@ export abstract class Character {
     this._stepDurationMS = durationMS;
   }
 
+  /** Rimbalza in `cell`, da dove si trova, senza girarsi: il contraccolpo di un urto. */
+  protected _recoilTo(cell: GameCell, durationMS: number): void {
+    this._startX = this._x;
+    this._startY = this._y;
+    this._nextX = cell.centerX;
+    this._nextY = cell.centerY;
+    this._elapsedMS = 0;
+    this._lerpAmount = 0;
+    this._stepDurationMS = durationMS;
+    this._stepCommitted = true;
+  }
+
   /**
    * Il passo in corso arriva in fondo, senza potersi girare indietro e in `maxMs` al massimo: chi ha già un piede nel
    * buco di una trappola non torna sull'orlo, e un mostro lento non ci cammina sopra a lungo.

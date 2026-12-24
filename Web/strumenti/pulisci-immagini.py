@@ -12,6 +12,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py oggetto <grezza> <uscita.png> <alto> <tela largo> <tela alto> <riga base>
   python3 strumenti/pulisci-immagini.py sentiero <cartella di uscita> <pavimento approvato> <grezza dell'incrocio | prefisso coi gruppi, es. a2->
   python3 strumenti/pulisci-immagini.py porta-animata <cancello|portone> <chiusura|apertura> <cartella dell'ambientazione> <chiuso> <aperto>
+  python3 strumenti/pulisci-immagini.py vano-trasparente <cartella dell'ambientazione>   (dopo porta-animata e luce: il nero oltre la porta diventa trasparente)
   python3 strumenti/pulisci-immagini.py uniforma-porta <cancello|portone> <chiuso> <aperto> <uscita>   (aperto con stipiti e arco del chiuso)
   python3 strumenti/pulisci-immagini.py arco <pezzo aperto> <righe> <wall_uscita_up.png>
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
@@ -1969,6 +1970,41 @@ def porta_animata(porta: str, verso: str, cartella: Path, chiuso: Path, aperto: 
     print(f"{porta}, {verso}: {len(fr)} fotogrammi in {uscita}")
 
 
+def vano_trasparente(cartella: Path) -> None:
+    """Oltre la porta aperta il gioco disegna il pavimento (`GameGrid._addThresholdFloors`): un vano dipinto di nero lo
+    coprirebbe. Toglie il nero attaccato al centro in basso del vano, da pezzo aperto e fotogrammi, con normal e
+    specular; il nero disegnato altrove (fughe, spigoli) resta."""
+    pezzi = [cartella / f"wall_{p}_open.png" for p in ("ingresso", "uscita")]
+    pezzi += [f for d in ("IngressoChiusura", "UscitaApertura") for f in (cartella / d).glob("*.png")]
+    for f in pezzi:
+        if f.stem.endswith(("_normal", "_spec")):
+            continue
+        im = Image.open(f).convert("RGBA")
+        p = im.load()
+        nero = lambda x, y: p[x, y][3] > 0 and max(p[x, y][:3]) <= VANO_NERO
+        # Con la porta quasi chiusa il vano è una fessura: si parte da tutta la riga in basso, non da un punto solo.
+        coda = [(x, im.height - 1) for x in range(im.width) if nero(x, im.height - 1)]
+        vano = set(coda)
+        while coda:
+            x, y = coda.pop()
+            for v in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= v[0] < im.width and 0 <= v[1] < im.height and v not in vano and nero(*v):
+                    vano.add(v)
+                    coda.append(v)
+        if not vano:
+            continue
+        for g in (f, f.with_name(f"{f.stem}_normal.png"), f.with_name(f"{f.stem}_spec.png")):
+            if not g.exists():
+                continue
+            m = Image.open(g).convert("RGBA")
+            for v in vano:
+                m.putpixel(v, (0, 0, 0, 0))
+            m.save(g)
+        print(f"{f.name}: {len(vano)} pixel di vano")
+
+
+VANO_NERO = 2  # il canale più alto del nero dipinto oltre la porta
+
 MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
 MASSA_RACCORDO = 16  # pixel lungo i bordi sinistro e alto dove la cella sfuma in ciò che la grezza ha oltre il bordo
 MASSA_CORNICE = 4  # pixel lungo ogni bordo uguali in tutte le varianti: bastano perché si affianchino
@@ -2425,6 +2461,8 @@ if __name__ == "__main__":
         luce(Path(sys.argv[2]))
     elif len(sys.argv) == 7 and sys.argv[1] == "porta-animata" and sys.argv[2] in FERMI_PORTE and sys.argv[3] in ("chiusura", "apertura"):
         porta_animata(sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "vano-trasparente":
+        vano_trasparente(Path(sys.argv[2]))
     elif len(sys.argv) == 6 and sys.argv[1] == "uniforma-porta" and sys.argv[2] in FERMI_PORTE:
         con_fermo_del_chiuso(sys.argv[2], Image.open(sys.argv[3]).convert("RGBA"), Image.open(sys.argv[4]).convert("RGBA")).save(sys.argv[5])
     elif len(sys.argv) == 5 and sys.argv[1] == "arco":

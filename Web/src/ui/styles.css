@@ -390,6 +390,13 @@ canvas {
   transition: opacity 1s ease-in;
 }
 
+.hud-game-over__motivo {
+  margin-top: calc(10 * var(--px));
+  font-size: calc(22 * var(--px));
+  text-align: center;
+  color: #e8d9c0;
+}
+
 .hud-game-over.visible {
   opacity: 1;
 }

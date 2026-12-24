@@ -1,5 +1,7 @@
 import { AssetsRoot } from './constants';
 
+/** I livelli del gioco; l'altra «cartella» è l'anteprima dell'editor. */
+export const CAMPAIGN_FOLDER = 'default';
 export const PREVIEW_FOLDER = 'preview';
 export const PREVIEW_LOCAL_KEY = 'editor-preview';
 

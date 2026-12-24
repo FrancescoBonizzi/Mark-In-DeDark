@@ -18,10 +18,10 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | 3 | Il corridoio dei passi | 3-6 | Zombie: obbedire | marmo a scacchiera crema e vino col solco consumato, calcare a corsi, panche e scarpe di bambino | `#beb3a5` `#510914` `#b5a48d` `#554c41` `#371415` |
 | 4 | La galleria degli antenati | 7-8 | Scheletro: essere guardati | ritratti, armature vuote, velluto, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
 | 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
-| 6 | Le celle del silenzio | 11-12 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
-| 7 | Il deposito della cera | 13-15 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
-| 8 | Il Ventre del Padre | 16-17 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
-| ↺ | Il giardino in cenere | 18 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
+| 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
+| 7 | Il deposito della cera | 14-18 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
+| 8 | Il Ventre del Padre | 19-20 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
+| ↺ | Il giardino in cenere | 21 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
 
 ## L'idea di ogni ambientazione
 
@@ -42,7 +42,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate
    concrezioni di sale. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha
-   sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 13 si chiama già «La privazione».
+   sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
 8. **Il Ventre del Padre.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la
    chiave di piombo.
 9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
@@ -51,7 +51,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 ## Regole comuni a tutte le ambientazioni
 
 - **Cambia il materiale, non il segnale.** Un muro fragile o un'uscita si riconoscono in ogni ambientazione dalla stessa sagoma e dallo stesso segno. Il segno del muro fragile è la luce rossa che esce dalle sue crepe: i mattoni dentro sono ancora roventi (`WallBreakable`, la mette il gioco da sé). Nessun altro muro fa luce così, e non ha la crepa a stella, che è della trappola. Sfondato, crolla per tutta la sua larghezza e lascia i mattoni accesi a terra. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni ambientazione, la varietà diventa ingiusta.
-- **La trappola è un oggetto solo, uguale in tutte le ambientazioni** (scelta di Francesco, 21/12/2026), come catene e lucchetto: uccide, e il giocatore la impara una volta sola. È una lastra di granito grigio sprofondata nel pavimento, con il bordo chiaro scheggiato e una crepa nera a stella; cede dopo che ci si ferma sopra e lascia un pozzo dello stesso granito (`Grounds/trap/`, `Grounds/trapHole/`). Si disegna solo dal bordo in dentro: attorno si vede il pavimento dell'ambientazione. Un pavimento nuovo si prova con la trappola sopra, alla luce della candela: se non stacca, cambia il pavimento. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
+- **La trappola è un oggetto solo, uguale in tutte le ambientazioni** (scelta di Francesco, 21/12/2026), come catene e lucchetto: uccide, e il giocatore la impara una volta sola. È una lastra di granito grigio sprofondata nel pavimento, con il bordo chiaro scheggiato e una crepa nera a stella; cede dopo che ci si ferma sopra e lascia un pozzo dello stesso granito (`Grounds/trap/`, `Grounds/trapHole/`). Si disegna solo dal bordo in dentro: attorno si vede il pavimento dell'ambientazione. Dalle crepe sale un chiarore pallido (`TimedBreakableTrap`), così si riconosce da qualche passo anche al buio, e del buco si vede il bordo. Un pavimento nuovo si prova con la trappola sopra, alla luce della candela: se non stacca, cambia il pavimento. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
 - **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Tre muri interi (uno bucato per vedere oltre, uno cieco, uno con l'elemento firma) e tre pezzi appoggiati su un muro normale (le tre idee più forti della scheda: ritratti, scritte, crepe). Le decal di muro di oggi erano già questo, un disegno sovrapposto a un muro a caso: per chi fa i livelli la differenza sparisce. Le macchie di sangue a terra restano a parte. I 15 livelli di oggi usano fino a 4 muri speciali e fino a 4 decal diversi a testa, al massimo 6 in tutto per ambientazione, e aggiungerne uno dopo costa una generazione.
 - **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, la passatoia della galleria, le venature del Ventre.
 - **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto e chiuso, che si richiude alle spalle di Mark girando sui cardini (`IngressoChiusura/`); il portone d'uscita chiuso, aperto e i fotogrammi in cui si apre (`UscitaApertura/`: aprirsi di scatto stonava), fatti a codice dai pezzi fermi (`porta-animata`) o, per il cancello fra le siepi, da Retro Diffusion; le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Catene e lucchetto sopra l'uscita sono uguali in tutte le ambientazioni (`Effects/Catene/`, con la caduta, ed `Effects/Lucchetto/`), così si riconoscono come elemento di gioco: ruggine a maglie grosse e ottone, che staccano da qualunque portone. Presa la chiave, la telecamera va al portone e si accendono le lanterne; arrivato Mark, le catene cadono mentre il lucchetto svanisce (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), poi il portone si apre.
@@ -165,7 +165,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Bracieri**: le fucine, con brace arancio viva
 - **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli
 
-### 6 · Le celle del silenzio (livelli 11-12 · Ghost)
+### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
 
 **Elemento firma.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate concrezioni di sale.
 
@@ -181,7 +181,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Bracieri**: lumi freddi e radi: l'unica ambientazione in cui la luce non è calda
 - **Decal**: tacche per contare i giorni, disegni da bambino sui muri (una casa, una mamma)
 
-### 7 · Il deposito della cera (livelli 13-15 · Goblin)
+### 7 · Il deposito della cera (livelli 14-18 · Goblin)
 
 **Elemento firma.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha sepolto i pavimenti.
 
@@ -197,7 +197,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Bracieri**: quasi nessuno: qualche calderone di cera che arde basso
 - **Decal**: stoppini bruciati, fuliggine, graffi di unghie nella cera
 
-### 8 · Il Ventre del Padre (livelli 16-17 · tutti i mostri)
+### 8 · Il Ventre del Padre (livelli 19-20 · tutti i mostri)
 
 **Elemento firma.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la chiave di piombo.
 
@@ -213,7 +213,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Bracieri**: fuochi rossi e bassi
 - **Decal**: colature di piombo, impronte di mani di bambino nella pietra
 
-### ↺ · Il giardino in cenere (livello 18 · nessun mostro)
+### ↺ · Il giardino in cenere (livello 21 · nessun mostro)
 
 **Elemento firma.** Lo stesso cancello del livello 1, aperto. Nella cenere, solo le impronte di Mark: le prime che escono.
 

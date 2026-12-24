@@ -1,11 +1,14 @@
 import { Container, Spritesheet } from "pixi.js";
 import { AnimationsManager } from "../animation/AnimationsManager";
 import { buildFrameAnimation } from "../animation/frameAnimation";
+import { LinkDirection } from "../grid/enums";
+import type { GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
+import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { FEET_BELOW_CENTER, GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { CANDLE_FLAME } from "../lighting/candleFlame";
@@ -31,6 +34,18 @@ const SHADOW_OFFSETS: ShadowOffsets = {
 };
 /** Oltre questo tempo senza passi Mark è fermo; sotto, è solo il frame fra un passo e il successivo. */
 const WALK_GAP_MS = 100;
+const LINKS: Partial<Record<CharacterActions, LinkDirection>> = {
+  [CharacterActions.Up]: LinkDirection.NorthLink,
+  [CharacterActions.Right]: LinkDirection.EastLink,
+  [CharacterActions.Down]: LinkDirection.SouthLink,
+  [CharacterActions.Left]: LinkDirection.WestLink,
+};
+const OPPOSITE: Partial<Record<CharacterActions, CharacterActions>> = {
+  [CharacterActions.Up]: CharacterActions.Down,
+  [CharacterActions.Right]: CharacterActions.Left,
+  [CharacterActions.Down]: CharacterActions.Up,
+  [CharacterActions.Left]: CharacterActions.Right,
+};
 
 /**
  * Fermo e camminate di Mark, o della sua ombra (`Player/player_shadow`): stessi frame e stesse durate, così l'ombra
@@ -66,6 +81,12 @@ export class Player extends Character {
   private _candlesManager: CandlesManager | null = null;
   /** Called when the player tries to interact but gets a feedback message. */
   onNoCandles: (() => void) | undefined = undefined;
+
+  /** Il volo di Mark travolto dal Taurus: da dove a dove, e da quanto; null se nessuno l'ha travolto. */
+  private _throw: { fromX: number; fromY: number; toX: number; toY: number; ms: number } | null = null;
+  private static readonly THROW_MS = 450;
+  /** Quanto si alza da terra a metà volo: 18 pixel di gioco. */
+  private static readonly THROW_HEIGHT = 18 * GAME_PIXEL_UNITS;
 
   private _isExiting = false;
   /** Quanto Mark resta fermo sulla soglia prima di entrare: il tempo che le catene cadano e il portone si apra. */
@@ -132,6 +153,42 @@ export class Player extends Character {
     this._animations.forcePlay("Dying");
   }
 
+  /** La cella da cui arriva chi lo travolge andando in quella direzione. */
+  cellBehind(direction: CharacterActions): GameCell | null {
+    return this.currentCell?.links.get(LINKS[OPPOSITE[direction]!]!) ?? null;
+  }
+
+  /** Travolto da una carica: muore sul colpo e vola via nella direzione dell'urto, fino a una cella, se non c'è un muro. */
+  throwBack(direction: CharacterActions): void {
+    if (this.isDead || this.isDying) return;
+    const cell = this.currentCell;
+    const landing = cell?.links.get(LINKS[direction]!) ?? cell;
+    this._throw = {
+      fromX: this._x,
+      fromY: this._y,
+      toX: landing?.centerX ?? this._x,
+      toY: landing?.centerY ?? this._y,
+      ms: 0,
+    };
+    this.die();
+  }
+
+  /** Sta ancora volando: si spappola quando tocca terra. */
+  get isBeingThrown(): boolean {
+    return this._throw !== null && this._throw.ms < Player.THROW_MS;
+  }
+
+  private _updateThrow(deltaMS: number): number {
+    const t = this._throw;
+    if (!t || !this.isBeingThrown) return 0;
+    t.ms = Math.min(Player.THROW_MS, t.ms + deltaMS);
+    const progress = t.ms / Player.THROW_MS;
+    const eased = Numbers.easeOutCubic(progress);
+    this._x = Numbers.lerp(t.fromX, t.toX, eased);
+    this._y = Numbers.lerp(t.fromY, t.toY, eased);
+    return Math.sin(progress * Math.PI) * Player.THROW_HEIGHT;
+  }
+
   get isPlayingDeath(): boolean {
     return this._deathPlaying;
   }
@@ -177,7 +234,11 @@ export class Player extends Character {
       return;
     }
     if (this._isExiting) this._winWaitMs -= deltaMS;
+    const height = this._updateThrow(deltaMS);
     super.update(deltaMS);
+    // L'ombra resta a terra: è la distanza fra lei e Mark che fa vedere il volo.
+    this._mainSprite.y -= height;
+    this._normalSprite.y -= height;
     this._msSinceStep = this.isMoving ? 0 : this._msSinceStep + deltaMS;
     if (this._deathPlaying && !this.isDead && this._animations.currentAnimation?.isFinished) this.finishDying();
   }

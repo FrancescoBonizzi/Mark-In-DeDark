@@ -1,5 +1,4 @@
 import Navigo from "navigo";
-import { renderFolderLevelsPage } from "./folderlevels";
 import { destroyGame, initGame } from "./gamebootstrap";
 import { renderGameOverPage } from "./gameover";
 import { renderLevelDesignGuidelinesPage } from "./levelDesignGuidelines";
@@ -26,10 +25,6 @@ export function initializeRouter() {
     .on(() => renderMenuPage(appElement))
     .on("/", () => renderMenuPage(appElement!))
     .on("/levels", () => renderLevelSelectPage(appElement!))
-    .on("/levels/:folder", (match) => {
-      const folder = match?.data?.["folder"] ?? "";
-      renderFolderLevelsPage(appElement!, folder);
-    })
     .on(
       "/game/:folder/:id",
       (match) => {

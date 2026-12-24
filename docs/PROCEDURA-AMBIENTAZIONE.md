@@ -7,11 +7,9 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 ## 0. Prima di generare
 
-0. **I livelli prima della grafica.** Prima di ogni altro passo si segnala a Francesco di fare, sistemare e allineare i
-   livelli dell'ambientazione (quali livelli le toccano, mostri di casa, pezzi usati, ingresso e uscita non in fondo a un
-   corridoio largo una cella), con ciò che i livelli di oggi hanno di stonato rispetto alla scheda, e si aspetta che
-   siano pronti: i pezzi da disegnare si contano da quei livelli (punto 2), e un livello cambiato dopo lascia pezzi
-   inutili o mancanti.
+0. **I livelli prima della grafica.** Si parte da livelli definitivi: i pezzi da disegnare si contano da lì (punto 2), e
+   un livello cambiato dopo lascia pezzi inutili o mancanti. Se qualcosa di un livello stona con la scheda, si segnala a
+   Francesco prima di generare.
 1. **La scheda.** In `docs/AMBIENTAZIONI.md` l'ambientazione ha materiali, palette indicativa, elemento firma e critica.
    Se manca, si scrive e la si decide con Francesco prima di spendere una generazione.
 2. **I pezzi che servono.** Si disegna solo ciò che i livelli dell'ambientazione usano: lo dicono i file `.mark`.
@@ -102,7 +100,9 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    `pulisci-immagini.py cancello` (siepe), oppure per una porta fra stipiti `porta-animata <cancello|portone> chiusura`, che fa i fotogrammi a codice dai pezzi chiuso e aperto (i battenti girano sui cardini; i fogli di Retro Diffusion ridisegnavano i battenti con un'altra trama e scattavano); stipiti e arco in `FERMI_PORTE`. Ogni porta
    nuova è una voce di `ANIMAZIONI` in `anima-porta.py` col suo primo fotogramma; `anima-porta.py costo` prima di
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
-   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`.
+   pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`. Il vano aperto dev'essere
+   trasparente, perché oltre la porta il gioco disegna il pavimento (`GameGrid`): se il modello l'ha dipinto di nero, per ultimo
+   `vano-trasparente <cartella dell'ambientazione>`.
 3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
 4. Le lanterne del portone, al minimo e accese: `lanterna-portone`, poi `pulisci-immagini.py lanterna-portone`.

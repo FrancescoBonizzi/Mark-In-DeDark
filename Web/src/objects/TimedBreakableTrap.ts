@@ -3,6 +3,7 @@ import { SpriteAnimation } from "../animation/SpriteAnimation";
 import { getTexture } from "../assets/AssetsLoader";
 import { Character } from "../characters/Character";
 import { Z_GROUND_OBJECTS } from "../grid/ZIndexCalculator";
+import { MarkLight } from "../lighting/MarkLight";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { InstantlyDieTrap } from "./InstantlyDieTrap";
 import { TriggerObject } from "./TriggerObject";
@@ -10,6 +11,11 @@ import { TriggerObject } from "./TriggerObject";
 const BREAK_TIME_MS = 2000; // GameConfig.BreakableTrapBreakingTimeSeconds
 const COVER_FRAME_MS = 200;
 const BREAK_FRAME_MS = 80;
+
+/** Un chiarore che sale dalle crepe: al buio la lastra si riconosce da qualche passo, e dopo il crollo si vede il buco. */
+const LIGHT_COLOR = 0xd9c7a0;
+const LIGHT_OPACITY = 0.5;
+const GLOW_TINT = 0x6b6252;
 
 const enum BreakState {
   Idle,
@@ -29,6 +35,8 @@ export class TimedBreakableTrap extends TriggerObject {
   private readonly _brokenSprite: Sprite;
   private readonly _holeTrap: InstantlyDieTrap;
   private readonly _lightMapSprites: Sprite[] = [];
+
+  readonly surroundingLight: MarkLight;
 
   private readonly _container: Container;
   private readonly _center: { x: number; y: number };
@@ -87,6 +95,22 @@ export class TimedBreakableTrap extends TriggerObject {
       strato.addChild(s);
       this._lightMapSprites.push(s);
     }
+
+    this.surroundingLight = new MarkLight({
+      x: cx,
+      y: cy,
+      z: 45,
+      opacity: LIGHT_OPACITY,
+      radius: 110,
+      castsShadows: false,
+      color1: LIGHT_COLOR,
+      color2: LIGHT_COLOR,
+      distanceSquared: 2_200,
+    });
+    this.surroundingLight.lightMaskScale = 1.1;
+    this.surroundingLight.glowTint = GLOW_TINT;
+    this.surroundingLight.wallOpacityFactor = 0.2;
+    this.surroundingLight.deltaForGround = { x: 0, y: 0 };
 
     // Breaking animation (7 frames)
     const breakFrames = Array.from({ length: 7 }, (_, i) => getTexture(sheets, `Grounds/trap/trap_breaking_${i + 1}`));

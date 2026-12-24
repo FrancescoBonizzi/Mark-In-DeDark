@@ -35,6 +35,8 @@ export class ChargeDirectionAI implements IEnemyAI {
         nextAI: IEnemyAI,
         enemy: Enemy,
         onShake?: (intensity: number) => void,
+        /** Carica perché ha visto Mark, non una candela: la telecamera lo inquadra (gamebootstrap). */
+        readonly isAimedAtPlayer = false,
     ) {
         this._direction = direction;
         this._grid = grid;
@@ -127,7 +129,20 @@ export class ChargeDirectionAI implements IEnemyAI {
         }
     }
 
-    get currentStatus(): ChargeStatus { return this._status; }
+    /** Sta correndo: chi tocca è travolto. */
+    get isRunning(): boolean { return this._status === ChargeStatus.Charging; }
+
+    /** Si prepara a caricare o corre: finita la carica, contro un muro, non è più un pericolo. */
+    get isThreatening(): boolean { return this._status !== ChargeStatus.Stunned; }
+
+    /** Travolto Mark, si ferma lì: niente cornate, l'urto è già il colpo. */
+    hitPlayer(enemy: Enemy): void {
+        SoundManagerInstance.play('taurusImpact', enemy.worldCenter);
+        this._onShake?.(20);
+        this._transitionToStunned(enemy);
+    }
+
+    get direction(): CharacterActions { return this._direction; }
 
     private _transitionToStunned(enemy: Enemy): void {
         this._elapsed = 0;
