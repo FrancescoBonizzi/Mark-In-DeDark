@@ -258,13 +258,11 @@ export class GameGrid {
     const angoli: [string, number, number][] = [['NE', 1, -1], ['SE', 1, 1], ['SO', -1, 1], ['NO', -1, -1]];
     for (let col = 0; col < columns; col++) {
       for (let row = 0; row < rows; row++) {
-        if (!isMass(col, row)) continue;
-        let cell = this._cells[col]![row] ?? null;
-        if (!cell) {
-          cell = new GameCell(col, row);
-          this._cells[col]![row] = cell;
-        }
+        if (this._isRoomGround(col, row)) continue;
+        // Anche il vuoto oltre la massa è una cella, senza sprite: il Ghost ci passa, e senza restava fermo.
+        const cell = this._cells[col]![row] ?? (this._cells[col]![row] = new GameCell(col, row));
         cell.isUnLinked = true;
+        if (!isMass(col, row)) continue;
         const mat = material(col, row);
         const scelta = mat ? this._config.massByMaterial.get(mat)! : mass;
         // Spostata in su di 48, z dalla posizione verticale.
@@ -754,7 +752,7 @@ export class GameGrid {
         ] as [number, number][]) {
           const neighbour =
             this._cells[current.col + dc]?.[current.row + dr] ?? null;
-          if (!neighbour || neighbour.isUnLinked || neighbour.isUnwalkable)
+          if (!neighbour || neighbour.isUnwalkable)
             continue;
           if (visited.has(neighbour)) continue;
           visited.add(neighbour);
