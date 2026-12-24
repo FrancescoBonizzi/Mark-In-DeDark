@@ -16,6 +16,7 @@ import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { WallBreakable } from "../grid/WallBreakable";
 import { SnowFootprints } from "../grid/SnowFootprints";
+import { CAMPAIGN_FOLDER } from "../assets/LevelLoader";
 import { loadAndParseLevel } from "../grid/GridLoader";
 import { createLevelConfig } from "../grid/LevelConfig";
 import { createLevelCustomization } from "../grid/LevelCustomization";
@@ -39,7 +40,7 @@ import { hasPhysicalKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { LevelMusic } from "../world/LevelMusic";
-import { LEVEL_FOLDERS } from "../generatedLevelManifest";
+import { LEVELS } from "../generatedLevelManifest";
 import { WorldSounds } from "../world/WorldSounds";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
@@ -564,8 +565,7 @@ export async function initGame(
     );
     const isOutdoors = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
     if (isOutdoors) {
-      const levels = LEVEL_FOLDERS.find((f) => f.folder === currentFolder)?.levels;
-      const isLastLevel = levels?.[levels.length - 1]?.id === currentLevelId;
+      const isLastLevel = currentFolder === CAMPAIGN_FOLDER && LEVELS[LEVELS.length - 1]?.id === currentLevelId;
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
       levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }

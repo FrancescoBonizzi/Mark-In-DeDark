@@ -1,6 +1,7 @@
 import { mainMenuLink, menuLink, renderMenuScene } from '../ui/menuScene';
 import router from './router';
-import { LEVEL_FOLDERS } from '../generatedLevelManifest';
+import { CAMPAIGN_FOLDER } from '../assets/LevelLoader';
+import { LEVELS } from '../generatedLevelManifest';
 
 const GAMEOVER_KEY = 'mark-in-dedark-gameover';
 
@@ -21,8 +22,8 @@ export function renderGameOverPage(container: HTMLElement) {
     const levelId = payload?.levelId ?? 1;
     const folder = payload?.folder ?? '';
 
-    const nextLevel = isWin
-        ? LEVEL_FOLDERS.find(f => f.folder === folder)?.levels.find(l => l.id === levelId + 1)
+    const nextLevel = isWin && folder === CAMPAIGN_FOLDER
+        ? LEVELS.find(l => l.id === levelId + 1)
         : undefined;
     const retry = menuLink(`/game/${folder}/${levelId}`, isWin ? 'Rigioca il livello' : 'Riprova');
     const next = nextLevel

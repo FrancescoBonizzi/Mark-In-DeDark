@@ -1,6 +1,6 @@
 /**
- * Genera Web/src/generatedLevelManifest.ts scansionando le sottocartelle
- * di Web/public/assets/levels/. Eseguire con:
+ * Genera Web/src/generatedLevelManifest.ts dai livelli della campagna, Web/public/assets/levels/default/.
+ * Eseguire con:
  *   npx tsx Web/scripts/generate-level-manifest.ts
  */
 
@@ -9,18 +9,13 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const levelsDir = path.join(__dirname, "..", "public", "assets", "levels");
+const levelsDir = path.join(__dirname, "..", "public", "assets", "levels", "default");
 const outputFile = path.join(
   __dirname,
   "..",
   "src",
   "generatedLevelManifest.ts",
 );
-
-function capitalize(s: string): string {
-  if (!s) return s;
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 /** Legge il nome dal file .mark (riga 2 se non contiene '|', altrimenti vuoto). */
 function readLevelName(filePath: string): string {
@@ -41,69 +36,12 @@ interface LevelEntry {
   name: string;
 }
 
-interface FolderEntry {
-  folder: string;
-  displayName: string;
-  levels: LevelEntry[];
-}
-
-const entries: FolderEntry[] = [];
-
-const subdirs = fs
-  .readdirSync(levelsDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name)
-  .sort();
-
-console.info(`\n${"=".repeat(60)}`);
-console.info(`  GENERATE-LEVEL-MANIFEST`);
-console.info(`  Scansiona Web/public/assets/levels/ e genera il manifesto`);
-console.info(`  dei livelli in generatedLevelManifest.ts`);
-console.info(`${"=".repeat(60)}`);
-console.info(`\n  ⚠️  Vengono inclusi SOLO file con nome numerico: es. 1.mark, 2.mark`);
-console.info(`     File come TEST_GHOST.mark o draft.mark vengono ignorati.\n`);
-
-for (const dir of subdirs) {
-  const dirPath = path.join(levelsDir, dir);
-  const markFiles = fs.readdirSync(dirPath).filter((f) => f.endsWith(".mark"));
-
-  if (markFiles.length === 0) continue;
-
-  const levels: LevelEntry[] = markFiles
-    .map((f) => {
-      const id = parseInt(path.basename(f, ".mark"), 10);
-      if (isNaN(id)) return null;
-      const name = readLevelName(path.join(dirPath, f));
-      return { id, name };
-    })
-    .filter((e): e is LevelEntry => e !== null)
-    .sort((a, b) => a.id - b.id);
-
-  if (levels.length === 0) continue;
-
-  entries.push({
-    folder: dir,
-    displayName: capitalize(dir),
-    levels,
-  });
-
-  console.info(
-    `  📁 ${dir}: ${levels.map((l) => `${l.id} "${l.name || "(senza nome)"}"`).join(", ")}`,
-  );
-}
-
-const foldersCode = entries
-  .map((e) => {
-    const levelsStr = e.levels
-      .map((l) => `      { id: ${l.id}, name: ${JSON.stringify(l.name)} }`)
-      .join(",\n");
-    return (
-      `    { folder: ${JSON.stringify(e.folder)}, displayName: ${JSON.stringify(e.displayName)}, levels: [\n` +
-      `${levelsStr}\n` +
-      `    ] as const },`
-    );
-  })
-  .join("\n");
+// Solo i file col nome numerico (1.mark, 2.mark): draft.mark e simili restano fuori.
+const levels: LevelEntry[] = fs
+  .readdirSync(levelsDir)
+  .filter((f) => /^\d+\.mark$/.test(f))
+  .map((f) => ({ id: parseInt(f, 10), name: readLevelName(path.join(levelsDir, f)) }))
+  .sort((a, b) => a.id - b.id);
 
 const output = `// GENERATO AUTOMATICAMENTE — non modificare manualmente.
 // Rigenera con: npx tsx Web/scripts/generate-level-manifest.ts
@@ -113,21 +51,10 @@ export interface LevelEntry {
     name: string;
 }
 
-export interface FolderManifest {
-    folder: string;
-    displayName: string;
-    levels: readonly LevelEntry[];
-}
-
-export const LEVEL_FOLDERS: readonly FolderManifest[] = [
-${foldersCode}
+export const LEVELS: readonly LevelEntry[] = [
+${levels.map((l) => `    { id: ${l.id}, name: ${JSON.stringify(l.name)} },`).join("\n")}
 ];
 `;
 
 fs.writeFileSync(outputFile, output, "utf-8");
-console.info(
-  `\n✅ Manifesto livelli scritto → ${path.relative(process.cwd(), outputFile)}`,
-);
-console.info(
-  `   Cartelle: ${entries.map((e) => `${e.folder} (${e.levels.length} livelli)`).join(", ")}`,
-);
+console.info(`✅ ${levels.length} livelli -> ${path.relative(process.cwd(), outputFile)}`);
