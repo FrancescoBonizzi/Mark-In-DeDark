@@ -7,7 +7,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 1. Prendo la chiave per aprire la porta di fine livello
 2. Cerco di non farmi toccare dai mostri altrimenti muoio, ho bisogno di un giusto timing dei movimenti per passare in alcune aree
 3. Piazzo una candela per attirare/distrarre/bloccare alcuni mostri e superarli
-4. Piazzo una candela sulla trappola temporizzata così i mostri che si fermano per distruggerla fanno scattare la trappola e muoiono. La si impara nei livelli 5 e 6, poi non serve più fino al 15: lì torna da sola, con mostri già noti, prima di doverla usare col Goblin
+4. Piazzo una candela sulla trappola temporizzata così i mostri che si fermano per distruggerla fanno scattare la trappola e muoiono. Se non serve da qualche livello, prima di renderla obbligatoria la si fa ripassare con mostri già noti
 5. Quando incontro lo Scheletro, cerco di passare quando non guarda verso di me: vede solo dritto davanti a sé, quindi gli si passa anche di fianco. Se mi vede mi insegue, più veloce di me. Se mi insegue giro un angolo: quando non mi vede più, se ne va. La prima volta l'angolo deve stare a un paio di passi
 6. Attiro il Taurus in alcune direzioni per fargli rompere un muro. Prima lo vedo succedere: il primo muro si apre da solo mentre passo, il secondo lo apro apposta
 7. Attiro un mostro nel buco lasciato da una trappola che ha ceduto, per liberarmi di lui. Vale per tutti, Taurus compreso, tranne il Ghost, che vola. Il buco resta aperto: chi insegue ci cammina dentro, quindi ci si mette dall'altra parte e ci si fa vedere
@@ -16,10 +16,10 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
 ## Misure
 
 - **Piccoli e densi**: 60-140 celle, da uno a due minuti e mezzo giocati bene. Verso la fine cresce la difficoltà, non la strada: non ci sono salvataggi a metà, e morire in fondo a un livello lungo fa rifare tutto.
-- **Candele**: quelle necessarie più una, così un errore è perdonato. Dove si passa anche senza se ne dà una sola, come aiuto: basta per un tentativo. Nessuna dove non servono (il solo Ghost non le insegue). Solo «La privazione» e «Il Ventre del Padre» danno quelle giuste e basta.
+- **Candele**: quelle necessarie più una, così un errore è perdonato. Dove si passa anche senza se ne dà una sola, come aiuto: basta per un tentativo. Nessuna dove non servono (il solo Ghost non le insegue). Darne quelle giuste e basta è un'eccezione, per un livello che ha la scarsità come tema.
 - **Un livello insegna, il successivo combina.** La prima volta che una meccanica compare, è l'unico modo di passare e sbagliare i tempi non uccide.
 
-## Il percorso (dal livello 7 in poi)
+## Il percorso
 
 - **Sempre avanti.** Un ostacolo superato non si risupera: chiave e uscita stanno in fondo, una dopo l'altra. Tornare indietro dopo la fatica di arrivare è frustrante. Si torna sui propri passi solo per un ricordo, o per il vicolo corto della chiave quando il vicolo è la prova.
 - **La difficoltà sale a gradini piccoli.** Il primo ostacolo di un livello è più facile dell'ultimo del livello prima, e mai due nemici addosso al primo incrocio.
@@ -29,7 +29,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
   - il momento buono dura almeno 2 secondi all'inizio di un livello, almeno 1,2 dopo, e si riconosce guardando (il nemico si gira, sparisce dietro un angolo);
   - si aspetta al massimo una dozzina di secondi.
 
-  Da dove vengono: 8 celle con 5 secondi di margine, dietro la grata del livello 7, sono state giudicate un buon tempismo; 9 celle con 1,2 secondi, come primo ostacolo, troppo ostiche; 23 celle senza ripari, impossibili.
+  Da dove vengono: 8 celle con 5 secondi di margine sono state giudicate un buon tempismo; 9 celle con 1,2 secondi, come primo ostacolo, troppo ostiche; 23 celle senza ripari, impossibili.
 - **La trappola si deve vedere da qualche passo.** Un muro a sud copre metà della cella: la lastra va dove sotto di lei si cammina (una sala, un corridoio verticale), con un braciere accanto. E mai dove il buco chiuderebbe l'unica strada.
 - **Mai lo stesso ostacolo due volte di fila** nello stesso livello: il secondo corridoio uguale al primo stanca e non insegna.
 - **Per rendere obbligata una mossa, il mostro fa la guardia al vicolo della chiave**: distrarlo basta a passare, non a entrare e tornare.
@@ -41,7 +41,7 @@ I trigger di testo popolano il diario (che si apre con il tasto T), e servono pe
 
 Un testo compare in un riquadro in basso la prima volta che Mark passa sulla cella; dopo si rilegge nel diario. Finché il riquadro è aperto i testi delle celle vicine si aggiungono sotto, e quando c'è stato il tempo di leggerli tutti si chiude in una volta: una frase si può spezzare su due o tre celle. Al massimo tre righe insieme, e un quarto testo aspetta che il primo sia stato letto: quindi non più di tre testi in celle vicine. Meglio frasi corte, una riga o due del riquadro (circa 100 caratteri). I tasti non si spiegano nei testi: li dice la riga in basso.
 
-Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Ce n'è uno per livello, dal 2 al 20 (tre nel finale), e deve ripagare la deviazione: una cosa lasciata da qualcuno, che svela un fatto che la strada non dice. Cosa va in bianco e cosa in azzurro: `docs/STORIA.md`, «Il bianco e l'azzurro».
+Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Ce n'è uno per livello, e deve ripagare la deviazione: una cosa lasciata da qualcuno, che svela un fatto che la strada non dice. Cosa va in bianco e cosa in azzurro: `docs/STORIA.md`, «Il bianco e l'azzurro».
 
 Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
 

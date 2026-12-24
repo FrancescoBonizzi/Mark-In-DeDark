@@ -49,8 +49,8 @@ raccontano i nastrini azzurri.
   pensiero di Mark, mai una massima, mai un aiuto per giocare.
 
 La prova per decidere: se togliendo il testo la storia non si capisce più, è bianco; se trovandolo non si scopre
-niente di nuovo, non merita un nastrino. Ce n'è uno per livello, dal 2 al 20, e tre nel finale, dove non c'è
-più niente da temere e si può girare.
+niente di nuovo, non merita un nastrino. Ce n'è uno per livello, e di più nel finale, dove non c'è più niente da
+temere e si può girare.
 
 Dove c'è un ricordo da scoprire, a terra luccica un **nastrino azzurro** sciolto. È il fiocco che si appende alla porta
 quando nasce un maschio: i bambini della prova lo portavano addosso, e ognuno, prima di dimenticare, ha lasciato il suo
@@ -58,16 +58,16 @@ in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro.
 
 I nastrini seguono tre fili, più uno che si apre solo nel finale:
 
-- **Il fratello** (livelli 3, 6, 11, 12, 13). È sceso prima di Mark e gli ha lasciato segni da nascondino, il loro gioco:
+- **Il fratello**. È sceso prima di Mark e gli ha lasciato segni da nascondino, il loro gioco:
   «conta fino a cento», una freccia «più giù», la conta incisa nel muro, il cavallino uguale al suo. È il Ghost: si è nascosto così bene che
   nessuno è più venuto a cercarlo. Il gioco non lo dice mai: chi raccoglie i nastrini lo capisce quando Mark finisce la
   conta, «Tana per te». Il Ghost è l'unico mostro che Mark non può né uccidere né far cadere.
-- **Il padre** (livelli 4, 8, 14, 19, 20, 21). Da bambino si è fermato all'atrio, e di notte suo padre è venuto a
+- **Il padre**. Da bambino si è fermato all'atrio, e di notte suo padre è venuto a
   riprenderselo di nascosto. Poi ha raccontato di avercela fatta, come tutti: in fondo al Ventre non c'è il nome di
   nessuno dei padri. Per il fratello di Mark, invece, non è venuto nessuno. Nel finale: le chiavi di piombo tutte uguali,
   che non hanno mai aperto niente, e il nastrino che si è tenuto in tasca tutta la vita.
-- **I bambini di prima** (livelli 2, 5, 7, 9, 10, 15, 16, 17, 18). Chi era ogni mostro prima di diventarlo.
-- **La madre** (livello 21). Le sue impronte nella cenere, avanti e indietro fino al cancello: è l'unica che ha aspettato.
+- **I bambini di prima**. Chi era ogni mostro prima di diventarlo.
+- **La madre**. Le sue impronte nella cenere, avanti e indietro fino al cancello: è l'unica che ha aspettato.
 
 Che il padre abbia mentito lo scopre anche chi segue solo la strada: in fondo, fra i nomi di chi è arrivato, il suo non
 c'è. I nastrini dicono come è andata davvero.
@@ -76,25 +76,25 @@ c'è. I nastrini dicono come è andata davvero.
 
 Ogni mostro è un modo diverso di non avercela fatta.
 
-- **Zombie** (dal livello 3). Uno dei bambini scesi prima, che non ce l'ha fatta. Ha la stessa giacca verde
-  di Mark, strappata. Nel livello 3 Mark la riconosce: «Ha la mia stessa giacca...», «Anche mio fratello
+- **Zombie** (dal corridoio dei passi). Uno dei bambini scesi prima, che non ce l'ha fatta. Ha la stessa giacca verde
+  di Mark, strappata. Al primo incontro Mark la riconosce: «Ha la mia stessa giacca...», «Anche mio fratello
   l'aveva, quando è sceso.».
-- **Scheletro** (dalla galleria degli antenati, livello 7). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
+- **Scheletro** (dalla galleria degli antenati). Di lui restano le ossa, coi brandelli sbiaditi della giacca, e un mozzicone
   di candela come quella di Mark che arde di una fiamma viola.
-- **Taurus** (dalla forgia, livello 9). La rabbia: bambini che, laggiù, si sono trasformati come unico
+- **Taurus** (dalla forgia). La rabbia: bambini che, laggiù, si sono trasformati come unico
   modo di provare a superare la prova, e ne sono rimasti cambiati per sempre; non torneranno più come prima.
   È un toro enorme dentro la giacca di Mark, che gli è scoppiata addosso: il cappuccio dietro il collo, le
   maniche a brandelli sulle zampe davanti. Carica in linea retta, sfonda i muri fragili e spegne le candele.
-- **Goblin** (dal deposito della cera, livello 16). L'avidità di luce: un bambino che ha bruciato tutte le sue
+- **Goblin** (dal deposito della cera). L'avidità di luce: un bambino che ha bruciato tutte le sue
   candele e da allora dà la caccia a quelle degli altri. Più piccolo di Mark; insegue Mark ovunque sia e spegne
   le candele che trova sulla sua strada.
-- **Ghost** (dalle celle del silenzio, livello 11). La paura: un bambino che, laggiù, si è nascosto immobile al buio
+- **Ghost** (dalle celle del silenzio). La paura: un bambino che, laggiù, si è nascosto immobile al buio
   così a lungo da diventare aria. Alto come Mark, fluttua senza piedi e passa attraverso i muri. Attacca solo
   chi si muove, come lui non osava fare: chi resta fermo è salvo. Spegne le candele che tocca. Se Mark si muove a
   poche celle da lui, lo sente e lo segue, più veloce di lui, pulsando della sua luce; quando Mark si ferma fa
   ancora un paio di passi, sempre più piano, resta un momento ad ascoltare e torna al suo giro.
 
-## Da decidere
+## Il finale
 
-- Il finale nel dettaglio: la mappa è quella del livello 1 percorsa al contrario; i testi di oggi sono in
-  `TODO_UMANI_LIVELLI.md`.
+Il giardino dell'inizio, percorso al contrario: la neve è cenere e non c'è più nessuno. Mark esce da solo, uguale per
+tutti: aver trovato tutti i nastrini non cambia il finale.
