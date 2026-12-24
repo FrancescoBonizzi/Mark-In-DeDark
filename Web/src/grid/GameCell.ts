@@ -1,6 +1,7 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { CellRelativePosition } from "./CellRelativePosition";
 import { LinkDirection, PillarPositions, WallTypes } from "./enums";
+import { segnaPiede } from "../lighting/piedi";
 import type { CellData } from "./GridTypes";
 import type { IWall } from "./IWall";
 import type { LevelConfig } from "./LevelConfig";
@@ -23,6 +24,7 @@ export class GameCell {
   groundNormalSprite: Sprite | null = null;
   /** I veli neri della massa sui lati che danno sul vuoto (sopra groundSprite, con lo stesso spostamento). */
   private readonly _massFadeSprites: Sprite[] = [];
+  private readonly _massNormalSlices: Sprite[] = [];
   groundSpecularSprite: Sprite | null = null;
   private _groundContainer: Container | undefined;
 
@@ -142,6 +144,33 @@ export class GameCell {
     this.groundNormalSprite.zIndex = zIndex;
   }
 
+  /**
+   * Apre un vano in fondo alla massa, alto `height`: per la cella sopra una porta, da cui si vede il pavimento e non la
+   * cima del muro. Ai lati restano due strisce larghe `side`, dietro gli stipiti e gli angoli di un arco.
+   */
+  cutMassDoorway(height: number, side: number): void {
+    const slice = (s: Sprite, x: number, y: number, w: number, h: number): Sprite => {
+      const f = s.texture.frame;
+      const out = new Sprite(new Texture({ source: s.texture.source, frame: new Rectangle(f.x + x, f.y + y, w, h) }));
+      out.position.set(s.x + x, s.y + y);
+      out.zIndex = s.zIndex;
+      return out;
+    };
+    const cut = (s: Sprite | null, extra: Sprite[]): void => {
+      if (!s) return;
+      const { width, height: full } = s.texture.frame;
+      const y = full - height;
+      extra.push(slice(s, 0, y, side, height), slice(s, width - side, y, side, height));
+      s.texture = slice(s, 0, 0, width, y).texture;
+    };
+    const mass: Sprite[] = [];
+    cut(this.groundSprite, mass);
+    for (const s of [...this._massFadeSprites]) cut(s, mass);
+    for (const s of mass) segnaPiede(s, this.centerY, "cima");
+    this._massFadeSprites.push(...mass);
+    cut(this.groundNormalSprite, this._massNormalSlices);
+  }
+
   setGroundSpecularSprite(texture: Texture, zIndex: number, yOffset = 0): void {
     this.groundSpecularSprite = new Sprite(texture);
     this.groundSpecularSprite.x = this.x;
@@ -229,6 +258,7 @@ export class GameCell {
         for (const s of this._massFadeSprites) objectsContainer.addChild(s);
         if (this.groundNormalSprite)
           objectsNormalContainer.addChild(this.groundNormalSprite);
+        for (const s of this._massNormalSlices) objectsNormalContainer.addChild(s);
       } else {
         groundContainer.addChild(this.groundSprite);
         if (this.groundNormalSprite)

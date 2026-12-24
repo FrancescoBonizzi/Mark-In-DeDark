@@ -1,4 +1,4 @@
-import { Container, Texture, type Rectangle } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { segnaPiede, type ComeLaLuce } from "../lighting/piedi";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { CellRelativePosition } from "./CellRelativePosition";
@@ -20,6 +20,12 @@ import { Z_GROUND, zForMass } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
+/** Quanto la massa dei muri sale rispetto alla sua cella: è la cima, vista dall'alto. */
+const MASS_OFFSET = 48;
+/** La striscia di pavimento oltre una porta, fin dietro l'architrave: un multiplo intero dei pixel delle due grane. */
+const THRESHOLD_HEIGHT = 72;
+/** Quanto di ogni lato della porta è stipite: lì dietro resta la massa. Anche questo, pixel interi nelle due grane. */
+const DOOR_JAMB_WIDTH = 32;
 
 
 export interface EnemyPlacement {
@@ -141,6 +147,7 @@ export class GameGrid {
   private _load(): void {
     this._createCells();
     this._fillMass();
+    this._addThresholdFloors();
     // I pilastri stanno dove i muri si incontrano o finiscono, e un ostacolo non è un muro: si decidono sul grafo
     // senza ostacoli. Prima una cella ostacolo chiudeva i suoi quattro lati e ci comparivano pilastri tutt'intorno.
     this._buildGraph();
@@ -263,10 +270,10 @@ export class GameGrid {
         // Spostata in su di 48, z dalla posizione verticale.
         const z = zForMass(cell.y);
         const v = scelta[variantIndex(scelta.length, col, row, VariantSalt.Mass)]!;
-        cell.setGroundSprite(v.texture, z, -48);
+        cell.setGroundSprite(v.texture, z, -MASS_OFFSET);
         // La massa è la cima della roccia attorno alle stanze, alta quanto i muri: nessuna fiamma la illumina.
         if (cell.groundSprite) segnaPiede(cell.groundSprite, cell.centerY, "cima");
-        if (v.normal) cell.setGroundNormalSprite(v.normal, z, -48);
+        if (v.normal) cell.setGroundNormalSprite(v.normal, z, -MASS_OFFSET);
         // Un velo per lato sul vuoto; un angolo solo se i due lati accanto sono coperti (altrimenti lo fanno loro).
         const c = (dc: number, dr: number): boolean => covered(col + dc, row + dr, mat);
         const veli = [
@@ -276,9 +283,41 @@ export class GameGrid {
         for (const [k] of veli) {
           const t = this._config.massFade.get(k);
           // Il velo sta sulla massa: è cima come lei, altrimenti nella mappa dei piedi la coprirebbe di «senza piede».
-          if (t) segnaPiede(cell.addMassFade(t, z + 0.00001, -48), cell.centerY, "cima");
+          if (t) segnaPiede(cell.addMassFade(t, z + 0.00001, -MASS_OFFSET), cell.centerY, "cima");
         }
       }
+    }
+  }
+
+  /**
+   * Il pavimento oltre ingresso e uscita: a porta aperta il vano mostrava il nero, e Mark ci camminava dentro. Ne basta
+   * la striscia che si vede dal vano, dall'architrave alla cella della porta: più alta spunterebbe sopra il muro.
+   */
+  private _addThresholdFloors(): void {
+    for (const [col, row, door] of [
+      [this.playerStartCol, this.playerStartRow, this.entranceDoor],
+      [this.exitCol, this.exitRow, this.exitDoor],
+    ] as const) {
+      const cell = this._cells[col]?.[row];
+      if (!cell || !door || cell.walls.get(LinkDirection.NorthLink) !== door || this._isRoomGround(col, row - 1)) continue;
+      const v = this._floorVariant(cell);
+      for (const [texture, container] of [
+        [v.texture, this.groundContainer],
+        [v.normal, this.groundNormalContainer],
+        [v.spec, this.groundSpecularContainer],
+      ] as const) {
+        if (!texture) continue;
+        const f = texture.frame;
+        const strip = new Sprite(new Texture({
+          source: texture.source,
+          frame: new Rectangle(f.x, f.y + f.height - THRESHOLD_HEIGHT, f.width, THRESHOLD_HEIGHT),
+        }));
+        strip.position.set(cell.x, cell.y - THRESHOLD_HEIGHT);
+        strip.zIndex = Z_GROUND;
+        container.addChild(strip);
+      }
+      // La massa, spostata in su di MASS_OFFSET, scende fin dentro il vano.
+      this._cells[col]?.[row - 1]?.cutMassDoorway(THRESHOLD_HEIGHT - MASS_OFFSET, DOOR_JAMB_WIDTH);
     }
   }
 
