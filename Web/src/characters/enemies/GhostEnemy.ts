@@ -16,6 +16,8 @@ const LIGHT_COLOR = 0x9ceec0;
 const FOLLOW_PULSE_MS = 750;
 /** Quanto si accende la sua luce al colmo del respiro. */
 const FOLLOW_PULSE_LIGHT = 1.5;
+/** In quanto la pulsazione si spegne quando perde Mark. */
+const CALM_MS = 600;
 const TORCH_OFFSETS = {
   up: { x: 0, y: 0 },
   left: { x: 0, y: 0 },
@@ -25,6 +27,8 @@ const TORCH_OFFSETS = {
 
 export class GhostEnemy extends Enemy {
   private _pulseMs = 0;
+  /** Da 0 a 1, quanto si vede la pulsazione: si spegne piano quando perde Mark. */
+  private _pulseStrength = 0;
 
   constructor(
     grid: GameGrid,
@@ -90,17 +94,17 @@ export class GhostEnemy extends Enemy {
     super.update(deltaMS);
     // Mentre segue Mark pulsa lento, dal verde menta al bianco, e la sua luce respira con lui: è il segnale che
     // l'ha sentito. Per la sua strada non pulsa.
-    const following = this.currentAI instanceof PatrolGhostAI && this.currentAI.isFollowing;
-    if (following) {
-      this._pulseMs += deltaMS;
-      const pulse = (1 - Math.cos((this._pulseMs / FOLLOW_PULSE_MS) * Math.PI * 2)) / 2;
-      this._mainSprite.tint = mix(LIGHT_COLOR, 0xffffff, pulse);
-      if (this.surroundingLight) this.surroundingLight.opacity = 1 + pulse * FOLLOW_PULSE_LIGHT;
-    } else if (this._pulseMs > 0) {
-      this._pulseMs = 0;
-      this._mainSprite.tint = 0xffffff;
-      if (this.surroundingLight) this.surroundingLight.opacity = 1;
-    }
+    if (!this.isFollowing && this._pulseStrength === 0) return;
+    this._pulseStrength = this.isFollowing ? 1 : Math.max(0, this._pulseStrength - deltaMS / CALM_MS);
+    this._pulseMs = this._pulseStrength > 0 ? this._pulseMs + deltaMS : 0;
+    const pulse = (1 - Math.cos((this._pulseMs / FOLLOW_PULSE_MS) * Math.PI * 2)) / 2;
+    this._mainSprite.tint = mix(0xffffff, mix(LIGHT_COLOR, 0xffffff, pulse), this._pulseStrength);
+    if (this.surroundingLight) this.surroundingLight.opacity = 1 + pulse * FOLLOW_PULSE_LIGHT * this._pulseStrength;
+  }
+
+  /** Ha sentito Mark e lo sta seguendo. */
+  get isFollowing(): boolean {
+    return this.currentAI instanceof PatrolGhostAI && this.currentAI.isFollowing;
   }
 
   /** Ghost cannot die. */

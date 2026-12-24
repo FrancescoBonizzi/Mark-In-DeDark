@@ -142,6 +142,12 @@ export class GameHud {
     this._textBox.show(GameTexts.closedDoor);
   }
 
+  /** Un pensiero di Mark che nasce da ciò che succede e non da una cella. Non è storia: non va nel diario. */
+  think(text: string): void {
+    SoundManagerInstance.play("textAppears");
+    this._textBox.show(text);
+  }
+
   /** Tempo che passa in partita: i testi si leggono e la riga dei tasti si smorza. */
   tick(deltaMs: number): void {
     this._elapsedMs += deltaMs;
@@ -161,12 +167,18 @@ export class GameHud {
     this._textBox.hold(text);
   }
 
-  /** La scritta del game over, grande al centro sopra Mark. */
-  showGameOver(text: string): void {
+  /** La scritta del game over, grande al centro sopra Mark, e sotto perché è morto, se non è ovvio. */
+  showGameOver(text: string, reason?: string): void {
     if (this._gameOverEl) return;
     const el = document.createElement("div");
     el.className = "hud-game-over";
     el.textContent = text;
+    if (reason) {
+      const line = document.createElement("div");
+      line.className = "hud-game-over__motivo";
+      line.textContent = reason;
+      el.append(line);
+    }
     this._parent.append(el);
     this._gameOverEl = el;
     // Il frame dopo, così la transizione parte da opacità 0

@@ -11,7 +11,9 @@ import {
 import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
+import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
+import { GhostEnemy } from "../characters/enemies/GhostEnemy";
 import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { WallBreakable } from "../grid/WallBreakable";
@@ -119,6 +121,9 @@ let levelMusic: LevelMusic | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
+/** Le celle del silenzio, dove il Ghost si impara: solo lì Mark dice a parole che l'ha sentito. */
+const SILENT_CELLS_ID = 6;
+let ghostHeard = false;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -191,6 +196,7 @@ export async function initGame(
   deathStartedMs = 0;
   lockedExitNotified = false;
   ingressoChiuso = false;
+  ghostHeard = false;
   mostraUscita = null;
   environmentObjects = [];
   snowingManager = null;
@@ -564,6 +570,7 @@ export async function initGame(
       levelCustomization.isSnowing ? "snow" : "castle",
     );
     const isOutdoors = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
+    const isGhostHome = bundle.ambientazioneId === SILENT_CELLS_ID;
     if (isOutdoors) {
       const isLastLevel = currentFolder === CAMPAIGN_FOLDER && LEVELS[LEVELS.length - 1]?.id === currentLevelId;
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
@@ -682,6 +689,10 @@ export async function initGame(
       for (const enemy of enemies) {
         enemy.update(dt);
       }
+      if (!ghostHeard && isGhostHome && enemies.some((e) => e instanceof GhostEnemy && e.isFollowing)) {
+        ghostHeard = true;
+        hud?.think(GameTexts.ghostHears);
+      }
 
       // CandlesManager
       candlesManager?.update(dt);
@@ -785,12 +796,15 @@ export async function initGame(
       }
 
       // I colpi hanno un limite: un attacco che non arrivasse mai in fondo lascerebbe Mark in piedi per sempre.
-      const strikesOver = !enemies.some((e) => e.isFinishingKill) || elapsedMs - deathStartedMs > MAX_STRIKES_MS;
+      const strikesOver = (!player.isBeingThrown && !enemies.some((e) => e.isFinishingKill)) || elapsedMs - deathStartedMs > MAX_STRIKES_MS;
       if (deathFadePending && shadowSystem && strikesOver) {
         deathFadePending = false;
         // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
         shadowSystem.startDeathFade(1500);
-        hud?.showGameOver(GameTexts.gameOver);
+        hud?.showGameOver(
+          GameTexts.gameOver,
+          enemies.some((e) => e instanceof GhostEnemy && e.hasCaughtPlayer) ? GameTexts.caughtByGhost : undefined,
+        );
         // Preso da un mostro si spappola; la morte, come la caduta in trappola, la disegna una copia di Mark sopra
         // il buio (playerDeathContainer segue la camera), che resta sull'ultimo frame
         if (!player.isFallingInTrap) player.playDeath();
@@ -836,7 +850,8 @@ export async function initGame(
       grid.update(dt);
 
       // Camera follow
-      seguiConLaTelecamera(camera, player.worldCenter.x, player.worldCenter.y, dt);
+      const focus = cameraFocus(camera, player, enemies);
+      seguiConLaTelecamera(camera, focus.x, focus.y, dt);
       camera.updateShake(dt);
 
       aggiornaScintille(player, ticker);
@@ -887,6 +902,25 @@ function seguiConLaTelecamera(camera: Camera, x: number, y: number, dt: number):
   const k = Numbers.lerpFactor(0.1, dt);
   camera.x = Numbers.lerp(camera.x, target.x, k);
   camera.y = Numbers.lerp(camera.y, target.y, k);
+}
+
+/**
+ * Il punto da inquadrare: Mark, ma quando un Taurus lo carica la telecamera si sposta verso di lui quanto basta a
+ * vederlo arrivare. Lo schermo è alto 7,5 celle e una corsia lunga: la carica partiva da fuori.
+ */
+function cameraFocus(camera: Camera, player: Player, enemies: readonly Enemy[]): { x: number; y: number } {
+  const { x, y } = player.worldCenter;
+  if (player.isDying) return { x, y };
+  const charging = enemies.find((e) =>
+    e.currentAI instanceof ChargeDirectionAI && e.currentAI.isAimedAtPlayer && e.currentAI.isThreatening);
+  if (!charging) return { x, y };
+  // Mark e il Taurus restano almeno a una cella dal bordo; se non ci stanno tutti e due, vince Mark.
+  const lean = (distance: number, half: number) =>
+    Math.sign(distance) * Numbers.clamp(Math.abs(distance) - (half - CELL_SIZE), 0, half - CELL_SIZE);
+  return {
+    x: x + lean(charging.worldCenter.x - x, camera.width / 2),
+    y: y + lean(charging.worldCenter.y - y, camera.height / 2),
+  };
 }
 
 /** Dove sta la telecamera quando inquadra questo punto. */

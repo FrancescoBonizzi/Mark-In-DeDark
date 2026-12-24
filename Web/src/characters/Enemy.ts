@@ -2,6 +2,7 @@ import { Container, Rectangle } from 'pixi.js';
 import { Character, CharacterConfig } from './Character';
 import { CharacterActions } from '../interaction/CharacterActions';
 import { CharacterState } from './CharacterState';
+import type { GameCell } from '../grid/GameCell';
 import type { GameGrid } from '../grid/GameGrid';
 import type { Player } from './Player';
 import type { CandlesManager } from '../objects/CandlesManager';
@@ -14,6 +15,8 @@ import { ChargeDirectionAI } from '../ai/ChargeDirectionAI';
 
 /** Colpi che un mostro dà a Mark quando lo prende, se il mostro non ne dice altri: uno solo passava inosservato. */
 const KILL_STRIKES = 3;
+/** Quanto ci mette il Taurus a rimbalzare indietro dopo aver travolto Mark. */
+const RECOIL_MS = 180;
 
 export interface EnemyConfig extends CharacterConfig {
     initialAI: IEnemyAI;
@@ -120,6 +123,11 @@ export abstract class Enemy extends Character {
         return this._state === CharacterState.Attacking;
     }
 
+    /** È lui che ha preso Mark. */
+    get hasCaughtPlayer(): boolean {
+        return this._gameFinished;
+    }
+
     /** Ha ucciso Mark e i colpi non sono finiti: la dissolvenza del game over aspetta l'ultimo. */
     get isFinishingKill(): boolean {
         return this._gameFinished && this.isAttacking &&
@@ -199,17 +207,29 @@ export abstract class Enemy extends Character {
             this.customConditionToAttackPlayer() &&
             intersects(this.collisionRectangle, this._player.collisionRectangle)) {
             this.customActionOnPlayerDead();
-            this.attack(this._player);
-            // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
-            this._drawInFrontOf = this._player;
-            this._killStrikesLeft = this._killStrikes - 1;
-            this._player.die();
+            // Il contraccolpo lo riporta nella cella da cui arrivava: contro un muro Mark non vola via, e il Taurus
+            // fermo sopra di lui lo nascondeva.
+            let recoilCell: GameCell | null = null;
+            if (this.currentAI instanceof ChargeDirectionAI && this.currentAI.isRunning) {
+                // Travolto in corsa muore sul colpo: fermarsi a dargli cornate toglieva peso all'urto.
+                const { direction } = this.currentAI;
+                recoilCell = this._player.cellBehind(direction);
+                this.currentAI.hitPlayer(this);
+                this._player.throwBack(direction);
+            } else {
+                this.attack(this._player);
+                // Il colpo si vede davanti a Mark anche se arriva da dietro (dalla riga sopra).
+                this._drawInFrontOf = this._player;
+                this._killStrikesLeft = this._killStrikes - 1;
+                this._player.die();
+                SoundManagerInstance.play('strike');
+            }
             SoundManagerInstance.play('markCaught');
-            SoundManagerInstance.play('strike');
             this.currentAI = new IdleAI();
             this._gameFinished = true;
             this._stopCurrentMovement();
             this.handleInput(CharacterActions.Idle);
+            if (recoilCell) this._recoilTo(recoilCell, RECOIL_MS);
         }
 
         // 3. Wait for attack animation to finish, then return to idle.
