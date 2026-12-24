@@ -1191,6 +1191,14 @@ def galleria(cartella: Path) -> None:
     import shutil
     import tempfile
     grezze = Path(__file__).resolve().parent / ".grezze"
+    if cartella.name != "ambientazione4":
+        raise SystemExit(f"{cartella}: la galleria è l'ambientazione 4")
+    # prima di svuotare la cartella: le grezze non stanno nel repository, e senza non la si potrebbe rifare
+    scelte = [*PARQUET_LEGNO[4], *CIME_LEGNO[4], *GALLERIA_MURI, GALLERIA_PILASTRO, *GALLERIA_SPECIALI.values(),
+              *(g for coppia in GALLERIA_PORTE.values() for g in coppia), GALLERIA_LUCINA, GALLERIA_LANTERNA, GALLERIA_CADUTO]
+    mancanti = sorted({g for g in scelte if not (grezze / g).is_file()})
+    if mancanti:
+        raise SystemExit("mancano le grezze: " + ", ".join(mancanti))
     if cartella.exists():
         shutil.rmtree(cartella)
     parquet(cartella)
@@ -1230,7 +1238,7 @@ def galleria(cartella: Path) -> None:
         lanterna = Path(t) / "lanterna.png"
         Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)
         lanterna_portone(lanterna, cartella, scoperta=True)
-    oggetto(grezze / GALLERIA_CADUTO, cartella / "Objects" / "object_passable_1.png", 42, (72, 80), 50)  # in alto: nei due livelli il muro a sud ne copriva metà
+    oggetto(grezze / GALLERIA_CADUTO, cartella / "Objects" / "object_passable_1.png", 42, (72, 80), 50)  # in alto: a 66 il muro a sud ne copriva metà
     luce(cartella)
     vano_trasparente(cartella)
 

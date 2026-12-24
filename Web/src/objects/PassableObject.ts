@@ -1,6 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { GameCell } from "../grid/GameCell";
-import { zForCharacter } from "../grid/ZIndexCalculator";
+import { LinkDirection } from "../grid/enums";
+import { CELL_SIZE, GameCell } from "../grid/GameCell";
+import { zForCharacter, zForPillar } from "../grid/ZIndexCalculator";
 import { segnaPiede } from "../lighting/piedi";
 import { FEET_BELOW_CENTER } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
@@ -16,8 +17,10 @@ export class PassableObject {
     this._sprite.anchor.set(0.5);
     this._sprite.x = gameCell.centerX;
     this._sprite.y = gameCell.centerY;
-    // Un soffio sotto chi sta nella stessa cella: con la stessa z, un mucchio di scarpe copriva Mark fermo sopra.
-    this._sprite.zIndex = zForCharacter(gameCell.centerY) - 0.0001;
+    // Ci si cammina sopra: sta sotto chiunque passi dalla cella, anche a chi scende da nord, o gli coprirebbe le gambe.
+    // Con un muro a nord nessuno scende da lì, e basta stare davanti alla sua faccia e ai suoi pilastri.
+    const nord = gameCell.centerY - CELL_SIZE;
+    this._sprite.zIndex = gameCell.links.get(LinkDirection.NorthLink) ? zForCharacter(nord) - 0.0001 : zForPillar(nord) + 0.0001;
     segnaPiede(this._sprite, gameCell.centerY + FEET_BELOW_CENTER);
     container.addChild(this._sprite);
     this._normalSprite = createNormalTwin(this._sprite, normalTexture, normalContainer);
