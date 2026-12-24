@@ -102,7 +102,8 @@ I pacchi di candele non hanno una luce loro: al buio si vedono solo se qualcosa 
 
 - **Personalità:** attraversa i muri, attacca solo se il giocatore si muove (se sta fermo non gli fa niente). Se il giocatore si muove entro 4 celle, il Ghost lo segue attraverso i muri, pulsando e più veloce di lui (0,45 s per cella contro 0,6; per il suo giro 1 s); quando si ferma, il Ghost fa ancora uno o due passi rallentando, senza mai finirgli addosso, ascolta per 0,7 s e torna al suo giro
 - **Spegne candele:** sì, molto velocemente
-- **Attraversa i muri:** sì
+- **Attraversa i muri:** sì, e anche il vuoto: le tappe del suo giro possono stare in celle isolate, lontano dalle stanze
+- **Come si usa:** il suo giro è lungo, almeno una quindicina di celle: con uno corto torna subito indietro, e per sfuggirgli bisogna stargli attaccati. La prima volta parte verso Mark
 - **Luce propria:** sì
 
 ### Goblin

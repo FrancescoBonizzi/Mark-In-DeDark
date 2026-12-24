@@ -1,7 +1,7 @@
 # LEVEL_TASKS.md — Tracker livelli Mark In DeDark
 
 La campagna ha 21 livelli, tutti nel gioco. I primi 6 sono finiti; dal 7 al 21 (🟨) sono bozze con la grafica di prima,
-finite dal giocatore automatico. Francesco li ha provati il 24/12/2026: approvati 9, 12, 13, 14, 19, 20 e 21; da riprovare 7, 8, 10, 16 e 17, cambiati dopo la prova, e 11, 15 e 18, nuovi. Aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
+finite dal giocatore automatico. Francesco li ha provati il 24/12/2026: approvati tutti, tranne l'11 e il 13 da riprovare: nell'11 è cambiato il giro del Ghost, nel 13 il Ghost restava fermo per un difetto. Aspettano la grafica della loro ambientazione. Misure e candele valgono per tutti e stanno
 in `docs/LEVEL_DESIGN_GUIDELINES.md` («Misure»): 60-140 celle, le candele necessarie più una, o una sola dove si passa anche senza.
 
 È Mark che parla, una o due righe del riquadro, senza spiegare i tasti. Un trigger scatta su una cella, non su un evento:
@@ -75,11 +75,11 @@ ambientazione 6 · Le celle del silenzio | **2 Ghost** | Meccanica: stare fermi 
 
 **Candele:** nessuna: il Ghost non le insegue
 
-Un corridoio largo una cella, e il Ghost che lo percorre tutto: non c'è altro modo che fermarsi e lasciarsi passare attraverso. Poi una stanza sicura, e un secondo che taglia la strada della chiave passando dai muri. La prima volta che un Ghost sente Mark, qui e nelle altre celle, compare anche «Mi ha sentito. Se mi fermo, mi perde.»; chi muore preso da lui legge sotto il game over «Prende solo chi si muove.».
+Un corridoio largo una cella, e il Ghost che lo percorre tutto, partendo verso Mark: non c'è altro modo che fermarsi e lasciarsi passare attraverso. Prosegue per un pezzo anche oltre l'ingresso, nel muro, così non torna subito indietro. Poi una stanza sicura, e un secondo che taglia la strada della chiave passando dai muri. La prima volta che un Ghost sente Mark, qui e nelle altre celle, compare anche «Mi ha sentito. Se mi fermo, mi perde.»; chi muore preso da lui legge sotto il game over «Prende solo chi si muove.».
 
 _Testi (ogni riga = trigger separato):_
 
-> "Viene dritto verso di me, e non c'è altra strada." _(all'inizio del corridoio)_
+> "Va avanti e indietro, e non c'è altra strada." _(salendo verso il corridoio)_
 > "Se non mi muovo, non mi sente." _(passo successivo)_
 > "Mi è passato attraverso. Era freddo, e tremava." _(nella stanza sicura)_
 > **Ricordo (il fratello):** "Numeri incisi nel muro. È la conta di mio fratello: si ferma a trentuno, e poi ricomincia." _(nella stanza sicura)_
