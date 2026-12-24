@@ -1072,11 +1072,12 @@ def marmo(cartella: Path) -> None:
 
 
 # Il parquet della galleria degli antenati (ambientazione 4): il modello disegna il legno, una tavola senza giunture
-# (`genera-immagini.py a4-legno-…`); la spina di pesce la compone il codice. Le tavole sono in diagonale: sugli assi
-# u = x + y, v = x - y sono rettangoli PARQUET_LUNGA × PARQUET_LARGA, e il disegno si ripete ogni cella perché
-# entrambe le misure dividono CELLA. Una tavola che attraversa il bordo della cella è la stessa in tutte le varianti,
-# altrimenti si spezzerebbe a ogni giuntura: cambiano solo quelle tutte dentro.
-PARQUET_LARGA, PARQUET_LUNGA = 12, 36  # lungo le diagonali: circa 8 × 25 pixel di gioco
+# (`genera-immagini.py a4-legno-…`); la spina di pesce la compone il codice, coi listelli dritti (scelta di Francesco,
+# 24/12/2026): in diagonale una fuga larga un pixel è fatta di pixel che si toccano solo per lo spigolo, e si vedeva a
+# puntini. Il disegno si ripete ogni cella perché larghezza e lunghezza dividono CELLA, e CELLA è il doppio della
+# lunghezza. Una tavola che attraversa il bordo della cella è la stessa in tutte le varianti, altrimenti si spezzerebbe a
+# ogni giuntura: cambiano solo quelle tutte dentro.
+PARQUET_LARGA, PARQUET_LUNGA = 9, 36
 PARQUET_VARIANTI = 8
 COLORI_PARQUET = 16
 PARQUET_TONO = (.86, 1.1)  # ogni tavola ha un tono suo, o la spina di pesce al buio non si legge
@@ -1087,17 +1088,16 @@ CIME_LEGNO = {4: [f"a4-legno-noce/{f}" for f in ("20261224-161904-1.png", "20261
 
 
 def tavola_del_parquet(x: int, y: int) -> tuple[tuple[int, int, int], int, int]:
-    """La tavola del pixel (x, y), anche fuori dalla cella: (verso, angolo u, angolo v), e il punto lungo e di traverso."""
+    """La tavola del pixel (x, y), anche fuori dalla cella: (verso, angolo x, angolo y), e il punto lungo e di traverso."""
     w, l = PARQUET_LARGA, PARQUET_LUNGA
-    u, v = x + y, x - y
     # Il reticolo della spina di pesce è generato da (w, w) e (l, -l); ogni passo ha una tavola per verso.
-    for m in range((u - v) // (2 * l) - 2, (u - v) // (2 * l) + 3):
-        for verso, (a, b), (lu, lv) in ((0, (0, 0), (l, w)), (1, (0, w), (w, l))):
-            for k in range((u - m * l - a) // w - l // w, (u - m * l - a) // w + 1):
-                u0, v0 = k * w + m * l + a, k * w - m * l + b
-                if u0 <= u < u0 + lu and v0 <= v < v0 + lv:
-                    du, dv = u - u0, v - v0
-                    return (verso, u0, v0), (du if verso == 0 else dv), (dv if verso == 0 else du)
+    for m in range((x - y) // (2 * l) - 2, (x - y) // (2 * l) + 3):
+        for verso, (a, b), (lx, ly) in ((0, (0, 0), (l, w)), (1, (0, w), (w, l))):
+            for k in range((x - m * l - a) // w - l // w, (x - m * l - a) // w + 1):
+                x0, y0 = k * w + m * l + a, k * w - m * l + b
+                if x0 <= x < x0 + lx and y0 <= y < y0 + ly:
+                    dx, dy = x - x0, y - y0
+                    return (verso, x0, y0), (dx if verso == 0 else dy), (dy if verso == 0 else dx)
     raise AssertionError(f"nessuna tavola in {x, y}")
 
 
@@ -1120,9 +1120,7 @@ def parquet(cartella: Path) -> None:
     attraversa = set()
     for y in range(CELLA):
         for x in range(CELLA):
-            (verso, u0, v0), lungo, largo = tavola_del_parquet(x, y)
-            # spostarsi di una cella in x somma (CELLA, CELLA) a (u, v), in y (CELLA, -CELLA)
-            x0, y0 = (u0 + v0) // 2, (u0 - v0) // 2
+            (verso, x0, y0), lungo, largo = tavola_del_parquet(x, y)
             nome = (verso, x0 % CELLA, y0 % CELLA)
             pixel[x, y] = (nome, lungo, largo)
             if (x0 // CELLA, y0 // CELLA) != (0, 0):
@@ -1132,11 +1130,9 @@ def parquet(cartella: Path) -> None:
     for vecchio in uscita.glob("pavimento_*.png"):
         vecchio.unlink()
     nomi = sorted({n for n, _, _ in pixel.values()})
-    diag = 2 ** -.5  # un passo di u o v è mezza diagonale di pixel
 
     def taglio(caso):
-        lungo_px, largo_px = int(PARQUET_LUNGA * diag) + 1, int(PARQUET_LARGA * diag) + 1
-        return (caso.choice(sorgenti), caso.randrange(CELLA - lungo_px), caso.randrange(CELLA - largo_px),
+        return (caso.choice(sorgenti), caso.randrange(CELLA - PARQUET_LUNGA), caso.randrange(CELLA - PARQUET_LARGA),
                 caso.uniform(*PARQUET_TONO))
 
     fissi = {n: taglio(random.Random(f"fissa {n}")) for n in nomi}
@@ -1151,13 +1147,13 @@ def parquet(cartella: Path) -> None:
                 spec.putpixel((x, y), (0, 0, 0))
                 continue
             im, ox, oy, tono = tagli[nome]
-            c = im.getpixel((ox + int(lungo * diag), oy + int(largo * diag)))
+            c = im.getpixel((ox + lungo, oy + largo))
             cella.putpixel((x, y), tuple(min(255, round(v * tono)) for v in c))
-            # il bordo lungo guarda la fuga accanto: verso v (o u) decrescente da un lato, crescente dall'altro
+            # il bordo lungo guarda la fuga accanto
             lato = -1 if largo in (1, 2) else 1 if largo >= PARQUET_LARGA - 2 else 0
             if lato:
-                s = lato * SMUSSO * diag
-                nx, ny = (s, -s) if nome[0] == 0 else (s, s)  # v cresce verso destra-alto, u verso destra-basso
+                s = lato * SMUSSO
+                nx, ny = (0, s) if nome[0] == 0 else (s, 0)
                 normal.putpixel((x, y), codifica_normal(nx, ny, 1.0))
                 spec.putpixel((x, y), (LUCIDO_PARQUET // 2,) * 3)
         cella.save(uscita / f"pavimento_{k}.png")
@@ -1175,8 +1171,9 @@ CIMA_GALLERIA_ASSE = 24  # le assi di noce che chiudono i muri visti dall'alto, 
 GALLERIA_MURI = ["a4-muro-damasco/20261224-161913-1.png"] * 3 + ["a4-muro-consumata-macchie/20261224-162710-1.png",
                  "a4-muro-consumata-macchie/20261224-162708-2.png", "a4-muro-consumata-strappo/20261224-162712-1.png"]
 GALLERIA_PILASTRO = "a4-pilastro/20261224-162700-2.png"
-GALLERIA_SPECIALI = {1: "a4-speciale-1/20261224-162719-2.png", 2: "a4-speciale-2/20261224-162718-2.png",
+GALLERIA_SPECIALI = {1: "a4-speciale-1/20261224-165601-1.png", 2: "a4-speciale-2/20261224-162718-2.png",
                      3: "a4-speciale-3/20261224-162714-1.png", 4: "a4-speciale-4/20261224-162718-2.png"}
+TELA_BUCATA = ((17, 54), (18, 53))  # colonne e righe della tela dentro la cornice dello speciale 1
 GALLERIA_PORTE = {"ingresso": ("a4-porta-wall_ingresso_closed/20261224-162714-1.png",
                                "a4-porta-wall_ingresso_open/20261224-162822-2.png"),
                   "uscita": ("a4-porta-wall_uscita_closed/20261224-162708-1.png",
@@ -1210,6 +1207,15 @@ def galleria(cartella: Path) -> None:
     pezzo_stretto(grezze / GALLERIA_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
     for k, g in GALLERIA_SPECIALI.items():
         pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", muro, intaglio=True)
+    # i buchi della tela marcia: sul bordo il magenta si mescola al bruno, e resterebbe un alone viola
+    bucato = cartella / "SpecialWalls" / "wall_special_1.png"
+    im = Image.open(bucato).convert("RGBA")
+    for y in range(*TELA_BUCATA[1]):
+        for x in range(*TELA_BUCATA[0]):
+            c = im.getpixel((x, y))
+            if c[2] > c[1] + 10 and c[0] > c[1] + 20:
+                im.putpixel((x, y), (0, 0, 0, 0))
+    im.save(bucato)
     # il drappo del lutto: accanto a un candelabro la luce moltiplica i colori fino a quasi quattro volte, e il nero
     # disegnato diventava un lenzuolo grigio
     drappo = cartella / "SpecialWalls" / "wall_special_4.png"

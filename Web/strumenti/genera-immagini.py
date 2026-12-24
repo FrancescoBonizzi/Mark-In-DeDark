@@ -1313,9 +1313,12 @@ GRANA_72 = ("VERY FINE pixel art, drawn exactly as if this piece were only 72 pi
 # tutti la stessa faccia, coi baffi dello stemma della casata.
 CORNICE = "a BIG heavy carved picture frame of tarnished old gold, exactly centered, three fifths of the piece wide"
 A4_SPECIALI = {
-    "1": CORNICE + " and almost as tall as the wallpaper: an EMPTY frame. The picture is gone and so is the wall behind it: "
-         "the whole inside of the frame is a rectangular hole that goes right THROUGH the wall, with the dark cut edge of "
-         "the wall thickness visible along its top and left inner sides. Fill the hole with flat pure magenta #FF00FF",
+    "1": CORNICE + " and almost as tall as the wallpaper, with an old oil portrait of a man in a dark coat so ROTTEN and "
+         "moth-eaten that he can hardly be recognized: blackened, stained, peeling canvas in dark browns and dull greens, a "
+         "hint of a pale collar and of one shoulder. The canvas is full of HOLES that go right through the wall: one big "
+         "ragged hole where the face was, and five or six smaller ragged holes of different sizes scattered around it, "
+         "with frayed threads and curled torn edges in shadow. About two thirds of the picture is still canvas. Fill "
+         "every hole with flat pure magenta #FF00FF",
     "2": CORNICE + " and almost as tall as the wallpaper, with an old oil portrait of a WOMAN, a mother, bust, in a pale blue "
          "dress with a white collar and dark hair gathered up, on a dark background. Her FACE has been violently SCRAPED "
          "AWAY: where the face was there is only one big raw pale patch of bare canvas with a few rough scratches across "
