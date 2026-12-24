@@ -49,7 +49,7 @@ raccontano i nastrini azzurri.
   pensiero di Mark, mai una massima, mai un aiuto per giocare.
 
 La prova per decidere: se togliendo il testo la storia non si capisce più, è bianco; se trovandolo non si scopre
-niente di nuovo, non merita un nastrino. Ce n'è uno per livello, e di più nel finale, dove non c'è più niente da
+niente di nuovo, non merita un nastrino. Ce n'è uno per livello, dal secondo in poi, e di più nel finale, dove non c'è più niente da
 temere e si può girare.
 
 Dove c'è un ricordo da scoprire, a terra luccica un **nastrino azzurro** sciolto. È il fiocco che si appende alla porta

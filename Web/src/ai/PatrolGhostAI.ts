@@ -79,7 +79,8 @@ export class PatrolGhostAI implements IEnemyAI {
                 this._patrolSpeedMS ??= enemy.movementSpeedMS;
                 enemy.movementSpeedMS = FOLLOW_SPEED_MS;
             }
-            this._lastHeardCell = playerCell;
+            // La cella verso cui Mark sta andando: è lì che si fermerà.
+            this._lastHeardCell = this._player.nextCell ?? playerCell;
             this._driftSteps = 0;
             this._listenedMS = 0;
             // Un passo alla volta: Mark intanto si sposta, e alla cella dopo si ricalcola.
@@ -89,13 +90,15 @@ export class PatrolGhostAI implements IEnemyAI {
         if (this._lastHeardCell && enemyCell) {
             // Si ferma a un passo da dove l'ha sentito: finendogli addosso, il primo passo di Mark sarebbe la morte.
             const speed = DRIFT_STEPS_MS[this._driftSteps];
-            if (speed !== undefined && distance(enemyCell, this._lastHeardCell) > 1) {
+            const away = distance(enemyCell, this._lastHeardCell);
+            if (speed !== undefined && away > 1) {
                 this._driftSteps++;
                 enemy.movementSpeedMS = speed;
                 return this._grid.findActionsToPathIgnoringWalls(enemyCell, this._lastHeardCell)[0] ?? CharacterActions.Idle;
             }
             this._listenedMS += deltaMS;
-            if (this._listenedMS < LISTEN_MS) return CharacterActions.Idle;
+            // L'ultimo passo dell'inseguimento può finire sulla cella di Mark: lì non si sofferma, lo attraversa.
+            if (away > 0 && this._listenedMS < LISTEN_MS) return CharacterActions.Idle;
             this.resume(enemy);
         }
 

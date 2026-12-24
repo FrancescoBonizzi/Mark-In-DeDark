@@ -912,7 +912,8 @@ function seguiConLaTelecamera(camera: Camera, x: number, y: number, dt: number):
 function cameraFocus(camera: Camera, player: Player, enemies: readonly Enemy[]): { x: number; y: number } {
   const { x, y } = player.worldCenter;
   if (player.isDying) return { x, y };
-  const charging = enemies.find((e) =>
+  // L'IA di un Taurus caduto in un buco resta ferma a metà carica.
+  const charging = enemies.find((e) => !e.isDying && !e.isDead &&
     e.currentAI instanceof ChargeDirectionAI && e.currentAI.isAimedAtPlayer && e.currentAI.isThreatening);
   if (!charging) return { x, y };
   // Mark e il Taurus restano almeno a una cella dal bordo; se non ci stanno tutti e due, vince Mark.

@@ -47,7 +47,7 @@ Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per fra
 Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Nei muri e negli oggetti a grana fine la
 normal è strutturale (cima e neve verso il cielo, faccia verso chi gioca) e la `_spec` dice il materiale: R =
 intensità, G = lucentezza; le fa `pulisci-immagini.py luce <cartella dell'ambientazione>`, da rilanciare per ultimo
-dopo ogni altro sottocomando che tocca l'ambientazione. Un asset rifatto si sposta da
+dopo ogni altro sottocomando che tocca l'ambientazione (tranne `vano-trasparente`, che viene dopo). Un asset rifatto si sposta da
 `pixel` a `fine`, non si copia: la build si ferma se un nome compare in entrambi. Niente immagini sfumate: la pixel art non si scala né
 si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
 `Effects/blood_decal_1..3`).

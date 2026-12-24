@@ -41,7 +41,7 @@ I trigger di testo popolano il diario (che si apre con il tasto T), e servono pe
 
 Un testo compare in un riquadro in basso la prima volta che Mark passa sulla cella; dopo si rilegge nel diario. Finché il riquadro è aperto i testi delle celle vicine si aggiungono sotto, e quando c'è stato il tempo di leggerli tutti si chiude in una volta: una frase si può spezzare su due o tre celle. Al massimo tre righe insieme, e un quarto testo aspetta che il primo sia stato letto: quindi non più di tre testi in celle vicine. Meglio frasi corte, una riga o due del riquadro (circa 100 caratteri). I tasti non si spiegano nei testi: li dice la riga in basso.
 
-Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Ce n'è uno per livello, e deve ripagare la deviazione: una cosa lasciata da qualcuno, che svela un fatto che la strada non dice. Cosa va in bianco e cosa in azzurro: `docs/STORIA.md`, «Il bianco e l'azzurro».
+Un testo **facoltativo**, fuori strada, si segna con l'oggetto **Ricordo** nella stessa cella: un nastrino azzurro che luccica e fa una luce minima. Si vede solo passando vicino, quindi va dove il giocatore può scorgerlo dal percorso, e il diario dice quanti ne mancano. Ce n'è uno per livello, dal secondo in poi, e deve ripagare la deviazione: una cosa lasciata da qualcuno, che svela un fatto che la strada non dice. Cosa va in bianco e cosa in azzurro: `docs/STORIA.md`, «Il bianco e l'azzurro».
 
 Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi nuovi partono da lì.
 
