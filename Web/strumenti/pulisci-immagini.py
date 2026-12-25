@@ -2930,9 +2930,9 @@ PEZZI_LUCE = {1: [  # il giardino
     ("RandomWalls/wall_vertical_*", "tutto", "forgia", False, False),
     ("RandomWalls/wall_horizontal_*", ("righe", CIMA_MURO), "forgia", False, True),
     ("RandomPillars/pillar_*", ("righe", CIMA_MURO), "forgia", False, False),
-    ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "forgia", False, False),
-    ("wall_horizontal_breakable*", ("righe", CIMA_MURO), "forgia", False, False),
-    ("wall_horizontal_broken", ("righe", CIMA_MURO), "forgia", False, False),
+    ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "forgia", False, True),
+    ("wall_horizontal_breakable*", ("righe", CIMA_MURO), "forgia", False, True),
+    ("wall_horizontal_broken", ("righe", CIMA_MURO), "forgia", False, True),
     ("wall_vertical_br*", "tutto", "forgia", False, False),
     ("Massa/massa_*", "tutto", "senza lucido", False, False),
     ("wall_ingresso_*", None, "forgia", False, False),
@@ -3152,6 +3152,13 @@ def luce(cartella: Path) -> None:
                     for x in range(im.width):
                         if pa[x, y][3] >= 128 and ps[x, y][3] == 0:
                             ps[x, y] = (0, 0, 0, 255)
+            if radice.name.startswith("uscita_lanterna_"):
+                # come la normal (`lanterna_portone`): dove al minimo non c'è niente si vede il muro, e il riflesso è il suo
+                pn = Image.open(radice.with_name(radice.name + "_normal.png")).convert("RGBA").load()
+                for y in range(im.height):
+                    for x in range(im.width):
+                        if pn[x, y][3] == 0:
+                            ps[x, y] = (0, 0, 0, 0)
             spec.save(file_spec)
             fatti += 1
     print(f"luce: {fatti} pezzi")
