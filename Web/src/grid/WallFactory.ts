@@ -78,14 +78,14 @@ export function createWall(
 
     const vert = isVertical(direction);
     const offset = vert ? customization.wallFixedVerticalOffset : customization.wallFixedHorizontalOffset;
+    // Dei muri laterali si alza solo il disegno (`topsOffset`): dove fermano i passi e la luce resta fermo.
+    const still = vert ? { ...offset, y: offset.y + config.topsOffset - CELL_SIZE / 4 } : offset;
 
     // Ogni muro est/ovest (tranne il fragile) è un muro verticale a caso: i muri speciali stanno solo
     // sopra e sotto, e l'editor non li offre sui lati.
     if (vert && !isFragileWall(wallType)) {
         const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
         const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
-        // Si alza solo il disegno: dove il muro ferma i passi e la luce resta fermo.
-        const still = { ...offset, y: offset.y + config.topsOffset - CELL_SIZE / 4 };
         return new WallFixed(direction, pos.x, pos.y, tex, still, undefined, normalTexture ?? undefined);
     }
 
@@ -128,7 +128,7 @@ export function createWall(
                 // la carica del Taurus non rompe.
                 const { texture, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
                 const p = wallSpritePos(direction, cellX, cellY, texture.width, config.topsOffset);
-                return new WallFixed(direction, p.x, p.y, texture, offset, undefined, normalTexture ?? undefined);
+                return new WallFixed(direction, p.x, p.y, texture, still, undefined, normalTexture ?? undefined);
             }
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width, config.topsOffset);
             return new WallBreakable(

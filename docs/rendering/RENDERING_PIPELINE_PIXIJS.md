@@ -196,7 +196,8 @@ Ogni luce fa ping-pong del colore tra `color1` e `color2` con periodo 3000ms. Po
   spostano normal mapping e ombre;
 - `spinMs` è il giro di una lanterna traforata, che proietta stelle (`lanternStars` nello shader).
 
-I valori delle lucine e delle lanterne d'uscita sono in `lampLight.ts`, per ambientazione.
+I valori delle lucine e delle luci del portone d'uscita sono in `lampLight.ts`, per ambientazione. Le lanterne del portone non girano:
+dove le lucine lo fanno, tremano e ballano come una lucina qualunque.
 
 ---
 
@@ -431,8 +432,9 @@ Solo se il livello ha pozzanghere, e solo se una è a schermo.
 ```
 1. maskRT:  gli sprite di waterContainer, con la tinta della luce che arriva a ognuno (al buio l'acqua è nera)
 2. extraRT: capovolti sotto il loro piede, i pezzi con un `X_riflesso` e il Ghost (saltata se non ce ne sono)
-3. WaterMesh, sullo stage fra lightmap e oggetti: per ogni pixel d'acqua prende extraRT oppure risale lo schermo, fino a 170
-   pixel di gioco, cercando in _footRT il pixel di _normalMappedObjectsRT il cui piede sta a metà strada
+3. WaterMesh, sullo stage fra lightmap e oggetti: ogni pixel d'acqua risale lo schermo, fino a 170 pixel di gioco, cercando in
+   _footRT il pixel di _normalMappedObjectsRT il cui piede sta a metà strada. Dove c'è extraRT vince lui, tranne contro un
+   personaggio o un oggetto che gli sta davanti
 ```
 
 Sta sopra la lightmap perché specchia la scena già illuminata: sotto, le ombre la scurirebbero due volte. Si specchia solo ciò

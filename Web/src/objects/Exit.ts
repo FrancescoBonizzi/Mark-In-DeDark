@@ -3,7 +3,7 @@ import { GameGrid } from "../grid/GameGrid";
 import type { UscitaLanterna } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
-import { lampColors } from "../lighting/lampLight";
+import { lampColors, setDoorLightMotion } from "../lighting/lampLight";
 import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
 import { SoundManagerInstance } from "../services/SoundInstance";
@@ -118,6 +118,7 @@ export class Exit {
       // illuminerebbe.
       this.surroundingLight.deltaForWall = { x: 0, y: -20 };
     }
+    for (const l of [this.surroundingLight, ...this.flameLights]) setDoorLightMotion(l, ambientazioneId);
   }
 
   /** Quanto resta Mark sulla soglia prima di entrare: le catene cadono col lucchetto che svanisce, i battenti si aprono. */
@@ -154,7 +155,6 @@ export class Exit {
     this.surroundingLight.opacity =
       Exit.PULSE_BASE_OPACITY +
       Math.sin(this._pulseTimer * Exit.PULSE_SPEED) * Exit.PULSE_AMP;
-    this.surroundingLight.update(deltaMS);
   }
 }
 

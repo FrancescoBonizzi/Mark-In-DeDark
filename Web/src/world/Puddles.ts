@@ -1,7 +1,7 @@
 import { Sprite, type Spritesheet, type Texture } from "pixi.js";
 import { countNumbered, getAmbientazioneTextures } from "../assets/AssetsLoader";
 import type { Character } from "../characters/Character";
-import { LinkDirection } from "../grid/enums";
+import { LinkDirection, ObjectTypes } from "../grid/enums";
 import { CELL_SIZE } from "../grid/GameCell";
 import type { GameGrid } from "../grid/GameGrid";
 import { variantIndex, VariantSalt } from "../grid/variantHash";
@@ -26,8 +26,9 @@ function isOpen(grid: GameGrid, col: number, row: number, w: number, h: number):
     for (let r = row; r < row + h; r++) {
       const cell = grid.getCell(c, r);
       if (!cell || cell.isUnLinked) return false;
-      if (c < col + w - 1 && cell.walls.has(LinkDirection.EastLink)) return false;
-      if (r < row + h - 1 && cell.walls.has(LinkDirection.SouthLink)) return false;
+      // Lo stesso muro può essere scritto da una parte o dall'altra del confine.
+      if (c < col + w - 1 && (cell.walls.has(LinkDirection.EastLink) || grid.getCell(c + 1, r)?.walls.has(LinkDirection.WestLink))) return false;
+      if (r < row + h - 1 && (cell.walls.has(LinkDirection.SouthLink) || grid.getCell(c, r + 1)?.walls.has(LinkDirection.NorthLink))) return false;
     }
   }
   return true;
@@ -52,6 +53,13 @@ export class Puddles {
   ) {
     const shapes = countNumbered(_sheets, _ambientazioneId, "Pozzanghere/pozza");
     if (shapes === 0) return;
+    // Un oggetto a terra o una lucina dentro l'acqua sembrerebbero galleggiare. Un arredo no: sta contro il muro, e ci si specchia.
+    const onFloor = [
+      ..._grid.environmentObjectPlacements.filter(({ objectType: t }) => t !== ObjectTypes.ArredoAMuro1 && t !== ObjectTypes.ArredoAMuro2),
+      ..._grid.brazierPlacements, ..._grid.memoryPlacements, ..._grid.candlePlacements, ..._grid.trapPlacements,
+      ...(_grid.hasKey ? [{ col: _grid.keyCol, row: _grid.keyRow }] : []),
+    ];
+    for (const { col, row } of onFloor) this._taken.add(`${col},${row}`);
     for (const piece of _grid.objectsContainer.children) {
       if (!(piece instanceof Sprite) || !reflections.has(piece.texture)) continue;
       const foot = piedeDi(piece);
@@ -60,8 +68,6 @@ export class Puddles {
       const row = Math.floor((foot.y + (foot.luce === "altezza" ? WALL_BASE : 0)) / CELL_SIZE);
       if (!this._add(col, row, UNDER_PIECE.long)) this._add(col, row, UNDER_PIECE.short);
     }
-    // Un oggetto a terra o una lucina dentro l'acqua sembrerebbero galleggiare.
-    for (const { col, row } of [..._grid.environmentObjectPlacements, ..._grid.brazierPlacements, ..._grid.memoryPlacements]) this._taken.add(`${col},${row}`);
     for (let col = 0; col < _grid.columns; col++) {
       for (let row = 0; row < _grid.rows; row++) {
         if (variantIndex(ONE_IN, col, row, VariantSalt.Puddle) === 0) this._add(col, row, variantIndex(shapes, col, row, VariantSalt.PuddleShape) + 1);

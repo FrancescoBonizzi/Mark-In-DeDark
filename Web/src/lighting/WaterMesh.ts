@@ -80,23 +80,25 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
 
     var hit = vec3<f32>(0.0);
     let extra = textureLoad(uExtra, clamp(vec2<i32>(q), vec2<i32>(0), size - 1), 0);
-    if (extra.a > 0.5) {
-        hit = extra.rgb;
-    } else {
-        for (var d = 1; d < ${REACH}; d++) {
-            let s = vec2<i32>(i32(q.x), i32(q.y) - d);
-            if (s.y < 0) { break; }
-            if (s.x < 0 || s.x >= size.x) { break; }
-            let foot = textureLoad(uFoot, s * 2, 0);
-            if (foot.a < 0.5 || foot.b < 0.375 || ${SENZA_RIFLESSO}) { continue; }
-            var footY = (foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0;
-            if (foot.b > 0.75) { footY += waterUniforms.uWater.y; }
-            // Specchiato, il pixel cade tanto sotto il piede quanto ne sta sopra.
-            if (abs(footY - f32(s.y) - q.y) < 0.76) {
-                hit = textureLoad(uLit, s * 2, 0).rgb;
-                break;
-            }
-        }
+    let isExtra = extra.a > 0.5;
+    if (isExtra) { hit = extra.rgb; }
+    // Risalendo si trova prima chi ha il piede più a sud, cioè più vicino all'acqua: Mark davanti a una nicchia la copre
+    // anche nel riflesso. Un muro invece sta sempre dietro a chi si specchia diverso da com'è.
+    for (var d = 1; d < ${REACH}; d++) {
+        let s = vec2<i32>(i32(q.x), i32(q.y) - d);
+        if (s.y < 0) { break; }
+        if (s.x < 0 || s.x >= size.x) { break; }
+        let foot = textureLoad(uFoot, s * 2, 0);
+        if (foot.a < 0.5 || foot.b < 0.375) { continue; }
+        var footY = (foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0;
+        if (foot.b > 0.75) { footY += waterUniforms.uWater.y; }
+        // Specchiato, il pixel cade tanto sotto il piede quanto ne sta sopra.
+        if (abs(footY - f32(s.y) - q.y) >= 0.76) { continue; }
+        let isOther = ${SENZA_RIFLESSO};
+        if (isExtra && (isOther || foot.b > 0.75)) { break; }
+        if (isOther) { continue; }
+        hit = textureLoad(uLit, s * 2, 0).rgb;
+        break;
     }
     let light = dot(hit, vec3<f32>(0.33));
     let color = hit * vec3<f32>(0.72, 0.84, 0.95) + vec3<f32>(0.5, 0.65, 0.75) * max(crest, 0.0) * (0.05 + light) + water.rgb * vec3<f32>(0.035, 0.055, 0.07);
@@ -161,21 +163,21 @@ void main(void) {
     vec2 q = round(p + shift);
     vec3 hit = vec3(0.0);
     vec4 extra = texelFetch(uExtra, clamp(ivec2(q), ivec2(0), size - 1), 0);
-    if (extra.a > 0.5) {
-        hit = extra.rgb;
-    } else {
-        for (int d = 1; d < ${REACH}; d++) {
-            ivec2 s = ivec2(int(q.x), int(q.y) - d);
-            if (s.y < 0 || s.x < 0 || s.x >= size.x) break;
-            vec4 foot = texelFetch(uFoot, s * 2, 0);
-            if (foot.a < 0.5 || foot.b < 0.375 || ${SENZA_RIFLESSO}) continue;
-            float footY = (foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0;
-            if (foot.b > 0.75) footY += uWater.y;
-            if (abs(footY - float(s.y) - q.y) < 0.76) {
-                hit = texelFetch(uLit, s * 2, 0).rgb;
-                break;
-            }
-        }
+    bool isExtra = extra.a > 0.5;
+    if (isExtra) hit = extra.rgb;
+    for (int d = 1; d < ${REACH}; d++) {
+        ivec2 s = ivec2(int(q.x), int(q.y) - d);
+        if (s.y < 0 || s.x < 0 || s.x >= size.x) break;
+        vec4 foot = texelFetch(uFoot, s * 2, 0);
+        if (foot.a < 0.5 || foot.b < 0.375) continue;
+        float footY = (foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0;
+        if (foot.b > 0.75) footY += uWater.y;
+        if (abs(footY - float(s.y) - q.y) >= 0.76) continue;
+        bool isOther = ${SENZA_RIFLESSO};
+        if (isExtra && (isOther || foot.b > 0.75)) break;
+        if (isOther) continue;
+        hit = texelFetch(uLit, s * 2, 0).rgb;
+        break;
     }
     float light = dot(hit, vec3(0.33));
     vec3 color = hit * vec3(0.72, 0.84, 0.95) + vec3(0.5, 0.65, 0.75) * max(crest, 0.0) * (0.05 + light) + water.rgb * vec3(0.035, 0.055, 0.07);
@@ -228,7 +230,7 @@ export class WaterMesh extends Mesh<MeshGeometry, Shader> {
     const u = this._water.uniforms as { uWater: Float32Array; uRipples: Float32Array };
     u.uWater.set([seconds, wallBase, cameraX, cameraY]);
     u.uRipples.fill(0);
-    ripples.slice(0, MAX_RIPPLES).forEach((r, i) => u.uRipples.set([r.x, r.y, r.age, r.strength], i * 4));
+    ripples.slice(-MAX_RIPPLES).forEach((r, i) => u.uRipples.set([r.x, r.y, r.age, r.strength], i * 4));
   }
 
   set fade(value: number) {
