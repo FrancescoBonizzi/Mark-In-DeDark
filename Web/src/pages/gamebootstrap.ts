@@ -8,11 +8,12 @@ import {
   TextureSource,
   Ticker,
 } from "pixi.js";
-import { countNumbered, getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
+import { countNumbered, getAmbientazioneTextures, getTexture, loadAssets, objectReflections, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
+import { Puddles } from "../world/Puddles";
 import { GhostEnemy } from "../characters/enemies/GhostEnemy";
 import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
@@ -25,7 +26,6 @@ import { createLevelCustomization } from "../grid/LevelCustomization";
 import { ObjectTypes } from "../grid/enums";
 import Controller from "../interaction/Controller";
 import { ShadowSystem } from "../lighting/ShadowSystem";
-import { CANDLE_FLAME } from "../lighting/candleFlame";
 import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
 import { CandlesManager } from "../objects/CandlesManager";
@@ -117,6 +117,7 @@ let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 /** Le faville dei bracieri a fiamma nuda: solo nella forgia, le altre ambientazioni rifatte hanno candele o vetri. */
 let brazierSparks: BrazierSparksParticleSystem | null = null;
+let puddles: Puddles | null = null;
 /** Ogni quanto, in media, un braciere fa una favilla. */
 const BRAZIER_SPARK_MS = 220;
 /** Polvere e scintille dei muri fragili: solo nei livelli che ne hanno. */
@@ -350,6 +351,7 @@ export async function initGame(
       grid.objectsNormalContainer,
       glowTexture,
       objectSpeculars(assets.spriteSheets),
+      objectReflections(assets.spriteSheets),
     );
     shadowSystem.ambientColor = levelCustomization.penumbraAmbientColor;
     shadowSystem.ambientAlpha = levelCustomization.penumbraAmbientAlpha;
@@ -444,7 +446,6 @@ export async function initGame(
         grid!.objectsNormalContainer,
         shadowSystem!.shadowContainer,
       );
-      if (brazierSparks) b.surroundingLight.flicker = CANDLE_FLAME.flicker; // la fiamma nuda trema come quella di Mark
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
@@ -538,6 +539,7 @@ export async function initGame(
       levelConfig.uscitaLanterne,
       grid.objectsContainer,
       grid.objectsNormalContainer,
+      levelConfig.ambientazioneId,
     );
     shadowSystem.addLight(exit.surroundingLight);
     for (const l of exit.flameLights) shadowSystem.addLight(l);
@@ -583,6 +585,7 @@ export async function initGame(
       enemy.onDeath = (x, y) => grid!.applyBloodDecal(x, y);
       registerEnemyOnFloorTraps(enemy);
     }
+    puddles = new Puddles(grid, assets.spriteSheets, levelConfig.ambientazioneId, shadowSystem, objectReflections(assets.spriteSheets));
     worldSounds = new WorldSounds(
       player,
       enemies,
@@ -879,6 +882,7 @@ export async function initGame(
       aggiornaScintille(player, ticker);
 
       snowingManager?.update(dt);
+      puddles?.update(dt, [player, ...enemies]);
 
       if (shadowSystem) shadowSystem.update(app!, dt);
     });
@@ -1098,6 +1102,7 @@ export function destroyGame() {
   collapseParticles = [];
   brazierSparks?.dispose();
   brazierSparks = null;
+  puddles = null;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

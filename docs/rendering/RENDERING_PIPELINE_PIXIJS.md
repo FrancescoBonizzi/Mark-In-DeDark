@@ -25,6 +25,9 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/ShadowSystem.ts`    | Orchestratore pipeline — gestisce tutte le RT e il loop per-frame |
 | `Web/src/lighting/NormalMapMesh.ts`   | La luce di una sorgente: mesh con shader WGSL (WebGPU) + GLSL (WebGL2) |
 | `Web/src/lighting/MarkLight.ts`       | Sorgente luminosa — posizione, colore animato, parametri shader   |
+| `Web/src/lighting/lampLight.ts`       | Colori e moto della luce delle lucine, per ambientazione          |
+| `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
+| `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
 | `Web/src/lighting/Hull.ts`            | Occluder rettangolare — calcola poligoni shadow per la lightmap   |
 | `Web/src/grid/LevelCustomization.ts`  | Configurazione per-livello dei colori ambient                     |
 | `Web/src/world/Camera.ts`             | Camera 2D — zoom 1/2, a passi di un pixel di gioco, espone worldContainer |
@@ -99,6 +102,8 @@ _lightmap              1920×1080 Lightmap ombre (ambient fill + luce radiale - 
 _footRT                1920×1080 Piedi degli oggetti: y di schermo del punto su cui poggia ogni pixel (vedi fase 4b)
 _maskScratchRT         480×270   Ombre di una luce prima della sfocatura (fase 2d)
 _shadowMaskRTs[i]      480×270   Maschera delle ombre della luce i, sfocata: R = quanto il pavimento è in ombra
+_water.maskRT          960×540   Forma dell'acqua: alfa = quanto è fonda, colore = la luce che le arriva (solo con pozzanghere)
+_water.extraRT         960×540   Chi si specchia diverso da com'è, già capovolto (solo con pozzanghere)
 _lightTexture          256×256   Gradient radiale bianco pre-renderizzato (statico)
 ```
 
@@ -117,7 +122,7 @@ Dopo la costruzione di `ShadowSystem`, `app.stage` contiene:
 app.stage
   [0] _normalMappedGroundSprite   blendMode='normal'    ground + NM lighting
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
-  [2] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting
+  [2] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere, prima c'è WaterMesh e gli indici scalano di uno)
   [3] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
   [4] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
 ```
@@ -186,7 +191,12 @@ Effetti principali del debug config:
 for (const light of this.lights) light.update(deltaMS);
 ```
 
-Ogni luce fa ping-pong del colore tra `color1` e `color2` con periodo 3000ms.
+Ogni luce fa ping-pong del colore tra `color1` e `color2` con periodo 3000ms. Poi si muove come l'oggetto che la porta:
+- `flicker` toglie intensità, `sway` sposta `position` attorno al suo posto (unità di mondo, solo luci ferme): con lei si
+  spostano normal mapping e ombre;
+- `spinMs` è il giro di una lanterna traforata, che proietta stelle (`lanternStars` nello shader).
+
+I valori delle lucine e delle lanterne d'uscita sono in `lampLight.ts`, per ambientazione.
 
 ---
 
@@ -341,7 +351,14 @@ Come arriva la luce (`ComeLaLuce` in `lighting/piedi.ts`):
   faccia con la fiamma dietro anche. Qui `deltaForWall` non serve.
 - **piede** (personaggi, oggetti): la luce sul piano dello schermo, come sempre, tagliata dalla maschera al piede.
 - **cima** (la massa attorno alle stanze, i muri est e ovest, che si vedono solo dall'alto): stanno all'altezza della
-  cima dei muri, sopra ogni fiamma: nessuna luce, solo quella di fondo.
+  cima dei muri, sopra ogni fiamma: la luce diretta non le tocca. Le accende solo chi vola sopra i muri
+  (`isAboveWalls`, il Ghost).
+
+Alle cime, comprese quelle dei muri a nord e a sud, arriva un poco di luce di rimbalzo (`TOPS_BOUNCE`, `TOPS_REACH` in
+`NormalMapMesh.ts`), senza ombre: del tutto nere erano rettangoli dal bordo netto accanto al pavimento acceso. È bassa
+apposta: più forte, le cime sembrano pavimento.
+
+B ha anche `piedeSenzaRiflesso` e `altezzaSenzaRiflesso`: la luce è la stessa, ma l'acqua (fase 6b) non li specchia.
 
 ---
 
@@ -404,6 +421,23 @@ muri a nord e a sud e pilastri prendono la luce in altezza (fase 4b) e non lo us
 Simula che la luce stia davanti e sopra per i muri/pilastri verticali. Con le facce strutturali una luce spostata a
 nord della faccia non la illumina: la candela di Mark usa (0, +30), l'uscita con le lanterne (0, −20), cioè il piede
 del portone; senza lanterne resta (0, −110), dove la tarano le normal disegnate delle ambientazioni vecchie.
+
+---
+
+### Fase 6b — Acqua → `WaterMesh`
+
+Solo se il livello ha pozzanghere, e solo se una è a schermo.
+
+```
+1. maskRT:  gli sprite di waterContainer, con la tinta della luce che arriva a ognuno (al buio l'acqua è nera)
+2. extraRT: capovolti sotto il loro piede, i pezzi con un `X_riflesso` e il Ghost (saltata se non ce ne sono)
+3. WaterMesh, sullo stage fra lightmap e oggetti: per ogni pixel d'acqua prende extraRT oppure risale lo schermo, fino a 170
+   pixel di gioco, cercando in _footRT il pixel di _normalMappedObjectsRT il cui piede sta a metà strada
+```
+
+Sta sopra la lightmap perché specchia la scena già illuminata: sotto, le ombre la scurirebbero due volte. Si specchia solo ciò
+che si vede a schermo. I cerchi (`addRipple`) spostano il punto letto. Costo misurato nel livello 11 (Mac M6, WebGL): da
+5,2-6,9 a 8,7-8,9 ms a fotogramma con l'acqua a schermo.
 
 ---
 
@@ -482,9 +516,9 @@ struct LocalUniforms  { uTransformMatrix, uColor, uRound }
 
 // Group 2: Custom per-light uniforms
 struct NormalMapUniforms {
-    uLightPosition: vec4<f32>,  // xy=screen pos (pixels), z=height, w=unused
+    uLightPosition: vec4<f32>,  // xy=screen pos (pixels), z=height, w=1 se vola sopra i muri
     uLightColor:    vec4<f32>,  // rgb=[0-1], a=unused
-    uLightParams:   vec4<f32>,  // x=distanceSq, y=opacity, zw=unused
+    uLightParams:   vec4<f32>,  // x=distanceSq, y=opacity, z=giro della lanterna traforata, w=1 se c'è
    uAmbientColor:  vec4<f32>,  // rgb ambient
    uSpecParams:    vec4<f32>,  // x = specular accesa, yzw = direzione di vista
    uOcclusion:     vec4<f32>,  // x = c'è la maschera delle ombre, y = c'è la mappa dei piedi
@@ -569,7 +603,9 @@ Nota compatibilita' WebGL:
 
 ```
 output_rgb = diffuse.rgb × (ambientColor + lightColor × nDotL² × (distanceSq / max(|lightVec|², 1)) × opacity × visibilità)
-visibilità = 1 − maschera.r letta a (x del pixel, y del piede o del pixel); 0 per i pixel «cima» della fase 4b
+visibilità = 1 − maschera.r letta a (x del pixel, y del piede o del pixel); 0 per i pixel «cima» della fase 4b, 1 se la luce ha isAboveWalls
+cime      = + diffuse.rgb × lightColor × TOPS_BOUNCE × opacity / (1 + (distanza / TOPS_REACH)²)², senza maschera
+stelle    = con spinMs, l'attenuazione × lanternStars(direzione, spinPhase)
 lightVec  = per i pixel «altezza» della fase 4b: (fiamma.x − x, pavimento della fiamma.y − piede.y, altezza fiamma − altezza pixel)
 ```
 
@@ -607,6 +643,10 @@ castsShadows:   boolean                    // Solo per lightmap (Hull occlusion)
 enabled:        boolean                    // Toggle on/off
 z:              number                     // Altezza simulata per NM, in px di RT a zoom 8/15
 sourceRadius:   number                     // Raggio sorgente — blur = sourceRadius * 0.15
+
+flicker, sway:  number                     // Tremolio e ballo della fiamma (fase 0)
+spinMs:         number                     // Giro della lanterna traforata, 0 = nessuna stella
+isAboveWalls:   boolean                    // Vola sopra i muri e ne accende le cime (Ghost)
 
 deltaForGround: { x:0, y:+100 }           // Default offset per normal map pavimento
 deltaForWall:   { x:0, y:-60  }           // Default offset per normal map muri
@@ -657,7 +697,7 @@ I valori del codice, tarati a zoom 8/15.
 | **Zombie**     | 31  | 300    | 2200       | **5000**       | true         | 0.5     | **(0,-25)**  |
 | **Goblin**     | 31  | 300    | 2200       | **5000**       | true         | 0.5     | **(0,0)**    |
 | **Taurus**     | 31  | 300    | 2200       | **8000**       | true         | 0.5     | (0,-60)      |
-| **Ghost**      | 31  | 300    | 2200       | **5000**       | false (vola sopra i muri) | 1.0     | **(0,-30)**  |
+| **Ghost**      | 64  | 300    | 6000       | **10000**      | false (vola sopra i muri) | 1.0     | **(0,-30)**  |
 | **Candle**² ³  | 44  | 1200   | 9156       | 9156           | true         | 1.0     | **(0,0)**    |
 | **BrazierLit**⁴ | 45 | 150    | 3236       | **7556**       | true         | 1.0     | **(0,+4)**   |
 
@@ -690,6 +730,7 @@ I valori del codice, tarati a zoom 8/15.
 | Taurus         | 0xFF8C5A (rosso-arancio tenue) | 0xE07050 (rosso-arancio scuro) |
 | Ghost          | 0x9CEEC0 (verde menta)   | 0xEFC0E3 (rosa)               |
 | BrazierLit     | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
+| BrazierLit, celle (amb. 6) | 0x8FA2FF (indaco) | 0xBCC8FF (azzurro freddo) |
 
 ---
 
@@ -830,6 +871,8 @@ update()
 │   ├── mesh dell'ambiente (normalMapAmbienceColor)
 │   ├── for each enabled light: mesh con setLight(screen+deltaWall, z, color, distSqWall, opacity), maschera e piedi
 │   └── render _objectsLights.container → _normalMappedObjectsRT  (no clear, tutte insieme, additive)
+│
+├── Fase 6b: acqua → WaterMesh (solo con una pozzanghera a schermo)
 │
 └── Fase 7: shadow lightmap → _lightmap
     ├── fill(ambientColor, ambientAlpha) → _lightmap  (clear)

@@ -60,7 +60,16 @@ export class MarkLight {
   /** Quota di intensità che il tremolio della fiamma toglie al massimo (0 = luce ferma). */
   flicker = 0;
 
-  private _flickerClock = 0;
+  /** Di quanto la fiamma balla attorno al suo posto, in unità di mondo: con lei si spostano luce e ombre. Solo per le luci ferme. */
+  sway = 0;
+  /** In quanto fa un giro la lanterna traforata che proietta stelle attorno a sé (0 = non proietta niente). */
+  spinMs = 0;
+  /** Vola sopra i muri: è l'unica luce che ne accende le cime, più alte di ogni fiamma. */
+  isAboveWalls = false;
+
+  /** Ognuna parte da un punto suo, o le luci della stessa stanza tremerebbero tutte insieme. */
+  private _motionClock = Math.random() * 1000;
+  private readonly _swayOffset = { x: 0, y: 0 };
 
   private _t = 0;
   private _direction = 1;
@@ -115,10 +124,18 @@ export class MarkLight {
       this.color2,
       this._t / this._period,
     );
+    this._motionClock += deltaMS / 1000;
+    const c = this._motionClock;
+    // Seni a frequenze non multiple fra loro: un moto che non si ripete a vista, come una fiamma nell'aria.
+    if (this.sway > 0) {
+      const x = (this.sway * (Math.sin(c * 3.1) + Math.sin(c * 7.3 + 2.1) * 0.6 + Math.sin(c * 1.3 + 0.7) * 0.8)) / 2.4;
+      const y = (this.sway * (Math.sin(c * 4.3 + 1.1) + Math.sin(c * 9.1 + 0.4) * 0.5)) / 3;
+      this.position.x += x - this._swayOffset.x;
+      this.position.y += y - this._swayOffset.y;
+      this._swayOffset.x = x;
+      this._swayOffset.y = y;
+    }
     if (this.flicker > 0) {
-      // Seni a frequenze non multiple fra loro: un tremolio che non si ripete a vista, come una fiamma nell'aria.
-      this._flickerClock += deltaMS / 1000;
-      const c = this._flickerClock;
       const noise = (Math.sin(c * 14.6) + Math.sin(c * 26.2 + 1.7) + Math.sin(c * 5.8 + 4.1)) / 6 + 0.5;
       this.currentColor = lerpColor(this.currentColor, 0x000000, this.flicker * noise);
     }
@@ -137,6 +154,11 @@ export class MarkLight {
   /** Current light colour as linear RGB [0-1] triple for the normal map shader. */
   get colorNormalVec3(): { r: number; g: number; b: number } {
     return colorChannels(this.currentColor);
+  }
+
+  /** A che punto del giro è la lanterna traforata, in radianti. */
+  get spinPhase(): number {
+    return this.spinMs > 0 ? ((this._motionClock * 1000) / this.spinMs) * Math.PI * 2 % (Math.PI * 2) : 0;
   }
 
   /** Sets a temporary color2 (used for Skeleton rage / Taurus charge tinting). */

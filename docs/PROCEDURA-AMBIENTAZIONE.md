@@ -94,7 +94,12 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione dalle grezze scelte, luce e vano
 trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
 `GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma, come la forgia
-(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`).
+(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`) e le celle (`celle`, tabelle `CELLE_*`).
+
+La cima di muri, pilastri e muri speciali (le prime 12 righe) è fatta della stessa pietra della massa: quella che disegna il modello
+ha un'altra tinta (`cime_celle`). Se è una striscia dritta alta 12 righe, l'ambientazione va in `TOPS_OFFSET`
+(`src/grid/LevelConfig.ts`): massa e muri laterali salgono fino a lì, o fra le due resta una fascia nera. Si controlla alzando
+`TOPS_BOUNCE` a 2,5 in `NormalMapMesh.ts`, solo per guardare.
 
 Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
 verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
@@ -127,14 +132,18 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 2. La lucina, se i livelli la usano: `lanterna-…` (nell'atrio `a3-oggetto-lucina`), poi `pulisci-immagini.py
    lucina`, che divide i colori per quanto la luce della lucina schiarisce il suo stesso sprite. Una fiamma nuda si anima:
    `anima-porta.py genera braciere-…`, poi la funzione `fuoco` di `pulisci-immagini.py` tiene del foglio solo il fuoco (come
-   nella forgia). Il gioco conta da sé i `brazier_lit_N`.
+   nella forgia). Il gioco conta da sé i `brazier_lit_N`. Colori e moto della sua luce sono una riga di `LAMPS`
+   (`src/lighting/lampLight.ts`).
 3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`, con le varianti `object_passable_2`, … scelte dalla posizione) e arredi a muro (`Objects/arredo_a_muro_1..2`)
    sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un
    oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di
    larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga. Si giudicano in una scena finta col muro e Mark accanto.
    Dove si mettono nei livelli: `LEVEL_DESIGN_GUIDELINES.md`, «Gli addobbi».
-4. La trappola non si disegna: è la stessa in tutte le ambientazioni (`pulisci-immagini.py trappola`). Si controlla in
+4. Un pezzo che nell'acqua si vede diverso ha accanto `X_riflesso`, stessa misura (il Ghost ha `Objects/riflesso_ghost`): i due disegni
+   devono combaciare, quindi il secondo nasce dal primo con un edit (`A6_COPPIE`). Il gioco specchia da sé tutto il resto, dove
+   l'ambientazione ha le sue `Pozzanghere/pozza_K` e `bordo_K`.
+5. La trappola non si disegna: è la stessa in tutte le ambientazioni (`pulisci-immagini.py trappola`). Si controlla in
    gioco che stacchi dal pavimento nuovo alla luce della candela.
 
 ## 5. Luce: sempre per ultima

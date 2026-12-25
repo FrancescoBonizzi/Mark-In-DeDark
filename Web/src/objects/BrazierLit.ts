@@ -9,10 +9,10 @@ import { MarkLight } from '../lighting/MarkLight';
 import { segnaPiede } from '../lighting/piedi';
 import { FEET_BELOW_CENTER } from '../world/pixelGrid';
 import { zForCharacter, Z_SHADOWS } from '../grid/ZIndexCalculator';
+import { lampColors, setLampMotion } from '../lighting/lampLight';
 import { createNormalTwin } from './normalTwin';
 
-const CANDLE_COLOR1 = 0xFFC3A3;
-const CANDLE_COLOR2 = 0xFFF7CF;
+const FIRE = [0xFFC3A3, 0xFFF7CF] as const;
 
 const FRAME_DURATION_MS = 100;
 const LIGHT_OFFSET_Y = -50;
@@ -85,20 +85,22 @@ export class BrazierLit {
         // della lucina stessa, che brucerebbe di bianco la sua testa.
         // Il vetro acceso lo disegna lo sprite.
 
-        // Light source: same colors as candles, shorter range, no shadow casting
+        // Light source: shorter range than candles
+        const [color1, color2] = lampColors(ambientazioneId, FIRE);
         this.surroundingLight = new MarkLight({
             x,
             y: y + LIGHT_OFFSET_Y,
             z: 45,
             opacity: 1,
             radius: 150,
-            color1: CANDLE_COLOR1,
-            color2: CANDLE_COLOR2,
+            color1,
+            color2,
             distanceSquared: 3_236,
             distanceSquaredForWall: 7_556,
         });
         // Il valore di base di MarkLight è (0, -60)
         this.surroundingLight.deltaForWall = { x: 0, y: 4 };
+        setLampMotion(this.surroundingLight, ambientazioneId);
     }
 
     /** Un punto a caso nella fiamma, da cui parte una favilla. */

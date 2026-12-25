@@ -39,8 +39,8 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    dietro, qualcuno guarda. Lo sguardo è la meccanica dello Scheletro, che vede solo dritto.
 5. **La forgia.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO»,
    «TACI». Il Taurus li sfonda: la forza che gli hanno insegnato distrugge proprio quelle parole.
-6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate
-   concrezioni di sale. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
+6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime sono diventate sale sui muri e pozzanghere, e
+   nell'acqua si vede chi c'era. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha
    sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
 8. **Il Ventre del Padre.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la
@@ -66,7 +66,11 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Le scritte sui muri sono incise a mano**: storte, irregolari, una parola corta. Le disegna il modello; un carattere tipografico a codice sembra stampato.
 - **Pavimento e muro sono di materiali e tinte diversi**, o al buio si confondono. Il materiale firma dell'ambientazione torna in tutti e due, ma come inserto (le fasce di ferro fra i mattoni, i mattoni dove manca una lastra).
 - **Il rosso acceso è del muro fragile**: fiamme e luci dell'ambientazione restano su arancio, giallo o freddo.
-- **Una fiamma nuda si muove**: fotogrammi veri, luce che trema e faville. Solo una candela o una luce dietro un vetro può cambiare soltanto di luminosità.
+- **Una fiamma nuda si muove**: fotogrammi veri e faville. Una candela o una luce dietro un vetro può tenere fermo il disegno.
+- **La luce si muove come l'oggetto che la fa** (Francesco: «ballerina»): trema e balla la fiamma, gira la lanterna che gira, e con
+  lei le ombre. Quanto, per ogni ambientazione, sta in `src/lighting/lampLight.ts`.
+- **Le cime dei muri sono tutte la stessa pietra della massa**, coi bordi che combaciano: una fascia nera o un cambio di tinta fra
+  cima, pilastro e massa si vede appena passa una luce.
 
 ## La critica
 
@@ -189,19 +193,28 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 ### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
 
-**Elemento firma.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate concrezioni di sale.
+**Elemento firma.** L'acqua ricorda. Qui si chiudeva chi piangeva: le lacrime sono diventate sale sui muri e pozzanghere a terra, e nelle pozzanghere si vede chi c'era. Nella stanza la gabbia ha dentro un orso e il lettino è vuoto; nell'acqua c'è il bambino. Il Ghost, riflesso, è il bambino che era.
 
-**La critica.** L'isolamento: lettere mai spedite («Mamma, voglio tornare a casa»), una cassa di bambole e peluche sequestrati con la scritta «roba da femmine». Ogni cella è per uno solo.
+**La critica.** Una prigione per bambini, chiusi in un'idea di uomo che non è la loro: sbarre e nicchie hanno la sagoma di un uomo grande coi baffi, e il bambino dentro è sempre troppo piccolo. Ogni cella è per uno solo. Triste e quieta, mai cruda.
 
-- **Pavimento**: pietra bagnata verde-blu, pozzanghere
-- **Muri**: pietra grezza con colature di sale bianco
-- **Pilastri**: colonne di sale cristallizzato
-- **Muri speciali**: sbarre delle celle: dentro si vede chi è rimasto, e il Ghost può aspettare lì
-- **Muro fragile**: un muro di sale, friabile
-- **Ingresso e uscita**: porte basse, a misura di bambino, con lo spioncino
-- **Ostacoli**: brande, secchi, catene a muro
-- **Bracieri**: lumi freddi e radi: l'unica ambientazione in cui la luce non è calda
-- **Decal**: tacche per contare i giorni, disegni da bambino sui muri (una casa, una mamma)
+- **Pavimento**: lastroni di pietra chiara e sporca, consumati, su terra battuta con le croste di sale; in alcuni uno scolo con la
+  grata, in altri le tacche dei giorni. Chiaro e senza colore perché il muro è verde e blu
+- **Pozzanghere** (`Pozzanghere/`): le mette il gioco, una sotto ogni pezzo che nell'acqua si vede diverso e altre a caso.
+  Specchiano muri, luci e personaggi; ci cadono gocce, col loro suono, e i passi fanno cerchi
+- **Muri**: pietre grezze bagnate, verde-blu, con colature di sale bianco e il sale ammucchiato al piede; cima e massa di
+  lastre di ardesia, la stessa per tutti e due
+- **Pilastri**: le stesse pietre bagnate
+- **Muri speciali**: 1 la nicchia a forma di uomo, con due stivaletti dove nell'acqua siede il bambino; 2 il disegno a gesso di un
+  bambino per mano a un uomo, con la faccia dell'uomo scarabocchiata; 3 la finestra con le sbarre, a cui nell'acqua si
+  aggrappano due manine; 4 il metro coi baffi in cima e le tacche tutte alla stessa altezza; 5 i giorni contati, con due
+  manine di sale
+- **Muro fragile**: non disegnato, i livelli 11-13 non lo usano
+- **Ingresso e uscita**: saracinesche, come nella forgia, nella pietra bagnata. Ai lati dell'uscita due lanterne delle stelle
+- **Ostacoli**: nessuno. Arredi a muro: la gabbia a forma di uomo coi baffi (1) e il lettino incatenato (2), tutti e due col bambino
+  solo nell'acqua. Passabili: barchette fatte con le lettere mai spedite, l'orso con la bocca cucita, la bambola di pezza
+  che qualcuno aveva nascosto sotto le pietre
+- **Lucine**: nessun braciere. La lanterna delle stelle, la lucina da notte di un bambino: latta bucata a stelle e luna che
+  gira e proietta stelle fredde, indaco, sul muro e sul pavimento. È l'unica ambientazione in cui la luce non è calda
 
 ### 7 · Il deposito della cera (livelli 14-18 · Goblin)
 

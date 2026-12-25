@@ -29,6 +29,7 @@ export const SOUND_FILES = {
     doorOpen: {},
     trapCrack: {},
     trapCollapse: {},
+    waterDrop: { variants: 3 },
     wallBreak: {},
     zombieStep: { variants: 4 },
     zombieMoan: { variants: 4 },

@@ -1,4 +1,4 @@
-import type { Container } from "pixi.js";
+import type { Container, Texture } from "pixi.js";
 
 /**
  * Dove poggia sul pavimento ogni sprite del mondo, in unità di mondo (y). La luce di una sorgente arriva a uno sprite
@@ -30,6 +30,17 @@ export interface Piede {
 
 export function segnaPiede(sprite: Container, yMondo: number, luce: ComeLaLuce = "piede"): void {
   piedi.set(sprite, { y: yMondo, luce });
+}
+
+/** Chi nell'acqua non si specchia com'è: al suo posto si vede questa immagine, coi piedi sulla stessa riga. */
+const riflessi = new WeakMap<Container, Texture>();
+
+export function segnaRiflesso(sprite: Container, texture: Texture): void {
+  riflessi.set(sprite, texture);
+}
+
+export function riflessoDi(sprite: Container): Texture | undefined {
+  return riflessi.get(sprite);
 }
 
 export function piedeDi(sprite: Container): Piede | undefined {

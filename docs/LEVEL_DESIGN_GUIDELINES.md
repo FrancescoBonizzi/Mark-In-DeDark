@@ -64,6 +64,7 @@ Eviterei vicoli ciechi se non sono stanze in cui c'è da prendere qualcosa.
 - Un arredo a muro è largo quanto la cella: sta al centro di una parete, mai accanto a un muro perpendicolare o a un pilastro, che coprirebbe. Dove non c'è posto va un muro speciale, col disegno al centro.
 - Fra due pilastri un muro speciale si vede solo al centro: ci va un disegno stretto, o il muro resta normale.
 - Niente addobbi su testi, chiave, candele e ricordi, né davanti a un muro fragile.
+- Nelle celle del silenzio le pozzanghere le mette il gioco. Un pezzo che nell'acqua si vede diverso (la gabbia, il lettino, la nicchia, la finestra) vuole pavimento libero davanti, meglio due celle: senza posto per la pozza il suo riflesso non c'è.
 - Un addobbo si deve vedere: vicino a un braciere, o dove Mark ci passa accanto con la candela.
 
 ## La candela in mano è inesauribile

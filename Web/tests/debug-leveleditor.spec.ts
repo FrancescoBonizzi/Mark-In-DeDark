@@ -594,12 +594,12 @@ test("Muri speciali: nota per ambientazione e solo sopra o sotto", async ({ page
   }
   logs.push("[test] Ambientazione 3: solco, trappola, lampada, scarpe e arredi liberi, ostacoli bloccati ✓");
 
-  // Uno speciale appoggiato su un muro normale lo dice: l'ambientazione 6 ha così lo slot 6.
-  await ambientazioneInput.fill("6");
+  // Uno speciale appoggiato su un muro normale lo dice: l'ambientazione 7 ha così lo slot 6.
+  await ambientazioneInput.fill("7");
   await ambientazioneInput.dispatchEvent("change");
   await page.waitForTimeout(100);
   expect(await page.locator('label[for="editor-tool-wall-16"] .tool-note').textContent()).toContain("appoggiato");
-  logs.push("[test] Ambientazione 6: Speciale 6 appoggiato ✓");
+  logs.push("[test] Ambientazione 7: Speciale 6 appoggiato ✓");
 
   // La galleria (ambientazione 4) ha lo slot 1 intero e non disegna il 6.
   await ambientazioneInput.fill("4");

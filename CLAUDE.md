@@ -89,6 +89,8 @@ Dove un pezzo manca il gioco ripiega (pavimento, muro normale, vuoto nero) e l'e
 comune (ostacoli, braciere e sua ombra) mettendolo allo stesso percorso sotto la sua cartella (gli arredi
 a muro, `Objects/arredo_a_muro_N`, esistono solo così), es.
 `Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
+Le pozzanghere (`Pozzanghere/pozza_K` e `bordo_K`, oggi solo nelle celle del silenzio) le mette il gioco (`src/world/Puddles.ts`), e un
+pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve e Mark che muore sopra il buio), mentre la
