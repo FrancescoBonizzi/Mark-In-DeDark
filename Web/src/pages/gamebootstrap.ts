@@ -8,7 +8,7 @@ import {
   TextureSource,
   Ticker,
 } from "pixi.js";
-import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
+import { countNumbered, getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
@@ -25,6 +25,7 @@ import { createLevelCustomization } from "../grid/LevelCustomization";
 import { ObjectTypes } from "../grid/enums";
 import Controller from "../interaction/Controller";
 import { ShadowSystem } from "../lighting/ShadowSystem";
+import { CANDLE_FLAME } from "../lighting/candleFlame";
 import { BrazierLit } from "../objects/BrazierLit";
 import { CandlePack } from "../objects/CandlePack";
 import { CandlesManager } from "../objects/CandlesManager";
@@ -33,9 +34,11 @@ import { HiddenMemory } from "../objects/HiddenMemory";
 import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
+import { VariantSalt, variantIndex } from "../grid/variantHash";
 import { UnpassableObject } from "../objects/UnpassableObject";
 import { WallFurniture } from "../objects/WallFurniture";
 import { SnowingManager } from "../particleEmitters/SnowingManager";
+import { BrazierSparksParticleSystem } from "../particleEmitters/BrazierSparksParticleSystem";
 import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSystem";
 import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmitters/WallDustParticleSystem";
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
@@ -112,6 +115,10 @@ let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
+/** Le faville dei bracieri a fiamma nuda: solo nella forgia, le altre ambientazioni rifatte hanno candele o vetri. */
+let brazierSparks: BrazierSparksParticleSystem | null = null;
+/** Ogni quanto, in media, un braciere fa una favilla. */
+const BRAZIER_SPARK_MS = 220;
 /** Polvere e scintille dei muri fragili: solo nei livelli che ne hanno. */
 let collapseParticles: (WallDustParticleSystem | WallSparksParticleSystem)[] = [];
 let snowingManager: SnowingManager | null = null;
@@ -121,6 +128,8 @@ let levelMusic: LevelMusic | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
+/** La forgia: ingresso e uscita sono saracinesche di ferro. */
+const FORGE_ID = 5;
 /** Le celle del silenzio, dove il Ghost si impara: solo lì Mark dice a parole che l'ha sentito. */
 const SILENT_CELLS_ID = 6;
 let ghostHeard = false;
@@ -381,6 +390,10 @@ export async function initGame(
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
 
+    if (levelConfig.ambientazioneId === FORGE_ID) {
+      brazierSparks = new BrazierSparksParticleSystem(camera, shadowSystem.worldIndicatorsContainer);
+    }
+
     const fragileWalls = grid.allWalls.filter((w) => w instanceof WallBreakable);
     if (fragileWalls.length > 0) {
       const particles = [new WallDustParticleSystem(camera), new WallSparksParticleSystem(camera)];
@@ -431,6 +444,7 @@ export async function initGame(
         grid!.objectsNormalContainer,
         shadowSystem!.shadowContainer,
       );
+      if (brazierSparks) b.surroundingLight.flicker = CANDLE_FLAME.flicker; // la fiamma nuda trema come quella di Mark
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
@@ -472,15 +486,18 @@ export async function initGame(
                 grid!.objectsNormalContainer,
               ),
             ];
-          case ObjectTypes.OggettoPassabile1:
+          case ObjectTypes.OggettoPassabile1: {
+            const varianti = countNumbered(assets.spriteSheets, levelConfig.ambientazioneId, "Objects/object_passable");
+            const scelta = variantIndex(varianti, placement.col, placement.row, VariantSalt.PassableObject) + 1;
             return [
               new PassableObject(
-                ...oggettoDellAmbientazione("Objects/object_passable_1"),
+                ...oggettoDellAmbientazione(`Objects/object_passable_${scelta}`),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
               ),
             ];
+          }
           case ObjectTypes.ArredoAMuro1:
           case ObjectTypes.ArredoAMuro2: {
             // Gli arredi esistono solo nelle ambientazioni che li disegnano: altrove (un livello scritto a mano o
@@ -578,7 +595,10 @@ export async function initGame(
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
       levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }
-    if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
+    // Di ferro, non battenti di legno: i cancelli all'aperto e le saracinesche della forgia.
+    const isForge = bundle.ambientazioneId === FORGE_ID;
+    const isIronEntrance = isOutdoors || isForge;
+    if ((bundle.ambientazioneId === GARDEN_ID || isForge) && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
         "[gamebootstrap] no lights registered after initialization; frame will appear black.",
@@ -679,11 +699,11 @@ export async function initGame(
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
         // Dove l'ambientazione non ha i fotogrammi della chiusura il tonfo arriva prima che il cigolio finisca.
-        const stopCreaking = SoundManagerInstance.play(isOutdoors ? "gateCreak" : "doorCreak");
+        const stopCreaking = SoundManagerInstance.play(isIronEntrance ? "gateCreak" : "doorCreak");
         grid.entranceDoor.setClosed(() => {
           camera?.startShake(1);
           stopCreaking();
-          SoundManagerInstance.play(isOutdoors ? "gateSlam" : "doorSlam");
+          SoundManagerInstance.play(isIronEntrance ? "gateSlam" : "doorSlam");
         });
       }
 
@@ -884,11 +904,17 @@ export async function initGame(
 }
 
 /**
- * Le scintille della candela di Mark: nascono finché lui è intero, anche in piedi sotto i colpi, e finché non svanisce
+ * Le faville dei bracieri e le scintille della candela di Mark. Queste nascono finché lui è intero, anche in piedi sotto i colpi, e finché non svanisce
  * nel portone.
  */
 function aggiornaScintille(player: Player, ticker: Ticker): void {
   for (const p of collapseParticles) p.update(ticker);
+  if (brazierSparks) {
+    for (const b of braziers) {
+      if (Math.random() < ticker.deltaMS / BRAZIER_SPARK_MS) brazierSparks.addParticles(b.sparkOrigin);
+    }
+    brazierSparks.update(ticker);
+  }
   if (!torchFireParticles) return;
   const intero = !player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.mainSprite.alpha === 1;
   if (intero && player.surroundingLight) {
@@ -1070,6 +1096,8 @@ export function destroyGame() {
   deathFadePending = false;
   for (const p of collapseParticles) p.dispose();
   collapseParticles = [];
+  brazierSparks?.dispose();
+  brazierSparks = null;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

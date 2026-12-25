@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { LinkDirection, WallTypes, specialWallSlot } from './enums';
+import { LinkDirection, WallTypes, isFragileWall, specialWallSlot } from './enums';
 import type { IWall } from './IWall';
 import type { LevelConfig } from './LevelConfig';
 import type { LevelCustomization } from './LevelCustomization';
@@ -80,7 +80,7 @@ export function createWall(
 
     // Ogni muro est/ovest (tranne il fragile) è un muro verticale a caso: i muri speciali stanno solo
     // sopra e sotto, e l'editor non li offre sui lati.
-    if (vert && wallType !== WallTypes.Fragile) {
+    if (vert && !isFragileWall(wallType)) {
         const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
         const pos = wallSpritePos(direction, cellX, cellY, tex.width);
         return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
@@ -114,8 +114,10 @@ export function createWall(
             );
         }
 
-        case WallTypes.Fragile: {
-            const intactTex = vert ? config.wallVerticalBreakable : config.wallHorizontalBreakable;
+        case WallTypes.Fragile:
+        case WallTypes.Fragile2: {
+            const second = !vert && wallType === WallTypes.Fragile2 && config.wallHorizontalBreakable2 !== null;
+            const intactTex = vert ? config.wallVerticalBreakable : second ? config.wallHorizontalBreakable2 : config.wallHorizontalBreakable;
             const brokenA = vert ? config.wallVerticalBrokenA : config.wallHorizontalBroken;
             const brokenB = vert ? config.wallVerticalBrokenB : null;
             if (!intactTex || !brokenA) {
@@ -128,7 +130,7 @@ export function createWall(
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
             return new WallBreakable(
                 direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert,
-                vert ? config.wallVerticalBreakableNormal : config.wallHorizontalBreakableNormal,
+                vert ? config.wallVerticalBreakableNormal : second ? config.wallHorizontalBreakable2Normal : config.wallHorizontalBreakableNormal,
                 vert ? config.wallVerticalBrokenANormal : config.wallHorizontalBrokenNormal,
                 vert ? config.wallVerticalBrokenBNormal : null,
             );

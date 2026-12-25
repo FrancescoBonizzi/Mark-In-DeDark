@@ -50,6 +50,9 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 7. **Leggibilità a 72 pixel, e al buio**: pochi elementi e grandi, che staccano dal fondo per luminosità e tinta e non per
    forma. Uno stemma è una figura sola a tinte piatte, un volto occupa almeno metà dell'altezza del pezzo, e di un oggetto
    che ne contiene altri vince la variante coi dettagli più grossi: tre paia di scarpe erano macchioline, due si leggono.
+   Un pezzo si giudica e si propone a Francesco in uno scatto del gioco al buio, con Mark e la sua candela accanto, mai a
+   luce piena. Se al buio diventa puntini, prima si appiattisce la normal (materiale `figurine`), poi si ridisegna.
+   Che cosa disegnare e cosa no lo dicono le regole comuni di `AMBIENTAZIONI.md`.
 
 8. **Oggetti animati** (catene, cancello fra le siepi): Retro Diffusion. I frame di OpenAI e lo sprite spostato a codice
    sembravano artigianali; a codice si fanno solo i battenti fra stipiti (§3).
@@ -83,14 +86,15 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 2. I muri speciali dei soli slot usati, interi o appoggiati: vedi `AMBIENTAZIONI.md`, regola dei 6 muri speciali. Il
    giro approvato è quello dell'atrio: il modello ridisegna l'oggetto sul muro normale già scelto, col volume nel
    disegno (`genera-immagini.py a3-speciale-…`, tre varianti per pezzo), e `pulisci-immagini.py speciale-atrio` lo
-   riporta alla griglia, rende trasparente il magenta dove si vede oltre e incide le scritte. I pezzi fatti a codice
-   erano piatti. Ciò che deve leggersi sta fra le colonne 15 e 57: dove il muro finisce o fa angolo un pilastro copre
+   riporta alla griglia e rende trasparente il magenta dove si vede oltre. I pezzi fatti a codice erano piatti, e le
+   scritte a codice troppo regolari: anche quelle le disegna il modello (`FORGIA_SCRITTE`). Ciò che deve leggersi sta fra le colonne 15 e 57: dove il muro finisce o fa angolo un pilastro copre
    i primi e gli ultimi 15 pixel del pezzo.
 3. Si guarda tutto in partita prima di andare avanti.
 
 Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione dalle grezze scelte, luce e vano
 trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
-`GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma.
+`GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma, come la forgia
+(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`).
 
 Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
 verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
@@ -106,7 +110,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
    pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`. Il vano aperto dev'essere
    trasparente, perché oltre la porta il gioco disegna il pavimento (`GameGrid`): se il modello l'ha dipinto di nero, per ultimo
-   `vano-trasparente <cartella dell'ambientazione>`.
+   `vano-trasparente <cartella dell'ambientazione>`. Una porta che sale invece di girare (le saracinesche della forgia) ha bisogno solo del
+   pezzo chiuso: aperto e fotogrammi li fa `saracinesca`.
 3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
    Gli ori intagliati hanno foglie più fini di un pixel di gioco: `pezzo_atrio(…, intaglio=True)`, o vengono a puntini.
@@ -120,12 +125,15 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    pietre viste dall'alto (`massa-atrio`). In `MATERIALE_DEI_MURI` (`src/grid/LevelConfig.ts`) va la riga
    dell'ambientazione con i muri di ogni materiale.
 2. La lucina, se i livelli la usano: `lanterna-…` (nell'atrio `a3-oggetto-lucina`), poi `pulisci-immagini.py
-   lucina`, che divide i colori per quanto la luce della lucina schiarisce il suo stesso sprite.
-3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`) e arredi a muro (`Objects/arredo_a_muro_1..2`)
+   lucina`, che divide i colori per quanto la luce della lucina schiarisce il suo stesso sprite. Una fiamma nuda si anima:
+   `anima-porta.py genera braciere-…`, poi la funzione `fuoco` di `pulisci-immagini.py` tiene del foglio solo il fuoco (come
+   nella forgia). Il gioco conta da sé i `brazier_lit_N`.
+3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`, con le varianti `object_passable_2`, … scelte dalla posizione) e arredi a muro (`Objects/arredo_a_muro_1..2`)
    sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un
    oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di
    larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga. Si giudicano in una scena finta col muro e Mark accanto.
+   Dove si mettono nei livelli: `LEVEL_DESIGN_GUIDELINES.md`, «Gli addobbi».
 4. La trappola non si disegna: è la stessa in tutte le ambientazioni (`pulisci-immagini.py trappola`). Si controlla in
    gioco che stacchi dal pavimento nuovo alla luce della candela.
 

@@ -23,4 +23,5 @@ export const VariantSalt = {
     Ground: 5,
     Mass: 6,
     Path: 7,
+    PassableObject: 15,
 } as const;

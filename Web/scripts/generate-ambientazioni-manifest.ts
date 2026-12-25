@@ -183,11 +183,13 @@ function disponibili(id: number): Record<string, boolean> {
   const p = `Grounds/ambientazione${id}`;
   const rifatto = fs.existsSync(path.join(graficaDir, "fine", p, "Pavimento"));
   const comune = (nome: string) => immagineVera(`${p}/${nome}`) || (!rifatto && immagineVera(nome));
+  // gli stessi quattro pezzi che il gioco vuole per disegnare il fragile (WallFactory), altrimenti è un muro normale
+  const fragile = ["wall_horizontal_breakable", "wall_horizontal_broken", "wall_vertical_breakable", "wall_vertical_broken_A"]
+    .every((n) => immagineVera(`${p}/${n}`));
   return {
     sentiero: ambientazioni.get(id)!.path.size > 0,
-    // gli stessi quattro pezzi che il gioco vuole per disegnare il fragile (WallFactory), altrimenti è un muro normale
-    fragile: ["wall_horizontal_breakable", "wall_horizontal_broken", "wall_vertical_breakable", "wall_vertical_broken_A"]
-      .every((n) => immagineVera(`${p}/${n}`)),
+    fragile,
+    fragile2: fragile && immagineVera(`${p}/wall_horizontal_breakable_2`),
     lucina: comune("Objects/Brazier/brazier_lit_1"),
     ostacolo1: comune("Objects/object_unpassable_1"),
     ostacolo2: comune("Objects/object_unpassable_2"),
@@ -228,7 +230,7 @@ export interface AmbientazioneData {
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
     specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
     /** Pezzi che l'ambientazione ha davvero (l'immagine esiste): l'editor blocca gli altri. */
-    available: Readonly<Record<"sentiero" | "fragile" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
+    available: Readonly<Record<"sentiero" | "fragile" | "fragile2" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
 }
 
 /** Ambientazioni disponibili (rilevate dai nomi frame negli spritesheet). */

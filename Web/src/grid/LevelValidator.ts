@@ -32,16 +32,16 @@ const ENEMY_TYPES_WITH_WAYPOINT = new Set([5, 6, 7, 8, 10]);
 const WALL_INGRESSO = 5;
 const WALL_USCITA = 6;
 const SPECIAL_WALLS = new Set([11, 12, 13, 14, 15, 16]);
-const VALID_WALL_TYPES = new Set([0, 1, 2, 5, 6, ...SPECIAL_WALLS]);
+const VALID_WALL_TYPES = new Set([0, 1, 2, 3, 5, 6, ...SPECIAL_WALLS]);
 
 const WALL_TYPE_NAMES: Record<number, string> = {
-    0: 'Niente', 1: 'Muro', 2: 'Fragile', 5: 'Ingresso', 6: 'Uscita',
+    0: 'Niente', 1: 'Muro', 2: 'Fragile', 3: 'Fragile2', 5: 'Ingresso', 6: 'Uscita',
     11: 'Speciale1', 12: 'Speciale2', 13: 'Speciale3', 14: 'Speciale4', 15: 'Speciale5', 16: 'Speciale6',
 };
 
 const OPENABLE_WALLS = new Set([0]);
 /** Con un Taurus nel livello anche il muro fragile: lo sfonda solo la sua carica. */
-const OPENABLE_WALLS_WITH_TAURUS = new Set([0, 2]);
+const OPENABLE_WALLS_WITH_TAURUS = new Set([0, 2, 3]);
 const OBJECT_TAURUS = 8;
 const OBJECT_GHOST = 10;
 const OBJECT_RICORDO = 18;

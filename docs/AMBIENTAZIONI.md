@@ -17,7 +17,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | 2 | Il cortile del castello | 2 | nessuno nuovo | neve, lastricato di pietra grigia, muretti innevati, facciata di pietra del castello, portone di legno scuro | `#dfe8f0` `#a59f8f` `#6b6a66` `#3b2a20` |
 | 3 | Il corridoio dei passi | 3-6 | Zombie: obbedire | marmo a scacchiera crema e vino col solco consumato, calcare a corsi, panche e scarpe di bambino | `#beb3a5` `#510914` `#b5a48d` `#554c41` `#371415` |
 | 4 | La galleria degli antenati | 7-8 | Scheletro: essere guardati | ritratti, damasco, noce, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
-| 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
+| 5 | La forgia | 9-10 | Taurus: la rabbia | lastre di ferro, terra nera di carbone, mattoni anneriti, refrattario chiaro, armature e ceppi da bambino | `#6a5a52` `#5a2a22` `#433c3b` `#7d6f52` `#19181a` |
 | 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
 | 7 | Il deposito della cera | 14-18 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
 | 8 | Il Ventre del Padre | 19-20 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
@@ -38,7 +38,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 4. **La galleria degli antenati.** I ritratti dei padri hanno tutti la stessa faccia, e gli occhi bucati:
    dietro, qualcuno guarda. Lo sguardo è la meccanica dello Scheletro, che vede solo dritto.
 5. **La forgia.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO»,
-   «FORTE». Il Taurus li sfonda: la forza che promettevano distrugge proprio quelle parole.
+   «TACI». Il Taurus li sfonda: la forza che gli hanno insegnato distrugge proprio quelle parole.
 6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime colate sui muri sono diventate
    concrezioni di sale. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha
@@ -59,8 +59,14 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
 - **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
-- **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»).
+- **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»). Fa eccezione la forgia, chiusa: la luce che esce dai muri lì è solo quella dei muri fragili.
 - **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
+- **Gli addobbi si attraversano.** Un oggetto isolato che ferma i passi non si capisce (le incudini della forgia): ciò che arreda sta per terra e ci si cammina sopra, o contro il muro e ci si passa davanti. Dove il livello deve chiudere una cella, la chiude un blocco di muro. Le voci «Ostacoli» delle schede ancora da fare si leggono così: idee per oggetti a terra e arredi.
+- **Ogni addobbo racconta la critica della sua ambientazione**, e si capisce senza spiegazioni. Un oggetto generico del mestiere (sacco, rastrelliera, statua) non basta; quelli dell'addestramento sono a misura di bambino, e la misura da sola non si legge: serve accanto una cosa da bambino (l'orso nei ceppi) o la figura intera (elmo, corazza, stivali).
+- **Le scritte sui muri sono incise a mano**: storte, irregolari, una parola corta. Le disegna il modello; un carattere tipografico a codice sembra stampato.
+- **Pavimento e muro sono di materiali e tinte diversi**, o al buio si confondono. Il materiale firma dell'ambientazione torna in tutti e due, ma come inserto (le fasce di ferro fra i mattoni, i mattoni dove manca una lastra).
+- **Il rosso acceso è del muro fragile**: fiamme e luci dell'ambientazione restano su arancio, giallo o freddo.
+- **Una fiamma nuda si muove**: fotogrammi veri, luce che trema e faville. Solo una candela o una luce dietro un vetro può cambiare soltanto di luminosità.
 
 ## La critica
 
@@ -154,20 +160,32 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 ### 5 · La forgia (livelli 9-10 · Taurus)
 
-**Elemento firma.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO», «FORTE». Il Taurus li sfonda, e Mark le legge prima che cadano.
+**Elemento firma.** I muri fragili sono «muri di carta»: mattoni con incisa una parola sola dei padri, «ZITTO», «TACI». Il Taurus li sfonda, e Mark le legge prima che cadano.
 
-**La critica.** Statue di uomini dai muscoli enormi, crepate; armi alle pareti; sui muri fragili «ZITTO» e «FORTE». Il Taurus è dove porta tutto questo: forza senza direzione.
+**La critica.** Qui si forgiano gli uomini, da piccoli: corazze coi muscoli già sbalzati nella misura di un bambino, armature minuscole coi baffi, ceppi con dentro un orso di pezza; sui muri fragili «ZITTO» e «TACI». Il Taurus è dove porta tutto questo: forza senza direzione.
 
-- **Pavimento**: lastre di ferro chiodate su terra battuta annerita
-- **Muri**: mattoni anneriti dal fumo, rastrelliere di attrezzi e armi
-- **Pilastri**: colonne di ghisa, incudini su ceppi
-- **Muri speciali**: grata della fucina, rastrelliere di armi aperte fra due stanze
-- **Muro fragile**: una parola sola, corta e in maiuscolo, larga quasi quanto il muro («ZITTO», «FORTE»): a questa grana una
-  frase non si legge. Il modello disegna il muro con un campo liscio, le lettere le incide il codice
-- **Ingresso e uscita**: grate di ferro a saracinesca
-- **Ostacoli**: pesi, catene appese, sacchi di sabbia per allenarsi, mantici
-- **Bracieri**: le fucine, con brace arancio viva
-- **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli
+- **Pavimento**: lastre di ferro chiodate di misure diverse, posate su terra battuta nera, con pezzi di carbone e scaglie di
+  ferro; dove una lastra manca, mattoni refrattari chiari da focolare. Niente mattoni rossi a terra: col rosso anche lì,
+  pavimento e muro si confondevano (scelta di Francesco)
+- **Muri**: mattoni rosso scuro anneriti dal fumo, con una fascia di ferro chiodata in alto e uno zoccolo basso di lamiere;
+  cima e massa di lastre di ferro
+- **Pilastri**: colonne squadrate di ferro battuto
+- **Muri speciali**, tutti chiusi (Francesco: qui va bene che non passi luce): 1 gli attrezzi del fabbro appesi a una sbarra; 2 il
+  focolare spento, con la cenere; 3 tre maschere di ferro uguali, coi baffi; 4 la corazza coi muscoli di un uomo e, accanto,
+  la stessa nella misura di un bambino
+- **Muro fragile**: mattoni accesi e una parola sola, corta e in maiuscolo, larga quasi quanto il muro: a questa grana una
+  frase non si legge. Sono due pezzi dell'editor, Fragile («ZITTO») e Fragile 2 («TACI»). Le lettere le disegna il
+  modello, storte come da uno scalpello inesperto (quelle a codice erano troppo regolari); il codice le tiene chiare come
+  brace su intonaco annerito, perché nella luce rossa del muro le lettere scure non si leggevano
+- **Ingresso e uscita**: saracinesche che salgono e scendono dietro l'arco: a sbarre l'ingresso, di lastre quasi nere l'uscita,
+  dove le catene si leggono. Ai lati, coppe di ferro con la fiamma scoperta
+- **Ostacoli**: nessuno, un'incudine che ferma i passi non si capiva. Arredi a muro: il banco del fabbro (1) e tre armature
+  complete da bambino, con l'elmo coi baffi (2). Sono larghi quanto la cella: vanno al centro di una parete, mai accanto a
+  un muro perpendicolare o a un pilastro, che coprirebbero. Passabile: una catena coi ceppi, in due varianti che il gioco sceglie dalla
+  posizione, attorno a un orso di pezza o alla caviglia di uno scarponcino rosso
+- **Bracieri**: cesti di ferro pieni di brace, con la fiamma arancio e gialla: il rosso è del muro fragile. La fiamma è nuda,
+  quindi si muove davvero (8 fotogrammi di Retro Diffusion), la sua luce trema e ne salgono faville
+- **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli: da fare
 
 ### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
 
@@ -214,7 +232,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muro fragile**: una parete sottile, quasi una membrana di pietra
 - **Ingresso e uscita**: varchi ad arco, come gole
 - **Ostacoli**: costole che spuntano dal pavimento, catene di piombo, l'altare della chiave
-- **Bracieri**: fuochi rossi e bassi
+- **Bracieri**: fuochi bassi (non rossi: è il colore del muro fragile)
 - **Decal**: colature di piombo, impronte di mani di bambino nella pietra
 
 ### ↺ · Il giardino in cenere (livello 21 · nessun mostro)

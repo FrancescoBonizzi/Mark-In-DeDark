@@ -70,3 +70,16 @@ export const getAmbientazioneTextures = (sheets: Spritesheet[], ambientazioneId:
     return dellAmbientazione as Texture[];
 };
 
+/**
+ * Quante immagini numerate da 1 (`<nome>_1`, `<nome>_2`, …) ha l'ambientazione o, se non ne disegna nessuna, la grafica
+ * comune: varianti di un oggetto, fotogrammi di un'animazione.
+ */
+export const countNumbered = (sheets: Spritesheet[], ambientazioneId: number, name: string): number => {
+    const count = (prefix: string): number => {
+        let n = 0;
+        while (tryGetTexture(sheets, `${prefix}${name}_${n + 1}`)) n++;
+        return n;
+    };
+    return count(`Grounds/ambientazione${ambientazioneId}/`) || count('');
+};
+
