@@ -1470,12 +1470,16 @@ A5_OGGETTI = {
     "lucina": ("a standing iron FORGE BRAZIER, as tall as a child: a deep round basket of thick dark wrought iron bars on three "
                "sturdy legs, heaped with coals, and above them ONE big lively flame, bright yellow at the heart and orange at "
                "the tips, one third of the whole height", "HALF", "height"),
-    "object_unpassable_1": ("a big heavy blacksmith's ANVIL of dark worn iron with a pale polished top face and a pointed horn on "
-                            "the left, standing on a thick round stump of old oak bound by an iron hoop; a heavy hammer lies "
-                            "across the top", "HALF", "width"),
-    "object_passable_1": ("a broken heavy CHAIN of dark iron with big thick links lying on the floor in a loose curve, seen from "
-                          "above at three-quarter view, with an open iron shackle at one end, small as a child's wrist, and a "
-                          "round iron weight at the other", "HALF", "width"),
+    # ci si cammina sopra: roba bassa, come il mucchio di scarpe dell'atrio. L'orso e gli scarponcini dicono
+    # che i ceppi sono di bambini: la misura da sola, a questa grana, non si capiva
+    "terra-catena-scarpa": ("a heavy CHAIN of pale worn iron with big thick links lying on the floor in a loose curve, and at its end an "
+                            "iron shackle locked around the ankle of ONE tiny worn child's ankle BOOT of bright red leather with pale "
+                            "laces, standing empty; the other tiny red boot lies on its side next to it. The boots are big "
+                            "and clear, seen from above at three-quarter view, much wider than tall", "TWO THIRDS", "width"),
+    "terra-catena-orso": ("a heavy CHAIN of pale worn iron with big thick links lying on the floor in a loose curve, and at its end an "
+                          "open iron shackle, and inside the loop of the chain a child's worn TEDDY BEAR sitting slumped: honey-yellow "
+                          "plush, round ears, two black button eyes, one arm torn off. The bear is as tall as the heap is, big and "
+                          "clear, seen from above at three-quarter view, wider than tall", "TWO THIRDS", "width"),
     "lanterna": ("a small iron CAGE LAMP, the kind bolted beside a workshop door: a small riveted wall plate on the left, a short "
                  "thick iron arm going to the right, and at its end a little open iron cup with a warm orange-yellow flame, big "
                  "and bright. No glass", "A QUARTER", "height"),
@@ -1500,20 +1504,83 @@ def prompt_pezzo_forgia(cosa: str) -> str:
 # I muri speciali che i livelli 9 e 10 usano, coi numeri che hanno nei `.mark`. Niente luce né brace: la luce rossa è solo
 # del muro fragile.
 A5_SPECIALI = {
-    "1": "a big WEAPON RACK hanging on the bricks, exactly centered, two thirds of the piece wide: a dark oak board with iron hooks "
-         "holding only THREE big weapons side by side, hanging vertically and clearly separate: a broad sword, a heavy "
-         "double-bladed axe in the middle, a spiked mace. Pale worn steel that stands out clearly against the dark bricks",
-    "4": "a deep arched NICHE in the bricks, exactly centered, half of the piece wide and as tall as the bricks and the skirting, "
-         "and inside it the pale grey stone STATUE of a hugely muscular bare-chested MAN, seen from the front from the knees up, "
-         "arms bent showing enormous biceps, tiny head with a big moustache, broad shoulders that fill the niche. The statue is "
-         "CRACKED: one big black crack runs across the chest from shoulder to hip, and one forearm has broken off. Simple big "
-         "shapes, pale stone that stands out against the black niche. No loincloth details, plain stone trousers",
-    "5": "a big leather TRAINING SANDBAG hanging in front of the bricks from a short thick iron chain fixed to the top strap, "
-         "exactly centered, one third of the piece wide: worn brown leather with two iron hoops, deeply dented by punches in the "
-         "middle and TORN there, with a stream of pale sand running out of the tear; on the bricks on both sides of the bag, "
-         "a few bricks smashed in by fists",
+    "maschere": "THREE identical iron FACE MASKS of a stern grown MAN hanging side by side from one thick iron rail, exactly "
+                "centered, filling the brick courses, each one a quarter of the piece wide: heavy pale hammered iron, square jaw, "
+                "big curled moustache in relief, empty BLACK eye holes, no mouth. The three faces are the same face, forged on "
+                "the same mould",
+    "corazza": "a big iron MUSCLE BREASTPLATE hanging from an iron peg, exactly centered, half of the piece wide: pale hammered "
+               "iron, the enormous chest and the belly muscles of a strong man embossed in it, broad shoulders, empty neck and arm "
+               "holes in black. Hanging low beside it on the right, on its own peg, the SAME breastplate in a tiny size, for a "
+               "small child, one third as tall",
+    "attrezzi": "a blacksmith's TOOL RAIL, exactly centered, three quarters of the piece wide: a thick iron bar fixed to the "
+                "bricks with FIVE big tools hanging from it, clearly separate and simple in shape: long tongs, a heavy hammer, "
+                "an even bigger hammer, a horseshoe, long curved pincers. Pale worn steel and light ash wood handles",
+    "cappa": "a cold FORGE HEARTH built into the wall, exactly centered, two thirds of the piece wide: a big sloping hood of "
+             "riveted iron plates at the top, and under it a wide square black opening with pale fireclay bricks around it, and "
+             "inside, on the sill, a heap of dead grey-white ash and black coal. The fire is OUT: no embers, no glow, no red",
 }
-# Il muro fragile: il modello lascia liscio il campo della parola, le lettere le incide il codice.
+# Le parole dei muri fragili, disegnate dal modello sul pezzo liscio: incise dal codice erano troppo regolari per essere
+# state scavate a mano (Francesco, 25/12/2026).
+A5_SCRITTE = {
+    "scalpello": "HACKED into the plaster with a hammer and chisel by an unskilled hand: thick, crooked, wedge-shaped strokes, wide "
+                 "at one end and pointed at the other, letters of different sizes standing at different heights, chipped edges, "
+                 "small cracks running out of the corners of the letters",
+}
+
+
+def prompt_scritta_forgia(parola: str, modo: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a crumbling patch of "
+            "loose orange bricks in the brick wall of an old forge, with a blank slab of plaster across its middle. Draw the SAME "
+            "piece with the single word \"" + parola + "\" in capital letters " + A5_SCRITTE[modo] + ". The word fills the whole "
+            "slab from its left edge to its right edge and nearly from top to bottom, and it can be read at a glance. The plaster is "
+            "now almost BLACK, charred by soot, and the strokes are cut right through it: inside them glow bright yellow-orange "
+            "embers, the brightest thing in the image. Spelled exactly " + " ".join(parola) + f", {len(parola)} letters. Keep EXACTLY "
+            "everything outside the slab as it is, the size and the position of the piece. " + GRANA_72)
+
+
+def fragile_liscio() -> Image.Image:
+    return Image.open(GREZZE / "a5-fragile-intero" / "20261225-175739-4.png").convert("RGBA")
+
+
+# Gli arredi a muro della forgia, col metodo di quelli dell'atrio: al posto delle incudini che chiudevano la cella, cose
+# appoggiate al muro e per terra che non fermano nessuno (Francesco, 25/12/2026).
+A5_ARREDI = {
+    "banco": "a heavy blacksmith's WORKBENCH of thick old oak, as wide as the whole piece, standing on the floor with its back "
+             "against the wall: on its top a small iron ANVIL with a horn in the middle, a hammer lying beside it and an iron vice at "
+             "one end; under the top two open shelves with iron bars and horseshoes; behind the top a low back board with a "
+             "pair of tongs hanging on it. The plain wall above stays visible",
+    "armature": "a low dark oak STAND, as wide as the whole piece, standing on the floor with its back against the wall, holding THREE "
+                "complete little SUITS OF ARMOR for small children side by side, each one filling a third of the width and clearly "
+                "apart: a round steel helmet with an empty black face opening and a big curled brass MOUSTACHE riveted under it, right "
+                "below it a pale polished steel breastplate with embossed muscles and round shoulder pads, and two tiny iron boots at "
+                "the foot. Short, with big heads like small children. Behind them a solid almost BLACK oak board",
+}
+
+
+def muro_e_pavimento_forgia() -> Image.Image:
+    """Come `muro_e_pavimento`, con muro e pavimento della forgia."""
+    fine = QUI.parent / "grafica" / "fine" / "Grounds" / "ambientazione5"
+    pezzo = Image.new("RGBA", ARREDO_TELA, MAGENTA)
+    pezzo.alpha_composite(Image.open(fine / "Pavimento" / "pavimento_2.png").convert("RGBA"), (0, 36))
+    pezzo.alpha_composite(Image.open(fine / "RandomWalls" / "wall_horizontal_1.png").convert("RGBA"), (0, 0))
+    tela = Image.new("RGBA", (1024, 1536), MAGENTA)
+    tela.paste(pezzo.resize((pezzo.width * 12, pezzo.height * 12), Image.NEAREST), (80, 120))
+    return tela
+
+
+def prompt_arredo_forgia(nome: str) -> str:
+    return ("Pixel art for a dark top-down adventure game in three-quarter view: the image shows a piece of the brick and iron wall "
+            "of the forge of an old castle, with a dark band on top (the top of the wall seen from above), and below it a strip of the "
+            "iron-plate floor. Draw " + A5_ARREDI[nome] + ". Its front edge stands on the floor a short step in front of the wall. Same "
+            "width, position and scale as the piece in the image. Big simple shapes in materials clearly LIGHTER than the wall "
+            "behind: worn oak, pale worn iron, tan leather. " + VOLUME + "Then paint EVERYTHING that is not the furniture flat "
+            "pure magenta #FF00FF: the wall, the floor and the background all become magenta, only the furniture remains. VERY FINE "
+            "pixel art, drawn exactly as if the image were only 72 pixels wide, then scaled up 12 times: every pixel a perfect "
+            "square of one flat color. No fire, no embers, no outline, no gradients, no dithering, no anti-aliasing, no blur, no text, no "
+            "shadow on the floor.")
+
+
+# Il muro fragile, col campo della parola liscio: su questo pezzo il modello scrive poi le parole (`a5-scritta-…`).
 A5_FRAGILE = (
     "its middle part walled up badly long ago: between the two ends of the piece, which stay EXACTLY as they are (each one sixth of "
     "the width), the iron band on top, the strap and the skirting are missing, and there is only a thin crumbling patch of old "
@@ -1731,6 +1798,9 @@ ASSET = {
                         [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
        for n in A5_MURI},
     **{f"a5-speciale-{n}": (prompt_pezzo_forgia(v), "1024x1024", [muro_forgia]) for n, v in A5_SPECIALI.items()},
+    **{f"a5-arredo-{n}": (prompt_arredo_forgia(n), "1024x1536", [muro_e_pavimento_forgia]) for n in A5_ARREDI},
+    **{f"a5-scritta-{p.lower()}-{m}": (prompt_scritta_forgia(p, m), "1024x1024", [fragile_liscio])
+       for p in ("ZITTO", "TACI") for m in A5_SCRITTE},
     "a5-fragile-intero": (prompt_pezzo_forgia(A5_FRAGILE), "1024x1024", [muro_forgia]),
     "a5-pilastro": (A5_PILASTRO, "1024x1024", [sagoma_pilastro, muro_forgia]),
     **{f"a5-porta-{n}": (prompt_porta_forgia(n), "1024x1024", [pezzo_pixel_72(n), muro_forgia]) for n in A5_PORTE},
@@ -1836,7 +1906,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo negli interni (atrio, galleria, forgia), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a5-(materiale|muro|speciale|fragile|pilastro|porta)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

@@ -123,7 +123,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    dell'ambientazione con i muri di ogni materiale.
 2. La lucina, se i livelli la usano: `lanterna-…` (nell'atrio `a3-oggetto-lucina`), poi `pulisci-immagini.py
    lucina`, che divide i colori per quanto la luce della lucina schiarisce il suo stesso sprite.
-3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`) e arredi a muro (`Objects/arredo_a_muro_1..2`)
+3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`, con le varianti `object_passable_2`, … scelte dalla posizione) e arredi a muro (`Objects/arredo_a_muro_1..2`)
    sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un
    oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di

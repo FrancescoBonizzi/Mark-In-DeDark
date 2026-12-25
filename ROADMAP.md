@@ -86,7 +86,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [x] 4 · La galleria degli antenati, livelli 7-8 (24/12/2026): tutta di damasco e noce, senza pietra; gli ostacoli
     della scheda non sono disegnati, perché i suoi livelli non ne hanno
   - [x] 5 · La forgia, livelli 9-10 (25/12/2026): ferro sulla terra nera di carbone, saracinesche, muri fragili con una parola
-    incisa; disegnati solo i muri speciali che i suoi livelli usano (1, 4 e 5)
+    incisa, armature e ceppi da bambino; disegnati solo i muri speciali che i suoi livelli usano (1-4)
   - [ ] 6 · Le celle del silenzio
   - [ ] 7 · Il deposito della cera
   - [ ] 8 · Il Ventre del Padre

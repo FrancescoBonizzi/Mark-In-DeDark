@@ -1575,55 +1575,51 @@ def cime_forgia(cartella: Path) -> None:
 
 
 FORGIA_PILASTRO = "a5-pilastro/20261225-175727-3.png"
-FORGIA_SPECIALI = {1: "a5-speciale-1/20261225-175737-1.png", 4: "a5-speciale-4/20261225-175744-2.png",
-                   5: "a5-speciale-5/20261225-175735-2.png"}
+FORGIA_SPECIALI = {1: "a5-speciale-attrezzi/20261225-181706-2.png", 2: "a5-speciale-cappa/20261225-181703-1.png",
+                   3: "a5-speciale-maschere/20261225-181658-2.png", 4: "a5-speciale-corazza/20261225-181702-2.png"}
 FORGIA_FRAGILE = "a5-fragile-intero/20261225-175739-4.png"
+# Le parole dei padri sui muri fragili: la prima è `wall_horizontal_breakable`, la seconda `wall_horizontal_breakable_2`. Le disegna
+# il modello: incise dal codice erano troppo regolari per essere scavate a mano (Francesco, 25/12/2026).
+FORGIA_SCRITTE = ["a5-scritta-zitto-scalpello/20261225-181659-1.png", "a5-scritta-taci-scalpello/20261225-183243-2.png"]
+FRAGILE_LASTRA = (13, 27, 59, 53)  # l'intonaco con la parola: solo questo viene dalla scritta, il resto è il pezzo liscio
+SCRITTA_GIU = 5  # più in basso di com'è disegnata: la luce dei mattoni nasce subito sopra, e bruciava mezza parola
+SCRITTA_FONDO = (24, 17, 16)  # senza grana: con quella del disegno le lettere si perdevano
+SCRITTA_BRACE = ((255, 176, 70), (255, 206, 104))  # le lettere, bordo e cuore
 FORGIA_PORTE = {"ingresso": "a5-porta-wall_ingresso_closed/20261225-175741-1.png",
                 "uscita": "a5-porta-wall_uscita_closed/20261225-175737-1.png"}
 FORGIA_LUCINA = "a5-oggetto-lucina/20261225-173954-3.png"
 FORGIA_LANTERNA = "a5-oggetto-lanterna/20261225-173952-1.png"
-FORGIA_INCUDINE = "a5-oggetto-object_unpassable_1/20261225-174005-3.png"
-FORGIA_CATENA = "a5-oggetto-object_passable_1/20261225-173957-1.png"
-# Le parole dei padri sui muri fragili: la prima è `wall_horizontal_breakable`, la seconda `wall_horizontal_breakable_2`.
-FORGIA_PAROLE = ["ZITTO", "FORTE"]
-FRAGILE_INTONACO = (36, 40)  # il centro del campo liscio nel pezzo disegnato
+# Le varianti dell'oggetto a terra: il gioco ne sceglie una dalla posizione
+FORGIA_CATENE = {1: "a5-oggetto-terra-catena-orso/20261225-183239-2.png", 2: "a5-oggetto-terra-catena-scarpa/20261225-183235-2.png"}
+FORGIA_ARREDI = {1: "a5-arredo-banco/20261225-181651-2.png", 2: "a5-arredo-armature/20261225-183234-1.png"}
 FRAGILE_VARCO = (13, 59)  # le colonne fra i due stipiti che restano in piedi
-LETTERE_FORGIA = {  # 6 di larghezza (la I 2), 11 di altezza, tratto di 2: larghe quasi quanto il muro, o al buio non si leggono
-    "Z": ["######", "######", "....##", "....##", "...##.", "..##..", ".##...", "##....", "##....", "######", "######"],
-    "I": ["##"] * 11,
-    "T": ["######", "######"] + ["..##.."] * 9,
-    "O": [".####.", "######"] + ["##..##"] * 7 + ["######", ".####."],
-    "F": ["######", "######", "##....", "##....", "#####.", "#####.", "##....", "##....", "##....", "##....", "##...."],
-    "R": ["#####.", "######", "##..##", "##..##", "######", "#####.", "####..", "##.##.", "##..##", "##..##", "##..##"],
-    "E": ["######", "######", "##....", "##....", "#####.", "#####.", "##....", "##....", "##....", "######", "######"],
-}
 
 
-def fragile_forgia(cartella: Path, disegno: Path) -> None:
-    """I muri fragili con la parola incisa nell'intonaco, e il muro sfondato: gli stessi stipiti, coi mattoni rotti attaccati."""
+def fragile_forgia(cartella: Path, disegno: Path, scritte: list[Path]) -> None:
+    """I muri fragili con la parola, e il muro sfondato: gli stessi stipiti, coi mattoni rotti attaccati."""
     import random
     im = Image.open(disegno).convert("RGBA")
-    scuro = lambda c, k: tuple(min(255, round(v * k)) for v in c[:3]) + (c[3],)
-    for n, parola in enumerate(FORGIA_PAROLE, 1):
+    for n, scritta in enumerate(scritte, 1):
         out = im.copy()
-        largo = sum(len(LETTERE_FORGIA[ch][0]) + 2 for ch in parola) - 2
-        x, y = FRAGILE_INTONACO[0] - largo // 2, FRAGILE_INTONACO[1] - 5
-        if x < SOTTO_I_PILASTRI or x + largo > CELLA - SOTTO_I_PILASTRI:
-            raise SystemExit(f"fragile_forgia: un pilastro coprirebbe «{parola}»")
-        tratti = set()
-        for ch in parola:
-            tratti |= {(x + i, y + j) for j, r in enumerate(LETTERE_FORGIA[ch]) for i, q in enumerate(r) if q == "#"}
-            x += len(LETTERE_FORGIA[ch][0]) + 2
-        # la luce del muro è rossa e l'intonaco chiaro diventava rosso scuro come un solco: la parola non si leggeva. Quindi al
-        # contrario, intonaco annerito e lettere scavate fino alla brace, come le crepe
-        for y1 in range(FRAGILE_INTONACO[1] - 9, FRAGILE_INTONACO[1] + 10):
-            for x1 in range(FRAGILE_VARCO[0], FRAGILE_VARCO[1]):
-                r, g, b, a = im.getpixel((x1, y1))
-                if b > 70:
-                    out.putpixel((x1, y1), (round(r * .2), round(g * .18), round(b * .2), a))
-        for p in tratti:
-            out.putpixel(p, (255, 196, 92, 255) if (p[0], p[1] - 1) in tratti else (255, 150, 48, 255))
+        lastra = Image.open(scritta).convert("RGBA").crop(FRAGILE_LASTRA)
+        lettere = {(x, y) for y in range(6, lastra.height - 4) for x in range(1, lastra.width - 1)
+                   if lastra.getpixel((x, y))[0] > 185 and lastra.getpixel((x, y))[1] > 95}
+        # i pixel soli sono crepe fra i mattoni, non lettere
+        lettere = {(x, y) for x, y in lettere if sum((x + i, y + j) in lettere for i in (-1, 0, 1) for j in (-1, 0, 1)) > 2}
+        for y in range(lastra.height):
+            for x in range(lastra.width):
+                r, g, b, a = lastra.getpixel((x, y))
+                if (x, y) in lettere:
+                    cuore = (x, y - 1) in lettere and (x, y + 1) in lettere
+                    lastra.putpixel((x, y), SCRITTA_BRACE[cuore] + (255,))
+                elif r < 120 or 7 < y < lastra.height - 5:  # l'intonaco, annerito
+                    lastra.putpixel((x, y), SCRITTA_FONDO + (a,))
+        x0, y0 = FRAGILE_LASTRA[:2]
+        out.paste(im.crop((x0, y0 - SCRITTA_GIU, x0 + lastra.width, y0)), (x0, y0))  # i mattoni sopra scendono con lei
+        out.paste(lastra, (x0, y0 + SCRITTA_GIU))
         out.save(cartella / f"wall_horizontal_breakable{'' if n == 1 else f'_{n}'}.png")
+        if n == 1:
+            im = out
     caso = random.Random(5)
     rotto = im.copy()
     for lato in (0, 1):
@@ -1688,13 +1684,26 @@ def saracinesca(porta: str, cartella: Path) -> None:
 SBARRE_NERO = 14
 
 
+def schiarisci(file: Path, quanto: float, muro: Path | None = None) -> None:
+    """Ferro su ferro, al buio: con i colori del modello la roba si confondeva con ciò che ha dietro. Con `muro` schiarisce solo i
+    pixel chiari che dal muro si discostano, cioè l'oggetto e non le sue ombre."""
+    im = Image.open(file).convert("RGBA")
+    px, pm = im.load(), Image.open(muro).convert("RGBA").load() if muro else None
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            if pm is None or (luminanza(c) > 60 and sum(abs(u - v) for u, v in zip(c[:3], pm[x, y][:3])) > 40):
+                px[x, y] = tuple(min(255, round(v * quanto)) for v in c[:3]) + (c[3],)
+    im.save(file)
+
+
 def forgia(cartella: Path) -> None:
     """Tutta l'ambientazione 5 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
     import tempfile
     grezze = Path(__file__).resolve().parent / ".grezze"
     ricomponi(cartella, 5, [*FORGIA_FERRO, *FORGIA_TERRA, *FORGIA_REFRATTARIO, FORGIA_MURO, *(z[0] for z in FORGIA_ZOCCOLI),
-                            FORGIA_PILASTRO, *FORGIA_SPECIALI.values(), FORGIA_FRAGILE, *FORGIA_PORTE.values(), FORGIA_LUCINA,
-                            FORGIA_LANTERNA, FORGIA_INCUDINE, FORGIA_CATENA])
+                            FORGIA_PILASTRO, *FORGIA_SPECIALI.values(), FORGIA_FRAGILE, *FORGIA_SCRITTE, *FORGIA_PORTE.values(),
+                            FORGIA_LUCINA, FORGIA_LANTERNA, *FORGIA_CATENE.values(), *FORGIA_ARREDI.values()])
     pavimento_forgia(cartella)
     cime_forgia(cartella)
     muri_forgia(cartella)
@@ -1702,24 +1711,30 @@ def forgia(cartella: Path) -> None:
     pezzo_stretto(grezze / FORGIA_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
     for k, g in FORGIA_SPECIALI.items():
         pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", muro)
+        schiarisci(cartella / "SpecialWalls" / f"wall_special_{k}.png", 1.1 if k == 3 else 1.35, muro)  # le maschere, già chiare, accanto a un braciere bruciavano
     for porta, g in FORGIA_PORTE.items():
         pezzo_atrio(grezze / g, cartella / f"wall_{porta}_closed.png")
         arco_davanti(cartella, porta, f"forgia-{porta}")
         saracinesca(porta, cartella)
     with tempfile.TemporaryDirectory() as t:
         pezzo_atrio(grezze / FORGIA_FRAGILE, Path(t) / "fragile.png", muro)
-        fragile_forgia(cartella, Path(t) / "fragile.png")
+        scritte = [Path(t) / f"scritta_{n}.png" for n in range(len(FORGIA_SCRITTE))]
+        for g, scritta in zip(FORGIA_SCRITTE, scritte):
+            pezzo_atrio(grezze / g, scritta, muro)
+        fragile_forgia(cartella, Path(t) / "fragile.png", scritte)
         oggetto(grezze / FORGIA_LUCINA, Path(t) / "lucina.png", 52, (48, 80), 64)
         lucina(Path(t) / "lucina.png", cartella)
         lanterna = Path(t) / "lanterna.png"
         oggetto(grezze / FORGIA_LANTERNA, lanterna, 24, (32, 32), 28)
         Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # la fiamma verso il muro, come nella galleria
         lanterna_portone(lanterna, cartella, scoperta=True)
-    incudine = cartella / "Objects" / "object_unpassable_1.png"
-    oggetto(grezze / FORGIA_INCUDINE, incudine, 52, (72, 80), 64)
-    # tonda come il ceppo: con la faccia piatta dei muri restava nera appena la candela non le stava davanti
-    normal_dalla_sagoma(Image.open(incudine).convert("RGBA")).save(incudine.with_name("object_unpassable_1_normal.png"))
-    oggetto(grezze / FORGIA_CATENA, cartella / "Objects" / "object_passable_1.png", 38, (72, 80), 50)
+    for k, g in FORGIA_CATENE.items():
+        catena = cartella / "Objects" / f"object_passable_{k}.png"
+        oggetto(grezze / g, catena, 30, (72, 80), 52)
+        schiarisci(catena, {1: 1.6, 2: 2.2}[k])  # il rosso degli scarponcini rende meno del giallo dell'orso, alla candela
+    for k, g in FORGIA_ARREDI.items():
+        arredo_atrio(grezze / g, cartella / "Objects" / f"arredo_a_muro_{k}.png")
+        schiarisci(cartella / "Objects" / f"arredo_a_muro_{k}.png", {1: 1.25, 2: 1.6}[k])
     luce(cartella)
 
 
@@ -2011,6 +2026,12 @@ def arredo_atrio(grezza: Path, uscita: Path) -> None:
     # alla cima del muro. Il modello le disegna alte 1,3-1,4 volte la larghezza anche se chiesto 7:6.
     alto = min(ARREDO_BASE, round(nativa.height * ARREDO_LARGO / nativa.width))
     figura = nativa.resize((ARREDO_LARGO, alto), Image.NEAREST)
+    pf = figura.load()
+    for y in range(figura.height):
+        for x in range(figura.width):
+            r, g, b, _ = pf[x, y]
+            if min(r, b) > 30 and g < min(r, b) * .75 and abs(r - b) < 60:  # lo stesso rosa, scurito dall'ombra dei piedi
+                pf[x, y] = (0, 0, 0, 0)
     out = Image.new("RGBA", (ARREDO_LARGO, ARREDO_BASE))
     out.paste(figura, (0, ARREDO_BASE - figura.height))
     uscita.parent.mkdir(parents=True, exist_ok=True)
@@ -2838,7 +2859,7 @@ def massa_mura(uscita: Path, grezza: Path, ritagli: list[int]) -> None:
 MATERIALI = {
     # la fiamma e il vetro acceso fanno luce, non la riflettono
     "ottone": (1.0, 16, 2.0), "ruggine": (0.6, 6, 2.0), "ferro": (0.45, 12, 1.5), "fiamma": (0.0, 1, 0.5),
-    "neve": (0.5, 12, 0.6), "pietra": (0.08, 6, 1.0), "legno": (0.05, 4, 0.8), "foglie": (0.03, 4, 0.8),
+    "neve": (0.5, 12, 0.6), "pietra": (0.08, 6, 1.0), "legno": (0.05, 4, 0.8), "figurine": (0.03, 4, 0.2), "foglie": (0.03, 4, 0.8),
     "senza lucido": (0.0, 1, 1.0), "marmo": (0.35, 14, 0.8),
     # l'oro annerito delle cornici: col lucido dell'ottone, accanto a una lampada una cornice intera diventava bianca
     "oro vecchio": (0.3, 12, 0.6),
@@ -2941,8 +2962,10 @@ PEZZI_LUCE = {1: [  # il giardino
     ("UscitaApertura/wall_uscita_apertura_*", None, "forgia", False, False),
     ("uscita_lanterna_*", None, "ferro", True, False),
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
-    ("Objects/object_unpassable_1", None, "forgia", True, False),
-    ("Objects/object_passable_1", "tutto", "forgia", False, False),
+    ("Objects/arredo_a_muro_1", ("colonna", 3), "forgia", False, False),
+    ("Objects/arredo_a_muro_2", ("colonna", 3), "figurine", False, False),
+    # quasi senza rilievo: figure piccole e fitte, che col rilievo del ferro o del legno diventavano un groviglio di puntini
+    ("Objects/object_passable_*", "tutto", "figurine", False, False),
 ]}
 
 
@@ -2959,6 +2982,8 @@ def materiale_luce(c, base: str) -> str:
     lum = luminanza(c)
     if base == "stoffa":  # l'arazzo: il filo d'oro luccica un poco, la lana no
         return "ottone" if r > b + 40 and lum > 110 else "senza lucido"
+    if base == "figurine":  # figure piccole di più materiali: divise per colore, il pelo dell'orso diventava ottone
+        return base
     if base == "galleria":  # tappezzeria opaca, legno, oro: l'oro ha tanto verde quanto rosso, il legno la metà
         if b < r * .4 and g > r * .6 and lum > 70:  # il viso dei ritratti ha più blu
             return "oro vecchio"
@@ -2966,7 +2991,7 @@ def materiale_luce(c, base: str) -> str:
     if base == "forgia":  # il ferro è grigio-bruno, il cotto e la ruggine hanno molto più rosso; la brace è luce
         if r > 170 and r > b + 90:
             return "fiamma"
-        # l'intonaco del muro fragile, la sabbia del sacco e il cuoio sono opachi come il cotto
+        # l'intonaco del muro fragile, il legno e il cuoio sono opachi come il cotto
         return "pietra" if r > g * 1.45 or (r > b + 35 and lum > 70) else "ferro battuto"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
         return "marmo" if r > g + 40 and lum < 100 else "pietra"
@@ -3118,8 +3143,6 @@ def luce(cartella: Path) -> None:
                 radice = file_normal.with_name(file_normal.name[:-len("_normal.png")])
                 stati = sorted(radice.parent.glob(radice.name + "_*.png"))
                 stati = [p for p in stati if not p.stem.endswith(("_normal", "_spec"))]
-                if not stati and radice.with_name(radice.name + ".png").exists():  # un oggetto con uno stato solo
-                    stati = [radice.with_name(radice.name + ".png")]
                 if not stati:
                     raise SystemExit(f"{file_normal}: manca il disegno")
                 coppie.append((stati, radice))

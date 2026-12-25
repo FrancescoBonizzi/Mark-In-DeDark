@@ -8,7 +8,7 @@ import {
   TextureSource,
   Ticker,
 } from "pixi.js";
-import { getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
+import { countPassableVariants, getAmbientazioneTextures, getTexture, loadAssets, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
@@ -33,6 +33,7 @@ import { HiddenMemory } from "../objects/HiddenMemory";
 import { Key } from "../objects/Key";
 import { PassableObject } from "../objects/PassableObject";
 import { TimedBreakableTrap } from "../objects/TimedBreakableTrap";
+import { VariantSalt, variantIndex } from "../grid/variantHash";
 import { UnpassableObject } from "../objects/UnpassableObject";
 import { WallFurniture } from "../objects/WallFurniture";
 import { SnowingManager } from "../particleEmitters/SnowingManager";
@@ -472,15 +473,18 @@ export async function initGame(
                 grid!.objectsNormalContainer,
               ),
             ];
-          case ObjectTypes.OggettoPassabile1:
+          case ObjectTypes.OggettoPassabile1: {
+            const varianti = countPassableVariants(assets.spriteSheets, levelConfig.ambientazioneId);
+            const scelta = variantIndex(varianti, placement.col, placement.row, VariantSalt.PassableObject) + 1;
             return [
               new PassableObject(
-                ...oggettoDellAmbientazione("Objects/object_passable_1"),
+                ...oggettoDellAmbientazione(`Objects/object_passable_${scelta}`),
                 cell,
                 grid!.objectsContainer,
                 grid!.objectsNormalContainer,
               ),
             ];
+          }
           case ObjectTypes.ArredoAMuro1:
           case ObjectTypes.ArredoAMuro2: {
             // Gli arredi esistono solo nelle ambientazioni che li disegnano: altrove (un livello scritto a mano o
