@@ -3,6 +3,7 @@ import { GameGrid } from "../grid/GameGrid";
 import type { UscitaLanterna } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
+import { lampColors, setDoorLightMotion } from "../lighting/lampLight";
 import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
 import { SoundManagerInstance } from "../services/SoundInstance";
@@ -54,7 +55,9 @@ export class Exit {
     lanterne: [UscitaLanterna, UscitaLanterna] | null = null,
     container: Container | null = null,
     normalContainer: Container | null = null,
+    ambientazioneId = 0,
   ) {
+    const [color1, color2] = lampColors(ambientazioneId, [0xffaa44, 0xff8800]);
     this._exitDoor = exitDoor;
     this._grid = grid;
     this.centerX = centerX;
@@ -73,8 +76,8 @@ export class Exit {
       z: 31,
       opacity: 0.3,
       radius: 80,
-      color1: 0xffaa44,
-      color2: 0xff8800,
+      color1,
+      color2,
       distanceSquared: 2_200,
       distanceSquaredForWall: 7_000,
     });
@@ -108,13 +111,14 @@ export class Exit {
         container.addChild(sprite);
         if (l.normal) createNormalTwin(sprite, l.normal, normalContainer);
         this._lanterne.push({ sprite, accesa: l.accesa });
-        this.flameLights.push(lucinaDellaFiamma(sprite));
+        this.flameLights.push(lucinaDellaFiamma(sprite, lampColors(ambientazioneId, [0xffcc88, 0xffaa55])));
       }
       // Con le lanterne la luce sui muri parte da loro, appese alla facciata poco davanti alla faccia: sullo schermo
       // è il piede del portone. Più a nord starebbe dietro la faccia, che guarda verso chi gioca, e non la
       // illuminerebbe.
       this.surroundingLight.deltaForWall = { x: 0, y: -20 };
     }
+    for (const l of [this.surroundingLight, ...this.flameLights]) setDoorLightMotion(l, ambientazioneId);
   }
 
   /** Quanto resta Mark sulla soglia prima di entrare: le catene cadono col lucchetto che svanisce, i battenti si aprono. */
@@ -151,20 +155,19 @@ export class Exit {
     this.surroundingLight.opacity =
       Exit.PULSE_BASE_OPACITY +
       Math.sin(this._pulseTimer * Exit.PULSE_SPEED) * Exit.PULSE_AMP;
-    this.surroundingLight.update(deltaMS);
   }
 }
 
 /** Arriva alla lanterna e poco oltre: a terra e sul portone la luce la fa quella dell'uscita. */
-function lucinaDellaFiamma(lanterna: Sprite): MarkLight {
+function lucinaDellaFiamma(lanterna: Sprite, [color1, color2]: readonly [number, number]): MarkLight {
   const luce = new MarkLight({
     x: lanterna.x + lanterna.width / 2,
     y: lanterna.y + lanterna.height * 0.4,
     z: 20,
     opacity: FIAMMA_MINIMO,
     radius: 50,
-    color1: 0xffcc88,
-    color2: 0xffaa55,
+    color1,
+    color2,
     castsShadows: false,
     distanceSquared: 1,
     distanceSquaredForWall: 500,

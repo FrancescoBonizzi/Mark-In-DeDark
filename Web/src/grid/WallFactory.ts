@@ -33,6 +33,7 @@ function wallSpritePos(
     cellX: number,
     cellY: number,
     spriteW: number,
+    topsOffset: number,
 ): { x: number; y: number } {
     switch (direction) {
         case LinkDirection.NorthLink:
@@ -40,9 +41,9 @@ function wallSpritePos(
         case LinkDirection.SouthLink:
             return { x: cellX, y: cellY + CELL_SIZE / 2 };
         case LinkDirection.EastLink:
-            return { x: cellX + CELL_SIZE - spriteW / 2, y: cellY - CELL_SIZE / 4 };
+            return { x: cellX + CELL_SIZE - spriteW / 2, y: cellY - topsOffset };
         case LinkDirection.WestLink:
-            return { x: cellX - spriteW / 2, y: cellY - CELL_SIZE / 4 };
+            return { x: cellX - spriteW / 2, y: cellY - topsOffset };
     }
 }
 
@@ -77,19 +78,21 @@ export function createWall(
 
     const vert = isVertical(direction);
     const offset = vert ? customization.wallFixedVerticalOffset : customization.wallFixedHorizontalOffset;
+    // Dei muri laterali si alza solo il disegno (`topsOffset`): dove fermano i passi e la luce resta fermo.
+    const still = vert ? { ...offset, y: offset.y + config.topsOffset - CELL_SIZE / 4 } : offset;
 
     // Ogni muro est/ovest (tranne il fragile) è un muro verticale a caso: i muri speciali stanno solo
     // sopra e sotto, e l'editor non li offre sui lati.
     if (vert && !isFragileWall(wallType)) {
         const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
-        const pos = wallSpritePos(direction, cellX, cellY, tex.width);
-        return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
+        const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
+        return new WallFixed(direction, pos.x, pos.y, tex, still, undefined, normalTexture ?? undefined);
     }
 
     switch (wallType) {
         case WallTypes.Occludente: {
             const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
-            const pos = wallSpritePos(direction, cellX, cellY, tex.width);
+            const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
             return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
         }
 
@@ -103,11 +106,11 @@ export function createWall(
             // (l'ambientazione non l'ha ancora): un muro normale.
             const special = config.specialWalls[specialWallSlot(wallType)] ?? null;
             if (special?.kind === 'intero') {
-                const pos = wallSpritePos(direction, cellX, cellY, special.texture.width);
+                const pos = wallSpritePos(direction, cellX, cellY, special.texture.width, config.topsOffset);
                 return new WallFixed(direction, pos.x, pos.y, special.texture, offset, undefined, special.normal ?? undefined);
             }
             const { texture: baseTex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
-            const pos = wallSpritePos(direction, cellX, cellY, baseTex.width);
+            const pos = wallSpritePos(direction, cellX, cellY, baseTex.width, config.topsOffset);
             return new WallFixed(
                 direction, pos.x, pos.y, baseTex, offset,
                 special?.texture, normalTexture ?? undefined, special?.normal ?? undefined,
@@ -124,22 +127,23 @@ export function createWall(
                 // L'ambientazione non disegna il muro fragile (l'editor ne blocca il pulsante): un muro normale, che
                 // la carica del Taurus non rompe.
                 const { texture, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
-                const p = wallSpritePos(direction, cellX, cellY, texture.width);
-                return new WallFixed(direction, p.x, p.y, texture, offset, undefined, normalTexture ?? undefined);
+                const p = wallSpritePos(direction, cellX, cellY, texture.width, config.topsOffset);
+                return new WallFixed(direction, p.x, p.y, texture, still, undefined, normalTexture ?? undefined);
             }
-            const pos = wallSpritePos(direction, cellX, cellY, intactTex.width);
+            const pos = wallSpritePos(direction, cellX, cellY, intactTex.width, config.topsOffset);
             return new WallBreakable(
                 direction, pos.x, pos.y, intactTex, brokenA, brokenB, vert,
                 vert ? config.wallVerticalBreakableNormal : second ? config.wallHorizontalBreakable2Normal : config.wallHorizontalBreakableNormal,
                 vert ? config.wallVerticalBrokenANormal : config.wallHorizontalBrokenNormal,
                 vert ? config.wallVerticalBrokenBNormal : null,
+                vert ? config.topsOffset - CELL_SIZE / 4 : 0,
             );
         }
 
         case WallTypes.Ingresso: {
             const tex = config.ingressoClosed;
             if (!tex) return null;
-            const pos = wallSpritePos(direction, cellX, cellY, tex.width);
+            const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
             pos.x = cellX + CELL_SIZE / 2 - tex.width / 2;
             const arcTex = config.ingressoUp ?? undefined;
             const arcX = arcTex ? cellX + CELL_SIZE / 2 - arcTex.width / 2 : undefined;
@@ -157,7 +161,7 @@ export function createWall(
         case WallTypes.Uscita: {
             const tex = config.uscitaClosed;
             if (!tex) return null;
-            const pos = wallSpritePos(direction, cellX, cellY, tex.width);
+            const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
             pos.x = cellX + CELL_SIZE / 2 - tex.width / 2;
             const arcTex = config.uscitaUp ?? undefined;
             const arcX = arcTex ? cellX + CELL_SIZE / 2 - arcTex.width / 2 : undefined;

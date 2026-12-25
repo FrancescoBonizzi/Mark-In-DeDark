@@ -10,12 +10,30 @@ import { Container, GlProgram, GpuProgram, Mesh, MeshGeometry, Shader, Texture, 
  */
 export const FOOT_SCALE = 4;
 export const FOOT_OFFSET = 1024;
-/** Il B della mappa dei piedi: come arriva la luce allo sprite (`lighting/piedi.ts`, ComeLaLuce). */
-export const FOOT_KIND = { cima: 0x40, piede: 0x80, altezza: 0xff } as const;
+/**
+ * Il B della mappa dei piedi: come arriva la luce allo sprite (`lighting/piedi.ts`, ComeLaLuce). Le due
+ * voci `…SenzaRiflesso` prendono la luce allo stesso modo, ma l'acqua non le specchia (`WaterMesh`).
+ */
+export const FOOT_KIND = { cima: 0x40, piede: 0x80, piedeSenzaRiflesso: 0x90, altezzaSenzaRiflesso: 0xe0, altezza: 0xff } as const;
+
+/** La lanterna traforata: la luce fra una stella e l'altra, e quanto ne aggiunge una stella. In media resta quella di prima. */
+const STARS_DIM = 0.6;
+const STARS_BRIGHT = 1.9;
+/**
+ * Le cime dei muri stanno più in alto di ogni fiamma, che quindi non le tocca: le arriva solo la luce che rimbalza dalla
+ * stanza, senza ombre, che cala piano con la distanza (TOPS_REACH, pixel della RT: una cella è 144). Senza, un blocco di muri
+ * era un rettangolo nero dal bordo netto accanto al pavimento acceso; più forte, le cime sembrano pavimento.
+ */
+const TOPS_BOUNCE = 0.15;
+const TOPS_REACH = 200;
 
 const wgslSource = /* wgsl */ `
 const FOOT_SCALE: f32 = ${FOOT_SCALE}.0;
 const FOOT_OFFSET: f32 = ${FOOT_OFFSET}.0;
+const STARS_DIM: f32 = ${STARS_DIM};
+const STARS_BRIGHT: f32 = ${STARS_BRIGHT};
+const TOPS_BOUNCE: f32 = ${TOPS_BOUNCE.toFixed(3)};
+const TOPS_REACH: f32 = ${TOPS_REACH}.0;
 struct GlobalUniforms {
     uProjectionMatrix:     mat3x3<f32>,
     uWorldTransformMatrix: mat3x3<f32>,
@@ -30,9 +48,9 @@ struct LocalUniforms {
 };
 
 struct NormalMapUniforms {
-    uLightPosition: vec4<f32>,   // xy = screen pos (pixels), z = height, w = unused
+    uLightPosition: vec4<f32>,   // xy = screen pos (pixels), z = height, w = 1 se vola sopra i muri
     uLightColor:    vec4<f32>,   // rgb = light colour (0-1), a = unused
-    uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, zw = unused
+    uLightParams:   vec4<f32>,   // x = distanceSq, y = opacity, z = giro della lanterna traforata (rad), w = 1 se c'è
     uAmbientColor:  vec4<f32>,   // rgb = ambient (0-1), a = unused
     uSpecParams:    vec4<f32>,   // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
     uOcclusion:     vec4<f32>,   // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
@@ -79,6 +97,24 @@ fn faceUpright(n: vec3<f32>) -> vec3<f32> {
     return normalize(vec3<f32>(n.x, r * sin(t), r * cos(t)));
 }
 
+/**
+ * La lanterna traforata: stelle di luce che le girano attorno. Ogni direzione dalla lampada cade in una casella di 30°
+ * di giro e di altezza, con una stella di misura sua; fra una e l'altra resta la luce che filtra.
+ */
+fn lanternStars(d: vec3<f32>, phase: f32) -> f32 {
+    let turn = (atan2(d.y, d.x) - phase) / 6.2831853 * 12.0;
+    let rise = atan2(d.z, max(length(d.xy), 0.001)) / 6.2831853 * 12.0;
+    let row  = floor(rise);
+    let u    = turn + row * 0.37 + 24.0;
+    let col  = floor(u) % 12.0;
+    let q    = vec2<f32>(fract(u), fract(rise)) - 0.5;
+    let size = 0.2 + 0.2 * fract(sin(col * 12.9898 + row * 78.233) * 43758.547);
+    let r    = length(q) / (1.0 + 0.35 * cos(5.0 * atan2(q.y, q.x) + col));
+    let star = STARS_DIM + STARS_BRIGHT * (1.0 - smoothstep(size * 0.55, size, r));
+    // Quasi a piombo sopra e sotto la lampada le caselle si stringono in uno spruzzo di punte: lì la luce è unita.
+    return mix(1.0, star, smoothstep(0.55, 0.85, length(d.xy) / max(length(d), 0.001)));
+}
+
 @fragment
 fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let diffuse = textureSample(uTexture, uSampler, uv);
@@ -103,7 +139,8 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let maskY      = select(pixelPos.y, footY, hasFoot);
     let maskUv     = clamp(vec2<f32>(pixelPos.x, maskY) / max(normalMapUniforms.uNormalMapSize, vec2<f32>(1.0, 1.0)), vec2<f32>(0.0), vec2<f32>(1.0));
     let shadow     = textureSample(uShadowMask, uShadowMaskSampler, maskUv).r;
-    let visibility = select(1.0 - shadow * normalMapUniforms.uOcclusion.x, 0.0, isCima);
+    let visibility = select(1.0 - shadow * normalMapUniforms.uOcclusion.x, normalMapUniforms.uLightPosition.w, isCima);
+    var isTop      = isCima;
 
     // Early-out for transparent/semi-transparent pixels.
     // Threshold of 0.5 avoids accumulating black from semi-transparent sprite edges
@@ -126,6 +163,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     if (hasFoot && foot.b > 0.75 && lf.w > 0.5) {
         let altezza = clamp(footY - pixelPos.y, 0.0, normalMapUniforms.uOcclusion.z);
         lightVec = vec3<f32>(lf.x - pixelPos.x, lf.y - footY, lf.z - altezza);
+        isTop = n.z > 0.9 && altezza > lf.z;
         n = faceUpright(n);
         // Anche chi guarda torna nel mondo vero: la VISTA è girata verso il cielo come le facce.
         view = faceUpright(view);
@@ -137,10 +175,17 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
     // Inverse-square attenuation (unclamped)
     let actualDistSq = dot(lightVec, lightVec);
-    let attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
+    var attenuation  = max(normalMapUniforms.uLightParams.x / max(actualDistSq, 1.0), 0.0);
+    if (normalMapUniforms.uLightParams.w > 0.5) { attenuation = attenuation * lanternStars(-lightVec, normalMapUniforms.uLightParams.z); }
 
     // lit = diffuse * (ambient + lightColor * nDotL² * attenuation * opacity * visibility)
     var lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y * visibility);
+
+    if (isTop && normalMapUniforms.uLightPosition.w < 0.5) {
+        let far = (pixelPos - normalMapUniforms.uLightPosition.xy) / TOPS_REACH;
+        let fade = 1.0 / (1.0 + dot(far, far));
+        lit = lit + diffuse.rgb * normalMapUniforms.uLightColor.rgb * TOPS_BOUNCE * fade * fade * normalMapUniforms.uLightParams.y;
+    }
 
     // Riflesso (Blinn-Phong) dalla specular degli oggetti: R = intensità, G = lucentezza 1..64. Non passa dal colore
     // del pixel: è la luce che rimbalza. Saltato senza specular (R = 0), così pow(0, 0) non entra mai.
@@ -187,6 +232,10 @@ out vec4 finalColor;
 
 const float FOOT_SCALE = ${FOOT_SCALE}.0;
 const float FOOT_OFFSET = ${FOOT_OFFSET}.0;
+const float STARS_DIM = ${STARS_DIM};
+const float STARS_BRIGHT = ${STARS_BRIGHT};
+const float TOPS_BOUNCE = ${TOPS_BOUNCE.toFixed(3)};
+const float TOPS_REACH = ${TOPS_REACH}.0;
 
 uniform sampler2D uTexture;
 uniform sampler2D uNormalMap;
@@ -194,9 +243,9 @@ uniform sampler2D uSpecMap;
 uniform sampler2D uShadowMask;
 uniform sampler2D uFootMap;
 
-uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height
+uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height, w = 1 se vola sopra i muri
 uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
-uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity
+uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity, z = giro della lanterna traforata (rad), w = 1 se c'è
 uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1)
 uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
 uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
@@ -209,6 +258,20 @@ vec3 faceUpright(vec3 n) {
     float a = atan(n.y, n.z);
     float t = a + clamp(a, 0.0, 0.78539816);
     return normalize(vec3(n.x, r * sin(t), r * cos(t)));
+}
+
+// Come lanternStars nel WGSL.
+float lanternStars(vec3 d, float phase) {
+    float turn = (atan(d.y, d.x) - phase) / 6.2831853 * 12.0;
+    float rise = atan(d.z, max(length(d.xy), 0.001)) / 6.2831853 * 12.0;
+    float row  = floor(rise);
+    float u    = turn + row * 0.37 + 24.0;
+    float col  = mod(floor(u), 12.0);
+    vec2 q     = vec2(fract(u), fract(rise)) - 0.5;
+    float size = 0.2 + 0.2 * fract(sin(col * 12.9898 + row * 78.233) * 43758.547);
+    float r    = length(q) / (1.0 + 0.35 * cos(5.0 * atan(q.y, q.x) + col));
+    float star = STARS_DIM + STARS_BRIGHT * (1.0 - smoothstep(size * 0.55, size, r));
+    return mix(1.0, star, smoothstep(0.55, 0.85, length(d.xy) / max(length(d), 0.001)));
 }
 
 void main(void) {
@@ -231,7 +294,8 @@ void main(void) {
     bool isCima = uOcclusion.y > 0.5 && foot.b > 0.125 && foot.b <= 0.375;
     if (hasFoot) maskY = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
     vec2 maskUv = clamp(vec2(pixelPos.x, maskY) / max(uNormalMapSize, vec2(1.0)), 0.0, 1.0);
-    float visibility = isCima ? 0.0 : 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
+    float visibility = isCima ? uLightPosition.w : 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
+    bool isTop = isCima;
 
     vec3 n = normalSample.rgb * 2.0 - 1.0;
     n.y = -n.y;
@@ -243,6 +307,7 @@ void main(void) {
     if (hasFoot && foot.b > 0.75 && uLightFloor.w > 0.5) {
         float altezza = clamp(maskY - pixelPos.y, 0.0, uOcclusion.z);
         lightVec = vec3(uLightFloor.x - pixelPos.x, uLightFloor.y - maskY, uLightFloor.z - altezza);
+        isTop = n.z > 0.9 && altezza > uLightFloor.z;
         n = faceUpright(n);
         view = faceUpright(view);
     }
@@ -252,9 +317,16 @@ void main(void) {
 
     float actualDistSq = dot(lightVec, lightVec);
     float attenuation  = max(uLightParams.x / max(actualDistSq, 1.0), 0.0);
+    if (uLightParams.w > 0.5) attenuation *= lanternStars(-lightVec, uLightParams.z);
 
     // lit = diffuse * (ambient + lightColor * nDotL² * attenuation * opacity * visibility)
     vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y * visibility);
+
+    if (isTop && uLightPosition.w < 0.5) {
+        vec2 far = (pixelPos - uLightPosition.xy) / TOPS_REACH;
+        float fade = 1.0 / (1.0 + dot(far, far));
+        lit += diffuse.rgb * uLightColor.rgb * TOPS_BOUNCE * fade * fade * uLightParams.y;
+    }
 
     // Riflesso (Blinn-Phong): come nel WGSL.
     if (uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
@@ -372,6 +444,14 @@ export class NormalMapMesh extends Mesh<MeshGeometry, Shader> {
     u.uLightColor[2] = color.b;
     u.uLightParams[0] = distanceSq;
     u.uLightParams[1] = opacity;
+  }
+
+  /** Il giro della lanterna traforata che proietta stelle (null: una luce uguale tutt'attorno) e se la luce vola sopra i muri. */
+  setLightKind(spinPhase: number | null, isAboveWalls: boolean): void {
+    const u = this._normalMapUniforms.uniforms as { uLightPosition: Float32Array; uLightParams: Float32Array };
+    u.uLightPosition[3] = isAboveWalls ? 1 : 0;
+    u.uLightParams[2] = spinPhase ?? 0;
+    u.uLightParams[3] = spinPhase === null ? 0 : 1;
   }
 
   /**

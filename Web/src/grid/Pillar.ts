@@ -45,6 +45,15 @@ export class Pillar {
         ];
     }
 
+    /** Lascia solo la cima, alta `height`: per un pilastro da cui parte un muro verso sud, che ne copre la faccia ma non i fianchi. */
+    keepTop(height: number): void {
+        for (const s of [this._sprite, this._normalSprite]) {
+            if (!s) continue;
+            const f = s.texture.frame;
+            s.texture = new Texture({ source: s.texture.source, frame: new Rectangle(f.x, f.y, f.width, height) });
+        }
+    }
+
     addToContainer(container: Container): void {
         container.addChild(this._sprite);
     }

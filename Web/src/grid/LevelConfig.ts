@@ -4,6 +4,11 @@ import { WallTypes } from './enums';
 
 export interface LevelConfig {
     ambientazioneId: number;
+    /**
+     * Quanto la massa e i muri est e ovest salgono rispetto alla loro cella, in unità di mondo: fin dove finisce la cima
+     * dei muri nord e sud. Più in basso, fra le due spunta la faccia del muro vista da dietro, una fascia nera.
+     */
+    topsOffset: number;
     /** Le varianti del pavimento (`Pavimento/pavimento_N`): il gioco ne sceglie una dalla posizione. */
     floor: GroundVariant[];
     /**
@@ -169,6 +174,12 @@ function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
     }
 }
 
+/**
+ * `topsOffset` dove la cima dei muri è una striscia dritta di 12 righe. Giardino e cortile ce l'hanno irregolare, e le cartelle a grana
+ * pixel sono provvisorie: lì resta 48.
+ */
+const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64 };
+
 export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/ambientazione${ambientazioneId}`;
 
@@ -234,6 +245,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
 
     return {
         ambientazioneId,
+        topsOffset: TOPS_OFFSET[ambientazioneId] ?? 48,
         mass,
         massByMaterial,
         wallMaterial,

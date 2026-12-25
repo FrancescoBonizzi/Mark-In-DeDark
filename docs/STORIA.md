@@ -94,6 +94,9 @@ Ogni mostro è un modo diverso di non avercela fatta.
   poche celle da lui, lo sente e lo segue, più veloce di lui, pulsando della sua luce; quando Mark si ferma fa
   ancora un paio di passi, sempre più piano, resta un momento ad ascoltare e torna al suo giro.
 
+Nelle celle del silenzio **l'acqua ricorda**: le pozzanghere, fatte delle lacrime di chi è stato chiuso lì, specchiano chi c'era
+e non ciò che ne resta. Sotto il Ghost si vede il bambino, seduto coi ginocchi abbracciati. Il gioco non lo spiega mai.
+
 ## Il finale
 
 Il giardino dell'inizio, percorso al contrario: la neve è cenere e non c'è più nessuno. Mark esce da solo, uguale per

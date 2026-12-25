@@ -11,13 +11,16 @@ import {
 import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
-import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, type SnapSaved } from "../world/pixelGrid";
+import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, snappedSpritePosition, toGamePixel, type SnapSaved } from "../world/pixelGrid";
 import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
-import { piedeDi } from "./piedi";
+import { piedeDi, riflessoDi } from "./piedi";
 import { sagomaDi } from "./sagome";
+import { RIPPLE_SECONDS, WaterMesh } from "./WaterMesh";
 
+/** Quanto la faccia di un muro finisce sotto il suo piede (metà della sua sagoma d'ombra), in unità di mondo: lì comincia il riflesso. */
+export const WALL_BASE = 40;
 const GAME_W = RENDER_W;
 const GAME_H = RENDER_H;
 /** Size (px) of the pre-rendered radial gradient texture. */
@@ -138,6 +141,8 @@ export class ShadowSystem {
   private readonly _groundSpecularContainer: Container;
   /** Normal di un oggetto → la sua specular (solo grana fine, vedi objectSpeculars). */
   private readonly _objectSpeculars: ReadonlyMap<Texture, Texture>;
+  /** Pezzo → ciò che l'acqua mostra al suo posto (vedi `objectReflections`). */
+  private readonly _objectReflections: ReadonlyMap<Texture, Texture>;
   /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
   private readonly _objectsSpecularRT: RenderTexture;
   /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
@@ -179,6 +184,16 @@ export class ShadowSystem {
     alpha: number;
     visible: boolean;
   }[] = [];
+
+  /**
+   * Le pozzanghere: sprite in coordinate di mondo, dove l'alfa dice quanto è fonda l'acqua. Vuoto, la passata si salta.
+   */
+  readonly waterContainer = new Container();
+  /** L'acqua alla grana del gioco: la sua forma e chi si specchia diverso da com'è. */
+  private _water: { maskRT: RenderTexture; extraRT: RenderTexture; mesh: WaterMesh; hasReflections: boolean } | null = null;
+  private _waterSeconds = 0;
+  /** I cerchi nell'acqua, in coordinate di mondo. */
+  private readonly _ripples: { x: number; y: number; age: number; strength: number }[] = [];
 
   // Display-list sprites
   private readonly _normalMappedGroundSprite: Sprite;
@@ -253,7 +268,9 @@ export class ShadowSystem {
     objectsNormalContainer: Container,
     glowTexture: Texture | null,
     objectSpeculars: ReadonlyMap<Texture, Texture> = new Map(),
+    objectReflections: ReadonlyMap<Texture, Texture> = new Map(),
   ) {
+    this._objectReflections = objectReflections;
     this._objectSpeculars = objectSpeculars;
     this._camera = camera;
     this._groundContainer = groundContainer;
@@ -353,6 +370,11 @@ export class ShadowSystem {
     this.hulls.push(hull);
   }
 
+  /** Un cerchio che si allarga nell'acqua da un punto del mondo: una goccia, un passo. */
+  addRipple(x: number, y: number, strength = 1): void {
+    this._ripples.push({ x, y, age: 0, strength });
+  }
+
   removeHull(hull: Hull): void {
     const i = this.hulls.indexOf(hull);
     if (i !== -1) this.hulls.splice(i, 1);
@@ -434,6 +456,7 @@ export class ShadowSystem {
       this._normalMappedGroundSprite.alpha = alpha;
       this._lightmapSprite.alpha = alpha;
       this._normalMappedObjectsSprite.alpha = alpha;
+      if (this._water) this._water.mesh.fade = alpha;
       this.worldIndicatorsContainer.alpha = alpha;
     }
 
@@ -585,6 +608,7 @@ export class ShadowSystem {
     const groundAmbient = this._groundLights.next();
     groundAmbient.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
     groundAmbient.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
+    groundAmbient.setLightKind(null, false);
     groundAmbient.setShadowMask(null);
 
     if (debug.enabled) {
@@ -608,6 +632,7 @@ export class ShadowSystem {
       const mesh = this._groundLights.next();
       mesh.setAmbientColor({ r: 0, g: 0, b: 0 });
       mesh.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForGround * k * k, light.opacity);
+      mesh.setLightKind(light.spinMs > 0 ? light.spinPhase : null, light.isAboveWalls);
       mesh.setShadowMask(maskFor(i));
     }
     this._groundLights.end();
@@ -691,6 +716,7 @@ export class ShadowSystem {
     const objectsAmbient = nextObjectsMesh();
     objectsAmbient.setAmbientColor(debug.forceAmbient ?? this.normalMapAmbienceColor);
     objectsAmbient.setLight(0, 0, 1, { r: 0, g: 0, b: 0 }, 0, 0);
+    objectsAmbient.setLightKind(null, false);
     objectsAmbient.setShadowMask(null);
     objectsAmbient.setLightFloor(null);
 
@@ -707,11 +733,16 @@ export class ShadowSystem {
       const mesh = nextObjectsMesh();
       mesh.setAmbientColor({ r: 0, g: 0, b: 0 });
       mesh.setLight(sx, sy, light.z * k, light.colorNormalVec3, light.distanceSquaredForWall * k * k, light.opacity * light.wallOpacityFactor);
+      mesh.setLightKind(light.spinMs > 0 ? light.spinPhase : null, light.isAboveWalls);
       mesh.setShadowMask(maskFor(i));
       mesh.setLightFloor(debug.disableWallHeight ? null : this._lightFloor(light, cw, k));
     }
     this._objectsLights.end();
     renderer.render({ container: this._objectsLights.container, target: this._normalMappedObjectsRT, clear: false });
+
+    // 6b. Acqua → sprite fra la lightmap e gli oggetti. Specchia la scena già illuminata, quindi le ombre del pavimento
+    //     non la scuriscono una seconda volta.
+    if (this.waterContainer.children.length > 0 && occlusion) this._renderWater(app, renderer, cw, deltaMS);
 
     // ------------------------------------------------------------------
     // 7. Shadow lightmap
@@ -879,6 +910,13 @@ export class ShadowSystem {
     this._objectsSpecularRT.destroy();
     this._lightmap.destroy();
     this._footRT.destroy();
+    if (this._water) {
+      const { maskRT, extraRT, mesh } = this._water;
+      mesh.destroy();
+      maskRT.destroy();
+      extraRT.destroy();
+    }
+    this.waterContainer.destroy({ children: true });
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
     this._maskBlurContainer.removeChildren();
@@ -968,11 +1006,99 @@ export class ShadowSystem {
         sprite.texture = sagoma;
         // B dice come arriva la luce (FOOT_KIND in NormalMapMesh): pieno in altezza, a metà col piede, a un quarto la
         // cima, che le luci non illuminano.
-        sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | FOOT_KIND[piede.luce];
+        const kind = this._riflesso(child, this._footSaved[this._footSaved.length - 1]!.texture) && piede.luce !== "cima" ? FOOT_KIND[`${piede.luce}SenzaRiflesso`] : FOOT_KIND[piede.luce];
+        sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | kind;
       } else {
         child.tint = 0x000000;
       }
     }
+  }
+
+  /** Passata 6b: forma dell'acqua, chi si specchia diverso da com'è, poi lo shader che unisce tutto. */
+  private _renderWater(app: Application, renderer: Application["renderer"], cw: Container, deltaMS: number): void {
+    if (!this._water) {
+      const mk = () => RenderTexture.create({ width: GAME_W / 2, height: GAME_H / 2, scaleMode: "nearest" });
+      const maskRT = mk(), extraRT = mk();
+      const mesh = new WaterMesh(maskRT, this._normalMappedObjectsRT, this._footRT, extraRT);
+      mesh.scale.set(2);
+      app.stage.addChildAt(mesh, app.stage.getChildIndex(this._normalMappedObjectsSprite));
+      this._water = { maskRT, extraRT, mesh, hasReflections: true };
+    }
+    const { maskRT, extraRT, mesh } = this._water;
+    // Le passate costano 2 ms a frame in tutto (M6, WebGL): si fanno solo con dell'acqua a schermo.
+    const { sx: left, sy: top } = this._worldToScreen(0, 0, cw);
+    const isOnScreen = (x: number, y: number, w: number, h: number): boolean =>
+      left + (x + w) * cw.scale.x > 0 && left + (x - w) * cw.scale.x < GAME_W && top + (y + h) * cw.scale.y > 0 && top + (y - h) * cw.scale.y < GAME_H;
+    mesh.visible = this.waterContainer.children.some((p) => isOnScreen(p.x, p.y, p.width, p.height));
+    this._waterSeconds += deltaMS / 1000;
+    for (const r of this._ripples) r.age += deltaMS / 1000;
+    for (let i = this._ripples.length - 1; i >= 0; i--) if (this._ripples[i]!.age >= RIPPLE_SECONDS) this._ripples.splice(i, 1);
+    if (!mesh.visible) return;
+
+    const cam = new Container();
+    cam.position.set(cw.position.x / 2, cw.position.y / 2);
+    cam.scale.set(cw.scale.x / 2, cw.scale.y / 2);
+    cam.pivot.copyFrom(cw.pivot);
+    // Al buio l'acqua è nera come il pavimento: un chiarore fisso la faceva vedere come una macchia sospesa nel vuoto.
+    for (const pool of this.waterContainer.children) pool.tint = this._lightAt(pool.x, pool.y);
+    snapChildren(this.waterContainer, this._snapSaved);
+    cam.addChild(this.waterContainer);
+    renderer.render({ container: cam, target: maskRT, clear: true, clearColor: [0, 0, 0, 0] });
+    restoreSnappedChildren(this._snapSaved);
+    cam.removeChild(this.waterContainer);
+
+    for (const child of this._objectsContainer.children) {
+      if (!(child instanceof Sprite) || !child.visible) continue;
+      const texture = this._riflesso(child, child.texture);
+      const piede = piedeDi(child);
+      if (!texture || !piede) continue;
+      const base = piede.y + (piede.luce === "altezza" ? WALL_BASE : 0);
+      if (!isOnScreen(child.x, base, texture.width, 2 * texture.height)) continue;
+      const s = new Sprite(texture);
+      s.scale.set(1, -1);
+      if (riflessoDi(child)) {
+        s.anchor.set(0.5, 1);
+        s.position.set(toGamePixel(child.x), toGamePixel(base));
+      } else {
+        const p = snappedSpritePosition(child);
+        s.anchor.copyFrom(child.anchor);
+        s.position.set(p.x, toGamePixel(2 * base - p.y));
+      }
+      s.tint = this._lightAt(child.x, base);
+      cam.addChild(s);
+    }
+    const hasReflections = cam.children.length > 0;
+    if (hasReflections || this._water.hasReflections) renderer.render({ container: cam, target: extraRT, clear: true, clearColor: [0, 0, 0, 0] });
+    this._water.hasReflections = hasReflections;
+    cam.destroy({ children: true });
+
+    const k = cw.scale.x / 2;
+    mesh.set(this._waterSeconds, WALL_BASE * cw.scale.y, cw.pivot.x * k - cw.position.x / 2, cw.pivot.y * k - cw.position.y / 2,
+      this._ripples.map((r) => {
+        const { sx, sy } = this._worldToScreen(r.x, r.y, cw);
+        return { x: sx / 2, y: sy / 2, age: r.age, strength: r.strength };
+      }));
+  }
+
+  private _riflesso(child: Container, texture: Texture | null): Texture | undefined {
+    return riflessoDi(child) ?? (texture ? this._objectReflections.get(texture) : undefined);
+  }
+
+  /**
+   * Quanta luce arriva a un punto del pavimento, come tinta: chi si specchia diverso da com'è non sta nella scena illuminata
+   * da cui l'acqua prende gli altri. NOTE: senza le ombre dei muri, che a questa distanza dalla luce non si notano.
+   */
+  private _lightAt(x: number, y: number): number {
+    const sum = [0, 0, 0];
+    for (const light of this.lights) {
+      if (!light.enabled) continue;
+      const d2 = ((light.position.x - x) ** 2 + (light.position.y + light.deltaForWall.y - y) ** 2) * LIGHT_CALIBRATION_ZOOM ** 2 + light.z ** 2;
+      const k = Math.min(1, (light.distanceSquaredForWall * light.opacity * 0.22) / d2);
+      const { r, g, b } = light.colorNormalVec3;
+      [r, g, b].forEach((v, i) => (sum[i]! += v * k));
+    }
+    const [r, g, b] = sum.map((v) => Math.round(255 * Math.min(0.55, v)));
+    return (r! << 16) | (g! << 8) | b!;
   }
 
   private _restoreFromFoot(): void {
@@ -995,6 +1121,8 @@ export class ShadowSystem {
     const floor = this._worldToScreen(p.x, p.y, cw);
     const fiamma = this._worldToScreen(light.position.x, light.position.y, cw);
     const height = floor.sy - fiamma.sy;
+    // Chi vola sopra i muri sta sopra la loro cima, o le cime gli darebbero le spalle.
+    if (light.isAboveWalls) return { x: fiamma.sx, y: floor.sy, height: ALTEZZA_MURI * Math.abs(cw.scale.y) + light.z * k };
     return { x: fiamma.sx, y: floor.sy, height: height >= 1 ? height : light.z * k };
   }
 

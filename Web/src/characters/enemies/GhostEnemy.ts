@@ -2,11 +2,14 @@ import { Container, Spritesheet } from "pixi.js";
 import { PatrolGhostAI } from "../../ai/PatrolGhostAI";
 import { GameCell } from "../../grid/GameCell";
 import { GameGrid } from "../../grid/GameGrid";
+import { segnaRiflesso } from "../../lighting/piedi";
+import { tryGetTexture } from "../../assets/AssetsLoader";
 import { MarkLight } from "../../lighting/MarkLight";
 import type { Candle } from "../../objects/Candle";
 import { CandlesManager } from "../../objects/CandlesManager";
 import { Enemy, EnemyConfig } from "../Enemy";
 import { Player } from "../Player";
+import { FEET_BELOW_CENTER } from "../../world/pixelGrid";
 import { buildEnemyAnimations } from "./enemyAnimations";
 
 const SPEED_S = 1.0;
@@ -55,19 +58,23 @@ export class GhostEnemy extends Enemy {
     const torch = new MarkLight({
       x: startX,
       y: startY,
-      z: 31,
+      // Vola alto: la sua luce arriva più lontano di quella degli altri mostri, e non brucia la sua stessa figura.
+      z: 64,
       opacity: 1.0,
       radius: 300,
       color1: LIGHT_COLOR,
       color2: 0xefc0e3,
-      distanceSquared: 2_200,
-      // Raggio sugli sprite allargato per la figura rifatta, come Scheletro e Goblin; il pavimento resta a 2 200.
-      distanceSquaredForWall: 5_000,
+      distanceSquared: 6_000,
+      distanceSquaredForWall: 10_000,
       // Unica luce senza ombre: il fantasma vola sopra i muri, che quindi non gli fanno ombra (e da sopra un muro le
       // celle vicine taglierebbero il suo alone a trapezi a ogni passo).
       castsShadows: false,
     });
     torch.deltaForWall = { x: 0, y: -30 };
+    // Il chiarore a terra sotto di lui: più a sud, nei corridoi finiva coperto dal muro davanti.
+    torch.deltaForGround = { x: 0, y: FEET_BELOW_CENTER };
+    // Senza, sopra un blocco di muri non accendeva niente e sembrava spento.
+    torch.isAboveWalls = true;
 
     const ai = new PatrolGhostAI(waypoints, grid, player);
 
@@ -88,6 +95,9 @@ export class GhostEnemy extends Enemy {
       killStrikes: 2,
     };
     super(grid, objectsContainer, objectsNormalContainer, config);
+    // Nell'acqua si vede chi era: il bambino che si è nascosto.
+    const riflesso = tryGetTexture(sheets, "Grounds/ambientazione6/Objects/riflesso_ghost");
+    if (riflesso) segnaRiflesso(this._mainSprite, riflesso);
   }
 
   override update(deltaMS: number): void {

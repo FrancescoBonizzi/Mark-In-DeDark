@@ -8,7 +8,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Prossimo passo
 
-**La grafica delle ambientazioni dalla 6 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
+**La grafica delle ambientazioni dalla 7 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
 Francesco il 24/12/2026: i pezzi da disegnare si contano da lì. Suoni, musica e segnale del muro fragile sono approvati.
 
 ## Decisioni prese
@@ -87,7 +87,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
     della scheda non sono disegnati, perché i suoi livelli non ne hanno
   - [x] 5 · La forgia, livelli 9-10 (25/12/2026): ferro sulla terra nera di carbone, saracinesche, muri fragili con una parola
     incisa, armature e ceppi da bambino; disegnati solo i muri speciali che i suoi livelli usano (1-4)
-  - [ ] 6 · Le celle del silenzio
+  - [x] 6 · Le celle del silenzio, livelli 11-13 (25/12/2026): pozzanghere che specchiano chi c'era, lanterne che
+    proiettano stelle al posto dei bracieri; disegnati solo i muri speciali che i suoi livelli usano (1-5)
   - [ ] 7 · Il deposito della cera
   - [ ] 8 · Il Ventre del Padre
 - [ ] Rifare le decal venute peggio.
@@ -111,3 +112,10 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
   che ferma il gioco.
 - [x] I piccoli lore segreti (il fratello, il nastrino, chi erano i bambini) si vedono da vicino: un nastrino azzurro
   luccica a terra (oggetto Ricordo, 22/12/2026).
+
+### 6. Ultimissimo passo: un altro giro sulla grafica di tutti i livelli
+
+Chiesto da Francesco il 25/12/2026, da fare quando tutto il resto è finito:
+
+- [ ] Rigiocare i 21 livelli guardando solo la grafica, per capire dove si può arricchire in modo sensato e furbo (uno
+  shader nuovo, luci, effetti) fino a un aspetto professionale.

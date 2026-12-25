@@ -20,8 +20,8 @@ import { Z_GROUND, zForMass } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
-/** Quanto la massa dei muri sale rispetto alla sua cella: è la cima, vista dall'alto. */
-const MASS_OFFSET = 48;
+/** La cima dei muri dove è una striscia dritta, 12 pixel della grana fine (`topsOffset` in LevelConfig). */
+const STRAIGHT_TOP_HEIGHT = 32;
 /** La striscia di pavimento oltre una porta, fin dietro l'architrave: un multiplo intero dei pixel delle due grane. */
 const THRESHOLD_HEIGHT = 72;
 /** Quanto di ogni lato della porta è stipite: lì dietro resta la massa. Anche questo, pixel interi nelle due grane. */
@@ -265,13 +265,13 @@ export class GameGrid {
         if (!isMass(col, row)) continue;
         const mat = material(col, row);
         const scelta = mat ? this._config.massByMaterial.get(mat)! : mass;
-        // Spostata in su di 48, z dalla posizione verticale.
+        // Spostata in su, z dalla posizione verticale.
         const z = zForMass(cell.y);
         const v = scelta[variantIndex(scelta.length, col, row, VariantSalt.Mass)]!;
-        cell.setGroundSprite(v.texture, z, -MASS_OFFSET);
+        cell.setGroundSprite(v.texture, z, -this._config.topsOffset);
         // La massa è la cima della roccia attorno alle stanze, alta quanto i muri: nessuna fiamma la illumina.
         if (cell.groundSprite) segnaPiede(cell.groundSprite, cell.centerY, "cima");
-        if (v.normal) cell.setGroundNormalSprite(v.normal, z, -MASS_OFFSET);
+        if (v.normal) cell.setGroundNormalSprite(v.normal, z, -this._config.topsOffset);
         // Un velo per lato sul vuoto; un angolo solo se i due lati accanto sono coperti (altrimenti lo fanno loro).
         const c = (dc: number, dr: number): boolean => covered(col + dc, row + dr, mat);
         const veli = [
@@ -281,7 +281,7 @@ export class GameGrid {
         for (const [k] of veli) {
           const t = this._config.massFade.get(k);
           // Il velo sta sulla massa: è cima come lei, altrimenti nella mappa dei piedi la coprirebbe di «senza piede».
-          if (t) segnaPiede(cell.addMassFade(t, z + 0.00001, -MASS_OFFSET), cell.centerY, "cima");
+          if (t) segnaPiede(cell.addMassFade(t, z + 0.00001, -this._config.topsOffset), cell.centerY, "cima");
         }
       }
     }
@@ -314,8 +314,8 @@ export class GameGrid {
         strip.zIndex = Z_GROUND;
         container.addChild(strip);
       }
-      // La massa, spostata in su di MASS_OFFSET, scende fin dentro il vano.
-      this._cells[col]?.[row - 1]?.cutMassDoorway(THRESHOLD_HEIGHT - MASS_OFFSET, DOOR_JAMB_WIDTH);
+      // La massa, spostata in su di `topsOffset`, scende fin dentro il vano.
+      this._cells[col]?.[row - 1]?.cutMassDoorway(THRESHOLD_HEIGHT - this._config.topsOffset, DOOR_JAMB_WIDTH);
     }
   }
 
@@ -638,7 +638,7 @@ export class GameGrid {
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
     // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
-    // 1-5). Le ambientazioni a grana pixel (6-8, livelli 11-20, da rifare) li prendono lo stesso e si
+    // 1-6). Le ambientazioni a grana pixel (7-8, livelli 14-20, da rifare) li prendono lo stesso e si
     // illuminano male finché non vengono rifatte.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
@@ -652,7 +652,14 @@ export class GameGrid {
       conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, !laterale ? "altezza" : wall instanceof WallBreakable ? "piede" : "cima");
       wall.addNormalToContainer(this.objectsNormalContainer);
     }
+    const { topsOffset } = this._config;
+    const hasStraightTops = CELL_SIZE / 2 - topsOffset === STRAIGHT_TOP_HEIGHT;
+    const sideWalls = new Set(this.allWalls
+      .filter((w) => !(w instanceof WallBreakable) && (w.direction === LinkDirection.EastLink || w.direction === LinkDirection.WestLink))
+      .map((w) => `${Math.round(w.centerPosition.x / CELL_SIZE)},${Math.round((w.position.y + topsOffset) / CELL_SIZE)}`));
     for (const pillar of this.allPillars) {
+      // La cella è quella a sud del pilastro, dove comincia il muro che ne copre la faccia. Una siepe non si taglia.
+      if (hasStraightTops && sideWalls.has(`${Math.round((pillar.x + 40) / CELL_SIZE)},${Math.round((pillar.y + CELL_SIZE / 2) / CELL_SIZE)}`)) pillar.keepTop(STRAIGHT_TOP_HEIGHT);
       conPiede(() => pillar.addToContainer(this.objectsContainer), pillar.hullRects[0]);
       pillar.addNormalToContainer(this.objectsNormalContainer);
     }
@@ -703,6 +710,14 @@ export class GameGrid {
       if (westNorth)
         westNorth.applyBloodDecal(CellRelativePosition.UpLeft, tex);
     }
+  }
+
+  get columns(): number {
+    return this._bundle.columns;
+  }
+
+  get rows(): number {
+    return this._bundle.rows;
   }
 
   getCell(col: number, row: number): GameCell | null {

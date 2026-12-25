@@ -320,6 +320,16 @@ def trapCollapse():
 
 
 @suono
+def waterDrop():
+    # Una goccia in una pozza, in una cella vuota: la bolla d'aria che si chiude sale di tono, e la stanza la ripete.
+    def bolla(da, a, secondi):
+        t = np.arange(int(secondi * SR)) / SR
+        return np.sin(2 * np.pi * np.cumsum(da + (a - da) * (t / secondi) ** 1.6) / SR) * np.exp(-t * 5 / secondi)
+    return [stanza(insieme((0, sfuma(bolla(da, da * 1.7, 0.09), 0.002, 0.02)), (0.07, sfuma(bolla(da * 1.35, da * 2.1, 0.05), 0.002, 0.02) * 0.4)), 1.6, 0.35)
+            for da in (620, 760, 910)]
+
+
+@suono
 def wallBreak():
     # Più lungo e più chiaro dell'urto contro un muro che regge: lo schianto, i mattoni che piovono, gli ultimi che rotolano.
     schianto = insieme((0, filtro(reg("explosion", 1.0), 90, 5000)), (0, filtro(reg("slam_02", 0.8), 80, 4000)), (0.03, filtro(reg("Deep Break 4", 0.9, g=0.8), 150, 6000)), (0, tonfo(110, 36, 0.8) * 0.8))

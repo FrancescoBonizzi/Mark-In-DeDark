@@ -39,6 +39,18 @@ export const objectSpeculars = (sheets: Spritesheet[]): Map<Texture, Texture> =>
     return out;
 };
 
+/** Ciò che l'acqua mostra al posto di un pezzo: `X_riflesso` accanto a `X`, della stessa misura e nella stessa posizione. */
+export const objectReflections = (sheets: Spritesheet[]): Map<Texture, Texture> => {
+    const out = new Map<Texture, Texture>();
+    for (const { textures } of sheets) {
+        for (const [name, riflesso] of Object.entries(textures)) {
+            const pezzo = name.endsWith('_riflesso') ? textures[name.slice(0, -'_riflesso'.length)] : undefined;
+            if (pezzo) out.set(pezzo, riflesso);
+        }
+    }
+    return out;
+};
+
 export const tryGetTexture = (sheets: Spritesheet[], name: string): Texture | null => {
     for (const sheet of sheets) {
         const tex = sheet.textures[name];

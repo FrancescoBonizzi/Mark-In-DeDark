@@ -68,6 +68,8 @@ export class WallBreakable implements IWall {
         normalIntact: Texture | null,
         normalBrokenA: Texture | null,
         normalBrokenB: Texture | null,
+        /** Quanto il disegno è alzato rispetto a dove il muro ferma i passi e la luce. */
+        lift = 0,
     ) {
         this.direction = direction;
 
@@ -113,7 +115,7 @@ export class WallBreakable implements IWall {
         };
 
         if (isVertical) {
-            this.collisionRectangle = new Rectangle(x + 20, y, textureIntact.width - 40, textureIntact.height + 55);
+            this.collisionRectangle = new Rectangle(x + 20, y + lift, textureIntact.width - 40, textureIntact.height + 55);
         } else {
             this.collisionRectangle = new Rectangle(x, y + 100, textureIntact.width, 40);
         }

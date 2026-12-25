@@ -49,6 +49,7 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   trapCrack: { volume: WARNING },
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
+  waterDrop: { volume: BACKGROUND },
 
   // Mostri: è il volume di quando sono addosso a Mark, poi cala con la distanza.
   zombieStep: { volume: DETAIL },

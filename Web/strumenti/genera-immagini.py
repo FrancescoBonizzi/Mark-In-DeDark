@@ -1486,6 +1486,180 @@ A5_OGGETTI = {
 }
 
 
+# Le celle del silenzio (ambientazione 6): qui si chiudeva chi piangeva, e le lacrime sono diventate sale. Come nella forgia il
+# modello disegna i materiali senza giunture, e le lastre le compone `pulisci-immagini.py`.
+A6_MATERIALI = {
+    "ardesia": "one single slab of dark wet SLATE, deep blue-grey almost teal, split by hand, with soft uneven layers and a "
+               "few slightly lighter worn patches where bare feet have walked. No joints, no edges, no cracks",
+    "sale": "a thick crust of old SALT that has dried on a stone floor: dirty white and very pale blue-grey, lumpy, with small "
+            "rounded crystals and a few darker damp hollows between them. No sand, no snow, no footprints",
+    # il pavimento di una prigione, chiaro e senza colore perché il muro è verde e blu
+    "lastrone": "one single big slab of worn PRISON FLOOR STONE, pale dirty warm grey limestone, scuffed smooth in the middle by "
+                "years of small feet walking up and down, with damp darker stains, a few chips and hairline scratches. No joints, "
+                "no edges, no writing",
+    "cemento": "old rough trodden EARTH AND LIME floor of a dungeon, dirty warm grey-brown, uneven, with damp dark stains, tiny "
+               "embedded pebbles and short scratches. No joints, no edges, no writing, no plants",
+}
+A6_MURI = {
+    "pietra": "built of BIG ROUGH STONES of different sizes, uncut, dark blue-green and wet, fitted together with deep dark "
+              "joints; from the joints long thick streaks of WHITE SALT run down like dried tears, exactly four streaks of "
+              "different length, and at the foot of the wall the salt has piled up in a low lumpy white crust; the dark band on "
+              "top is the same dark blue-green stone",
+}
+
+
+def prompt_muro_celle(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of "
+            "a stone wall of an old castle, with a dark band on top (the top of the wall seen from above). Redraw it as "
+            "a piece of the wall of the CELLS deep under the same castle, " + A6_MURI[nome] + ". Few big shapes, easy to read in the "
+            "dark. No bricks, no regular blocks, no chains, no doors, no windows, no plants, no moss, no light from inside. "
+            "The dark band on top stays in the same place and just as tall. " + VOLUME + "Keep EXACTLY the size and the "
+            "position of the piece. The piece repeats side by side with itself: what leaves its right edge comes back on its left "
+            "edge. " + GRANA_72)
+
+
+def muro_celle() -> Image.Image:
+    return rifatto("Grounds/ambientazione6/RandomWalls/wall_horizontal_1", sfondo=MAGENTA)()
+
+
+def prompt_pezzo_celle(cosa: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of the wall of "
+            "the prison cells deep under an old castle, where children were locked up for crying: a dark band on top (the top of the "
+            "wall seen from above), big rough wet blue-green stones, streaks of white salt like dried tears, a low crust of salt "
+            "at the foot. Draw the SAME piece with " + cosa + ". Sad and quiet, never gory: no blood, no wounds. " + VOLUME +
+            "Keep EXACTLY the dark top band, the stones, the salt at the foot, the size and the position of the piece, and keep "
+            "everything unchanged near the left and right edges, so pieces join side by side. " + GRANA_72)
+
+
+# Una prigione per bambini: li hanno chiusi in un'idea di uomo che non è la loro. Ogni pezzo lo dice da solo, senza testo.
+A6_SPECIALI = {
+    "sagoma": "a deep NICHE carved right through the stones, exactly centered, half of the piece wide and as tall as the wall face, "
+              "cut in the exact outline of a BIG GROWN MAN standing at attention: round head, very broad square shoulders, thick arms, "
+              "straight legs, black inside, with a thin clean pale chiseled edge all around so that the man shape is unmistakable. At "
+              "the very bottom of that big black man shape sits ONE tiny CHILD hugging his knees, face hidden, in a pale "
+              "green hooded jacket, far too small for the shape: he reaches only the knees of the man",
+    "manine": "a small low square PRISON WINDOW, exactly centered, half of the piece wide, in a frame of pale cut stone, with FOUR thick "
+              "vertical iron bars, pure black behind them; TWO small pale child's HANDS hold on to two of the bars, tiny fingers "
+              "wrapped around them, clearly visible and light against the black. No face",
+    "giorni": "exactly NINE big pale scratched TALLY GROUPS counting the days, each one four thick upright strokes crossed by a fifth slanted "
+              "stroke, each group one sixth of the piece wide, crooked and uneven, scratched deep by a child with a nail, in three "
+              "rows in the lower two thirds of the stones because the child could not reach higher; and under them, clear and white, TWO "
+              "small child's HANDPRINTS of salt side by side, each one sixth of the piece wide",
+    "disegno": "a big CHILD'S DRAWING in white chalk on the stones, naive wobbly lines, exactly centered, three quarters of the "
+               "piece wide: a small smiling stick child holding the hand of a very big stick man with a moustache; the face of "
+               "the big man has been furiously scribbled out with chalk, and the line of their joined hands is broken by a gap",
+    "metro": "a wooden HEIGHT CHART fixed to the stones, exactly centered: a tall pale plank with notches, and at its top, near the top "
+             "band, a heavy iron crown-like clamp in the shape of a curled black MOUSTACHE; down at the bottom third of the plank "
+             "many little notches all crowded at the SAME low height, scratched again and again by a child who never got taller; "
+             "next to the plank a tiny pair of high stilts made of two sticks leaning on the wall",
+}
+# Contro il muro, alti come lui: ci si passa davanti.
+A6_ARREDI = {
+    "gabbia": "one IRON CAGE as tall as the wall, standing against it, exactly centered: a cage made of pale riveted iron hoops and bars bent "
+              "in the exact shape of a BIG GROWN MAN: a round barred head with a thick curled iron MOUSTACHE welded on it, enormous barred "
+              "shoulders and chest, barred arms with closed fists, barred legs. Inside the big chest and belly of the cage, clearly "
+              "visible behind few and widely spaced bars, sits ONE small sad CHILD hugging his knees, pale face, messy brown hair, bright "
+              "green hooded jacket. The child fills less than half of the cage",
+    "lettino": "a tiny iron COT for a small child, chained to the wall by two chains, exactly centered, seen from the front: a thin grey "
+               "straw mattress with a hollow in the shape of a small curled-up child, a crumpled pale blue blanket, and on the pillow a "
+               "honey-yellow TEDDY BEAR whose mouth is sewn shut with a big black X of thread",
+}
+A6_OGGETTI = {
+    # la luce: niente fuoco, qui non c'è mai stato caldo
+    "lucina-lanterna": ("a child's NIGHT LIGHT: a round lantern of dull tin on a short iron stand, pierced all over with small "
+                        "holes in the shape of STARS and one crescent MOON, and from every hole comes a cold bright INDIGO-BLUE light, "
+                        "almost white in the middle. No fire, no flame, no orange, no yellow", "HALF", "height"),
+    # ai lati del portone d'uscita, il braccio a destra come le altre: lo strumento fa lo specchio e la versione al minimo
+    "lanterna": ("a small child's NIGHT LIGHT hanging from a short plain iron bracket on its RIGHT side: a round lantern of pale dull tin with a "
+                 "little ring on top, pierced with a few big holes in the shape of STARS and one crescent MOON, and from every hole "
+                 "comes a cold bright INDIGO-BLUE light, almost white in the middle. Few and big holes. No fire, no flame, no "
+                 "orange, no yellow", "HALF", "height"),
+    # a terra, ci si cammina sopra
+    "terra-barchette": ("THREE little PAPER BOATS folded from old handwritten letters, cream paper with thin lines of faded ink, one "
+                        "with a broken red wax seal still on it, lying close together, one tipped on its side, seen from above at "
+                        "three-quarter view, much wider than tall", "TWO THIRDS", "width"),
+    "terra-orso-seduto": ("a child's worn TEDDY BEAR sitting slumped on the floor, seen from the front: honey-yellow plush, a VERY BIG "
+                          "round head as large as its body, round ears, two big black button eyes, a big pale cream muzzle, and "
+                          "across the whole muzzle ONE huge thick black X of thread that sews its mouth shut, as wide as the muzzle, four "
+                          "bold straight strokes, the clearest thing in the picture; an iron shackle with a short chain around one foot", "HALF",
+                          "height"),
+    "terra-bambola": ("a RAG DOLL with yellow wool plaits and a faded pink dress lying face up on the floor, half covered by two loose stones that "
+                      "had hidden her, one stone moved aside, seen from above at three-quarter view, much wider than tall", "TWO THIRDS",
+                      "width"),
+    # il riflesso del Ghost nelle pozzanghere: chi era prima
+    "riflesso-bambino": ("ONE small sad CHILD about nine years old sitting on the ground and hugging his knees, seen from the front, looking at us "
+                         "with big wet eyes, pale face, messy light brown hair, a green hooded jacket with a leather belt, short blue "
+                         "trousers, red-brown boots", "HALF", "height"),
+}
+
+
+# L'acqua ricorda chi c'era: nella stanza il pezzo è vuoto, nel riflesso c'è il bambino. I due disegni devono combaciare, quindi
+# il secondo nasce dal primo.
+A6_COPPIA = ("Redraw this pixel art image EXACTLY as it is, same shape, size, position, colors and pixel size, pixel for pixel, with one "
+             "single change: {cosa}. Everything else stays identical. Sad and quiet, never gory. No outline, no gradients, no "
+             "dithering, no anti-aliasing, no blur, no text; what is flat pure magenta #FF00FF stays flat pure magenta.")
+A6_COPPIE = {
+    "arredo-gabbia-orso": ("a6-arredo-gabbia", "20261225-195537-1.png", "1024x1536",
+                           "the child is gone; in his place, sitting on the floor of the cage behind the same bars, there is only a small "
+                           "honey-yellow TEDDY BEAR, and the inside of the chest around it is dark and empty"),
+    "speciale-sagoma-vuota": ("a6-speciale-sagoma", "20261225-195553-1.png", "1024x1024",
+                              "the child is gone; the man-shaped niche is completely empty and black down to the salt, and at its "
+                              "foot, where he sat, there is only a pair of tiny red-brown child's boots standing side by side"),
+    "speciale-manine-vuota": ("a6-speciale-manine", "20261225-195548-1.png", "1024x1024",
+                              "the two hands are gone; behind the same iron bars there is only black darkness"),
+    "arredo-lettino-bimbo": ("a6-arredo-lettino", "20261225-195620-1.png", "1024x1536",
+                             "a small CHILD with messy brown hair and a green hooded jacket lies asleep curled up in the hollow of the "
+                             "mattress, hugging the teddy bear, half covered by the pale blue blanket"),
+}
+
+
+def prompt_oggetto_celle(nome: str) -> str:
+    cosa, largo, lato = A6_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the prison cells "
+            "under an old castle, where children were locked up for crying: " + cosa + ". Sad and quiet, never gory. " +
+            OGGETTO_FORGIA.replace("a wall of the same forge: soot-blackened brick and dark wrought iron",
+                                   "a wall of the same prison: wet blue-green stone and white salt")
+            .format(largo=largo, lato=lato))
+
+
+def muro_e_pavimento_celle() -> Image.Image:
+    return muro_e_pavimento_forgia("ambientazione6")
+
+
+def prompt_arredo_celle(nome: str) -> str:
+    return (prompt_arredo_forgia(nome, A6_ARREDI).replace("brick and iron wall of the forge of an old castle", "wet stone wall of the prison "
+            "cells under an old castle, where children were locked up for crying").replace("iron-plate floor", "stone floor")
+            .replace("worn oak, pale worn iron, tan leather. ", "pale worn iron, faded cloth. Sad and quiet, never gory. "))
+
+
+# Le stesse due saracinesche della forgia (stesse misure, così `saracinesca` le alza), nella pietra e nel sale delle celle.
+A6_PORTE = {
+    "wall_ingresso_closed": "The jambs and the low heavy arch are big rough uncut wet blue-green STONES with deep dark joints, a few thick "
+                            "streaks of white salt running down them like dried tears and a low crust of salt at the foot. Between "
+                            "them a PORTCULLIS of pale worn grey iron, exactly where it is in the first image, with the SAME "
+                            "bars in the same places; through the big square gaps between the bars only pure black #000000 darkness",
+    "wall_uscita_closed": "The jambs and the low heavy arch are big square blocks of pale dirty salt-crusted grey STONE, paler than the "
+                          "wall around, with streaks of white salt running down from the arch like dried tears. Between them the solid "
+                          "door of a PRISON CELL that slides upward, exactly where the door is in the first image: thick nearly BLACK "
+                          "iron plates with rivets, plain and dark, no handle, no lock, no chain, no gaps",
+}
+
+
+def prompt_porta_celle(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the prison cells under an old castle: a "
+            "gateway in the wall. Keep EXACTLY the silhouette, size and position of the first image, which is only the shape to keep: "
+            "the two jambs, the arch on top, the doorway between them. " + A6_PORTE[nome] + ". No brick, no rust red, no fire, no "
+            "light. The stone and the salt like the wall of the second image. " + VOLUME + GRANA_72)
+
+
+A6_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the first image is only the shape to keep, a "
+               "narrow square pillar. Redraw it with EXACTLY the same silhouette, size and position as a rough square PILLAR of FOUR big "
+               "uncut wet blue-green stones piled one on the other, the corner of the prison wall of the second image: the same dark "
+               "band on top as the wall, just as tall; deep dark joints between the stones; one single long streak of white SALT "
+               "running down like a dried tear; at the foot the same low crust of white salt. Sober. Same colors and pixel size as "
+               "the second image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
+
+
 def prompt_oggetto_forgia(nome: str) -> str:
     cosa, largo, lato = A5_OGGETTI[nome]
     return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the forge of an "
@@ -1557,9 +1731,9 @@ A5_ARREDI = {
 }
 
 
-def muro_e_pavimento_forgia() -> Image.Image:
-    """Come `muro_e_pavimento`, con muro e pavimento della forgia."""
-    fine = QUI.parent / "grafica" / "fine" / "Grounds" / "ambientazione5"
+def muro_e_pavimento_forgia(ambientazione: str = "ambientazione5") -> Image.Image:
+    """Come `muro_e_pavimento`, con muro e pavimento della forgia (o delle celle)."""
+    fine = QUI.parent / "grafica" / "fine" / "Grounds" / ambientazione
     pezzo = Image.new("RGBA", ARREDO_TELA, MAGENTA)
     pezzo.alpha_composite(Image.open(fine / "Pavimento" / "pavimento_2.png").convert("RGBA"), (0, 36))
     pezzo.alpha_composite(Image.open(fine / "RandomWalls" / "wall_horizontal_1.png").convert("RGBA"), (0, 0))
@@ -1568,10 +1742,10 @@ def muro_e_pavimento_forgia() -> Image.Image:
     return tela
 
 
-def prompt_arredo_forgia(nome: str) -> str:
-    return ("Pixel art for a dark top-down adventure game in three-quarter view: the image shows a piece of the brick and iron wall "
-            "of the forge of an old castle, with a dark band on top (the top of the wall seen from above), and below it a strip of the "
-            "iron-plate floor. Draw " + A5_ARREDI[nome] + ". Its front edge stands on the floor a short step in front of the wall. Same "
+def prompt_arredo_forgia(nome: str, arredi: dict[str, str] | None = None) -> str:
+    return ("Pixel art for a dark top-down adventure game in three-quarter view: the image shows a piece of the "
+            "brick and iron wall of the forge of an old castle, with a dark band on top (the top of the wall seen from above), and below it a strip of the "
+            "iron-plate floor. Draw " + (arredi or A5_ARREDI)[nome] + ". Its front edge stands on the floor a short step in front of the wall. Same "
             "width, position and scale as the piece in the image. Big simple shapes in materials clearly LIGHTER than the wall "
             "behind: worn oak, pale worn iron, tan leather. " + VOLUME + "Then paint EVERYTHING that is not the furniture flat "
             "pure magenta #FF00FF: the wall, the floor and the background all become magenta, only the furniture remains. VERY FINE "
@@ -1793,6 +1967,17 @@ ASSET = {
        for n, scelta in (("wall_ingresso_closed", "20261224-162714-1.png"),
                          ("wall_uscita_closed", "20261224-162708-1.png"))},
     **{f"a4-oggetto-{n}": (prompt_oggetto_galleria(n), "1024x1024", [muro_galleria]) for n in A4_OGGETTI},
+    **{f"a6-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A6_MATERIALI.items()},
+    **{f"a6-muro-{n}": (prompt_muro_celle(n), "1024x1024",
+                        [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A6_MURI},
+    **{f"a6-speciale-{n}": (prompt_pezzo_celle(v), "1024x1024", [muro_celle]) for n, v in A6_SPECIALI.items()},
+    **{f"a6-arredo-{n}": (prompt_arredo_celle(n), "1024x1536", [muro_e_pavimento_celle]) for n in A6_ARREDI},
+    **{f"a6-{n}": (A6_COPPIA.format(cosa=cosa), formato, [grezza_scelta(da, scelta)]) for n, (da, scelta, formato, cosa) in A6_COPPIE.items()},
+    **{f"a6-oggetto-{n}": (prompt_oggetto_celle(n), "1024x1024", [muro_celle]) for n in A6_OGGETTI},
+    **{f"a6-porta-{n}": (prompt_porta_celle(n), "1024x1024",
+                         [rifatto(f"Grounds/ambientazione5/{n}", sfondo=MAGENTA), muro_celle]) for n in A6_PORTE},
+    "a6-pilastro": (A6_PILASTRO, "1024x1024", [sagoma_pilastro, muro_celle]),
     **{f"a5-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A5_MATERIALI.items()},
     **{f"a5-muro-{n}": (prompt_muro_forgia(n), "1024x1024",
                         [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
@@ -1906,7 +2091,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo negli interni (atrio, galleria, forgia), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:
