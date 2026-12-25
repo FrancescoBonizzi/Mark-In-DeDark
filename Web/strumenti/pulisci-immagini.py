@@ -1617,11 +1617,13 @@ def fragile_forgia(cartella: Path, disegno: Path, scritte: list[Path]) -> None:
         x0, y0 = FRAGILE_LASTRA[:2]
         out.paste(im.crop((x0, y0 - SCRITTA_GIU, x0 + lastra.width, y0)), (x0, y0))  # i mattoni sopra scendono con lei
         out.paste(lastra, (x0, y0 + SCRITTA_GIU))
+        if n == 1:  # il muro sfondato è uno per tutte le parole: negli stipiti resta l'intonaco nero, senza pezzi di lettere
+            sfondato = out.copy()
+            for x, y in lettere:
+                sfondato.putpixel((x0 + x, y0 + SCRITTA_GIU + y), SCRITTA_FONDO + (255,))
         out.save(cartella / f"wall_horizontal_breakable{'' if n == 1 else f'_{n}'}.png")
-        if n == 1:
-            im = out
     caso = random.Random(5)
-    rotto = im.copy()
+    rotto = sfondato
     for lato in (0, 1):
         sporge = 1.0
         for y in range(CELLA):
@@ -1647,7 +1649,9 @@ def fragile_forgia(cartella: Path, disegno: Path, scritte: list[Path]) -> None:
         moncone.save(cartella / f"wall_vertical_broken_{pezzo}.png")
 
 
-SARACINESCA_ALZATA = 17  # la riga a cui arriva il bordo basso della saracinesca aperta: ne spuntano le punte sotto l'arco
+# La riga a cui arriva il bordo basso della saracinesca aperta. Dell'ingresso spuntano le punte sotto l'arco; l'uscita sparisce
+# tutta, o Mark che ci passa sotto le camminerebbe davanti: sopra di lui si disegna solo l'arco.
+SARACINESCA_ALZATA = {"ingresso": 17, "uscita": 10}
 
 
 def saracinesca(porta: str, cartella: Path) -> None:
@@ -1671,7 +1675,7 @@ def saracinesca(porta: str, cartella: Path) -> None:
                     out.putpixel((x, y), c.getpixel((x, y + di)) if y + di < CELLA else (0, 0, 0, 0))
         return out
 
-    tutta = CELLA - SARACINESCA_ALZATA
+    tutta = CELLA - SARACINESCA_ALZATA[porta]
     alzata(tutta).save(cartella / f"wall_{porta}_open.png")
     fr = [alzata(round(tutta * k / (FOTOGRAMMI_PORTA + 1))) for k in range(1, FOTOGRAMMI_PORTA + 1)]
     uscita, base = ((cartella / "IngressoChiusura", "wall_ingresso_chiusura") if porta == "ingresso"

@@ -1501,7 +1501,7 @@ def prompt_pezzo_forgia(cosa: str) -> str:
             "side. " + GRANA_72)
 
 
-# I muri speciali che i livelli 9 e 10 usano, coi numeri che hanno nei `.mark`. Niente luce né brace: la luce rossa è solo
+# I muri speciali che i livelli 9 e 10 usano (il loro numero nei `.mark` sta in `FORGIA_SPECIALI`). Niente luce né brace: la luce rossa è solo
 # del muro fragile.
 A5_SPECIALI = {
     "maschere": "THREE identical iron FACE MASKS of a stern grown MAN hanging side by side from one thick iron rail, exactly "

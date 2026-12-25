@@ -122,6 +122,8 @@ let levelMusic: LevelMusic | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
+/** La forgia: ingresso e uscita sono saracinesche di ferro. */
+const FORGE_ID = 5;
 /** Le celle del silenzio, dove il Ghost si impara: solo lì Mark dice a parole che l'ha sentito. */
 const SILENT_CELLS_ID = 6;
 let ghostHeard = false;
@@ -582,7 +584,10 @@ export async function initGame(
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
       levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }
-    if (bundle.ambientazioneId === GARDEN_ID && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
+    // Di ferro, non battenti di legno: i cancelli all'aperto e le saracinesche della forgia.
+    const isForge = bundle.ambientazioneId === FORGE_ID;
+    const isIronEntrance = isOutdoors || isForge;
+    if ((bundle.ambientazioneId === GARDEN_ID || isForge) && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
         "[gamebootstrap] no lights registered after initialization; frame will appear black.",
@@ -683,11 +688,11 @@ export async function initGame(
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
         // Dove l'ambientazione non ha i fotogrammi della chiusura il tonfo arriva prima che il cigolio finisca.
-        const stopCreaking = SoundManagerInstance.play(isOutdoors ? "gateCreak" : "doorCreak");
+        const stopCreaking = SoundManagerInstance.play(isIronEntrance ? "gateCreak" : "doorCreak");
         grid.entranceDoor.setClosed(() => {
           camera?.startShake(1);
           stopCreaking();
-          SoundManagerInstance.play(isOutdoors ? "gateSlam" : "doorSlam");
+          SoundManagerInstance.play(isIronEntrance ? "gateSlam" : "doorSlam");
         });
       }
 
