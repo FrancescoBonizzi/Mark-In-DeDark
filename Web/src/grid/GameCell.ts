@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { CellRelativePosition } from "./CellRelativePosition";
-import { LinkDirection, PillarPositions, WallTypes } from "./enums";
+import { LinkDirection, PillarPositions, WallTypes, isFragileWall } from "./enums";
 import { segnaPiede } from "../lighting/piedi";
 import type { CellData } from "./GridTypes";
 import type { IWall } from "./IWall";
@@ -212,7 +212,7 @@ export class GameCell {
 
   private _applyWallPassability(dir: LinkDirection, wallType: WallTypes): void {
     const blocking = wallType !== WallTypes.Niente;
-    const destroyable = wallType === WallTypes.Fragile;
+    const destroyable = isFragileWall(wallType);
     const isEntrance = wallType === WallTypes.Ingresso;
     const isExit = wallType === WallTypes.Uscita;
 

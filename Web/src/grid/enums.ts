@@ -37,6 +37,8 @@ export const enum WallTypes {
     Niente = 0,
     Occludente = 1,
     Fragile = 2,
+    /** Come `Fragile`, con l'altro disegno dell'ambientazione (nella forgia, un'altra parola incisa); di lato è uguale. */
+    Fragile2 = 3,
     /** Il portone d'ingresso: nella sua cella parte Mark. */
     Ingresso = 5,
     /** Il portone d'uscita: la sua cella è l'uscita del livello. */
@@ -74,4 +76,8 @@ export const enum PillarPositions {
     NW = 1,
     SE = 2,
     SW = 3,
+}
+
+export function isFragileWall(wallType: WallTypes): boolean {
+    return wallType === WallTypes.Fragile || wallType === WallTypes.Fragile2;
 }

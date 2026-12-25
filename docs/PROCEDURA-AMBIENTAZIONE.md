@@ -90,7 +90,8 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione dalle grezze scelte, luce e vano
 trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
-`GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma.
+`GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma, come la forgia
+(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`).
 
 Pilastri: il gioco li mette da sé agli angoli dei muri, quindi servono anche se il `.mark` non li nomina. Muri
 verticali: servono anche loro (senza, il gioco ripiega su un muro orizzontale).
@@ -106,7 +107,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    spendere. Aperto e chiuso devono avere gli stessi pixel fermi (`uniforma-porta`), e l'arco sopra si ricava dal
    pezzo aperto (`arco`). L'uscita che si apre: `porta-animata … apertura`. Il vano aperto dev'essere
    trasparente, perché oltre la porta il gioco disegna il pavimento (`GameGrid`): se il modello l'ha dipinto di nero, per ultimo
-   `vano-trasparente <cartella dell'ambientazione>`.
+   `vano-trasparente <cartella dell'ambientazione>`. Una porta che sale invece di girare (le saracinesche della forgia) ha bisogno solo del
+   pezzo chiuso: aperto e fotogrammi li fa `saracinesca`.
 3. Catene e lucchetto non si disegnano: sono gli stessi in tutte le ambientazioni (`Effects/Catene/`,
    `Effects/Lucchetto/`). Il portone deve solo lasciarli leggere: non arancio ruggine né giallo ottone.
    Gli ori intagliati hanno foglie più fini di un pixel di gioco: `pezzo_atrio(…, intaglio=True)`, o vengono a puntini.

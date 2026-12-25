@@ -36,6 +36,9 @@ export interface LevelConfig {
     /** Il muro fragile, intero e rotto; null dove l'ambientazione non lo disegna (l'editor ne blocca il pulsante). */
     wallHorizontalBreakable: Texture | null;
     wallHorizontalBreakableNormal: Texture | null;
+    /** Il secondo disegno del muro fragile intero; dove manca, vale il primo. */
+    wallHorizontalBreakable2: Texture | null;
+    wallHorizontalBreakable2Normal: Texture | null;
     wallHorizontalBroken: Texture | null;
     wallHorizontalBrokenNormal: Texture | null;
     wallVerticalBreakable: Texture | null;
@@ -249,6 +252,8 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         pillarNormalTextures,
         wallHorizontalBreakable: tryGetTexture(sheets, `${p}/wall_horizontal_breakable`),
         wallHorizontalBreakableNormal: tryGetTexture(sheets, `${p}/wall_horizontal_breakable_normal`),
+        wallHorizontalBreakable2: tryGetTexture(sheets, `${p}/wall_horizontal_breakable_2`),
+        wallHorizontalBreakable2Normal: tryGetTexture(sheets, `${p}/wall_horizontal_breakable_2_normal`),
         wallHorizontalBroken: tryGetTexture(sheets, `${p}/wall_horizontal_broken`),
         wallHorizontalBrokenNormal: tryGetTexture(sheets, `${p}/wall_horizontal_broken_normal`),
         wallVerticalBreakable: tryGetTexture(sheets, `${p}/wall_vertical_breakable`),

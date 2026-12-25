@@ -18,6 +18,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py neve <cartella dell'ambientazione> <grezza ripetibile della neve>
   python3 strumenti/pulisci-immagini.py marmo <cartella dell'ambientazione>   (pavimento di marmo: PAVIMENTO_MARMO)
   python3 strumenti/pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4   (tutta la galleria dalle grezze scelte, luce compresa)
+  python3 strumenti/pulisci-immagini.py forgia grafica/fine/Grounds/ambientazione5   (tutta la forgia dalle grezze scelte, luce compresa)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
@@ -366,6 +367,8 @@ def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scop
     # Il braccio è disegnato a destra: questa è la lanterna sinistra del portone. Quella destra è lo specchio, con
     # la sua normal (specchiare la normal sola girerebbe la luce: va invertita la componente x).
     normal = normal_dalla_sagoma(accesa)
+    if scoperta:  # fuori dalla sagoma al minimo resta la normal del muro: al buio la fiamma alta, che non c'è, ci si stampava nera
+        normal.paste((0, 0, 0, 0), mask=spenta.getchannel("A").point(lambda v: 255 if v < 128 else 0))
     specchio = Image.FLIP_LEFT_RIGHT
     normal_destra = normal.transpose(specchio)
     pn = normal_destra.load()
@@ -378,7 +381,7 @@ def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scop
                                 ("destra", accesa.transpose(specchio), spenta.transpose(specchio), normal_destra)):
         im_a.save(cartella / f"uscita_lanterna_{lato}_accesa.png")
         im_s.save(cartella / f"uscita_lanterna_{lato}_minimo.png")
-        # Una normal sola per lato: la sagoma è la stessa, accesa o al minimo.
+        # Una normal sola per lato, accesa o al minimo.
         n.save(cartella / f"uscita_lanterna_{lato}_normal.png")
 
 
@@ -1183,21 +1186,37 @@ GALLERIA_LANTERNA = "a4-oggetto-lanterna/20261224-162658-1.png"
 GALLERIA_CADUTO = "a4-oggetto-object_passable_1/20261224-162704-2.png"
 
 
-def galleria(cartella: Path) -> None:
-    """Tutta l'ambientazione 4 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+def ricomponi(cartella: Path, numero: int, scelte: list[str]) -> None:
+    """Svuota la cartella dell'ambientazione per rifarla da capo, solo se è la sua e se ci sono tutte le grezze: non stanno nel
+    repository, e senza non la si potrebbe rifare."""
     import shutil
-    import tempfile
-    grezze = Path(__file__).resolve().parent / ".grezze"
-    if cartella.name != "ambientazione4":
-        raise SystemExit(f"{cartella}: la galleria è l'ambientazione 4")
-    # prima di svuotare la cartella: le grezze non stanno nel repository, e senza non la si potrebbe rifare
-    scelte = [*PARQUET_LEGNO[4], *CIME_LEGNO[4], *GALLERIA_MURI, GALLERIA_PILASTRO, *GALLERIA_SPECIALI.values(),
-              *(g for coppia in GALLERIA_PORTE.values() for g in coppia), GALLERIA_LUCINA, GALLERIA_LANTERNA, GALLERIA_CADUTO]
-    mancanti = sorted({g for g in scelte if not (grezze / g).is_file()})
+    if cartella.name != f"ambientazione{numero}":
+        raise SystemExit(f"{cartella}: serve la cartella ambientazione{numero}")
+    mancanti = sorted({g for g in scelte if not (Path(__file__).resolve().parent / ".grezze" / g).is_file()})
     if mancanti:
         raise SystemExit("mancano le grezze: " + ", ".join(mancanti))
     if cartella.exists():
         shutil.rmtree(cartella)
+
+
+def arco_davanti(cartella: Path, porta: str, nome: str) -> None:
+    """`wall_<porta>_up`, l'arco che passa davanti a Mark sotto la porta: solo ciò che sta fermo nel pezzo chiuso, fino a dove
+    l'arco arriva agli stipiti."""
+    im, tela = Image.open(cartella / f"wall_{porta}_closed.png").convert("RGBA"), Image.new("RGBA", ARCO_TELA)
+    for y in range(FERMI_PORTE[nome][3]):
+        for x in range(CELLA):
+            if fermo_porta(nome, x, y):
+                tela.putpixel((x, y + ARCO_SOPRA), im.getpixel((x, y)))
+    tela.save(cartella / f"wall_{porta}_up.png")
+
+
+def galleria(cartella: Path) -> None:
+    """Tutta l'ambientazione 4 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    ricomponi(cartella, 4, [*PARQUET_LEGNO[4], *CIME_LEGNO[4], *GALLERIA_MURI, GALLERIA_PILASTRO, *GALLERIA_SPECIALI.values(),
+                            *(g for coppia in GALLERIA_PORTE.values() for g in coppia), GALLERIA_LUCINA, GALLERIA_LANTERNA,
+                            GALLERIA_CADUTO])
     parquet(cartella)
     cime_galleria(cartella)
     muro = cartella / "RandomWalls" / "wall_horizontal_1.png"
@@ -1229,13 +1248,7 @@ def galleria(cartella: Path) -> None:
         pezzo_atrio(grezze / chiusa, c, intaglio=True)
         pezzo_atrio(grezze / aperta, a, intaglio=True)
         porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
-        # l'arco che passa davanti a Mark sotto la porta: solo ciò che sta fermo, fino a dove l'arco arriva agli stipiti
-        im, tela = Image.open(c).convert("RGBA"), Image.new("RGBA", ARCO_TELA)
-        for y in range(FERMI_PORTE[nome][3]):
-            for x in range(CELLA):
-                if fermo_porta(nome, x, y):
-                    tela.putpixel((x, y + ARCO_SOPRA), im.getpixel((x, y)))
-        tela.save(cartella / f"wall_{porta}_up.png")
+        arco_davanti(cartella, porta, nome)
     with tempfile.TemporaryDirectory() as t:
         oggetto(grezze / GALLERIA_LUCINA, Path(t) / "lucina.png", 56, (48, 80), 64)
         lucina(Path(t) / "lucina.png", cartella)
@@ -1318,6 +1331,396 @@ def cime_galleria(cartella: Path) -> None:
                 im.paste(asse(caso, CELLA - taglio), (taglio, y0))
         im.save(massa_dir / f"massa_{k}.png")
     print(f"cime dei muri di noce: {muri}, {massa_dir}")
+
+
+# La forgia (ambientazione 5): il modello disegna i materiali, un pezzo solo senza giunture (`genera-immagini.py
+# a5-materiale-…`); lastre, mattoni, chiodi e carbone li compone il codice. Pavimento scelto da Francesco (25/12/2026): lastre di
+# ferro sulla terra nera di carbone, e mattoni refrattari chiari dove una lastra manca. I mattoni rossi solo nei muri: a terra
+# anche loro, pavimento e muro si confondevano.
+FORGIA_FERRO = [f"a5-materiale-ferro/{f}" for f in ("20261225-173526-2.png", "20261225-173527-1.png")]
+FORGIA_TERRA = ["a5-materiale-terra/20261225-175735-2.png"]
+FORGIA_REFRATTARIO = [f"a5-materiale-refrattario/{f}" for f in ("20261225-175727-2.png", "20261225-175831-1.png")]
+MATTONE_LARGO, MATTONE_ALTO = 24, 11
+FERRO_TONO, REFRATTARIO_TONO = (.85, 1.05), (.5, .68)
+COLORI_FORGIA = 16  # per materiale
+LUCIDO_FERRO, LUCIDO_MATTONE, LUCIDO_TERRA, LUCIDO_SCAGLIA = 35, 12, 4, 120
+FORGIA_VARIANTI = 8
+# Le lastre di ogni variante, (x, y, largo, alto): tutte dentro la cella, quindi le varianti si affiancano in qualunque ordine.
+FORGIA_LASTRE = {
+    1: [(2, 3, 68, 65)],
+    2: [(3, 2, 66, 32), (1, 37, 69, 33)],
+    3: [(2, 2, 32, 67), (37, 4, 33, 66)],
+    4: [(2, 3, 44, 66), (49, 2, 21, 32)],
+    5: [(3, 3, 67, 31), (2, 37, 32, 32)],
+    6: [(2, 2, 40, 31), (3, 36, 66, 33)],
+    7: [(37, 2, 33, 32), (2, 37, 31, 33), (36, 37, 34, 32)],
+    8: [(3, 2, 67, 33)],
+}
+FORGIA_RIPARI = {5: (38, 37, 32, 33), 7: (2, 2, 32, 33), 8: (3, 38, 66, 33)}
+FORGIA_CARBONI = 5  # pezzi per variante, sulla terra scoperta; le scaglie di ferro sono il doppio
+
+
+def materiale_forgia(grezze: list[str]) -> list[Image.Image]:
+    """Le grezze di un materiale ridotte a CELLA×CELLA su una palette comune."""
+    celle = [Image.open(Path(__file__).resolve().parent / ".grezze" / g).convert("RGB")
+             .crop((BORDO_GREZZA, BORDO_GREZZA, 1024 - BORDO_GREZZA, 1024 - BORDO_GREZZA)).resize((CELLA, CELLA), Image.BOX)
+             for g in grezze]
+    foglio = Image.new("RGB", (CELLA * len(celle), CELLA))
+    for i, c in enumerate(celle):
+        foglio.paste(c, (i * CELLA, 0))
+    foglio = foglio.quantize(colors=COLORI_FORGIA, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    return [foglio.crop((i * CELLA, 0, (i + 1) * CELLA, CELLA)) for i in range(len(celle))]
+
+
+def ritaglio_forgia(caso, sorgenti: list[Image.Image], w: int, h: int, tono: float) -> Image.Image:
+    im = caso.choice(sorgenti).rotate(90 * caso.randrange(4))
+    x, y = caso.randrange(CELLA - w + 1), caso.randrange(CELLA - h + 1)
+    return im.crop((x, y, x + w, y + h)).point(lambda v: min(255, round(v * tono)))
+
+
+def chiodo(cella: Image.Image, normal: Image.Image | None, x: int, y: int) -> None:
+    """Un chiodo ribattuto di 3×3 pixel con angolo in (x, y): la testa tonda sporge, con l'ombra sotto a destra."""
+    base = cella.getpixel((x, y))
+    for j in range(3):
+        for i in range(3):
+            k = 1.35 if (i, j) == (0, 0) or (i, j) == (1, 0) or (i, j) == (0, 1) else .6 if i + j >= 3 else 1.1
+            cella.putpixel((x + i, y + j), tuple(min(255, round(v * k)) for v in base[:3]) + tuple(base[3:]))
+            if normal:
+                normal.putpixel((x + i, y + j), codifica_normal((i - 1) * .7, (j - 1) * .7, 1.0))
+
+
+def terra_battuta(sorgente: Image.Image, dentro: Image.Image) -> Image.Image:
+    """Una cella di terra che si ripete: lungo i bordi `sorgente` spostata di mezza cella (lì è continua con sé stessa), e
+    all'interno `dentro`, lungo un confine mosso. Tutte le varianti hanno così gli stessi bordi."""
+    out = Image.new("RGB", (CELLA, CELLA))
+    for y in range(CELLA):
+        for x in range(CELLA):
+            bordo = min(x, y, CELLA - 1 - x, CELLA - 1 - y) < 7 + 2 * math.sin(x * .9) + 2 * math.sin(y * 1.3)
+            out.putpixel((x, y), sorgente.getpixel(((x + CELLA // 2) % CELLA, (y + CELLA // 2) % CELLA)) if bordo
+                         else dentro.getpixel((x, y)))
+    return out
+
+
+def pavimento_forgia(cartella: Path) -> None:
+    """`Pavimento/pavimento_1..FORGIA_VARIANTI` con normal e specular."""
+    import random
+
+    from PIL import ImageFilter
+    ferro, refrattario = materiale_forgia(FORGIA_FERRO), materiale_forgia(FORGIA_REFRATTARIO)
+    terra = materiale_forgia(FORGIA_TERRA)[0]
+    uscita = cartella / "Pavimento"
+    uscita.mkdir(parents=True, exist_ok=True)
+    for vecchio in uscita.glob("pavimento_*.png"):
+        vecchio.unlink()
+    for k in range(1, FORGIA_VARIANTI + 1):
+        caso = random.Random(500 + k)
+        cella = terra_battuta(terra, terra.rotate(90 * (k % 4)))
+        # il rilievo della terra, dalla luminosità sfumata: dal colore pixel per pixel ogni granello diventa un solco
+        largo = Image.new("L", (CELLA * 3, CELLA * 3))
+        for i in range(9):
+            largo.paste(cella.convert("L"), (i % 3 * CELLA, i // 3 * CELLA))
+        alto = largo.filter(ImageFilter.GaussianBlur(1.5)).crop((CELLA - 1, CELLA - 1, CELLA * 2 + 1, CELLA * 2 + 1)).load()
+        normal = Image.new("RGB", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                normal.putpixel((x, y), codifica_normal((alto[x, y + 1] - alto[x + 2, y + 1]) / 24,
+                                                        (alto[x + 1, y] - alto[x + 1, y + 2]) / 24, 1.0))
+        spec = Image.new("RGB", (CELLA, CELLA), (LUCIDO_TERRA,) * 3)
+        coperti = set()  # i pixel della cella sotto lastre e mattoni
+
+        def mattone(x0: int, y0: int, w: int) -> None:
+            """Un mattone refrattario con la fuga in alto e a sinistra e il bordo smussato."""
+            im = ritaglio_forgia(caso, refrattario, w, MATTONE_ALTO, caso.uniform(*REFRATTARIO_TONO))
+            fuga = tuple(round(v * .35) for v in min(im.get_flattened_data(), key=sum))
+            for j in range(MATTONE_ALTO):
+                for i in range(w):
+                    p = (x0 + i, y0 + j)
+                    bordo = i == 0 or j == 0
+                    nx = -SMUSSO if i == 1 else SMUSSO if i == w - 1 else 0
+                    ny = -SMUSSO if j == 1 else SMUSSO if j == MATTONE_ALTO - 1 else 0
+                    cella.putpixel(p, fuga if bordo else im.getpixel((i, j)))
+                    normal.putpixel(p, codifica_normal(0, 0, 1) if bordo else codifica_normal(nx, ny, 1.0))
+                    spec.putpixel(p, (0 if bordo else LUCIDO_MATTONE,) * 3)
+                    coperti.add(p)
+
+        def lastra(x0: int, y0: int, w: int, h: int) -> None:
+            """Una lastra di ferro posata: spigoli smussati, un pixel d'ombra a destra e sotto, quattro chiodi."""
+            im = ritaglio_forgia(caso, ferro, w, h, caso.uniform(*FERRO_TONO))
+            for j in range(h + 1):
+                for i in range(w + 1):
+                    p = (x0 + i, y0 + j)
+                    if p[0] >= CELLA or p[1] >= CELLA:
+                        continue
+                    coperti.add(p)
+                    if i == w or j == h:
+                        cella.putpixel(p, tuple(round(v * .4) for v in cella.getpixel(p)))
+                        continue
+                    if i in (0, w - 1) and j in (0, h - 1):
+                        continue  # gli angoli battuti
+                    nx = -SMUSSO if i == 0 else SMUSSO if i == w - 1 else 0
+                    ny = -SMUSSO if j == 0 else SMUSSO if j == h - 1 else 0
+                    tono = 1.18 if i == 0 or j == 0 else .72 if i == w - 1 or j == h - 1 else 1
+                    cella.putpixel(p, tuple(min(255, round(v * tono)) for v in im.getpixel((i, j))))
+                    normal.putpixel(p, codifica_normal(nx, ny, 1.0))
+                    spec.putpixel(p, (LUCIDO_FERRO,) * 3)
+            for cx in (x0 + 3, x0 + w - 6):
+                for cy in (y0 + 3, y0 + h - 6):
+                    chiodo(cella, normal, cx, cy)
+
+        def sparsi(quanti: int, disegno: dict[tuple[int, int], tuple[int, int, int]], lucido: int) -> None:
+            """`quanti` pezzetti sulla terra scoperta, lontani dal bordo della cella: di là c'è un'altra variante."""
+            posti = [(x, y) for y in range(1, CELLA - 4) for x in range(1, CELLA - 4)
+                     if all((x + i, y + j) not in coperti for i, j in disegno)]
+            for x, y in caso.sample(posti, min(quanti, len(posti))):
+                for (i, j), c in disegno.items():
+                    cella.putpixel((x + i, y + j), c)
+                    spec.putpixel((x + i, y + j), (lucido,) * 3)
+
+        if k in FORGIA_RIPARI:
+            x0, y0, w, h = FORGIA_RIPARI[k]
+            for riga in range(h // MATTONE_ALTO):
+                x = 0
+                while x < w:
+                    largo_m = min(w - x, MATTONE_LARGO // 2 if x == 0 and riga % 2 else MATTONE_LARGO)
+                    if 0 < w - x - largo_m < 6:  # niente schegge in fondo alla fila
+                        largo_m = w - x
+                    mattone(x0 + x, y0 + riga * MATTONE_ALTO, largo_m)
+                    x += largo_m
+        for riquadro in FORGIA_LASTRE[k]:
+            lastra(*riquadro)
+        nero, luce_carbone, bruno = (12, 11, 13), (74, 72, 80), (24, 21, 22)
+        sparsi(FORGIA_CARBONI, {(0, 0): luce_carbone, (1, 0): bruno, (2, 0): nero, (0, 1): bruno, (1, 1): nero, (2, 1): nero,
+                                (1, 2): nero}, LUCIDO_MATTONE)
+        sparsi(FORGIA_CARBONI * 2, {(0, 0): (112, 118, 128), (1, 0): (78, 84, 94)}, LUCIDO_SCAGLIA)
+        cella.save(uscita / f"pavimento_{k}.png")
+        normal.save(uscita / f"pavimento_{k}_normal.png")
+        spec.save(uscita / f"pavimento_{k}_spec.png")
+    print(f"pavimento_1..{FORGIA_VARIANTI}: lastre di ferro, terra e refrattario")
+
+
+# Il muro della forgia, scelto da Francesco (25/12/2026): mattoni e fascia chiodata di «fasce», e in basso le lastre di «lamiere» ma
+# più basse. Le lastre si accorciano togliendo le righe di mezzo, mai ridimensionando: restano i chiodi in cima e in fondo.
+FORGIA_MURO = "a5-muro-fasce/20261225-173531-1.png"
+FORGIA_ZOCCOLI = [("a5-muro-lamiere/20261225-173539-1.png", 41, 68), ("a5-muro-lamiere/20261225-173538-3.png", 36, 69),
+                  ("a5-muro-lamiere/20261225-173530-2.png", 36, 68)]  # grezza, prima riga delle lastre, riga dopo l'ultima
+FORGIA_ZOCCOLO_ALTO = 20
+FORGIA_CORSI = (22, 52)  # le righe dei mattoni fra la fascia e lo zoccolo
+
+
+def muri_forgia(cartella: Path) -> None:
+    """`RandomWalls/wall_horizontal_1..6`: tre zoccoli, ognuno coi mattoni come sono e specchiati."""
+    import tempfile
+    grezze, uscita = Path(__file__).resolve().parent / ".grezze", cartella / "RandomWalls"
+    uscita.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as t:
+        pezzo_atrio(grezze / FORGIA_MURO, Path(t) / "muro.png")
+        muro = Image.open(Path(t) / "muro.png").convert("RGBA")
+        for n, (grezza, su, giu) in enumerate(FORGIA_ZOCCOLI):
+            pezzo_atrio(grezze / grezza, Path(t) / "zoccolo.png")
+            lastre = Image.open(Path(t) / "zoccolo.png").convert("RGBA")
+            meta = (FORGIA_ZOCCOLO_ALTO - 1) // 2
+            for specchio in (False, True):
+                im = muro.copy()
+                if specchio:
+                    corsi = muro.crop((0, FORGIA_CORSI[0], CELLA, FORGIA_CORSI[1]))
+                    im.paste(corsi.transpose(Image.FLIP_LEFT_RIGHT), (0, FORGIA_CORSI[0]))
+                y0 = CELLA - FORGIA_ZOCCOLO_ALTO
+                im.paste(lastre.crop((0, su, CELLA, su + meta + 1)), (0, y0))
+                im.paste(lastre.crop((0, giu - meta, CELLA, giu)), (0, y0 + meta + 1))
+                im.save(uscita / f"wall_horizontal_{1 + n + (len(FORGIA_ZOCCOLI) if specchio else 0)}.png")
+
+
+CIMA_FORGIA_TONO = .62  # il ferro in cima ai muri, scuro come la fascia dei pezzi disegnati
+
+
+def cime_forgia(cartella: Path) -> None:
+    """`RandomWalls/wall_vertical_1..2` e `Massa/massa_1..4`: la cima dei muri vista dall'alto, lastre di ferro chiodate. Ogni
+    bordo della cella è una fuga, così le varianti si affiancano in qualunque ordine. Normal e lucido: `luce`."""
+    import random
+    ferro = materiale_forgia(FORGIA_FERRO)
+    fuga = (14, 11, 10)
+
+    def lastra(caso, w: int, h: int) -> Image.Image:
+        im = ritaglio_forgia(caso, ferro, w, h, CIMA_FORGIA_TONO * caso.uniform(.92, 1.08))
+        for i in range(w):
+            im.putpixel((i, 0), fuga)
+        for j in range(h):
+            im.putpixel((0, j), fuga)
+        for x in (3, w - 5):
+            for y in (3, h - 5):
+                chiodo(im, None, x, y)
+        return im
+
+    muri, massa_dir = cartella / "RandomWalls", cartella / "Massa"
+    for d, schema in ((muri, "wall_vertical_*.png"), (massa_dir, "massa_*.png")):
+        d.mkdir(parents=True, exist_ok=True)
+        for vecchio in d.glob(schema):
+            vecchio.unlink()
+    for k in range(1, 3):
+        caso, im = random.Random(520 + k), Image.new("RGB", (24, CELLA))
+        for y in ((0, 36) if k == 2 else (0,)):
+            im.paste(lastra(caso, 24, 36 if k == 2 else CELLA), (0, y))
+        for y in range(CELLA):
+            im.putpixel((23, y), fuga)
+        im.save(muri / f"wall_vertical_{k}.png")
+    for k in range(1, 5):
+        caso, im = random.Random(560 + k), Image.new("RGB", (CELLA, CELLA))
+        for y in (0, 36):
+            taglio = caso.choice((CELLA, 24, 36, 48))
+            im.paste(lastra(caso, taglio, 36), (0, y))
+            if taglio < CELLA:
+                im.paste(lastra(caso, CELLA - taglio, 36), (taglio, y))
+        im.save(massa_dir / f"massa_{k}.png")
+    print(f"cime dei muri di ferro: {muri}, {massa_dir}")
+
+
+FORGIA_PILASTRO = "a5-pilastro/20261225-175727-3.png"
+FORGIA_SPECIALI = {1: "a5-speciale-1/20261225-175737-1.png", 4: "a5-speciale-4/20261225-175744-2.png",
+                   5: "a5-speciale-5/20261225-175735-2.png"}
+FORGIA_FRAGILE = "a5-fragile-intero/20261225-175739-4.png"
+FORGIA_PORTE = {"ingresso": "a5-porta-wall_ingresso_closed/20261225-175741-1.png",
+                "uscita": "a5-porta-wall_uscita_closed/20261225-175737-1.png"}
+FORGIA_LUCINA = "a5-oggetto-lucina/20261225-173954-3.png"
+FORGIA_LANTERNA = "a5-oggetto-lanterna/20261225-173952-1.png"
+FORGIA_INCUDINE = "a5-oggetto-object_unpassable_1/20261225-174005-3.png"
+FORGIA_CATENA = "a5-oggetto-object_passable_1/20261225-173957-1.png"
+# Le parole dei padri sui muri fragili: la prima è `wall_horizontal_breakable`, la seconda `wall_horizontal_breakable_2`.
+FORGIA_PAROLE = ["ZITTO", "FORTE"]
+FRAGILE_INTONACO = (36, 40)  # il centro del campo liscio nel pezzo disegnato
+FRAGILE_VARCO = (13, 59)  # le colonne fra i due stipiti che restano in piedi
+LETTERE_FORGIA = {  # 6 di larghezza (la I 2), 11 di altezza, tratto di 2: larghe quasi quanto il muro, o al buio non si leggono
+    "Z": ["######", "######", "....##", "....##", "...##.", "..##..", ".##...", "##....", "##....", "######", "######"],
+    "I": ["##"] * 11,
+    "T": ["######", "######"] + ["..##.."] * 9,
+    "O": [".####.", "######"] + ["##..##"] * 7 + ["######", ".####."],
+    "F": ["######", "######", "##....", "##....", "#####.", "#####.", "##....", "##....", "##....", "##....", "##...."],
+    "R": ["#####.", "######", "##..##", "##..##", "######", "#####.", "####..", "##.##.", "##..##", "##..##", "##..##"],
+    "E": ["######", "######", "##....", "##....", "#####.", "#####.", "##....", "##....", "##....", "######", "######"],
+}
+
+
+def fragile_forgia(cartella: Path, disegno: Path) -> None:
+    """I muri fragili con la parola incisa nell'intonaco, e il muro sfondato: gli stessi stipiti, coi mattoni rotti attaccati."""
+    import random
+    im = Image.open(disegno).convert("RGBA")
+    scuro = lambda c, k: tuple(min(255, round(v * k)) for v in c[:3]) + (c[3],)
+    for n, parola in enumerate(FORGIA_PAROLE, 1):
+        out = im.copy()
+        largo = sum(len(LETTERE_FORGIA[ch][0]) + 2 for ch in parola) - 2
+        x, y = FRAGILE_INTONACO[0] - largo // 2, FRAGILE_INTONACO[1] - 5
+        if x < SOTTO_I_PILASTRI or x + largo > CELLA - SOTTO_I_PILASTRI:
+            raise SystemExit(f"fragile_forgia: un pilastro coprirebbe «{parola}»")
+        tratti = set()
+        for ch in parola:
+            tratti |= {(x + i, y + j) for j, r in enumerate(LETTERE_FORGIA[ch]) for i, q in enumerate(r) if q == "#"}
+            x += len(LETTERE_FORGIA[ch][0]) + 2
+        # la luce del muro è rossa e l'intonaco chiaro diventava rosso scuro come un solco: la parola non si leggeva. Quindi al
+        # contrario, intonaco annerito e lettere scavate fino alla brace, come le crepe
+        for y1 in range(FRAGILE_INTONACO[1] - 9, FRAGILE_INTONACO[1] + 10):
+            for x1 in range(FRAGILE_VARCO[0], FRAGILE_VARCO[1]):
+                r, g, b, a = im.getpixel((x1, y1))
+                if b > 70:
+                    out.putpixel((x1, y1), (round(r * .2), round(g * .18), round(b * .2), a))
+        for p in tratti:
+            out.putpixel(p, (255, 196, 92, 255) if (p[0], p[1] - 1) in tratti else (255, 150, 48, 255))
+        out.save(cartella / f"wall_horizontal_breakable{'' if n == 1 else f'_{n}'}.png")
+    caso = random.Random(5)
+    rotto = im.copy()
+    for lato in (0, 1):
+        sporge = 1.0
+        for y in range(CELLA):
+            if y % 3 == 0:  # denti alti tre pixel, più larghi verso terra
+                sporge = caso.uniform(0, 2) + 7 * (y / CELLA) ** 2
+            for x in range(FRAGILE_VARCO[0], CELLA // 2):
+                if x - FRAGILE_VARCO[0] >= sporge:
+                    rotto.putpixel((x if lato == 0 else FRAGILE_VARCO[0] + FRAGILE_VARCO[1] - 1 - x, y), (0, 0, 0, 0))
+    rotto.save(cartella / "wall_horizontal_broken.png")
+    # di lato si vede solo la cima: gli stessi mattoni, girati, al posto delle lastre fra due monconi
+    lato = Image.open(cartella / "RandomWalls" / "wall_vertical_1.png").convert("RGBA")
+    mattoni = im.crop((FRAGILE_VARCO[0] + 1, 53, FRAGILE_VARCO[0] + 45, CELLA - 1)).transpose(Image.ROTATE_90)
+    x0, y0 = (lato.width - mattoni.width) // 2, (CELLA - mattoni.height) // 2
+    lato.paste(mattoni, (x0, y0))
+    lato.save(cartella / "wall_vertical_breakable.png")
+    denti = [caso.randrange(1, 6) for _ in range(lato.width // 3 + 1)]
+    for pezzo, tiene in (("B", lambda x, y: y < y0 + denti[x // 3]), ("A", lambda x, y: y >= CELLA - y0 - denti[-1 - x // 3])):
+        moncone = Image.new("RGBA", lato.size)
+        for y in range(CELLA):
+            for x in range(lato.width):
+                if tiene(x, y):
+                    moncone.putpixel((x, y), lato.getpixel((x, y)))
+        moncone.save(cartella / f"wall_vertical_broken_{pezzo}.png")
+
+
+SARACINESCA_ALZATA = 17  # la riga a cui arriva il bordo basso della saracinesca aperta: ne spuntano le punte sotto l'arco
+
+
+def saracinesca(porta: str, cartella: Path) -> None:
+    """Da `wall_<porta>_closed` il pezzo aperto e i fotogrammi, a codice: la saracinesca sale dietro l'arco tutta d'un pezzo. Il
+    nero fra le sbarre e sotto il bordo diventa trasparente: oltre la porta il gioco disegna il pavimento."""
+    nome = f"forgia-{porta}"
+    file = cartella / f"wall_{porta}_closed.png"
+    c = Image.open(file).convert("RGBA")
+    if porta == "ingresso":  # le sbarre: il nero dipinto fra l'una e l'altra
+        for y in range(CELLA):
+            for x in range(CELLA):
+                if not fermo_porta(nome, x, y) and max(c.getpixel((x, y))[:3]) < SBARRE_NERO:
+                    c.putpixel((x, y), (0, 0, 0, 0))
+        c.save(file)
+
+    def alzata(di: int) -> Image.Image:
+        out = c.copy()
+        for y in range(CELLA):
+            for x in range(CELLA):
+                if not fermo_porta(nome, x, y):
+                    out.putpixel((x, y), c.getpixel((x, y + di)) if y + di < CELLA else (0, 0, 0, 0))
+        return out
+
+    tutta = CELLA - SARACINESCA_ALZATA
+    alzata(tutta).save(cartella / f"wall_{porta}_open.png")
+    fr = [alzata(round(tutta * k / (FOTOGRAMMI_PORTA + 1))) for k in range(1, FOTOGRAMMI_PORTA + 1)]
+    uscita, base = ((cartella / "IngressoChiusura", "wall_ingresso_chiusura") if porta == "ingresso"
+                    else (cartella / "UscitaApertura", "wall_uscita_apertura"))
+    uscita.mkdir(exist_ok=True)
+    for i, f in enumerate(fr[::-1] if porta == "ingresso" else fr, 1):
+        f.save(uscita / f"{base}_{i}.png")
+
+
+SBARRE_NERO = 14
+
+
+def forgia(cartella: Path) -> None:
+    """Tutta l'ambientazione 5 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    ricomponi(cartella, 5, [*FORGIA_FERRO, *FORGIA_TERRA, *FORGIA_REFRATTARIO, FORGIA_MURO, *(z[0] for z in FORGIA_ZOCCOLI),
+                            FORGIA_PILASTRO, *FORGIA_SPECIALI.values(), FORGIA_FRAGILE, *FORGIA_PORTE.values(), FORGIA_LUCINA,
+                            FORGIA_LANTERNA, FORGIA_INCUDINE, FORGIA_CATENA])
+    pavimento_forgia(cartella)
+    cime_forgia(cartella)
+    muri_forgia(cartella)
+    muro = cartella / "RandomWalls" / "wall_horizontal_1.png"
+    pezzo_stretto(grezze / FORGIA_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
+    for k, g in FORGIA_SPECIALI.items():
+        pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", muro)
+    for porta, g in FORGIA_PORTE.items():
+        pezzo_atrio(grezze / g, cartella / f"wall_{porta}_closed.png")
+        arco_davanti(cartella, porta, f"forgia-{porta}")
+        saracinesca(porta, cartella)
+    with tempfile.TemporaryDirectory() as t:
+        pezzo_atrio(grezze / FORGIA_FRAGILE, Path(t) / "fragile.png", muro)
+        fragile_forgia(cartella, Path(t) / "fragile.png")
+        oggetto(grezze / FORGIA_LUCINA, Path(t) / "lucina.png", 52, (48, 80), 64)
+        lucina(Path(t) / "lucina.png", cartella)
+        lanterna = Path(t) / "lanterna.png"
+        oggetto(grezze / FORGIA_LANTERNA, lanterna, 24, (32, 32), 28)
+        Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # la fiamma verso il muro, come nella galleria
+        lanterna_portone(lanterna, cartella, scoperta=True)
+    incudine = cartella / "Objects" / "object_unpassable_1.png"
+    oggetto(grezze / FORGIA_INCUDINE, incudine, 52, (72, 80), 64)
+    # tonda come il ceppo: con la faccia piatta dei muri restava nera appena la candela non le stava davanti
+    normal_dalla_sagoma(Image.open(incudine).convert("RGBA")).save(incudine.with_name("object_unpassable_1_normal.png"))
+    oggetto(grezze / FORGIA_CATENA, cartella / "Objects" / "object_passable_1.png", 38, (72, 80), 50)
+    luce(cartella)
 
 
 # I muri dell'atrio (ambientazione 3): il modello disegna solo la pietra, un blocco senza fughe (`genera-immagini.py
@@ -2180,7 +2583,8 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 # Con una quarta misura l'arco è curvo (le porte della galleria): la terza è la riga dell'arco al centro, la quarta quella
 # dove arriva agli stipiti; il battente che gira tiene la cima curva.
 FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
-               "galleria-ingresso": (12, 60, 9, 17), "galleria-uscita": (12, 60, 10, 21)}
+               "galleria-ingresso": (12, 60, 9, 17), "galleria-uscita": (12, 60, 10, 21),
+               "forgia-ingresso": (12, 60, 11, 24), "forgia-uscita": (13, 60, 10, 24)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -2438,6 +2842,8 @@ MATERIALI = {
     "senza lucido": (0.0, 1, 1.0), "marmo": (0.35, 14, 0.8),
     # l'oro annerito delle cornici: col lucido dell'ottone, accanto a una lampada una cornice intera diventava bianca
     "oro vecchio": (0.3, 12, 0.6),
+    # il ferro della forgia riempie mezzo muro: col lucido del ferro delle lanterne sarebbe uno specchio
+    "ferro battuto": (0.22, 10, 1.2),
 }
 SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # La faccia di un muro non è verticale pura: nella vista di tre quarti la riga di schermo di un pixel di faccia somma la
@@ -2520,6 +2926,23 @@ PEZZI_LUCE = {1: [  # il giardino
     ("uscita_lanterna_*", None, "ferro", True, False),
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
     ("Objects/object_passable_1", "tutto", "galleria", False, False),
+], 5: [  # la forgia: mattoni anneriti e ferro chiodato
+    ("RandomWalls/wall_vertical_*", "tutto", "forgia", False, False),
+    ("RandomWalls/wall_horizontal_*", ("righe", CIMA_MURO), "forgia", False, True),
+    ("RandomPillars/pillar_*", ("righe", CIMA_MURO), "forgia", False, False),
+    ("SpecialWalls/wall_special_*", ("righe", CIMA_MURO), "forgia", False, False),
+    ("wall_horizontal_breakable*", ("righe", CIMA_MURO), "forgia", False, False),
+    ("wall_horizontal_broken", ("righe", CIMA_MURO), "forgia", False, False),
+    ("wall_vertical_br*", "tutto", "forgia", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("wall_ingresso_*", None, "forgia", False, False),
+    ("IngressoChiusura/wall_ingresso_chiusura_*", None, "forgia", False, False),
+    ("wall_uscita_*", None, "forgia", False, False),
+    ("UscitaApertura/wall_uscita_apertura_*", None, "forgia", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+    ("Objects/Brazier/brazier", None, "senza lucido", True, False),
+    ("Objects/object_unpassable_1", None, "forgia", True, False),
+    ("Objects/object_passable_1", "tutto", "forgia", False, False),
 ]}
 
 
@@ -2540,6 +2963,11 @@ def materiale_luce(c, base: str) -> str:
         if b < r * .4 and g > r * .6 and lum > 70:  # il viso dei ritratti ha più blu
             return "oro vecchio"
         return "senza lucido" if r > g * 3 else "legno"
+    if base == "forgia":  # il ferro è grigio-bruno, il cotto e la ruggine hanno molto più rosso; la brace è luce
+        if r > 170 and r > b + 90:
+            return "fiamma"
+        # l'intonaco del muro fragile, la sabbia del sacco e il cuoio sono opachi come il cotto
+        return "pietra" if r > g * 1.45 or (r > b + 35 and lum > 70) else "ferro battuto"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
         return "marmo" if r > g + 40 and lum < 100 else "pietra"
     if base == "porta-atrio":  # ingresso e uscita dell'atrio: calcare, zoccolo di marmo, battenti di legno, ferro e ottone
@@ -2599,7 +3027,7 @@ def fughe(im: Image.Image, pietra: list[list[bool]]) -> list[list[bool]]:
 
 
 # Le basi che materiale_luce divide in più materiali: quale dei loro è la pietra dei mattoni.
-MATTONI_DELLA_BASE = {"calcare": "pietra"}
+MATTONI_DELLA_BASE = {"calcare": "pietra", "forgia": "pietra"}
 
 
 def luce_pezzo(im: Image.Image, cima, base: str, mattoni: bool = False) -> tuple[Image.Image, Image.Image]:
@@ -2690,6 +3118,8 @@ def luce(cartella: Path) -> None:
                 radice = file_normal.with_name(file_normal.name[:-len("_normal.png")])
                 stati = sorted(radice.parent.glob(radice.name + "_*.png"))
                 stati = [p for p in stati if not p.stem.endswith(("_normal", "_spec"))]
+                if not stati and radice.with_name(radice.name + ".png").exists():  # un oggetto con uno stato solo
+                    stati = [radice.with_name(radice.name + ".png")]
                 if not stati:
                     raise SystemExit(f"{file_normal}: manca il disegno")
                 coppie.append((stati, radice))
@@ -2792,6 +3222,8 @@ if __name__ == "__main__":
         muri_atrio(Path(sys.argv[2]), sys.argv[3], sys.argv[4:] == ["zoccolo"])
     elif len(sys.argv) == 3 and sys.argv[1] == "galleria":
         galleria(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "forgia":
+        forgia(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "marmo":
         marmo(Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "neve":

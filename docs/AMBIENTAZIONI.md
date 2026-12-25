@@ -17,7 +17,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | 2 | Il cortile del castello | 2 | nessuno nuovo | neve, lastricato di pietra grigia, muretti innevati, facciata di pietra del castello, portone di legno scuro | `#dfe8f0` `#a59f8f` `#6b6a66` `#3b2a20` |
 | 3 | Il corridoio dei passi | 3-6 | Zombie: obbedire | marmo a scacchiera crema e vino col solco consumato, calcare a corsi, panche e scarpe di bambino | `#beb3a5` `#510914` `#b5a48d` `#554c41` `#371415` |
 | 4 | La galleria degli antenati | 7-8 | Scheletro: essere guardati | ritratti, damasco, noce, oro annerito | `#7a6a3a` `#4a1f26` `#4c4e55` `#1e1b1f` |
-| 5 | La forgia | 9-10 | Taurus: la rabbia | ferro, catene, incudini, pesi, mattoni crepati | `#8c4a2a` `#6e3b25` `#3f4146` `#19181a` |
+| 5 | La forgia | 9-10 | Taurus: la rabbia | lastre di ferro, terra nera di carbone, mattoni anneriti, refrattario chiaro, incudini, catene | `#6a5a52` `#5a2a22` `#433c3b` `#7d6f52` `#19181a` |
 | 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
 | 7 | Il deposito della cera | 14-18 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
 | 8 | Il Ventre del Padre | 19-20 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
@@ -158,16 +158,23 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 **La critica.** Statue di uomini dai muscoli enormi, crepate; armi alle pareti; sui muri fragili «ZITTO» e «FORTE». Il Taurus è dove porta tutto questo: forza senza direzione.
 
-- **Pavimento**: lastre di ferro chiodate su terra battuta annerita
-- **Muri**: mattoni anneriti dal fumo, rastrelliere di attrezzi e armi
-- **Pilastri**: colonne di ghisa, incudini su ceppi
-- **Muri speciali**: grata della fucina, rastrelliere di armi aperte fra due stanze
-- **Muro fragile**: una parola sola, corta e in maiuscolo, larga quasi quanto il muro («ZITTO», «FORTE»): a questa grana una
-  frase non si legge. Il modello disegna il muro con un campo liscio, le lettere le incide il codice
-- **Ingresso e uscita**: grate di ferro a saracinesca
-- **Ostacoli**: pesi, catene appese, sacchi di sabbia per allenarsi, mantici
-- **Bracieri**: le fucine, con brace arancio viva
-- **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli
+- **Pavimento**: lastre di ferro chiodate di misure diverse, posate su terra battuta nera, con pezzi di carbone e scaglie di
+  ferro; dove una lastra manca, mattoni refrattari chiari da focolare. Niente mattoni rossi a terra: col rosso anche lì,
+  pavimento e muro si confondevano (scelta di Francesco)
+- **Muri**: mattoni rosso scuro anneriti dal fumo, con una fascia di ferro chiodata in alto e uno zoccolo basso di lamiere;
+  cima e massa di lastre di ferro
+- **Pilastri**: colonne squadrate di ferro battuto
+- **Muri speciali** (solo quelli che i livelli 9-10 usano): 1 la rastrelliera con spada, ascia e mazza; 4 la statua crepata di
+  un uomo dai muscoli enormi, in una nicchia; 5 il sacco da allenamento sfondato dai pugni, con la sabbia che cola
+- **Muro fragile**: mattoni accesi e una parola sola, corta e in maiuscolo, larga quasi quanto il muro: a questa grana una
+  frase non si legge. Sono due pezzi dell'editor, Fragile («ZITTO») e Fragile 2 («FORTE»). Il modello disegna il muro con un
+  campo liscio, le lettere le incide il codice: chiare come brace su intonaco annerito, perché nella luce rossa del
+  muro le lettere scure non si leggevano
+- **Ingresso e uscita**: saracinesche che salgono e scendono dietro l'arco: a sbarre l'ingresso, di lastre quasi nere l'uscita,
+  dove le catene si leggono. Ai lati, coppe di ferro con la fiamma scoperta
+- **Ostacoli**: l'incudine sul ceppo; passabile, una catena spezzata col peso
+- **Bracieri**: cesti di ferro pieni di brace, con la fiamma arancio e gialla: il rosso è del muro fragile
+- **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli: da fare
 
 ### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
 

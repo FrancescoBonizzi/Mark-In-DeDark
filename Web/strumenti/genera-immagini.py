@@ -1414,6 +1414,145 @@ def prompt_oggetto_galleria(nome: str) -> str:
             "gallery of an old castle: " + cosa + ". " + OGGETTO_GALLERIA.format(largo=largo, lato=lato))
 
 
+# Ambientazione 5, la forgia (scheda in docs/AMBIENTAZIONI.md): dove i padri forgiano la forza. Prefisso «a5-». Il pavimento si
+# genera come materiale, un pezzo solo senza giunture, e lastre, mattoni e chiodi li compone il codice, come il marmo
+# dell'atrio e il parquet della galleria.
+A5_MATERIALI = {
+    "ferro": "one single thick plate of old WROUGHT IRON, warm grey-brown, hammered by hand and worn by heavy boots, with "
+             "soft irregular patches of brown rust and a few pale scuffs. No rivets, no bolts, no joints, no edges",
+    "terra": "the BEATEN EARTH floor of an old smithy: hard packed dark earth, blackened by charcoal dust and grey ash, with "
+             "scattered crumbs of black coal and dull blue-grey flakes of iron scale pressed into it, slightly uneven, trodden flat. No "
+             "stones, no pebbles, no grass, no cracks, no tiles, no footprints",
+    "refrattario": "one single piece of old FIRECLAY, the pale refractory clay that lines a hearth: dusty buff and ochre-grey, "
+                   "baked and stained by grey ash and a few soft sooty clouds. No red, no mortar, no joints, no bricks pattern",
+}
+A5_MATERIALE = (
+    "Pixel art texture for a dark top-down adventure game, seen from straight above: the flat face of {cosa}, filling the "
+    "whole image edge to edge, with no border and no frame. Evenly lit with NO reflections, NO highlights, NO light "
+    "gradient: the game adds the light itself. Mid tones, never black. Calm: it is a floor, not a centerpiece. VERY FINE "
+    "pixel art, drawn exactly as if the whole image were only 72 pixels wide and 72 pixels tall, then scaled up: every "
+    "single pixel is a perfect square of one flat color about 14 image pixels wide. No outline, no gradients, no "
+    "dithering, no anti-aliasing, no blur, no text."
+)
+
+# I muri: sagoma e misure del muro dell'atrio, come nella galleria. Il rosso vivo è solo del muro fragile, quindi qui i
+# mattoni sono spenti dalla fuliggine.
+A5_MURI = {
+    "fasce": "built of old SOOT-BLACKENED BRICKS, dark brown-red bricks laid in regular courses, and held together by TWO "
+             "thick horizontal bands of dark wrought iron with big round rivets, one right under the top band and one at the "
+             "foot of the wall; the dark band on top is made of thick dark iron plate",
+    "lamiere": "covered in its lower half by big plates of dark wrought IRON, exactly three plates across the piece, "
+               "overlapping, with big round rivets along their edges and brown rust in the corners; the upper half is old "
+               "soot-blackened dark brown-red bricks laid in regular courses; the dark band on top is thick dark iron plate",
+}
+
+
+def prompt_muro_forgia(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of "
+            "a stone wall of an old castle, with a dark band on top (the top of the wall seen from above). Redraw it as "
+            "a piece of the wall of the FORGE of the same castle, " + A5_MURI[nome] + ". No pale stone, no marble, no "
+            "tools, no fire, no glowing embers, no light from inside. The dark band on top stays in the same place and just "
+            "as tall. " + VOLUME + "Keep EXACTLY the size and the position of the piece. The piece repeats side by side with "
+            "itself: what leaves its right edge comes back on its left edge. " + GRANA_72)
+
+
+def muro_forgia() -> Image.Image:
+    return rifatto("Grounds/ambientazione5/RandomWalls/wall_horizontal_1", sfondo=MAGENTA)()
+
+
+OGGETTO_FORGIA = ("Same style, palette and level of detail as the reference image (a wall of the same forge: soot-blackened "
+                  "brick and dark wrought iron). " + VOLUME + "The object is small in the image, about {largo} of the image "
+                  "{lato}, centered, with empty space all around. Chunky pixel art: every pixel a perfect square of one flat "
+                  "color, about 10 image pixels wide. No outline, no gradients, no dithering, no anti-aliasing, no blur, no "
+                  "text, no wall, no floor, no shadow, no light halo, fully transparent background.")
+# La fiamma del braciere è arancio e gialla, mai rossa: la luce rossa è il segno del muro fragile.
+A5_OGGETTI = {
+    "lucina": ("a standing iron FORGE BRAZIER, as tall as a child: a deep round basket of thick dark wrought iron bars on three "
+               "sturdy legs, heaped with coals, and above them ONE big lively flame, bright yellow at the heart and orange at "
+               "the tips, one third of the whole height", "HALF", "height"),
+    "object_unpassable_1": ("a big heavy blacksmith's ANVIL of dark worn iron with a pale polished top face and a pointed horn on "
+                            "the left, standing on a thick round stump of old oak bound by an iron hoop; a heavy hammer lies "
+                            "across the top", "HALF", "width"),
+    "object_passable_1": ("a broken heavy CHAIN of dark iron with big thick links lying on the floor in a loose curve, seen from "
+                          "above at three-quarter view, with an open iron shackle at one end, small as a child's wrist, and a "
+                          "round iron weight at the other", "HALF", "width"),
+    "lanterna": ("a small iron CAGE LAMP, the kind bolted beside a workshop door: a small riveted wall plate on the left, a short "
+                 "thick iron arm going to the right, and at its end a little open iron cup with a warm orange-yellow flame, big "
+                 "and bright. No glass", "A QUARTER", "height"),
+}
+
+
+def prompt_oggetto_forgia(nome: str) -> str:
+    cosa, largo, lato = A5_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the forge of an "
+            "old castle: " + cosa + ". " + OGGETTO_FORGIA.format(largo=largo, lato=lato))
+
+
+def prompt_pezzo_forgia(cosa: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of the "
+            "wall of the forge of an old castle: a dark iron band on top (the top of the wall seen from above), a riveted iron "
+            "strap, courses of soot-blackened red-brown bricks, a low skirting of dark iron plates at the foot. Draw the SAME "
+            "piece with " + cosa + ". " + VOLUME + "Keep EXACTLY the dark top band, the bricks, the iron skirting, the size and "
+            "the position of the piece, and keep everything unchanged near the left and right edges, so pieces join side by "
+            "side. " + GRANA_72)
+
+
+# I muri speciali che i livelli 9 e 10 usano, coi numeri che hanno nei `.mark`. Niente luce né brace: la luce rossa è solo
+# del muro fragile.
+A5_SPECIALI = {
+    "1": "a big WEAPON RACK hanging on the bricks, exactly centered, two thirds of the piece wide: a dark oak board with iron hooks "
+         "holding only THREE big weapons side by side, hanging vertically and clearly separate: a broad sword, a heavy "
+         "double-bladed axe in the middle, a spiked mace. Pale worn steel that stands out clearly against the dark bricks",
+    "4": "a deep arched NICHE in the bricks, exactly centered, half of the piece wide and as tall as the bricks and the skirting, "
+         "and inside it the pale grey stone STATUE of a hugely muscular bare-chested MAN, seen from the front from the knees up, "
+         "arms bent showing enormous biceps, tiny head with a big moustache, broad shoulders that fill the niche. The statue is "
+         "CRACKED: one big black crack runs across the chest from shoulder to hip, and one forearm has broken off. Simple big "
+         "shapes, pale stone that stands out against the black niche. No loincloth details, plain stone trousers",
+    "5": "a big leather TRAINING SANDBAG hanging in front of the bricks from a short thick iron chain fixed to the top strap, "
+         "exactly centered, one third of the piece wide: worn brown leather with two iron hoops, deeply dented by punches in the "
+         "middle and TORN there, with a stream of pale sand running out of the tear; on the bricks on both sides of the bag, "
+         "a few bricks smashed in by fists",
+}
+# Il muro fragile: il modello lascia liscio il campo della parola, le lettere le incide il codice.
+A5_FRAGILE = (
+    "its middle part walled up badly long ago: between the two ends of the piece, which stay EXACTLY as they are (each one sixth of "
+    "the width), the iron band on top, the strap and the skirting are missing, and there is only a thin crumbling patch of old "
+    "loose bright orange-red bricks, laid crooked, a little lower than the rest of the wall, with ragged top. Across the middle of "
+    "the patch, as wide as the patch and one third of the height of the piece, a flat smooth slab of old pale dusty PLASTER, "
+    "completely blank and even, with no marks. All around the slab the joints between the loose bricks are open CRACKS that "
+    "GLOW hot orange from embers inside the wall"
+)
+# Un pilastro a ogni angolo dei muri: una colonna di ghisa squadrata.
+A5_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the first image is only the shape "
+               "to keep, a narrow square pillar. Redraw it with EXACTLY the same silhouette, size and position as a heavy "
+               "square PILLAR of dark wrought iron, the kind that holds up the corner of a wall in the forge of the second "
+               "image: the same dark iron band on top as the wall, just as tall; under it the same riveted iron strap; a plain "
+               "shaft of thick iron plate with a raised edge on each side and only two pairs of big rivets; at the foot a "
+               "square iron base as tall as the skirting of the wall, with a little brown rust. Sober. Same colors and pixel size as "
+               "the second image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
+# Ingresso e uscita: due saracinesche che salgono nell'arco (`pulisci-immagini.py`, `saracinesca`). Le lastre dell'uscita sono quasi
+# nere perché catene di ruggine e lucchetto d'ottone ci si leggano sopra; oltre le sbarre dell'ingresso c'è il nero.
+A5_PORTE = {
+    "wall_ingresso_closed": "The two jambs are dark soot-blackened brick pillars with iron corner straps and big rivets, joined on "
+                            "top by a low heavy arch of dark iron. Between them an iron PORTCULLIS, lowered down to the ground: "
+                            "exactly five thick square vertical bars ending in points at the bottom, crossed by exactly four thick "
+                            "horizontal bars, with a round rivet at every crossing; through the big square gaps between the bars "
+                            "only pure black #000000 darkness",
+    "wall_uscita_closed": "The two jambs are huge riveted beams of dark wrought iron with rust in the corners, joined on top by a "
+                          "massive low iron arch with big round rivets. Between them a solid GATE that slides upward, lowered "
+                          "down to the ground: one single slab made of three wide horizontal plates of nearly BLACK iron, one "
+                          "above the other, each with a row of big rivets along its top edge; plain and dark, no handle, no lock, "
+                          "no chain, no gaps",
+}
+
+
+def prompt_porta_forgia(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the forge of an old castle: a "
+            "great gateway in the wall. Keep EXACTLY the silhouette, size and position of the first image, which is only the "
+            "shape to keep: the two jambs, the arch on top, the doorway between them. " + A5_PORTE[nome] + ". No wood, no pale "
+            "stone, no fire, no light. The brick and the iron like the wall of the second image. " + VOLUME + GRANA_72)
+
+
 # id -> (prompt, formato, immagini di riferimento). Con riferimenti la chiamata è un edit.
 # Le scene dei menu (22/12/2026): illustrazioni intere, non sprite. La grezza scelta diventa
 # public/assets/images/menu/<nome>.webp (qualità 88) senza riportarla alla griglia: ha più dettaglio del gioco, apposta.
@@ -1587,6 +1726,15 @@ ASSET = {
        for n, scelta in (("wall_ingresso_closed", "20261224-162714-1.png"),
                          ("wall_uscita_closed", "20261224-162708-1.png"))},
     **{f"a4-oggetto-{n}": (prompt_oggetto_galleria(n), "1024x1024", [muro_galleria]) for n in A4_OGGETTI},
+    **{f"a5-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A5_MATERIALI.items()},
+    **{f"a5-muro-{n}": (prompt_muro_forgia(n), "1024x1024",
+                        [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A5_MURI},
+    **{f"a5-speciale-{n}": (prompt_pezzo_forgia(v), "1024x1024", [muro_forgia]) for n, v in A5_SPECIALI.items()},
+    "a5-fragile-intero": (prompt_pezzo_forgia(A5_FRAGILE), "1024x1024", [muro_forgia]),
+    "a5-pilastro": (A5_PILASTRO, "1024x1024", [sagoma_pilastro, muro_forgia]),
+    **{f"a5-porta-{n}": (prompt_porta_forgia(n), "1024x1024", [pezzo_pixel_72(n), muro_forgia]) for n in A5_PORTE},
+    **{f"a5-oggetto-{n}": (prompt_oggetto_forgia(n), "1024x1024", [muro_forgia]) for n in A5_OGGETTI},
     "trappola-lastra": (TRAPPOLA, "1024x1024",
                         [rifatto("crepata", sfondo=MAGENTA, cartella=RIFERIMENTI / "trappola")]),
     "trappola-pozzo": (TRAPPOLA_POZZO, "1024x1024", [rifatto("Grounds/trap/trap_1", sfondo=MAGENTA)]),
@@ -1679,16 +1827,16 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
     except urllib.error.HTTPError as e:
         errore = json.loads(e.read() or b"{}").get("error") or {}
         # Credito finito: va riconosciuto, non ritentato.
-        if errore.get("code") in ("insufficient_quota", "billing_hard_limit_reached"):
+        if errore.get("code") in ("insufficient_quota", "billing_hard_limit_reached", "credit_balance_exhausted"):
             raise SystemExit(f"CREDITO ESAURITO ({errore.get('code')}): {errore.get('message')}")
         raise SystemExit(f"Errore HTTP {e.code}: {errore.get('code')} {errore.get('message')}")
 
 
 # Gli id di pavimento, sentiero e texture di pietra (anche con il prefisso di un'ambientazione, «aN-») sono immagini
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
-# speciali e porte sono pieni solo negli interni (atrio e galleria), dove il magenta segna il trasparente; il cancello del giardino
+# speciali e porte sono pieni solo negli interni (atrio, galleria, forgia), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a5-(materiale|muro|speciale|fragile|pilastro|porta)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

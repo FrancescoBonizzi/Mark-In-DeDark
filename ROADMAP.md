@@ -8,7 +8,7 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Prossimo passo
 
-**La grafica delle ambientazioni dalla 5 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
+**La grafica delle ambientazioni dalla 6 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
 Francesco il 24/12/2026: i pezzi da disegnare si contano da lì. Suoni, musica e segnale del muro fragile sono approvati.
 
 ## Decisioni prese
@@ -85,7 +85,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
     dell'ambientazione, piazzabili dall'editor; il solco è dipinto lungo il percorso dei livelli 3-6
   - [x] 4 · La galleria degli antenati, livelli 7-8 (24/12/2026): tutta di damasco e noce, senza pietra; gli ostacoli
     della scheda non sono disegnati, perché i suoi livelli non ne hanno
-  - [ ] 5 · La forgia
+  - [x] 5 · La forgia, livelli 9-10 (25/12/2026): ferro sulla terra nera di carbone, saracinesche, muri fragili con una parola
+    incisa; disegnati solo i muri speciali che i suoi livelli usano (1, 4 e 5)
   - [ ] 6 · Le celle del silenzio
   - [ ] 7 · Il deposito della cera
   - [ ] 8 · Il Ventre del Padre
