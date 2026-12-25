@@ -45,6 +45,11 @@ export class SpriteAnimation {
         }
     }
 
+    /** Parte da un punto qualunque del ciclo, così due oggetti uguali non si muovono insieme. */
+    startAnywhere(): void {
+        this._frameIndex = Math.floor(Math.random() * this.frames.length);
+    }
+
     reset(): void {
         this._elapsed = 0;
         this._frameIndex = 0;

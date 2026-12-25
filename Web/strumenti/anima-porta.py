@@ -1,10 +1,10 @@
 """Anima gli oggetti fermi con Retro Diffusion, come le morti dei personaggi: cancello che si chiude, catene che cadono,
-nastrino che luccica.
+nastrino che luccica, fuoco del braciere.
 
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene | nastrino
+    animazione: cancello | catene | nastrino | braciere-forgia
 
 Il primo fotogramma è il pezzo in strumenti/riferimenti/ (il cancello aperto; il cancello del giardino con le
 catene arrugginite, comuni a tutte le uscite; il nastrino dei ricordi segreti). Retro Diffusion ridisegna tutto il riquadro
@@ -42,6 +42,13 @@ ANIMAZIONI = {
                  "slowly along the satin from the left loop to the right end, then a tiny white four-pointed star "
                  "sparkles once on the loop and fades away; the ribbon never moves and never changes shape, no glow, no "
                  "smoke, no camera move"),
+    # La fiamma nuda del braciere: del foglio si tiene solo il fuoco (`pulisci-immagini.py forgia`).
+    "braciere-forgia": ("braciere/forgia.png",
+                        "front view of a standing iron forge brazier full of coals with a lively open fire burning in it; the flames "
+                        "dance and lick upward, tongues of fire rise, bend left and right, split and shrink back, always "
+                        "burning, a seamless loop: the last frame flows into the first; bright yellow heart, orange tips, never red; the "
+                        "iron basket, the coals and the three legs stay perfectly still, no smoke, no glow, no halo, no background, no "
+                        "camera move"),
 }
 
 

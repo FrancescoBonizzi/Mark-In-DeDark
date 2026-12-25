@@ -482,6 +482,61 @@ def lucina(sorgente: Path, cartella: Path) -> None:
         ombra.save(ombre / f"brazier_shadow_{n}.png")
 
 
+FUOCO_FOTOGRAMMI = 8  # il foglio di Retro Diffusion è di 16, ma dal nono ricomincia da capo
+
+
+def fuoco(sorgente: Path, foglio: Path, cartella: Path) -> None:
+    """Dopo `lucina`, per un braciere a fiamma nuda: i fotogrammi col fuoco che si muove, preso dal foglio di Retro Diffusion
+    (`anima-porta.py genera braciere-…`). Il foglio ridisegna anche il ferro, che tremolerebbe: dal foglio viene solo il fuoco,
+    il resto è la lucina pulita. La normal copre solo ciò che è pieno in ogni fotogramma: dove la fiamma a volte non c'è si
+    vede il muro, e stampata lì la sua normal vi lascerebbe una fiamma scura."""
+    im, sh = Image.open(sorgente).convert("RGBA"), Image.open(foglio).convert("RGBA")
+    largo, alto = sh.width // 4, im.height
+    if sh.height % alto or largo < im.width:
+        raise SystemExit(f"{foglio}: atteso un foglio a 4 colonne alto un multiplo di {alto}, trovato {sh.size}")
+    dx = (largo - im.width) // 2
+    fr = [sh.crop((i % 4 * largo + dx, i // 4 * alto, i % 4 * largo + dx + im.width, (i // 4 + 1) * alto))
+          for i in range(FUOCO_FOTOGRAMMI)]
+    orlo = max(y for y in range(alto) for x in range(im.width) if im.getpixel((x, y))[0] > 200 and im.getpixel((x, y))[1] > 110)
+    e_fuoco = lambda c: c[3] > 0 and c[0] > 170 and c[1] > 60 and c[0] > c[2] + 60
+    puliti = []
+    for f in fr:
+        out = im.copy()
+        for y in range(orlo + 1):
+            for x in range(im.width):
+                c = f.getpixel((x, y))
+                if e_fuoco(c):
+                    out.putpixel((x, y), c)
+                elif e_fuoco(im.getpixel((x, y))):  # dietro la fiamma: ciò che si vede quando si sposta, o niente
+                    dietro = [g.getpixel((x, y)) for g in fr if g.getpixel((x, y))[3] and not e_fuoco(g.getpixel((x, y)))]
+                    out.putpixel((x, y), min(dietro, key=luminanza) if dietro else (0, 0, 0, 0))
+        puliti.append(out)
+    fermo = im.copy()
+    for y in range(alto):
+        for x in range(im.width):
+            if any(p.getpixel((x, y))[3] == 0 for p in puliti):
+                fermo.putpixel((x, y), (0, 0, 0, 0))
+    normal = normal_dalla_sagoma(fermo)
+    # la fiamma fuori dalla normal prende la luce come il muro che ha dietro
+    muro = normal.copy()
+    k = (FACCIA[0] ** 2 + FACCIA[1] ** 2) ** .5
+    for y in range(alto):
+        for x in range(im.width):
+            if normal.getpixel((x, y))[3] == 0:
+                muro.putpixel((x, y), codifica_normal(0, FACCIA[0] / k, FACCIA[1] / k) + (255,))
+    guadagno = guadagno_della_lucina(muro)
+    oggetti = cartella / "Objects" / "Brazier"
+    for f in oggetti.glob("brazier_lit_*.png"):
+        f.unlink()
+    for n, p in enumerate(puliti, 1):
+        for y in range(alto):
+            for x in range(im.width):
+                c = p.getpixel((x, y))
+                p.putpixel((x, y), tuple(min(255, round(v / max(1.0, guadagno[y][x]))) for v in c[:3]) + (c[3],))
+        p.save(oggetti / f"brazier_lit_{n}.png")
+    normal.save(oggetti / "brazier_normal.png")
+
+
 CELLA = 72  # una cella del pavimento in pixel di gioco a 960×540
 BORDO_GREZZA = 8  # genera-immagini.py incolla la cella di riferimento a 8 pixel dal bordo della tela da 1024
 
@@ -1588,6 +1643,7 @@ SCRITTA_BRACE = ((255, 176, 70), (255, 206, 104))  # le lettere, bordo e cuore
 FORGIA_PORTE = {"ingresso": "a5-porta-wall_ingresso_closed/20261225-175741-1.png",
                 "uscita": "a5-porta-wall_uscita_closed/20261225-175737-1.png"}
 FORGIA_LUCINA = "a5-oggetto-lucina/20261225-173954-3.png"
+FORGIA_FUOCO = "porte-rd/braciere-forgia-20261225-184811-9185192e.png"
 FORGIA_LANTERNA = "a5-oggetto-lanterna/20261225-173952-1.png"
 # Le varianti dell'oggetto a terra: il gioco ne sceglie una dalla posizione
 FORGIA_CATENE = {1: "a5-oggetto-terra-catena-orso/20261225-183239-2.png", 2: "a5-oggetto-terra-catena-scarpa/20261225-183235-2.png"}
@@ -1707,7 +1763,7 @@ def forgia(cartella: Path) -> None:
     grezze = Path(__file__).resolve().parent / ".grezze"
     ricomponi(cartella, 5, [*FORGIA_FERRO, *FORGIA_TERRA, *FORGIA_REFRATTARIO, FORGIA_MURO, *(z[0] for z in FORGIA_ZOCCOLI),
                             FORGIA_PILASTRO, *FORGIA_SPECIALI.values(), FORGIA_FRAGILE, *FORGIA_SCRITTE, *FORGIA_PORTE.values(),
-                            FORGIA_LUCINA, FORGIA_LANTERNA, *FORGIA_CATENE.values(), *FORGIA_ARREDI.values()])
+                            FORGIA_LUCINA, FORGIA_FUOCO, FORGIA_LANTERNA, *FORGIA_CATENE.values(), *FORGIA_ARREDI.values()])
     pavimento_forgia(cartella)
     cime_forgia(cartella)
     muri_forgia(cartella)
@@ -1728,6 +1784,7 @@ def forgia(cartella: Path) -> None:
         fragile_forgia(cartella, Path(t) / "fragile.png", scritte)
         oggetto(grezze / FORGIA_LUCINA, Path(t) / "lucina.png", 52, (48, 80), 64)
         lucina(Path(t) / "lucina.png", cartella)
+        fuoco(Path(t) / "lucina.png", grezze / FORGIA_FUOCO, cartella)
         lanterna = Path(t) / "lanterna.png"
         oggetto(grezze / FORGIA_LANTERNA, lanterna, 24, (32, 32), 28)
         Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # la fiamma verso il muro, come nella galleria
@@ -3179,8 +3236,8 @@ def luce(cartella: Path) -> None:
                     for x in range(im.width):
                         if pa[x, y][3] >= 128 and ps[x, y][3] == 0:
                             ps[x, y] = (0, 0, 0, 255)
-            if radice.name.startswith("uscita_lanterna_"):
-                # come la normal (`lanterna_portone`): dove al minimo non c'è niente si vede il muro, e il riflesso è il suo
+            if radice.name.startswith("uscita_lanterna_") or radice.name == "brazier":
+                # come la normal (`lanterna_portone`, `fuoco`): dove a volte non c'è niente si vede il muro, e il riflesso è il suo
                 pn = Image.open(radice.with_name(radice.name + "_normal.png")).convert("RGBA").load()
                 for y in range(im.height):
                     for x in range(im.width):

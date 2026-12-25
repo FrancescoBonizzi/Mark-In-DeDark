@@ -174,9 +174,11 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Ingresso e uscita**: saracinesche che salgono e scendono dietro l'arco: a sbarre l'ingresso, di lastre quasi nere l'uscita,
   dove le catene si leggono. Ai lati, coppe di ferro con la fiamma scoperta
 - **Ostacoli**: nessuno, un'incudine che ferma i passi non si capiva. Arredi a muro: il banco del fabbro (1) e tre armature
-  complete da bambino, con l'elmo coi baffi (2). Passabile: una catena coi ceppi, in due varianti che il gioco sceglie dalla
+  complete da bambino, con l'elmo coi baffi (2). Sono larghi quanto la cella: vanno al centro di una parete, mai accanto a
+  un muro perpendicolare o a un pilastro, che coprirebbero. Passabile: una catena coi ceppi, in due varianti che il gioco sceglie dalla
   posizione, attorno a un orso di pezza o alla caviglia di uno scarponcino rosso
-- **Bracieri**: cesti di ferro pieni di brace, con la fiamma arancio e gialla: il rosso è del muro fragile
+- **Bracieri**: cesti di ferro pieni di brace, con la fiamma arancio e gialla: il rosso è del muro fragile. La fiamma è nuda,
+  quindi si muove davvero (8 fotogrammi di Retro Diffusion), la sua luce trema e ne salgono faville
 - **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli: da fare
 
 ### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
