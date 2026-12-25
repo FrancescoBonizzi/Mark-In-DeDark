@@ -115,7 +115,7 @@ let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
-/** Le faville dei bracieri a fiamma nuda: solo nella forgia, altrove il fuoco è una candela o sta dietro un vetro. */
+/** Le faville dei bracieri a fiamma nuda: solo nella forgia, le altre ambientazioni rifatte hanno candele o vetri. */
 let brazierSparks: BrazierSparksParticleSystem | null = null;
 /** Ogni quanto, in media, un braciere fa una favilla. */
 const BRAZIER_SPARK_MS = 220;
@@ -390,7 +390,9 @@ export async function initGame(
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
 
-    if (levelConfig.ambientazioneId === FORGE_ID) brazierSparks = new BrazierSparksParticleSystem(camera);
+    if (levelConfig.ambientazioneId === FORGE_ID) {
+      brazierSparks = new BrazierSparksParticleSystem(camera, shadowSystem.worldIndicatorsContainer);
+    }
 
     const fragileWalls = grid.allWalls.filter((w) => w instanceof WallBreakable);
     if (fragileWalls.length > 0) {

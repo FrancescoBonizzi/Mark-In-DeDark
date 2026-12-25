@@ -48,7 +48,8 @@ export class BrazierLit {
         const gruppo = getAmbientazioneTextures(sheets, ambientazioneId, nomi);
         const brazierFrames = gruppo.slice(0, flames);
         this._animation = new SpriteAnimation(brazierFrames, [], FRAME_DURATION_MS, true);
-        this._animation.startAnywhere();
+        const start = Math.floor(Math.random() * flames);
+        this._animation.startAt(start);
 
         this._sprite = new Sprite(this._animation.currentFrame);
         this._sprite.anchor.set(0.5);
@@ -63,6 +64,8 @@ export class BrazierLit {
         // (always pure black). On the ground layer, AlphaBlend with alpha=0.8 shows 20% of the illuminated floor.
         const shadowFrames = gruppo.slice(flames, flames + 7);
         this._shadowAnimation = new SpriteAnimation(shadowFrames, [], FRAME_DURATION_MS, true);
+        // Nel braciere comune ogni ombra è disegnata per il suo fotogramma di fiamma.
+        this._shadowAnimation.startAt(start);
 
         this._shadowSprite = new Sprite(this._shadowAnimation.currentFrame);
         this._shadowSprite.anchor.set(0.5);

@@ -13,8 +13,6 @@ export interface PerspectiveEffect {
 
 abstract class ParticleSystem {
 
-    protected readonly _camera: Camera;
-
     private _activeParticles: Particle[];
     protected _freeParticles: Particle[];
 
@@ -55,7 +53,6 @@ abstract class ParticleSystem {
             .map(() => new Particle(camera, textureBlendMode));
 
         this._freeParticles = [...this._activeParticles];
-        this._camera = camera;
     }
 
     public update(time: Ticker) {
@@ -145,8 +142,8 @@ abstract class ParticleSystem {
     }
 
     dispose() {
-        this._freeParticles.forEach(p => this._camera.removeFromWorld(p.sprite));
-        this._activeParticles.forEach(p => this._camera.removeFromWorld(p.sprite));
+        this._freeParticles.forEach(p => p.sprite.removeFromParent());
+        this._activeParticles.forEach(p => p.sprite.removeFromParent());
         this._freeParticles = [];
         this._activeParticles = [];
     }
