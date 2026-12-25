@@ -51,9 +51,20 @@ Chi è Mark, perché è laggiù e cosa sono i mostri: `docs/STORIA.md`. I testi 
 
 Il buio è uno strumento di tensione, narrativo ed estetico, il senso del gioco è capire le meccaniche e superare i mostri, non cercare le cose in un labirinto cieco. Usa luci ambientali (bracieri) per illuminare i punti di riferimento, strade, bivi importanti.
 
+Dalla cella di partenza si vede almeno un braciere nella direzione giusta, e così dove la strada gira e al buio non si capisce dove va. Si controlla giocando al buio, non sulla mappa dell'editor: lo schermo mostra circa 13 × 7 celle.
+
 Il buio dev'essere sempre attraversabile, non tutta la mappa.
 
 Eviterei vicoli ciechi se non sono stanze in cui c'è da prendere qualcosa.
+
+### Gli addobbi
+
+- Un livello è arredato lungo tutta la strada, non solo all'inizio.
+- Gli addobbi si attraversano. Per chiudere una cella si usa un blocco di muro, non un oggetto.
+- Un arredo a muro è largo quanto la cella: sta al centro di una parete, mai accanto a un muro perpendicolare o a un pilastro, che coprirebbe. Dove non c'è posto va un muro speciale, col disegno al centro.
+- Fra due pilastri un muro speciale si vede solo al centro: ci va un disegno stretto, o il muro resta normale.
+- Niente addobbi su testi, chiave, candele e ricordi, né davanti a un muro fragile.
+- Un addobbo si deve vedere: vicino a un braciere, o dove Mark ci passa accanto con la candela.
 
 ## La candela in mano è inesauribile
 

@@ -61,6 +61,12 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
 - **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»). Fa eccezione la forgia, chiusa: la luce che esce dai muri lì è solo quella dei muri fragili.
 - **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
+- **Gli addobbi si attraversano.** Un oggetto isolato che ferma i passi non si capisce (le incudini della forgia): ciò che arreda sta per terra e ci si cammina sopra, o contro il muro e ci si passa davanti. Dove il livello deve chiudere una cella, la chiude un blocco di muro. Le voci «Ostacoli» delle schede ancora da fare si leggono così: idee per oggetti a terra e arredi.
+- **Ogni addobbo racconta la critica della sua ambientazione**, e si capisce senza spiegazioni. Un oggetto generico del mestiere (sacco, rastrelliera, statua) non basta; quelli dell'addestramento sono a misura di bambino, e la misura da sola non si legge: serve accanto una cosa da bambino (l'orso nei ceppi) o la figura intera (elmo, corazza, stivali).
+- **Le scritte sui muri sono incise a mano**: storte, irregolari, una parola corta. Le disegna il modello; un carattere tipografico a codice sembra stampato.
+- **Pavimento e muro sono di materiali e tinte diversi**, o al buio si confondono. Il materiale firma dell'ambientazione torna in tutti e due, ma come inserto (le fasce di ferro fra i mattoni, i mattoni dove manca una lastra).
+- **Il rosso acceso è del muro fragile**: fiamme e luci dell'ambientazione restano su arancio, giallo o freddo.
+- **Una fiamma nuda si muove**: fotogrammi veri, luce che trema e faville. Solo una candela o una luce dietro un vetro può cambiare soltanto di luminosità.
 
 ## La critica
 
@@ -226,7 +232,7 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Muro fragile**: una parete sottile, quasi una membrana di pietra
 - **Ingresso e uscita**: varchi ad arco, come gole
 - **Ostacoli**: costole che spuntano dal pavimento, catene di piombo, l'altare della chiave
-- **Bracieri**: fuochi rossi e bassi
+- **Bracieri**: fuochi bassi (non rossi: è il colore del muro fragile)
 - **Decal**: colature di piombo, impronte di mani di bambino nella pietra
 
 ### ↺ · Il giardino in cenere (livello 21 · nessun mostro)

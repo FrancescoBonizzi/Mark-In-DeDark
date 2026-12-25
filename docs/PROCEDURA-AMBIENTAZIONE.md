@@ -50,6 +50,9 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 7. **Leggibilità a 72 pixel, e al buio**: pochi elementi e grandi, che staccano dal fondo per luminosità e tinta e non per
    forma. Uno stemma è una figura sola a tinte piatte, un volto occupa almeno metà dell'altezza del pezzo, e di un oggetto
    che ne contiene altri vince la variante coi dettagli più grossi: tre paia di scarpe erano macchioline, due si leggono.
+   Un pezzo si giudica e si propone a Francesco in uno scatto del gioco al buio, con Mark e la sua candela accanto, mai a
+   luce piena. Se al buio diventa puntini, prima si appiattisce la normal (materiale `figurine`), poi si ridisegna.
+   Che cosa disegnare e cosa no lo dicono le regole comuni di `AMBIENTAZIONI.md`.
 
 8. **Oggetti animati** (catene, cancello fra le siepi): Retro Diffusion. I frame di OpenAI e lo sprite spostato a codice
    sembravano artigianali; a codice si fanno solo i battenti fra stipiti (§3).
@@ -83,8 +86,8 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 2. I muri speciali dei soli slot usati, interi o appoggiati: vedi `AMBIENTAZIONI.md`, regola dei 6 muri speciali. Il
    giro approvato è quello dell'atrio: il modello ridisegna l'oggetto sul muro normale già scelto, col volume nel
    disegno (`genera-immagini.py a3-speciale-…`, tre varianti per pezzo), e `pulisci-immagini.py speciale-atrio` lo
-   riporta alla griglia, rende trasparente il magenta dove si vede oltre e incide le scritte. I pezzi fatti a codice
-   erano piatti. Ciò che deve leggersi sta fra le colonne 15 e 57: dove il muro finisce o fa angolo un pilastro copre
+   riporta alla griglia e rende trasparente il magenta dove si vede oltre. I pezzi fatti a codice erano piatti, e le
+   scritte a codice troppo regolari: anche quelle le disegna il modello (`FORGIA_SCRITTE`). Ciò che deve leggersi sta fra le colonne 15 e 57: dove il muro finisce o fa angolo un pilastro copre
    i primi e gli ultimi 15 pixel del pezzo.
 3. Si guarda tutto in partita prima di andare avanti.
 
@@ -130,6 +133,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di
    larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga. Si giudicano in una scena finta col muro e Mark accanto.
+   Dove si mettono nei livelli: `LEVEL_DESIGN_GUIDELINES.md`, «Gli addobbi».
 4. La trappola non si disegna: è la stessa in tutte le ambientazioni (`pulisci-immagini.py trappola`). Si controlla in
    gioco che stacchi dal pavimento nuovo alla luce della candela.
 
