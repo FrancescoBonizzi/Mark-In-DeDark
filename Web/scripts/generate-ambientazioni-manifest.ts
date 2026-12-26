@@ -12,7 +12,7 @@
  *   - varianti del pavimento (Grounds/ambientazioneN/Pavimento/pavimento_M)
  *   - pezzi del sentiero     (Grounds/ambientazioneN/Sentiero/sentiero_<NESO>)
  *   - massa dei muri         (Grounds/ambientazioneN/Massa/massa_1: l'editor ne mostra la prima variante)
- *   - i sei muri speciali    (Grounds/ambientazioneN/SpecialWalls/wall_special_M interi, wall_decal_M appoggiati)
+ *   - i sei muri speciali    (Grounds/ambientazioneN/SpecialWalls/wall_special_M)
  *
  * Un'ambientazione ha solo le immagini vere: dove manca un'immagine il gioco ripiega (pavimento al posto del pezzo di
  * sentiero, muro normale al posto dello speciale) e l'editor lo dice.
@@ -75,7 +75,7 @@ interface RawAmbientazioneData {
   floor: Map<number, FrameCoord>;
   path: Map<string, FrameCoord>;
   mass: FrameCoord | null;
-  specials: Map<number, { kind: "intero" | "appoggiato"; frame: FrameCoord }>;
+  specials: Map<number, FrameCoord>;
 }
 
 const ambientazioni = new Map<number, RawAmbientazioneData>();
@@ -141,11 +141,10 @@ for (const file of ssFiles) {
       pd.path.set(m[1]!, coord);
     else if (/\/ambientazione\d+\/Massa\/massa_1$/.test(name))
       pd.mass = coord;
-    else if ((m = name.match(/\/SpecialWalls\/wall_(special|decal)_(\d+)$/))) {
-      const slot = parseInt(m[2]!, 10);
+    else if ((m = name.match(/\/SpecialWalls\/wall_special_(\d+)$/))) {
+      const slot = parseInt(m[1]!, 10);
       if (slot < 1 || slot > 6) throw new Error(`Muro speciale fuori dagli slot 1-6: ${name}`);
-      if (pd.specials.has(slot)) throw new Error(`Lo slot ${slot} dell'ambientazione ${ambientazioneId} ha due immagini (intera e appoggiata).`);
-      pd.specials.set(slot, { kind: m[1] === "special" ? "intero" : "appoggiato", frame: coord });
+      pd.specials.set(slot, coord);
     }
   }
 }
@@ -207,7 +206,7 @@ const ambientazioniCode = ambientazioneIds
     const path = [...pd.path.entries()].sort().map(([k, c]) => `${k}:${coordStr(c)}`);
     const specials = [1, 2, 3, 4, 5, 6].map((slot) => {
       const sp = pd.specials.get(slot);
-      return sp ? `{kind:"${sp.kind}",frame:${coordStr(sp.frame)}}` : "null";
+      return sp ? coordStr(sp) : "null";
     });
     return `    ${id}: { floor:[${floor.join(",")}], path:{${path.join(",")}}, mass:${pd.mass ? coordStr(pd.mass) : "null"}, specials:[${specials.join(",")}], available:${JSON.stringify(disponibili(id))} },`;
   })
@@ -222,13 +221,12 @@ export interface SpriteSheetInfo { json: string; image: string; scale: number }
 
 /** Atlas da caricare, nell'ordine a cui rimanda FrameCoord.ss. */
 export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = ${JSON.stringify(sheets)};
-export interface SpecialWallFrame { kind: "intero" | "appoggiato"; frame: FrameCoord }
 
 export interface AmbientazioneData {
     floor:    FrameCoord[];                        // pavimento_1..N
     path:     Readonly<Record<string, FrameCoord>>; // sentiero per maschera N E S O ("0" se isolato)
     mass:     FrameCoord | null;                   // la massa dei muri attorno alle stanze
-    specials: (SpecialWallFrame | null)[];         // slot 1..6, null se l'ambientazione non ha l'immagine
+    specials: (FrameCoord | null)[];               // slot 1..6, null se l'ambientazione non ha l'immagine
     /** Pezzi che l'ambientazione ha davvero (l'immagine esiste): l'editor blocca gli altri. */
     available: Readonly<Record<"sentiero" | "fragile" | "fragile2" | "lucina" | "ostacolo1" | "ostacolo2" | "ostacolo3" | "arredo1" | "arredo2", boolean>>;
 }

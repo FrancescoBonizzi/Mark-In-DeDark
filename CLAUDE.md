@@ -9,7 +9,7 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa. L'ambientazione N ha
   la cartella `grafica/*/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Le cartelle a grana `pixel`
   sono la grafica di prima, provvisoria finché quell'ambientazione non viene rifatta, e il loro numero è solo un
-  nome: `pixel/Grounds/ambientazione7`, per esempio, non è il deposito della cera.
+  nome: `pixel/Grounds/ambientazione8`, per esempio, non è il Ventre del Padre.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando; `PORTA=5174` usa un server tutto suo, se la 5173 la tiene il server di un altro checkout. `npm run build` non si lancia mentre girano i test: riscrive i `src/generated*.ts`, il server ricarica la pagina e i test falliscono.
 
@@ -78,7 +78,7 @@ Un'ambientazione (`Grounds/ambientazioneN/`) ha solo immagini vere, niente segna
 qualunque ordine: `pulisci-immagini.py massa`; verso il vuoto sfuma nel nero coi veli comuni
 `Grounds/MassaSfuma/`; dietro i muri di un altro materiale `Massa/<materiale>/massa_K`, vedi `MATERIALE_DEI_MURI` in
 `LevelConfig.ts`), e i sei muri
-speciali `SpecialWalls/wall_special_K` (interi) o `wall_decal_K` (appoggiati su un muro normale), K = 1..6.
+speciali `SpecialWalls/wall_special_K`, K = 1..6.
 Ingresso e uscita: `wall_ingresso_{open,closed}` coi fotogrammi `IngressoChiusura/wall_ingresso_chiusura_N`,
 `wall_uscita_{closed,open,up}` coi fotogrammi `UscitaApertura/wall_uscita_apertura_N` e le lanterne
 `uscita_lanterna_{sinistra,destra}_{minimo,accesa,normal}`. Catene (con la caduta) e lucchetto sopra ogni uscita sono
@@ -90,7 +90,9 @@ comune (ostacoli, braciere e sua ombra) mettendolo allo stesso percorso sotto la
 a muro, `Objects/arredo_a_muro_N`, esistono solo così), es.
 `Grounds/ambientazione1/Objects/Brazier/brazier_lit_1`: `getAmbientazioneTextures` in `Web/src/assets/AssetsLoader.ts`.
 Le pozzanghere (`Pozzanghere/pozza_K` e `bordo_K`, oggi solo nelle celle del silenzio) le mette il gioco (`src/world/Puddles.ts`), e un
-pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
+pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Nel deposito della cera le candele alte dei muri si riaccendono
+al passaggio di Mark (`src/world/WallCandles.ts`): la posizione degli stoppini è la tabella `WICKS`, misurata sui disegni, e va
+rifatta quando cambiano. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve e Mark che muore sopra il buio), mentre la

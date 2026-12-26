@@ -12,7 +12,8 @@ export function zForWall(spriteCenterY: number): number {
     return 1 + Math.min(Math.max(spriteCenterY / GRID_MAX_HEIGHT, 0), 1);
 }
 
-export function zForWallDecal(wallZ: number): number {
+/** Ciò che sta su un muro, le fiammelle del deposito della cera: davanti a lui, dietro a tutto il resto. */
+export function zForOnWall(wallZ: number): number {
     return wallZ + 0.00001;
 }
 

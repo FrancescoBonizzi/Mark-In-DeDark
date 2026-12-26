@@ -20,6 +20,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4   (tutta la galleria dalle grezze scelte, luce compresa)
   python3 strumenti/pulisci-immagini.py forgia grafica/fine/Grounds/ambientazione5   (tutta la forgia dalle grezze scelte, luce compresa)
   python3 strumenti/pulisci-immagini.py celle grafica/fine/Grounds/ambientazione6   (tutte le celle, come la forgia)
+  python3 strumenti/pulisci-immagini.py cera grafica/fine/Grounds/ambientazione7   (tutto il deposito della cera, come la forgia)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
@@ -1906,36 +1907,38 @@ def tacche(caso, cella: Image.Image, lastra: tuple[int, int, int, int]) -> None:
             cella.putpixel((px, py), tuple(round(v * k) for v in cella.getpixel((px, py))))
 
 
-def lastre_di_ardesia():
-    """La cima dei muri delle celle: una funzione che ne taglia una lastra."""
-    ardesia = [Image.blend(im, im.convert("L").convert("RGB"), .45) for im in materiale_forgia(CELLE_CIMA)]
+def lastre_della_cima(grezze: list[str], fuga: tuple[int, int, int], grigio: float, toni: tuple[float, float]):
+    """La cima dei muri a lastre di un'ambientazione: una funzione che ne taglia una."""
+    pietra = [Image.blend(im, im.convert("L").convert("RGB"), grigio) for im in materiale_forgia(grezze)]
 
     def lastra(caso, w: int, h: int) -> Image.Image:
-        im = ritaglio_forgia(caso, ardesia, w, h, caso.uniform(1.0, 1.25))  # chiara: la tocca solo la luce di rimbalzo
-        im.paste(CELLE_FUGA, (0, 0, w, 1))
-        im.paste(CELLE_FUGA, (0, 0, 1, h))
+        im = ritaglio_forgia(caso, pietra, w, h, caso.uniform(*toni))  # chiara: la tocca solo la luce di rimbalzo
+        im.paste(fuga, (0, 0, w, 1))
+        im.paste(fuga, (0, 0, 1, h))
         return im
 
     return lastra
 
 
-def cime_celle(cartella: Path) -> None:
-    """La striscia di cima di muri, pilastri e muri speciali, della stessa ardesia della massa: quella disegnata dal modello
-    era verdastra, e si vedeva il cambio di pietra."""
+def lastre_di_ardesia():
+    return lastre_della_cima(CELLE_CIMA, CELLE_FUGA, .45, (1.0, 1.25))
+
+
+def cime_a_lastre(cartella: Path, lastra, fuga: tuple[int, int, int]) -> None:
+    """La striscia di cima di muri, pilastri e muri speciali, della stessa pietra della massa: quella disegnata dal modello
+    ha un'altra tinta, e si vedeva il cambio di pietra."""
     import random
-    lastra = lastre_di_ardesia()
     pezzi = [f for g in ("RandomWalls/wall_horizontal_?.png", "RandomPillars/pillar_?.png", "SpecialWalls/wall_special_?.png") for f in sorted(cartella.glob(g))]
     for n, file in enumerate(pezzi):
         im = Image.open(file).convert("RGBA")
         im.paste(lastra(random.Random(80 + n), im.width, CIMA_MURO).convert("RGBA"), (0, 0))
         if im.width < CELLA:  # il pilastro sta sopra la cima dei muri: la sua fuga serve anche a destra
-            im.paste(CELLE_FUGA + (255,), (im.width - 1, 0, im.width, CIMA_MURO))
+            im.paste(fuga + (255,), (im.width - 1, 0, im.width, CIMA_MURO))
         im.save(file)
 
 
 def muri_celle(cartella: Path) -> None:
     """`RandomWalls/` e `Massa/`: i muri di pietra col sale, e la loro cima di ardesia vista dall'alto."""
-    import random
     grezze = Path(__file__).resolve().parent / ".grezze"
     for n, g in enumerate(CELLE_MURI, 1):
         file = cartella / "RandomWalls" / f"wall_horizontal_{n}.png"
@@ -1947,13 +1950,18 @@ def muri_celle(cartella: Path) -> None:
                 if r > g_ * 1.2 and r + g_ + b < 240:
                     im.putpixel((x, y), (20, 30, 32, 255))
         im.save(file)
-    lastra = lastre_di_ardesia()
+    muri_dall_alto(cartella, lastre_di_ardesia(), CELLE_FUGA)
+
+
+def muri_dall_alto(cartella: Path, lastra, fuga: tuple[int, int, int]) -> None:
+    """I muri laterali e la massa, che si vedono solo dall'alto: le lastre della cima."""
+    import random
     for k in (1, 2):
         caso, im = random.Random(k), Image.new("RGB", (24, CELLA))
         taglio = caso.choice((28, 40))
         im.paste(lastra(caso, 24, taglio), (0, 0))
         im.paste(lastra(caso, 24, CELLA - taglio), (0, taglio))
-        im.paste(CELLE_FUGA, (23, 0, 24, CELLA))  # la fuga verso la massa, quando sta alla sua destra
+        im.paste(fuga, (23, 0, 24, CELLA))  # la fuga verso la massa, quando sta alla sua destra
         im.save(cartella / "RandomWalls" / f"wall_vertical_{k}.png")
     (cartella / "Massa").mkdir(parents=True, exist_ok=True)
     for k in range(1, 5):
@@ -2083,7 +2091,7 @@ def celle(cartella: Path) -> None:
             if k == 1 and not coda:
                 stivali_celle(grezze / CELLE_STIVALI, speciali / "wall_special_1.png")
             schiarisci(speciali / f"wall_special_{k}{coda}.png", quanto, muro)
-    cime_celle(cartella)
+    cime_a_lastre(cartella, lastre_di_ardesia(), CELLE_FUGA)
     for porta, g in CELLE_PORTE.items():
         pezzo_atrio(grezze / g, cartella / f"wall_{porta}_closed.png")
         arco_davanti(cartella, porta, f"celle-{porta}")
@@ -2106,6 +2114,238 @@ def celle(cartella: Path) -> None:
     oggetto(grezze / CELLE_BAMBINO, bambino, 44, (72, 58), 58)
     tono(Image.open(bambino), 1.55).save(bambino)
     luce(cartella)
+
+
+# Il deposito della cera (ambientazione 7): scaffali di candele spente, cera colata a terra. Il modello disegna muri e materiali,
+# il pavimento lo compone il codice.
+CERA_COLATA = [f"a7-materiale-cera/{f}" for f in ("20261226-092219-1.png", "20261226-092223-2.png")]
+CERA_PIETRA = [f"a7-materiale-pietra/{f}" for f in ("20261226-092220-1.png", "20261226-092223-2.png")]
+CERA_CIMA = [f"a7-materiale-nerofumo/{f}" for f in ("20261226-092217-1.png", "20261226-092218-2.png")]
+CERA_MURI = ["a7-muro-scaffali/20261226-092232-4.png", "a7-muro-colate/20261226-092227-3.png", "a7-muro-scaffali/20261226-092229-1.png"]
+CERA_PILASTRO = "a7-pilastro/20261226-092939-1.png"
+CERA_SPECIALI = {1: "a7-speciale-sola/20261226-092947-1.png", 3: "a7-speciale-nomi/20261226-092952-3.png",
+                 4: "a7-speciale-padri/20261226-092942-2.png", 5: "a7-speciale-spegnitoio-candela/20261226-093245-1.png",
+                 6: "a7-speciale-due/20261226-092946-3.png"}
+CERA_PORTE = {"ingresso": ("a7-porta-wall_ingresso_closed/20261226-092950-2.png", "a7-porta-wall_ingresso_open/20261226-093117-2.png"),
+              "uscita": ("a7-porta-wall_uscita_closed/20261226-092944-2.png", "a7-porta-wall_uscita_open/20261226-093116-1.png")}
+CERA_LUCINA = "a7-oggetto-lucina/20261226-092935-3.png"
+CERA_FUOCO = "porte-rd/candele-cera-20261226-093122-a4026c92.png"
+CERA_LANTERNA = "a7-oggetto-lanterna/20261226-092936-2.png"
+# altezza e tono, più chiaro dello scaffale: al buio devono staccarsene; il calderone dove si rifonde la cera, gli stampi con le candele per i prossimi bambini
+CERA_ARREDI = {1: ("a7-oggetto-arredo-calderone/20261226-093126-1.png", 62, 1.8), 2: ("a7-oggetto-arredo-stampi/20261226-093121-2.png", 48, 1.35)}
+CERA_A_TERRA = {1: ("a7-oggetto-terra-cesta/20261226-092934-1.png", 24, 1.9), 2: ("a7-oggetto-terra-torta/20261226-092945-1.png", 36, 1.8),
+                3: ("a7-oggetto-terra-scarpa/20261226-092935-1.png", 30, 1.8)}
+# WARNING: il gioco mette le fiammelle sugli stoppini delle candele alte dei muri normali e speciali (`WICKS` in src/world/WallCandles.ts):
+# cambiando una grezza vanno rimisurati.
+CERA_VARIANTI = 8
+CERA_CON_PIETRA = (3, 6)  # le varianti in cui affiora la pietra: buchi in ogni cella sembravano una pelle maculata
+CERA_FUGA = (9, 7, 6)
+CERA_TONO = (.6, .53, .45)  # la cera a terra resta più scura delle candele: al buio devono staccare Mark, i pacchi e la trappola
+
+
+def onde_periodiche(caso, quante: int, fitte: int):
+    """Un campo liscio che si ripete ogni CELLA pixel, fra -1 e 1 circa."""
+    onde = []
+    while len(onde) < quante:
+        kx, ky = caso.randint(-fitte, fitte), caso.randint(-fitte, fitte)
+        if kx or ky:
+            onde.append((kx, ky, caso.uniform(0, 6.3), caso.uniform(.5, 1)))
+    somma = sum(m for *_, m in onde) * .6
+    return lambda x, y: sum(m * math.sin(6.2832 * (kx * x + ky * y) / CELLA + f) for kx, ky, f, m in onde) / somma
+
+
+def pavimento_cera(cartella: Path) -> None:
+    """`Pavimento/pavimento_1..8` con normal e specular: tre colate di cera una sull'altra, coi mozziconi rimasti dentro, e in
+    qualche cella la pietra che affiora. Lungo i bordi le colate sono le stesse in tutte le varianti, così continuano da una cella all'altra."""
+    import random
+    cere, pietre = materiale_forgia(CERA_COLATA), materiale_forgia(CERA_PIETRA)
+    uscita = cartella / "Pavimento"
+    uscita.mkdir(parents=True, exist_ok=True)
+    comune = [onde_periodiche(random.Random(n), 4, 1) for n in (701, 702)]
+    for k in range(1, CERA_VARIANTI + 1):
+        caso = random.Random(710 + k)
+        mie = [onde_periodiche(caso, 4, n) for n in (1, 2)]
+        buco = (caso.randrange(28, 44), caso.randrange(28, 44), caso.uniform(0, 6.3))
+        cera, pietra = (terra_battuta(m[0], caso.choice(m).rotate(180 * caso.randrange(2))) for m in (cere, pietre))
+
+        def alta(n: int, x: float, y: float) -> float:
+            bordo = min(x, y, CELLA - 1 - x, CELLA - 1 - y)
+            q = min(1, max(0, (bordo - 3) / 14))
+            return comune[n](x, y) * (1 - q) + mie[n](x, y) * q
+
+        def strato(x: int, y: int) -> int:
+            """0 la pietra, da 1 a 3 le colate."""
+            x, y = x % CELLA, y % CELLA
+            if k in CERA_CON_PIETRA:
+                dx, dy = x - buco[0], y - buco[1]
+                giro = math.atan2(dy, dx)
+                if math.hypot(dx * .7, dy) < 13 + 3 * math.sin(giro * 2 + buco[2]) + 2 * math.sin(giro * 5 + buco[2]):
+                    return 0
+            return 1 + (alta(0, x, y) > .1) + (alta(1, x, y) > .45)
+
+        s = [[strato(x, y) for x in range(-1, CELLA + 2)] for y in range(-1, CELLA + 2)]
+        cella, normal, spec = (Image.new("RGB", (CELLA, CELLA)) for _ in range(3))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                qui, su, giu, sx, dx = s[y + 1][x + 1], s[y][x + 1], s[y + 2][x + 1], s[y + 1][x], s[y + 1][x + 2]
+                if qui:
+                    # il bordo di una colata è tondo: chiaro verso l'alto a sinistra, scuro verso il basso a destra
+                    morbido = min(su, giu, sx, dx) > 0
+                    chiaro, scuro = (1.05, .93) if morbido else (1.14, .76)
+                    k_luce = chiaro if su < qui or sx < qui else scuro if giu < qui or dx < qui else .84 + .08 * qui
+                    c = tuple(round(v * t * k_luce) for v, t in zip(cera.getpixel((x, y)), CERA_TONO))
+                else:
+                    fuga = (x + 18 * (y // 36)) % 36 == 0 or y % 36 == 0
+                    ombra = .5 if su > 0 or sx > 0 else 1
+                    c = tuple(round(v * ombra * (.45 if fuga else 1.0)) for v in pietra.getpixel((x, y)))
+                cella.putpixel((x, y), c)
+                # lo spessore di una colata è di pochi millimetri: col rilievo di una lastra i bordi sembravano crepe
+                spigolo = SMUSSO * .15 if min(su, giu, sx, dx) else SMUSSO
+                nx, ny = ((dx < qui) - (sx < qui)) * spigolo, ((giu < qui) - (su < qui)) * spigolo
+                normal.putpixel((x, y), codifica_normal(nx, ny, 1))
+                spec.putpixel((x, y), (34, 34, 34) if qui else (8, 8, 8))
+        for _ in range(caso.choice((1, 2, 3))):
+            mozzicone(caso, cella, normal, s)
+        for im, coda in ((cella, ""), (normal, "_normal"), (spec, "_spec")):
+            im.save(uscita / f"pavimento_{k}{coda}.png")
+
+
+MOZZICONE = (" ooo ", "ochho", "ohshc", "ochhc", " dcc ", "  d  ")
+
+
+def mozzicone(caso, cella: Image.Image, normal: Image.Image, s: list[list[int]]) -> None:
+    """Un mozzicone annegato nella cera, visto dall'alto: l'orlo, la cera scavata, lo stoppino bruciato."""
+    x0, y0 = caso.randrange(12, CELLA - 18), caso.randrange(12, CELLA - 18)
+    if not all(s[y0 + 1 + j][x0 + 1 + i] for j in range(6) for i in range(5)):
+        return
+    tinte = {"o": (146, 128, 98), "c": (112, 95, 70), "h": (84, 69, 50), "s": (14, 10, 8), "d": (58, 47, 34)}
+    for j, riga in enumerate(MOZZICONE):
+        for i, t in enumerate(riga):
+            if t in tinte:
+                cella.putpixel((x0 + i, y0 + j), tinte[t])
+                normal.putpixel((x0 + i, y0 + j), codifica_normal((i - 2) * .25, (j - 2) * .25, 1))
+
+
+# Le fiammelle delle candele sugli scaffali: la brace dello stoppino, la fiamma che prende, i quattro fotogrammi in cui balla.
+FIAMMELLE = (
+    ("     ", "     ", "     ", "     ", "     ", "     ", "  r  "),
+    ("     ", "     ", "     ", "     ", "  o  ", "  y  ", "  r  "),
+    ("     ", "  o  ", "  y  ", " oyo ", " ywy ", " ywy ", "  r  "),
+    ("     ", "   o ", "  y  ", " oyo ", " yww ", " ywy ", "  r  "),
+    ("  o  ", "  o  ", "  y  ", "  yo ", " ywy ", " ywy ", "  r  "),
+    ("     ", " o   ", "  y  ", " oyo ", " wwy ", " ywy ", "  r  "),
+)
+TINTE_FIAMMELLA = {"r": (226, 98, 40), "o": (255, 150, 52), "y": (255, 214, 104), "w": (255, 250, 222)}
+FUMO_FOTOGRAMMI = 10
+FUMO_TELA = (9, 26)
+
+
+def fiammelle(cartella: Path) -> None:
+    """`Fiammelle/`: `fiammella_1..6`, con la normal piatta (ricevono la luce da davanti), e `fumo_1..10`, il filo che sale da
+    uno stoppino appena spento. Il fumo sta sopra il buio e sfuma per davvero: è l'unico pezzo con l'alfa continua."""
+    uscita = cartella / "Fiammelle"
+    uscita.mkdir(parents=True, exist_ok=True)
+    for n, righe in enumerate(FIAMMELLE, 1):
+        im, normal, spec = (Image.new("RGBA", (5, 7)) for _ in range(3))
+        for y, riga in enumerate(righe):
+            for x, t in enumerate(riga):
+                if t in TINTE_FIAMMELLA:
+                    im.putpixel((x, y), TINTE_FIAMMELLA[t] + (255,))
+                    normal.putpixel((x, y), codifica_normal(0, 0, 1) + (255,))
+                    # tutto riflesso, senza una direzione: con la stessa luce la fiamma brilla il doppio della cera
+                    spec.putpixel((x, y), (255, 0, 0, 255))
+        im.save(uscita / f"fiammella_{n}.png")
+        spec.save(uscita / f"fiammella_{n}_spec.png")
+        normal.save(uscita / f"fiammella_{n}_normal.png")
+    w, h = FUMO_TELA
+    for n in range(FUMO_FOTOGRAMMI):
+        im = Image.new("RGBA", FUMO_TELA)
+        t = (n + 1) / FUMO_FOTOGRAMMI
+        testa, coda = min(1, t * 1.9), max(0, (t - .45) / .55)  # il filo sale, poi si stacca dallo stoppino e svanisce
+        for y in range(h):
+            alto = 1 - y / (h - 1)
+            if not coda <= alto <= testa:
+                continue
+            x = round(w // 2 + math.sin(alto * 7 - t * 5) * 3.2 * alto)
+            alfa = (1 - t * .75) * (1 - .55 * alto) * (.6 if alto > testa - .1 else 1)
+            im.putpixel((min(w - 1, max(0, x)), y), (188, 180, 172, round(255 * alfa)))
+        im.save(uscita / f"fumo_{n + 1}.png")
+
+
+def lastre_di_nerofumo():
+    return lastre_della_cima(CERA_CIMA, CERA_FUGA, .2, (1.25, 1.6))
+
+
+def muri_cera(cartella: Path) -> None:
+    """`RandomWalls/` e `Massa/`: gli scaffali, e la loro cima di pietra annerita vista dall'alto."""
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    primo = cartella / "RandomWalls" / "wall_horizontal_1.png"
+    for n, g in enumerate(CERA_MURI, 1):
+        pezzo_atrio(grezze / g, cartella / "RandomWalls" / f"wall_horizontal_{n}.png", primo if n > 1 else None)
+    muri_dall_alto(cartella, lastre_di_nerofumo(), CERA_FUGA)
+
+
+def con_ombra_attorno(im: Image.Image, largo: int = 2) -> Image.Image:
+    """L'arredo con l'ombra che fa sullo scaffale: senza, le sue candele si confondevano con quelle dietro."""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            if im.getpixel((x, y))[3] == 0 and any(
+                    0 <= x + dx < im.width and 0 <= y + dy < im.height and im.getpixel((x + dx, y + dy))[3]
+                    for dx in range(-largo, largo + 1) for dy in range(-largo, largo + 1) if abs(dx) + abs(dy) <= largo):
+                out.putpixel((x, y), (13, 10, 9, 255))
+    return out
+
+
+def cera(cartella: Path) -> None:
+    """Tutta l'ambientazione 7 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    ricomponi(cartella, 7, [*CERA_COLATA, *CERA_PIETRA, *CERA_CIMA, *CERA_MURI, CERA_PILASTRO, *CERA_SPECIALI.values(),
+                            *(g for coppia in CERA_PORTE.values() for g in coppia), CERA_LUCINA, CERA_FUOCO, CERA_LANTERNA,
+                            *(a[0] for a in (*CERA_ARREDI.values(), *CERA_A_TERRA.values()))])
+    pavimento_cera(cartella)
+    muri_cera(cartella)
+    fiammelle(cartella)
+    pezzo_stretto(grezze / CERA_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
+    muro = cartella / "RandomWalls" / "wall_horizontal_1.png"
+    for k, g in CERA_SPECIALI.items():
+        pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", muro)
+    # sopra una lucina la luce moltiplica i colori: cono e candela bruciavano in una macchia bianca sola
+    file = cartella / "SpecialWalls" / "wall_special_5.png"
+    im = Image.open(file).convert("RGBA")
+    for y in range(CIMA_MURO + 1, 45):
+        for x in range(27, 46):
+            c = im.getpixel((x, y))
+            if luminanza(c) > 46:  # non il fondo dello scaffale, o resta un riquadro scuro
+                im.putpixel((x, y), tuple(round(v * .65) for v in c[:3]) + (255,))
+    im.save(file)
+    cime_a_lastre(cartella, lastre_di_nerofumo(), CERA_FUGA)
+    for porta, (chiusa, aperta) in CERA_PORTE.items():
+        nome = f"cera-{porta}"
+        c, a = (cartella / f"wall_{porta}_{stato}.png" for stato in ("closed", "open"))
+        pezzo_atrio(grezze / chiusa, c)
+        pezzo_atrio(grezze / aperta, a)
+        porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
+        arco_davanti(cartella, porta, nome)
+    with tempfile.TemporaryDirectory() as t:
+        oggetto(grezze / CERA_LUCINA, Path(t) / "lucina.png", 56, (48, 80), 64)
+        lucina(Path(t) / "lucina.png", cartella)
+        fuoco(Path(t) / "lucina.png", grezze / CERA_FUOCO, cartella)
+        lanterna = Path(t) / "lanterna.png"
+        oggetto(grezze / CERA_LANTERNA, lanterna, 24, (32, 32), 28)
+        Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # la piastra sullo stipite, la candela verso il muro
+        lanterna_portone(lanterna, cartella, scoperta=True)
+    oggetti = cartella / "Objects"
+    for nome, pezzi, tela, base in (("arredo_a_muro", CERA_ARREDI, (ARREDO_LARGO, ARREDO_BASE), ARREDO_BASE),
+                                    ("object_passable", CERA_A_TERRA, (72, 80), 50)):  # 50, in alto: il muro a sud ne copre metà
+        for k, (g, alto, quanto) in pezzi.items():
+            file = oggetti / f"{nome}_{k}.png"
+            oggetto(grezze / g, file, alto, tela, base)
+            im = tono(Image.open(file), quanto)
+            (con_ombra_attorno(im) if nome == "arredo_a_muro" else im).save(file)
+    luce(cartella)
+    vano_trasparente(cartella)
 
 
 def stivali_celle(grezza: Path, nicchia: Path) -> None:
@@ -2992,7 +3232,8 @@ def cancello(cartella: Path, chiuso: Path, chiusura: Path) -> None:
 FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
                "galleria-ingresso": (12, 60, 9, 17), "galleria-uscita": (12, 60, 10, 21),
                "forgia-ingresso": (12, 60, 11, 24), "forgia-uscita": (13, 60, 10, 24),
-               "celle-ingresso": (12, 60, 14, 26), "celle-uscita": (13, 59, 14, 26)}
+               "celle-ingresso": (12, 60, 14, 26), "celle-uscita": (13, 59, 14, 26),
+               "cera-ingresso": (12, 60, 10, 21), "cera-uscita": (12, 60, 9, 20)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -3254,6 +3495,8 @@ MATERIALI = {
     "ferro battuto": (0.22, 10, 1.2),
     # le celle: la pietra è sempre bagnata, il sale è opaco ma sfavilla appena
     "pietra bagnata": (0.3, 18, 1.2), "sale": (0.18, 8, 0.7),
+    # la cera è appena lucida: senza la sua voce l'avorio passava per ottone e bruciava di bianco
+    "cera": (0.1, 10, 0.9),
 }
 SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # La faccia di un muro non è verticale pura: nella vista di tre quarti la riga di schermo di un pixel di faccia somma la
@@ -3369,6 +3612,21 @@ PEZZI_LUCE = {1: [  # il giardino
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
     ("Objects/arredo_a_muro_?", ("colonna", 3), "figurine", False, False),
     ("Objects/object_passable_*", "tutto", "figurine", False, False),
+], 7: [  # il deposito: cera su legno annerito
+    ("RandomWalls/wall_vertical_*", "tutto", "senza lucido", False, False),
+    ("RandomWalls/wall_horizontal_*", ("righe", CIMA_MURO), "cera", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("RandomPillars/pillar_*", ("righe", CIMA_MURO), "cera", False, False),
+    ("SpecialWalls/wall_special_[1356]", ("righe", CIMA_MURO), "cera", False, False),
+    ("SpecialWalls/wall_special_4", ("righe", CIMA_MURO), "padri", False, False),
+    ("wall_ingresso_*", None, "cera", False, False),
+    ("wall_uscita_*", None, "cera", False, False),
+    ("IngressoChiusura/*", None, "cera", False, False),
+    ("UscitaApertura/*", None, "cera", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+    ("Objects/Brazier/brazier", None, "cera", True, False),
+    ("Objects/arredo_a_muro_?", ("colonna", 3), "cera", False, False),
+    ("Objects/object_passable_*", "tutto", "figurine", False, False),
 ]}
 
 
@@ -3400,6 +3658,10 @@ def materiale_luce(c, base: str) -> str:
         if lum > 135 and max(rgb) - min(rgb) < 45:
             return "sale"
         return "pietra bagnata" if b > r + 8 or g > r + 8 else "senza lucido"
+    if base == "padri" and r > b * 1.9 and lum > 70:  # i portacandele lucidati, l'unico metallo che brilla
+        return "ottone"
+    if base in ("cera", "padri"):  # la cera è chiara e calda; legno, nerofumo e pietra sono scuri e opachi
+        return "cera" if lum > 62 else "senza lucido"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
         return "marmo" if r > g + 40 and lum < 100 else "pietra"
     if base == "porta-atrio":  # ingresso e uscita dell'atrio: calcare, zoccolo di marmo, battenti di legno, ferro e ottone
@@ -3663,6 +3925,8 @@ if __name__ == "__main__":
         forgia(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "celle":
         celle(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "cera":
+        cera(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "marmo":
         marmo(Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "neve":

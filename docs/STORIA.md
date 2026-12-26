@@ -97,6 +97,10 @@ Ogni mostro è un modo diverso di non avercela fatta.
 Nelle celle del silenzio **l'acqua ricorda**: le pozzanghere, fatte delle lacrime di chi è stato chiuso lì, specchiano chi c'era
 e non ciò che ne resta. Sotto il Ghost si vede il bambino, seduto coi ginocchi abbracciati. Il gioco non lo spiega mai.
 
+Nel deposito della cera ogni candela è di un bambino. I mozziconi sono arrivati in fondo; **quelle alte le ha spente qualcuno troppo
+presto, e si riaccendono quando passa Mark**: bastava che passasse qualcuno. Dietro di lui si spengono di nuovo. Neanche questo il
+gioco lo spiega.
+
 ## Il finale
 
 Il giardino dell'inizio, percorso al contrario: la neve è cenere e non c'è più nessuno. Mark esce da solo, uguale per

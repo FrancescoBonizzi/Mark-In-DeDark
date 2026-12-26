@@ -49,6 +49,12 @@ ANIMAZIONI = {
                         "burning, a seamless loop: the last frame flows into the first; bright yellow heart, orange tips, never red; the "
                         "iron basket, the coals and the three legs stay perfectly still, no smoke, no glow, no halo, no background, no "
                         "camera move"),
+    # Le tre candele della lucina del deposito: come il braciere, si tiene solo il fuoco (`pulisci-immagini.py cera`).
+    "candele-cera": ("braciere/cera.png",
+                     "front view of a tall mound of melted candle wax with three thick candles burning on its top; the three small candle "
+                     "flames sway gently, stretch, bend left and right and shrink back, always burning, each one always standing on its own "
+                     "wick, a seamless loop: the last frame flows into the first; bright pale yellow heart, orange tips, never red; the "
+                     "candles, the wax and the iron stand stay perfectly still, no smoke, no glow, no halo, no background, no camera move"),
     # La lanterna delle celle: del foglio si tiene solo il corpo bucato che gira.
     "luce-lanterna": ("braciere/celle-lanterna.png",
                       "front view of a round tin night lantern pierced with star and moon shaped holes glowing cold blue; only the round "

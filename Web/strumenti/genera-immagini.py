@@ -1660,6 +1660,149 @@ A6_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three
                "the second image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
 
 
+# Il deposito della cera (ambientazione 7): qui finiscono le candele dei bambini scesi prima. Ogni candela è uno di loro: i
+# mozziconi sono arrivati in fondo, quelle alte le ha spente qualcuno, e si riaccendono quando Mark passa. Il modello disegna i
+# muri spenti; le fiammelle le mette il gioco sugli stoppini.
+A7_MATERIALI = {
+    "cera": "one thick layer of old CANDLE WAX that was poured over a floor again and again and has gone solid: warm ivory and pale "
+            "honey, dull, with soft rounded overlapping flows, a few smooth drips and tiny specks of black soot. No candles, no "
+            "wicks, no footprints, no cracks",
+    "pietra": "one single slab of dark old CELLAR STONE, warm dark grey-brown, almost black, rough, with soot in its pores and a few "
+              "slightly lighter worn patches. No joints, no edges, no cracks",
+    "nerofumo": "one single slab of STONE blackened by centuries of candle SOOT, very dark warm brown-black, velvety and matt, with a "
+                "few slightly lighter grey-brown scuffs. No joints, no edges, no cracks",
+}
+A7_MURI = {
+    "scaffali": "made of TWO deep wooden SHELVES of soot-blackened oak, one above the other, running from edge to edge, black dark behind them, "
+                "crammed with CANDLES that are all OUT: thick ivory candles of very different heights standing side by side, most of "
+                "them burnt down to low wide stubs, and on each shelf exactly TWO tall straight ones, hardly used, much taller "
+                "than the rest, each with a clear black wick; wax has run over the front of the shelves in long pale drips; at the foot of the "
+                "wall the wax has piled up in a low smooth crust",
+    "colate": "made of TWO deep wooden SHELVES of soot-blackened oak, one above the other, running from edge to edge, black dark behind them, "
+              "with CANDLES that are all OUT, half drowned in the wax of the others: big pale ivory cascades of wax hang from the "
+              "shelves like curtains, low wide stubs stand in them, and on each shelf exactly TWO tall straight candles, "
+              "hardly used, much taller than the rest, each with a clear black wick; at the foot of the wall the wax has piled up in a low "
+              "smooth crust",
+}
+
+
+def prompt_muro_cera(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of "
+            "a stone wall of an old castle, with a dark band on top (the top of the wall seen from above). Redraw it as "
+            "a piece of the wall of the WAX STORE deep under the same castle, " + A7_MURI[nome] + ". Few big shapes, easy to read in the "
+            "dark: each candle is at least one twelfth of the piece wide. NO flames, no light, nothing glows. No metal, no books, no "
+            "bottles, no plants. The dark band on top stays in the same place and just as tall. " + VOLUME + "Keep EXACTLY the size and the "
+            "position of the piece. The piece repeats side by side with itself: what leaves its right edge comes back on its left "
+            "edge. " + GRANA_72)
+
+
+def muro_cera() -> Image.Image:
+    return rifatto("Grounds/ambientazione7/RandomWalls/wall_horizontal_1", sfondo=MAGENTA)()
+
+
+def prompt_pezzo_cera(cosa: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of the wall of "
+            "the wax store deep under an old castle: a dark band on top (the top of the wall seen from above), two shelves of "
+            "soot-blackened oak full of old candles that are all out, a crust of wax at the foot. Draw the SAME piece with " + cosa +
+            ". NO flames, nothing glows. Sad and quiet, never gory. Everything that matters stays in the upper two thirds of the "
+            "wall face. " + VOLUME + "Keep EXACTLY the dark top band, the size and the position of the piece, and keep the ends of the "
+            "shelves unchanged near the left and right edges, so pieces join side by side. " + GRANA_72)
+
+
+# I muri speciali che i livelli 14, 16, 17 e 18 usano (il loro numero nei `.mark` sta in `CERA_SPECIALI`).
+A7_SPECIALI = {
+    "sola": "a deep arched STONE NICHE in place of the middle of the shelves, exactly centered, half of the piece wide, edged by pale cut "
+            "stone, black inside, and in it, alone, ONE single tall slender ivory CANDLE that is OUT, almost whole, with a black wick, standing "
+            "on a small saucer: it is as tall as two thirds of the niche. Nothing else in the niche",
+    "nomi": "a deep square STONE NICHE in place of the middle of the shelves, exactly centered, two thirds of the piece wide, black inside, "
+            "with a plain pale stone ledge, and on the ledge TWO thick ivory CANDLES side by side, both OUT: the left one tall and whole, with "
+            "a column of small letters carved by hand all down its side (unreadable, like tiny dark scratches), the right one burnt "
+            "down to a low stub that still shows only the very last carved letter",
+    "padri": "a tall row of THREE identical polished BRASS CANDLESTICKS on a clean shelf of dark oak in place of the old candles, exactly "
+             "centered, together two thirds of the piece wide and as tall as half of the wall face: every candlestick has a stern "
+             "curled brass MOUSTACHE as its handles, and carries a big white candle that is PERFECT, brand new, never lit, with a white "
+             "wick. No wax drips here, no dust",
+    "spegnitoio": "a huge black iron CANDLE SNUFFER, exactly centered, in the UPPER half of the wall face: the upper shelf is empty and clean in the "
+                  "middle, and there stands ONE very small thin ivory candle; right above it, coming out of the wall on a thick black iron arm, an "
+                  "enormous heavy iron cone, open at the bottom, a third of the piece wide, is coming down over it: the tip of the tiny candle is "
+                  "already inside the cone, the rest of the candle is clearly seen below its rim. The whole cone and the candle stay "
+                  "between the top band and the upper shelf. The lower shelf stays full of old candles",
+    "due": "a deep arched STONE NICHE in place of the middle of the shelves, exactly centered, half of the piece wide, edged by pale cut "
+           "stone, black inside, and in it TWO tall ivory CANDLES of slightly different height, both OUT, standing close and leaning against each "
+           "other, tied together in the middle by a few turns of plain brown STRING, their wax melted into one single foot. No ribbon, no "
+           "blue, no red",
+}
+A7_OGGETTI = {
+    # la lucina: nessuna lanterna, sono mozziconi che ardono ancora
+    "lucina": ("a tall MOUND of old melted candle WAX, as tall as a child, pale ivory and honey, narrow, grown drip after drip around "
+               "a black iron candle stand, and on its top THREE thick short candle stubs still BURNING, close together, the middle one "
+               "higher, each with a big bright warm orange-yellow flame; long smooth drips run down its sides to a wide foot", "HALF", "height"),
+    "lanterna": ("a small wall SCONCE of plain black iron: a small wall plate on the left, a short straight arm going to the right, and at "
+                 "its end a little black iron saucer overflowing with pale wax drips, with one thick short ivory candle and a warm "
+                 "orange-yellow flame, big and bright. No glass", "A QUARTER", "height"),
+    # a terra, ci si cammina sopra
+    "terra-cesta": ("a small round WICKER BASKET tipped over on its side, spilling a dozen short burnt-down ivory CANDLE STUBS with "
+                    "black wicks on the floor, seen from above at three-quarter view, much wider than tall. No flames", "TWO THIRDS", "width"),
+    "terra-torta": ("a small round BIRTHDAY CAKE on a plate, white icing gone grey with dust, one slice missing, with NINE thin little "
+                    "candles in pale colors standing on it, all OUT, never blown out by anybody: burnt down to different heights, their "
+                    "wax run over the icing; seen from above at three-quarter view, much wider than tall. No flames", "TWO THIRDS", "width"),
+    "terra-scarpa": ("ONE small child's ankle BOOT of red-brown leather with untied laces, standing half sunk in a wide low puddle of "
+                     "solid ivory candle wax that has closed around it, seen from above at three-quarter view, much wider than tall",
+                     "TWO THIRDS", "width"),
+    # Contro il muro, larghi quasi quanto lui: ci si passa davanti. Chiesti sul muro, come nelle altre ambientazioni, il modello
+    # si portava dietro lo scaffale.
+    "arredo-calderone": ("a wide low iron CAULDRON on three short legs, seen from the front, full to the rim of old pale ivory WAX gone solid, long "
+                         "drips down its sides, and in the wax, half sunk and leaning, a dozen old candle stubs thrown in to be melted "
+                         "down again; a long wooden paddle stands in it. No fire under it, no steam", "THREE QUARTERS", "width"),
+    "arredo-stampi": ("a sturdy oak TABLE seen from the front, much wider than deep, and on it, tilted towards us, a big shallow wooden MOULD TRAY with "
+                      "SIX long upright grooves side by side: lying in FIVE of them one brand new slender white CANDLE each, all "
+                      "identical, clean, with a short white wick, and the sixth groove is still EMPTY. No ribbons, no red, no lock, nothing "
+                      "hanging", "THREE QUARTERS", "width"),
+}
+
+
+def prompt_oggetto_cera(nome: str) -> str:
+    cosa, largo, lato = A7_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the wax store under an old "
+            "castle, where the candles of children who came before end up: " + cosa + ". Sad and quiet, never gory. " +
+            OGGETTO_FORGIA.replace("a wall of the same forge: soot-blackened brick and dark wrought iron",
+                                   "a wall of the same store: soot-blackened oak shelves and ivory candle wax")
+            .format(largo=largo, lato=lato))
+
+
+# Due battenti di legno fra stipiti di pietra: la cera del deposito li ha quasi sigillati. Quelli dell'uscita sono quasi neri
+# perché catene di ruggine e lucchetto d'ottone ci si leggano sopra.
+A7_PORTE = {
+    "wall_ingresso_closed": "between the jambs, a double door of old soot-darkened brown oak planks seen from the inside, CLOSED, meeting in the "
+                            "middle, with two black iron bands on each leaf and small black iron handles, a thin crust of ivory wax at its foot",
+    "wall_uscita_closed": "between the jambs, a heavy solemn double door of nearly BLACK oak planks, CLOSED, meeting in the middle, with two black "
+                          "iron bands on each leaf, plain and dark; NO wax on the leaves",
+}
+
+
+def prompt_porta_cera(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, inside the wax store under an old castle: a great "
+            "doorway in the wall. Keep EXACTLY the silhouette, size and position of the first image, which is only the shape to keep: the "
+            "two jambs, the arch on top, the doorway between them. The jambs and the arch are big blocks of warm dark grey-brown stone, "
+            "blackened by soot, and thick pale ivory candle WAX has run down over the arch and along both jambs in long heavy drips; "
+            + A7_PORTE[nome] + ". No candles, no flames, no light. The wax and the oak like the wall of the second image. " + VOLUME +
+            GRANA_72)
+
+
+A7_PORTA_APERTA = ("The image shows a doorway with a closed double door between two stone jambs covered in candle wax. Draw the SAME piece with "
+                   "the SAME door, but its two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a steep angle so it "
+                   "looks narrow, and through the opening only pure black darkness, down to the bottom of the opening. Jambs, arch, "
+                   "wax, wood, colors, size, position and pixel size exactly as in the image. No outline, no gradients, no "
+                   "dithering, no anti-aliasing, no blur, no text, flat pure magenta #FF00FF outside the piece.")
+
+A7_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the first image is only the shape to keep, a "
+               "narrow square pillar. Redraw it with EXACTLY the same silhouette, size and position as a square PILLAR of warm dark "
+               "grey-brown stone blackened by soot, between the shelves of the second image: the same dark band on top as the wall, "
+               "just as tall; thick pale ivory candle WAX has run down over its front in three long heavy drips of different length, and "
+               "at the foot it has piled up in the same low crust as the wall. No candles, no flames. Sober, few big shapes. Same colors "
+               "and pixel size as the second image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
+
+
 def prompt_oggetto_forgia(nome: str) -> str:
     cosa, largo, lato = A5_OGGETTI[nome]
     return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the forge of an "
@@ -1978,6 +2121,24 @@ ASSET = {
     **{f"a6-porta-{n}": (prompt_porta_celle(n), "1024x1024",
                          [rifatto(f"Grounds/ambientazione5/{n}", sfondo=MAGENTA), muro_celle]) for n in A6_PORTE},
     "a6-pilastro": (A6_PILASTRO, "1024x1024", [sagoma_pilastro, muro_celle]),
+    **{f"a7-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A7_MATERIALI.items()},
+    **{f"a7-muro-{n}": (prompt_muro_cera(n), "1024x1024",
+                        [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A7_MURI},
+    **{f"a7-speciale-{n}": (prompt_pezzo_cera(v), "1024x1024", [muro_cera]) for n, v in A7_SPECIALI.items()},
+    **{f"a7-oggetto-{n}": (prompt_oggetto_cera(n), "1024x1024", [muro_cera]) for n in A7_OGGETTI},
+    **{f"a7-porta-{n}": (prompt_porta_cera(n), "1024x1024", [pezzo_pixel_72(n), muro_cera]) for n in A7_PORTE},
+    **{f"a7-porta-{n.replace('closed', 'open')}": (A7_PORTA_APERTA, "1024x1024", [grezza_scelta(f"a7-porta-{n}", scelta)])
+       for n, scelta in (("wall_ingresso_closed", "20261226-092950-2.png"), ("wall_uscita_closed", "20261226-092944-2.png"))},
+    # un cono sopra una candela di due pixel sembrava una campana
+    "a7-speciale-spegnitoio-candela": (
+        "Redraw this pixel art image EXACTLY as it is, same shape, size, position, colors and pixel size, with one single change: the "
+        "iron cone is smaller and hangs higher, right under its iron arm, and the little candle standing on the upper shelf under it is "
+        "THREE times bigger: a thick pale ivory candle, clearly the brightest thing in the image, as wide as half of the cone and as tall as the "
+        "cone, with drips of wax on its side; its top is hidden inside the cone that is snuffing it out. No flame, no light. Everything "
+        "else stays identical. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text; what is flat pure magenta "
+        "#FF00FF stays flat pure magenta.", "1024x1024", [grezza_scelta("a7-speciale-spegnitoio", "20261226-093137-2.png")]),
+    "a7-pilastro": (A7_PILASTRO, "1024x1024", [sagoma_pilastro, muro_cera]),
     **{f"a5-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A5_MATERIALI.items()},
     **{f"a5-muro-{n}": (prompt_muro_forgia(n), "1024x1024",
                         [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
@@ -2089,9 +2250,9 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 
 # Gli id di pavimento, sentiero e texture di pietra (anche con il prefisso di un'ambientazione, «aN-») sono immagini
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
-# speciali e porte sono pieni solo negli interni (atrio, galleria, forgia), dove il magenta segna il trasparente; il cancello del giardino
+# speciali e porte sono pieni solo negli interni (dall'atrio in poi), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

@@ -70,7 +70,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   dell'ambientazione, e tutto resta piazzabile dall'editor.
   Deciso il 01/12/2026: si dipingono solo le celle percorribili (muri di bordo e riempimento scuro li mette il
   gioco; restano a mano le pareti interne); un solo pavimento con varianti a caso; il sentiero come elemento unico
-  in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista (le decal di muro comprese); una
+  in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista; una
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
 - [ ] I 21 livelli sono assegnati alle ambientazioni della discesa; il 21 usa la 1 finché il giardino in cenere non
@@ -89,7 +89,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
     incisa, armature e ceppi da bambino; disegnati solo i muri speciali che i suoi livelli usano (1-4)
   - [x] 6 · Le celle del silenzio, livelli 11-13 (25/12/2026): pozzanghere che specchiano chi c'era, lanterne che
     proiettano stelle al posto dei bracieri; disegnati solo i muri speciali che i suoi livelli usano (1-5)
-  - [ ] 7 · Il deposito della cera
+  - [x] 7 · Il deposito della cera, livelli 14-18 (26/12/2026): scaffali di candele, e quelle alte si riaccendono al passaggio
+    di Mark; disegnati solo i muri speciali che i suoi livelli usano (1, 3-6)
   - [ ] 8 · Il Ventre del Padre
 - [ ] Rifare le decal venute peggio.
 - [ ] Da provare, non indispensabile: i muri a sud di chi cammina (quelli in primo piano, fra la camera e Mark) sono

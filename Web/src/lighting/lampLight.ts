@@ -15,6 +15,7 @@ const LAMPS: Readonly<Record<number, LampLight>> = {
     5: { motion: { flicker: 0.28, sway: 14 } }, // il cesto di brace
     // La lanterna delle stelle: tre cicli dei suoi 16 fotogrammi, un terzo di giro l'uno.
     6: { colors: [0x8FA2FF, 0xBCC8FF], motion: { spinMs: 4800 } },
+    7: { colors: [0xFFD9A0, 0xFFF0C8], motion: { flicker: 0.2, sway: 6 } }, // i mozziconi che ardono ancora
 };
 const DEFAULT_LAMP: LampLight = { motion: { flicker: 0.14, sway: 6 } };
 

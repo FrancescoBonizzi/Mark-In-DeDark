@@ -28,6 +28,7 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/lampLight.ts`       | Colori e moto della luce delle lucine, per ambientazione          |
 | `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
+| `Web/src/world/WallCandles.ts`        | Le candele dei muri che si riaccendono: una luce senza ombre per muro, solo se accesa |
 | `Web/src/lighting/Hull.ts`            | Occluder rettangolare — calcola poligoni shadow per la lightmap   |
 | `Web/src/grid/LevelCustomization.ts`  | Configurazione per-livello dei colori ambient                     |
 | `Web/src/world/Camera.ts`             | Camera 2D — zoom 1/2, a passi di un pixel di gioco, espone worldContainer |
@@ -64,7 +65,7 @@ unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non anc
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
 (`snapChildren` in `world/pixelGrid.ts`) e li rimette alla posizione logica subito dopo il disegno.
-Particelle della torcia, neve (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
+Particelle della torcia, fumo delle candele dei muri, neve (`worldIndicatorsContainer`, sopra luci e ombre) e Mark che
 muore (spappolato o caduto in trappola: una copia in `playerDeathContainer`, sopra il buio del game over) stanno
 sullo stage fuori dalle RT e si agganciano da sé. Fa eccezione l'alone, che è luce:
 texture a pixel agganciata come le altre, ma con scala libera e quindi pixel diseguali.
