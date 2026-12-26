@@ -41,8 +41,8 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    «TACI». Il Taurus li sfonda: la forza che gli hanno insegnato distrugge proprio quelle parole.
 6. **Le celle del silenzio.** Qui si chiudeva chi piangeva: le lacrime sono diventate sale sui muri e pozzanghere, e
    nell'acqua si vede chi c'era. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
-7. **Il deposito della cera.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha
-   sepolto i pavimenti. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
+7. **Il deposito della cera.** Le candele di tutti i bambini scesi prima: la cera ha sepolto i pavimenti, e quelle spente
+   troppo presto si riaccendono quando passa Mark. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
 8. **Il Ventre del Padre.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la
    chiave di piombo.
 9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
@@ -218,16 +218,16 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 
 ### 7 · Il deposito della cera (livelli 14-18 · Goblin)
 
-**Elemento firma.** Tutte le candele dei bambini scesi prima, consumate fino in fondo: la cera ha sepolto i pavimenti.
+**Elemento firma.** Le candele di tutti i bambini scesi prima, sugli scaffali. Quelle alte, spente troppo presto, si riaccendono quando
+Mark passa e si spengono dietro di lui. La cera ha sepolto i pavimenti.
 
-**La critica.** Su ogni mozzicone un nome inciso. Molte candele non si sono consumate: qualcuno le ha spente. È la metafora del suicidio, l'unica che il gioco usa.
+**La critica.** Ogni candela è di un bambino, e aveva il suo nome inciso. Molte non si sono consumate: qualcuno le ha spente. È la metafora del suicidio, l'unica che il gioco usa.
 
-- **Si riaccendono**: le candele alte, spente troppo presto, si riaccendono quando Mark passa e dietro di lui si spengono con
-  un filo di fumo. Bastava che passasse qualcuno. I mozziconi, arrivati in fondo, restano spenti. Fanno poca luce, non attirano
-  i mostri, e accanto al Goblin si spengono. Il gioco non lo spiega mai
+- **Si riaccendono**: bastava che passasse qualcuno. Si spengono con un filo di fumo; i mozziconi, arrivati in fondo, restano
+  spenti. Fanno poca luce, non attirano i mostri, e accanto al Goblin si spengono. Il gioco non lo spiega mai
 - **Pavimento**: cera colata a strati, calda, con qualche mozzicone affogato; in due varianti riaffiora la pietra
 - **Muri**: scaffali di legno su due ripiani, carichi di candele e di cera che cola; cima e massa di lastre annerite dal fumo
-- **Pilastri**: colonne di cera colata
+- **Pilastri**: pietra annerita dal fumo, con la cera che ci cola sopra
 - **Muri speciali**: 1 la nicchia di una candela sola; 3 due candele, una intera col nome inciso e un mozzicone a cui resta
   l'ultima lettera; 4 i candelieri dei padri, coi baffi d'ottone e le candele nuove, mai accese; 5 lo spegnitoio di ferro che cala
   su una candela piccola; 6 due candele legate con lo spago, fuse in un piede solo. Il 2 non è disegnato, i livelli 14-18 non

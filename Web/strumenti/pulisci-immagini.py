@@ -3324,8 +3324,9 @@ def vano_trasparente(cartella: Path) -> None:
         im = Image.open(f).convert("RGBA")
         p = im.load()
         nero = lambda x, y: p[x, y][3] > 0 and max(p[x, y][:3]) <= VANO_NERO
-        # Con la porta quasi chiusa il vano è una fessura: si parte da tutta la riga in basso, non da un punto solo.
-        coda = [(x, im.height - 1) for x in range(im.width) if nero(x, im.height - 1)]
+        # Con la porta quasi chiusa il vano è una fessura: si parte da tutta la larghezza, non da un punto solo. E dalle
+        # ultime righe, non solo dall'ultima: una soglia disegnata (la cera colata) chiuderebbe il vano in basso.
+        coda = [(x, y) for y in range(im.height - VANO_SOGLIA, im.height) for x in range(im.width) if nero(x, y)]
         vano = set(coda)
         while coda:
             x, y = coda.pop()
@@ -3334,6 +3335,9 @@ def vano_trasparente(cartella: Path) -> None:
                     vano.add(v)
                     coda.append(v)
         if not vano:
+            # già tolto da un lancio di prima, o un fotogramma a porta chiusa; un pezzo aperto col vano pieno coprirebbe la soglia
+            if f.stem.endswith("_open") and p[im.width // 2, im.height // 2][3]:
+                raise SystemExit(f"{f}: oltre la porta aperta non c'è nero da togliere")
             continue
         for g in (f, f.with_name(f"{f.stem}_normal.png"), f.with_name(f"{f.stem}_spec.png")):
             if not g.exists():
@@ -3346,6 +3350,7 @@ def vano_trasparente(cartella: Path) -> None:
 
 
 VANO_NERO = 2  # il canale più alto del nero dipinto oltre la porta
+VANO_SOGLIA = 4  # righe in basso in cui può esserci una soglia disegnata
 
 MASSA_GREZZA = 128  # la grezza della massa è disegnata come 128×128 pixel di gioco
 MASSA_RACCORDO = 16  # pixel lungo i bordi sinistro e alto dove la cella sfuma in ciò che la grezza ha oltre il bordo

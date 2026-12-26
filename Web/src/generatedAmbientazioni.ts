@@ -6,7 +6,7 @@ export interface FrameCoord { ss: number; x: number; y: number; w: number; h: nu
 export interface SpriteSheetInfo { json: string; image: string; scale: number }
 
 /** Atlas da caricare, nell'ordine a cui rimanda FrameCoord.ss. */
-export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = [{"json":"fine-d8c983636f.json","image":"fine-d8c983636f.png","scale":0.375},{"json":"pixel-b9e955d232.json","image":"pixel-b9e955d232.png","scale":0.25}];
+export const SPRITE_SHEETS: readonly SpriteSheetInfo[] = [{"json":"fine-62d09ffe7e.json","image":"fine-62d09ffe7e.png","scale":0.375},{"json":"pixel-b9e955d232.json","image":"pixel-b9e955d232.png","scale":0.25}];
 
 export interface AmbientazioneData {
     floor:    FrameCoord[];                        // pavimento_1..N
