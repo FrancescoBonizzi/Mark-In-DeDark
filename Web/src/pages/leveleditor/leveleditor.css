@@ -326,12 +326,6 @@
     text-shadow: 0 0 2px #000;
 }
 
-/* Nota accanto a un muro speciale: senza immagine nell'ambientazione, o appoggiato su un muro normale */
-.tool-note {
-    opacity: 0.6;
-    font-size: 0.85em;
-}
-
 /* "A" per celle con stringCode */
 .cell-text-marker {
     position: absolute;

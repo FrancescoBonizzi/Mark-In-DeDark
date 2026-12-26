@@ -18,8 +18,6 @@ import {
 // ---------------------------------------------------------------------------
 
 export interface AmbientazioneAvailability {
-    /** Per ogni muro speciale (valore 11..16): com'è disegnato nell'ambientazione, o null se l'ambientazione non ha l'immagine. */
-    specialWalls: ReadonlyMap<number, 'intero' | 'appoggiato' | null>;
     /** Celle (per valore di terreno) che l'ambientazione non sa disegnare: l'editor le blocca. */
     missingGrounds: ReadonlySet<number>;
     /** Muri (per valore) che l'ambientazione non sa disegnare, muri speciali senza immagine compresi. */
@@ -34,12 +32,11 @@ export interface AmbientazioneAvailability {
  */
 export function getAmbientazioneAvailability(ambientazioneId: number): AmbientazioneAvailability {
     const pd = AMBIENTAZIONI_MANIFEST[ambientazioneId];
-    const specialWalls = new Map<number, 'intero' | 'appoggiato' | null>();
-    for (let slot = 0; slot < 6; slot++) specialWalls.set(11 + slot, pd?.specials[slot]?.kind ?? null);
     const a = pd?.available;
     const missingGrounds = new Set<number>();
     if (!a?.sentiero) missingGrounds.add(2);
-    const missingWalls = new Set<number>([...specialWalls].filter(([, k]) => k === null).map(([v]) => v));
+    const missingWalls = new Set<number>();
+    for (let slot = 0; slot < 6; slot++) if (!pd?.specials[slot]) missingWalls.add(11 + slot);
     if (!a?.fragile) missingWalls.add(2);
     if (!a?.fragile2) missingWalls.add(3);
     const missingObjects = new Set<number>();
@@ -49,7 +46,7 @@ export function getAmbientazioneAvailability(ambientazioneId: number): Ambientaz
     if (!a?.ostacolo3) missingObjects.add(15);
     if (!a?.arredo1) missingObjects.add(16);
     if (!a?.arredo2) missingObjects.add(17);
-    return { specialWalls, missingGrounds, missingWalls, missingObjects };
+    return { missingGrounds, missingWalls, missingObjects };
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +127,7 @@ export function renderAmbientazionePreview(
     if (pd.specials.some(sp => sp)) {
         addSep();
         pd.specials.forEach((sp, idx) => {
-            if (sp) makeItem(sp.frame, `S${idx + 1}`);
+            if (sp) makeItem(sp, `S${idx + 1}`);
         });
     }
 

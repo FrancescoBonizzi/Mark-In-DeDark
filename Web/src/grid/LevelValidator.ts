@@ -11,6 +11,7 @@ import { WALL_FURNITURE_OBJECTS, wallFurnitureProblem } from './wallFurniture';
 // ---------------------------------------------------------------------------
 
 const VALID_GROUND_TYPES = new Set([0, 1, 2, 3]);
+const GROUND_TRAP = 3;
 const WALKABLE_GROUND_TYPES = new Set([1, 2, 3]);
 
 const GROUND_TYPE_NAMES: Record<number, string> = {
@@ -498,6 +499,15 @@ export function validateLevel(text: string): ValidationResult {
         for (const c of tappe) {
             if (!raggiungibili.has(c)) addError(`Giro "${giro}": la tappa (${c.row},${c.col}) non si raggiunge dalla tappa (${tappe[0]!.row},${tappe[0]!.col}).`);
         }
+    }
+
+    // Trappole: un muro sopra o sotto copre mezza cella, e la lastra non si riconosce.
+    for (const cell of parsedCells) {
+        if (cell.groundType !== GROUND_TRAP) continue;
+        const sopra = cellMap.get(`${cell.col},${cell.row - 1}`), sotto = cellMap.get(`${cell.col},${cell.row + 1}`);
+        const muroSopra = cell.wallTop !== 0 || !sopra || !WALKABLE_GROUND_TYPES.has(sopra.groundType) || sopra.wallBottom !== 0;
+        const muroSotto = cell.wallBottom !== 0 || !sotto || !WALKABLE_GROUND_TYPES.has(sotto.groundType) || sotto.wallTop !== 0;
+        if (muroSopra || muroSotto) addWarning(`La trappola (${cell.row},${cell.col}) è coperta per metà dal muro ${muroSopra ? 'sopra' : 'sotto'}: si vede intera solo con il pavimento sopra e sotto.`);
     }
 
     // Arredi a muro: solo sotto un muro (la stessa regola dell'editor e del gioco)

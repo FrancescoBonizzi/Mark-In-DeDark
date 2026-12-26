@@ -43,7 +43,7 @@ export const enum WallTypes {
     Ingresso = 5,
     /** Il portone d'uscita: la sua cella è l'uscita del livello. */
     Uscita = 6,
-    /** I sei muri speciali dell'ambientazione (interi o appoggiati su un muro normale); solo sopra e sotto. */
+    /** I sei muri speciali dell'ambientazione; solo sopra e sotto. */
     Speciale1 = 11,
     Speciale2 = 12,
     Speciale3 = 13,

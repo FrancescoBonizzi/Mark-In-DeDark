@@ -82,9 +82,7 @@ export interface GroundVariant {
     spec: Texture | null;
 }
 
-/** Un muro speciale: disegnato intero, oppure un pezzo appoggiato al centro di un muro normale. */
 export interface SpecialWall {
-    kind: 'intero' | 'appoggiato';
     texture: Texture;
     normal: Texture | null;
 }
@@ -178,7 +176,7 @@ function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
  * `topsOffset` dove la cima dei muri è una striscia dritta di 12 righe. Giardino e cortile ce l'hanno irregolare, e le cartelle a grana
  * pixel sono provvisorie: lì resta 48.
  */
-const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64 };
+const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64, 7: 64 };
 
 export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/ambientazione${ambientazioneId}`;
@@ -236,11 +234,8 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
 
     const specialWalls: (SpecialWall | null)[] = [];
     for (let n = 1; n <= 6; n++) {
-        const whole = tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}`);
-        const leaning = tryGetTexture(sheets, `${p}/SpecialWalls/wall_decal_${n}`);
-        if (whole) specialWalls.push({ kind: 'intero', texture: whole, normal: tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}_normal`) });
-        else if (leaning) specialWalls.push({ kind: 'appoggiato', texture: leaning, normal: tryGetTexture(sheets, `${p}/SpecialWalls/wall_decal_${n}_normal`) });
-        else specialWalls.push(null);
+        const texture = tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}`);
+        specialWalls.push(texture ? { texture, normal: tryGetTexture(sheets, `${p}/SpecialWalls/wall_special_${n}_normal`) } : null);
     }
 
     return {

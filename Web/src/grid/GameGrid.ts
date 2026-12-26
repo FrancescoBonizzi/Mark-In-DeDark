@@ -638,8 +638,8 @@ export class GameGrid {
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
     // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
-    // 1-6). Le ambientazioni a grana pixel (7-8, livelli 14-20, da rifare) li prendono lo stesso e si
-    // illuminano male finché non vengono rifatte.
+    // 1-7). L'ambientazione 8, livelli 19-20, è ancora a grana pixel: li prende lo stesso e si illumina male finché
+    // non viene rifatta.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
       aggiungi();

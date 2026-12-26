@@ -316,20 +316,6 @@ export function createSidebar(
             radio.disabled = missingObjects.has(Number(radio.id.replace('obj-radio-', '')));
         });
         if (oggettoTolto) scegliAltro('editor-tool-obj');
-        avail.specialWalls.forEach((kind, value) => {
-            const radio = sidebar.querySelector<HTMLInputElement>(
-                `input[name="editor-tool-wall"][value="${value}"]`
-            );
-            const label = radio?.nextElementSibling as HTMLElement | null;
-            if (!label) return;
-            let note = label.querySelector<HTMLElement>('.tool-note');
-            if (!note) {
-                note = document.createElement('span');
-                note.className = 'tool-note';
-                label.appendChild(note);
-            }
-            note.textContent = kind === 'appoggiato' ? ' (appoggiato)' : '';
-        });
     }
 
     function updatePreview(ambientazioneId: number): void {

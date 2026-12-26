@@ -86,14 +86,14 @@ export function createWall(
     if (vert && !isFragileWall(wallType)) {
         const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
         const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
-        return new WallFixed(direction, pos.x, pos.y, tex, still, undefined, normalTexture ?? undefined);
+        return new WallFixed(direction, pos.x, pos.y, tex, still, normalTexture ?? undefined);
     }
 
     switch (wallType) {
         case WallTypes.Occludente: {
             const { texture: tex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
             const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
-            return new WallFixed(direction, pos.x, pos.y, tex, offset, undefined, normalTexture ?? undefined);
+            return new WallFixed(direction, pos.x, pos.y, tex, offset, normalTexture ?? undefined);
         }
 
         case WallTypes.Speciale1:
@@ -102,19 +102,13 @@ export function createWall(
         case WallTypes.Speciale4:
         case WallTypes.Speciale5:
         case WallTypes.Speciale6: {
-            // Intero: il muro è l'immagine. Appoggiato: un muro normale con il pezzo al centro. Senza immagine
-            // (l'ambientazione non l'ha ancora): un muro normale.
+            // Senza immagine (l'ambientazione non l'ha ancora): un muro normale.
             const special = config.specialWalls[specialWallSlot(wallType)] ?? null;
-            if (special?.kind === 'intero') {
-                const pos = wallSpritePos(direction, cellX, cellY, special.texture.width, config.topsOffset);
-                return new WallFixed(direction, pos.x, pos.y, special.texture, offset, undefined, special.normal ?? undefined);
-            }
-            const { texture: baseTex, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
-            const pos = wallSpritePos(direction, cellX, cellY, baseTex.width, config.topsOffset);
-            return new WallFixed(
-                direction, pos.x, pos.y, baseTex, offset,
-                special?.texture, normalTexture ?? undefined, special?.normal ?? undefined,
-            );
+            const { texture: tex, normalTexture } = special
+                ? { texture: special.texture, normalTexture: special.normal }
+                : pickWallTextureWithIndex(direction, cellX, cellY, config);
+            const pos = wallSpritePos(direction, cellX, cellY, tex.width, config.topsOffset);
+            return new WallFixed(direction, pos.x, pos.y, tex, offset, normalTexture ?? undefined);
         }
 
         case WallTypes.Fragile:
@@ -128,7 +122,7 @@ export function createWall(
                 // la carica del Taurus non rompe.
                 const { texture, normalTexture } = pickWallTextureWithIndex(direction, cellX, cellY, config);
                 const p = wallSpritePos(direction, cellX, cellY, texture.width, config.topsOffset);
-                return new WallFixed(direction, p.x, p.y, texture, still, undefined, normalTexture ?? undefined);
+                return new WallFixed(direction, p.x, p.y, texture, still, normalTexture ?? undefined);
             }
             const pos = wallSpritePos(direction, cellX, cellY, intactTex.width, config.topsOffset);
             return new WallBreakable(
