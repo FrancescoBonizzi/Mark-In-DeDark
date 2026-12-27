@@ -936,8 +936,8 @@ A2_PAVIMENTO = (
 
 
 # La chiave dei livelli (03/12/2026, scelta da Francesco): d'ottone come il lucchetto che apre, con l'impugnatura a
-# forma dei baffi dello stemma della casata (l'eredità dei padri è un'apparenza, docs/STORIA.md). Non è la chiave di
-# piombo del Ventre, che resta il premio finale.
+# forma dei baffi dello stemma della casata (l'eredità dei padri è un'apparenza, docs/STORIA.md). È la
+# stessa in ogni livello, Ventre del Padre compreso.
 CHIAVE_LIVELLO = (
     "Pixel art item sprite for a dark top-down adventure game: one old key standing upright, bow at the top and bit at "
     "the bottom, seen from the front, about twice as tall as it is wide. It is made of polished golden brass with "
