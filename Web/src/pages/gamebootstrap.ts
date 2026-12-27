@@ -13,7 +13,9 @@ import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
+import { Veins } from "../world/Veins";
 import { WallCandles } from "../world/WallCandles";
+import { WalledChildren } from "../world/WalledChildren";
 import { Puddles } from "../world/Puddles";
 import { Goblin } from "../characters/enemies/Goblin";
 import { GhostEnemy } from "../characters/enemies/GhostEnemy";
@@ -121,6 +123,8 @@ let torchFireParticles: TorchFireParticleSystem | null = null;
 let brazierSparks: BrazierSparksParticleSystem | null = null;
 let puddles: Puddles | null = null;
 let wallCandles: WallCandles | null = null;
+let veins: Veins | null = null;
+let walledChildren: WalledChildren | null = null;
 /** Ogni quanto, in media, un braciere fa una favilla. */
 const BRAZIER_SPARK_MS = 220;
 /** Polvere e scintille dei muri fragili: solo nei livelli che ne hanno. */
@@ -137,6 +141,7 @@ const FORGE_ID = 5;
 /** Le celle del silenzio, dove il Ghost si impara: solo lì Mark dice a parole che l'ha sentito. */
 const SILENT_CELLS_ID = 6;
 const WAX_STORE_ID = 7;
+const BELLY_ID = 8;
 let ghostHeard = false;
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
@@ -591,6 +596,10 @@ export async function initGame(
     }
     puddles = new Puddles(grid, assets.spriteSheets, levelConfig.ambientazioneId, shadowSystem, objectReflections(assets.spriteSheets));
     if (levelConfig.ambientazioneId === WAX_STORE_ID) wallCandles = new WallCandles(grid, assets.spriteSheets, shadowSystem);
+    if (levelConfig.ambientazioneId === BELLY_ID) {
+      veins = new Veins(grid, assets.spriteSheets, shadowSystem);
+      walledChildren = new WalledChildren(grid, assets.spriteSheets, shadowSystem);
+    }
     worldSounds = new WorldSounds(
       player,
       enemies,
@@ -666,7 +675,7 @@ export async function initGame(
         exit?.update(dt);
         for (const b of braziers) b.update(dt);
         candlesManager?.update(dt);
-        updateWallCandles(dt);
+        updateSignature(dt);
         worldSounds?.update(dt);
         aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
@@ -687,7 +696,7 @@ export async function initGame(
         camera.updateShake(dt);
         for (const b of braziers) b.update(dt);
         candlesManager?.updateFlames(dt);
-        updateWallCandles(dt);
+        updateSignature(dt);
         aggiornaScintille(player, ticker);
         // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
         snowingManager?.update(dt);
@@ -890,7 +899,7 @@ export async function initGame(
 
       snowingManager?.update(dt);
       puddles?.update(dt, [player, ...enemies]);
-      updateWallCandles(dt);
+      updateSignature(dt);
 
       if (shadowSystem) shadowSystem.update(app!, dt);
     });
@@ -1093,10 +1102,13 @@ function onDevicePixelRatioChange() {
   watchDevicePixelRatio();
 }
 
-function updateWallCandles(dt: number): void {
+/** Ciò che nell'ambientazione risponde al passaggio di Mark: le candele del deposito, le vene e i bambini del Ventre. */
+function updateSignature(dt: number): void {
   if (!player) return;
   const goblins = enemies.filter((e) => e instanceof Goblin && !e.isDying && !e.isDead);
   wallCandles?.update(dt, player.worldCenter, goblins.map((g) => g.worldCenter));
+  veins?.update(dt, player.worldCenter);
+  walledChildren?.update(dt, player.worldCenter);
 }
 
 export function destroyGame() {
@@ -1119,6 +1131,8 @@ export function destroyGame() {
   puddles = null;
   wallCandles?.destroy();
   wallCandles = null;
+  veins = null;
+  walledChildren = null;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

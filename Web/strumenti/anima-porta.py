@@ -4,7 +4,7 @@ nastrino che luccica, fuoco del braciere, lanterna che gira.
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene | nastrino | braciere-forgia | luce-lanterna
+    animazione: cancello | catene | nastrino | braciere-forgia | candele-cera | luce-lanterna | ventre-<bambino>
 
 Il primo fotogramma è il pezzo in strumenti/riferimenti/ (il cancello aperto; il cancello del giardino con le
 catene arrugginite, comuni a tutte le uscite; il nastrino dei ricordi segreti). Retro Diffusion ridisegna tutto il riquadro
@@ -61,6 +61,24 @@ ANIMAZIONI = {
                       "pierced body slowly turns around its vertical axis like a carousel, so the glowing stars and the moon glide "
                       "sideways from right to left across it and new ones come in; the lid, the ring and the legs stay perfectly still, a "
                       "seamless loop, no smoke, no halo, no background, no camera move"),
+    # I bambini murati del Ventre: ogni foglio parte dal bambino sveglio e nel gioco si legge al contrario, così l'ultima posa
+    # del risveglio è il disegno pieno e non quello a pochi colori di Retro Diffusion.
+    "ventre-membrana": ("ventre/membrana.png",
+                        "front view of a wall of dark red stone skin stretched between two bone ribs, with the face and the two open hands of a "
+                        "child pressing from behind the skin; the face and the hands slowly sink back into the wall, deeper and deeper, the "
+                        "skin closes and becomes smooth, until in the last frame only a smooth flat skin with soft folds is left between the "
+                        "ribs; the bone ribs and the dark band on top stay perfectly still, no blood, no glow, no smoke, no camera move"),
+    "ventre-fuso": ("ventre/fuso.png",
+                    "front view of a frightened stone child in a green hood grown into a wall between two bone ribs, eyes wide open, one hand reaching "
+                    "out; he slowly gives up: the open hand lowers and hangs down along the wall, the head sinks to one side, the eyes close; "
+                    "in the last frame he is asleep, eyes closed, arm hanging down; the bone ribs, the wall and the dark band on top stay "
+                    "perfectly still, no blood, no smoke, no camera move"),
+    "ventre-controluce": ("ventre/controluce.png",
+                          "front view of a translucent amber blister in a wall between two bone ribs, with the dark silhouette of a hooded child inside "
+                          "pressing both open hands against the skin; he slowly gives up: the hands slide down and leave the skin, he curls up, "
+                          "hugs his knees and bows his head; in the last frame he is a small curled dark shape, no hands visible, and the "
+                          "amber has become dim and dark; the bone ribs and the dark band on top stay perfectly still, no blood, no smoke, no "
+                          "camera move"),
 }
 
 

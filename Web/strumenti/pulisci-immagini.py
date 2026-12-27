@@ -21,6 +21,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py forgia grafica/fine/Grounds/ambientazione5   (tutta la forgia dalle grezze scelte, luce compresa)
   python3 strumenti/pulisci-immagini.py celle grafica/fine/Grounds/ambientazione6   (tutte le celle, come la forgia)
   python3 strumenti/pulisci-immagini.py cera grafica/fine/Grounds/ambientazione7   (tutto il deposito della cera, come la forgia)
+  python3 strumenti/pulisci-immagini.py ventre grafica/fine/Grounds/ambientazione8   (tutto il Ventre del Padre, come la forgia)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
@@ -2348,6 +2349,194 @@ def cera(cartella: Path) -> None:
     vano_trasparente(cartella)
 
 
+# Il Ventre del Padre (ambientazione 8): pietra come carne, costole d'osso, vene di piombo che il gioco fa pulsare e bambini
+# murati che si svegliano quando passa Mark.
+VENTRE_CARNE = [f"a8-materiale-carne/{f}" for f in ("20261227-104133-1.png", "20261227-104137-2.png")]
+VENTRE_MURI = ["a8-muro-costole/20261227-104148-1.png", "a8-muro-vene/20261227-104144-4.png", "a8-muro-costole/20261227-104143-3.png"]
+VENTRE_PILASTRO = "a8-pilastro/20261227-104535-1.png"
+# Il muro speciale, col bambino sveglio, e il foglio di Retro Diffusion in cui si riaddormenta: nel gioco si legge al contrario.
+VENTRE_BAMBINI = {1: ("a8-prova-membrana/20261227-104257-2.png", "porte-rd/ventre-membrana-20261227-104434-f47baf01.png"),
+                  3: ("a8-sveglio-fuso/20261227-105119-3.png", "porte-rd/ventre-fuso-20261227-105219-e325a186.png"),
+                  5: ("a8-sveglio-controluce/20261227-105125-2.png", "porte-rd/ventre-controluce-20261227-105219-0e36d7fc.png")}
+VENTRE_COLONNA = "a8-colonna-fuso/20261227-105125-2.png"
+VENTRE_VARIANTI = 6
+# Dove le vene passano da una cella all'altra: lo stesso punto per tutti i pezzi, o fra due celle si spezzano.
+VENTRE_PASSO_NS, VENTRE_PASSO_EO = 43, 27
+VENTRE_PIOMBO = ((38, 38, 52), (66, 70, 90), (100, 108, 130))  # ombra, corpo, dorso
+
+
+def e_piombo(c) -> bool:
+    """Le vene sono l'unica cosa più blu che rossa di tutta l'ambientazione."""
+    return c[3] > 0 and c[2] > c[0] + 4 and luminanza(c) > 42
+
+
+def pelli(grezze: list[str], quante: int, quanto: float, seme: int) -> list[Image.Image]:
+    """Celle di carne che si affiancano in qualunque ordine: il bordo è lo stesso per tutte, dentro cambiano."""
+    import random
+    fonti = materiale_forgia(grezze)
+    lati = lambda im, x, y: im.getpixel((x % CELLA, y % CELLA))
+
+    def periodica(im: Image.Image) -> Image.Image:
+        out = Image.new("RGB", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                # verso il bordo prende la copia spostata di mezza cella, che lì è continua
+                k = min(1, max(0, (min(x, y, CELLA - 1 - x, CELLA - 1 - y) - 4) / 16))
+                a, b = lati(im, x, y), lati(im, x + CELLA // 2, y + CELLA // 2)
+                out.putpixel((x, y), tuple(round(p * k + q * (1 - k)) for p, q in zip(a, b)))
+        return out
+
+    comune = periodica(fonti[0])
+    out = []
+    for n in range(quante):
+        caso = random.Random(seme + n)
+        sua = caso.choice(fonti).rotate(180 * caso.randrange(2))
+        cella = Image.new("RGB", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                k = min(1, max(0, (min(x, y, CELLA - 1 - x, CELLA - 1 - y) - 3) / 14))
+                c = [p * k + q * (1 - k) for p, q in zip(sua.getpixel((x, y)), comune.getpixel((x, y)))]
+                cella.putpixel((x, y), tuple(min(255, round(v * quanto)) for v in c))
+        out.append(cella)
+    foglio = Image.new("RGB", (CELLA * quante, CELLA))
+    for n, c in enumerate(out):
+        foglio.paste(c, (n * CELLA, 0))
+    foglio = foglio.quantize(colors=COLORI_FORGIA, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    return [foglio.crop((n * CELLA, 0, (n + 1) * CELLA, CELLA)) for n in range(quante)]
+
+
+def vene(cartella: Path) -> None:
+    """`Vene/vena_<NESO>_<1|2>`: il pezzo di vena di una cella, coi rami verso i lati della maschera. La luce che ci passa
+    dentro la mette il gioco (`src/world/Veins.ts`), con lo stesso disegno."""
+    import random
+    from PIL import ImageFilter
+    uscita = cartella / "Vene"
+    uscita.mkdir(parents=True, exist_ok=True)
+    porte = {"N": (VENTRE_PASSO_NS, -1), "E": (CELLA, VENTRE_PASSO_EO), "S": (VENTRE_PASSO_NS, CELLA), "O": (-1, VENTRE_PASSO_EO)}
+    for bit in range(1, 16):
+        maschera = "".join(l for i, l in enumerate("NESO") if bit >> i & 1)
+        for v in (1, 2):
+            caso = random.Random(bit * 10 + v)
+            nodo = (caso.randrange(28, 46), caso.randrange(26, 46))
+            spesso: dict[tuple[int, int], float] = {}
+
+            def ramo(a, b, r0: float, r1: float, onda: float) -> list[tuple[float, float]]:
+                """Una curva fra due punti che serpeggia e si assottiglia da r0 a r1."""
+                fase, giri = caso.uniform(0, 6.3), caso.choice((.5, .75, 1))
+                lx, ly = b[0] - a[0], b[1] - a[1]
+                lungo = math.hypot(lx, ly) or 1
+                punti = []
+                for i in range(int(lungo * 3) + 1):
+                    q = i / (lungo * 3)
+                    s = math.sin(q * math.pi) * onda * math.sin(q * 6.2832 * giri + fase)
+                    x, y = a[0] + lx * q - ly / lungo * s, a[1] + ly * q + lx / lungo * s
+                    punti.append((x, y))
+                    r = r0 + (r1 - r0) * q
+                    for py in range(int(y - r) - 1, int(y + r) + 2):
+                        for px in range(int(x - r) - 1, int(x + r) + 2):
+                            d = math.hypot(px - x, py - y)
+                            if d <= r and 0 <= px < CELLA and 0 <= py < CELLA:
+                                spesso[px, py] = max(spesso.get((px, py), 0), 1 - d / (r + .01))
+                return punti
+
+            tronchi = [ramo(nodo, porte[l], 3.0, 2.2, 6) for l in maschera]
+            for _ in range(5 if len(maschera) < 3 else 3):  # i capillari, che finiscono nella carne
+                x, y = caso.choice(caso.choice(tronchi)[8:-8] or [nodo])
+                giro, lungo = caso.uniform(0, 6.3), caso.uniform(14, 30)
+                fine = (min(66, max(5, x + math.cos(giro) * lungo)), min(66, max(5, y + math.sin(giro) * lungo)))
+                ramo((x, y), fine, 1.3, .6, 4)
+            im, rilievo = Image.new("RGBA", (CELLA, CELLA)), Image.new("L", (CELLA, CELLA))
+            for (x, y), k in spesso.items():
+                rilievo.putpixel((x, y), round(90 + 165 * k))
+                sotto_luce = (x - 1, y - 1) not in spesso
+                in_ombra = (x + 1, y + 1) not in spesso
+                im.putpixel((x, y), VENTRE_PIOMBO[2 if sotto_luce and not in_ombra else 0 if in_ombra and not sotto_luce else 1] + (255,))
+            im.save(uscita / f"vena_{maschera}_{v}.png")
+            tondo = rilievo.filter(ImageFilter.GaussianBlur(.6)).convert("RGB")
+            tondo.putalpha(im.getchannel("A"))
+            normal_dal_rilievo(tondo, 1.6).save(uscita / f"vena_{maschera}_{v}_normal.png")
+
+
+def luce_delle_vene(cartella: Path) -> None:
+    """`X_luce`: di ogni pezzo di muro, le sole vene di piombo; il gioco le accende col battito."""
+    for schema in ("RandomWalls/wall_horizontal_?.png", "RandomPillars/pillar_?.png", "SpecialWalls/wall_special_?.png"):
+        for file in sorted(cartella.glob(schema)):
+            im = Image.open(file).convert("RGBA")
+            out = Image.new("RGBA", im.size)
+            for y in range(CIMA_MURO, im.height):
+                for x in range(im.width):
+                    c = im.getpixel((x, y))
+                    if e_piombo(c):
+                        out.putpixel((x, y), c)
+            out.save(file.with_name(file.stem + "_luce.png"))
+
+
+def bambini(cartella: Path) -> None:
+    """`Bambini/bambino_<speciale>_<1..16>`: il risveglio, dal sonno a sveglio, e `_luce`, il solo ovale, che si scalda da dentro. Retro Diffusion ridisegna tutto il pezzo con pochi
+    colori: del foglio resta l'ovale fra le due costole, il resto è il muro."""
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    uscita = cartella / "Bambini"
+    uscita.mkdir(parents=True, exist_ok=True)
+    for k, (_, foglio) in VENTRE_BAMBINI.items():
+        muro = Image.open(cartella / "SpecialWalls" / f"wall_special_{k}.png").convert("RGBA")
+        fr = [f.convert("RGBA") for f in fotogrammi_rd(grezze / foglio)]
+        ovale = Image.new("L", (CELLA, CELLA))
+        for y in range(CIMA_MURO + 1, CELLA - 4):
+            for x in range(CELLA):
+                if ((x - 36) / 22) ** 2 + ((y - 40) / 28) ** 2 <= 1:
+                    ovale.putpixel((x, y), 255)
+        for n, f in enumerate(reversed(fr), 1):
+            pezzo, calda = muro.copy(), Image.new("RGBA", f.size)
+            for y in range(CELLA):
+                for x in range(CELLA):
+                    if not ovale.getpixel((x, y)):
+                        continue
+                    c, fermo = f.getpixel((x, y)), fr[0].getpixel((x, y))
+                    # dove non si muove niente resta il disegno del modello, che ha più colori
+                    if max(abs(p - q) for p, q in zip(c[:3], fermo[:3])) > 24:
+                        pezzo.putpixel((x, y), c)
+                    c = pezzo.getpixel((x, y))
+                    # il caldo viene da dentro: pieno dove il disegno è chiaro (volto, mani), spento verso le costole
+                    lontano = math.hypot((x - 36) / 22, (y - 38) / 28)
+                    quanto = min(1.7, (luminanza(c) / 88) ** 1.3) * min(1, max(0, (1.08 - lontano) / .6))
+                    calda.putpixel((x, y), tuple(min(255, round(v * quanto)) for v in c[:3]) + (255,))
+            pezzo.save(uscita / f"bambino_{k}_{n}.png")
+            calda.save(uscita / f"bambino_{k}_{n}_luce.png")
+        Image.open(uscita / f"bambino_{k}_1.png").save(cartella / "SpecialWalls" / f"wall_special_{k}.png")
+
+
+def ventre(cartella: Path) -> None:
+    """Tutta l'ambientazione 8 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    from PIL import ImageFilter
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    ricomponi(cartella, 8, [*VENTRE_CARNE, *VENTRE_MURI, VENTRE_PILASTRO, VENTRE_COLONNA, *(g for b in VENTRE_BAMBINI.values() for g in b)])
+    (cartella / "Pavimento").mkdir(parents=True)
+    for k, im in enumerate(pelli(VENTRE_CARNE, VENTRE_VARIANTI, .62, 810), 1):
+        file = cartella / "Pavimento" / f"pavimento_{k}.png"
+        im.save(file)
+        normal_dal_rilievo(im.filter(ImageFilter.GaussianBlur(1.5)).convert("RGBA"), 5).convert("RGB").save(file.with_name(f"pavimento_{k}_normal.png"))
+        Image.new("RGB", im.size, (46, 60, 0)).save(file.with_name(f"pavimento_{k}_spec.png"))
+    vene(cartella)
+    primo = cartella / "RandomWalls" / "wall_horizontal_1.png"
+    for n, g in enumerate(VENTRE_MURI, 1):
+        pezzo_atrio(grezze / g, cartella / "RandomWalls" / f"wall_horizontal_{n}.png", primo if n == 3 else None)
+    cime = pelli(VENTRE_CARNE, 4, .8, 830)
+    (cartella / "Massa").mkdir(parents=True)
+    for k, im in enumerate(cime, 1):
+        im.save(cartella / "Massa" / f"massa_{k}.png")
+    for k in (1, 2):
+        cime[k].crop((0, 0, 24, CELLA)).save(cartella / "RandomWalls" / f"wall_vertical_{k}.png")
+    pezzo_stretto(grezze / VENTRE_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
+    for k, (g, _) in VENTRE_BAMBINI.items():
+        pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", primo)
+    cime_a_lastre(cartella, lambda caso, w, h: cime[0].crop((0, 0, w, h)), cime[0].getpixel((0, 0)))
+    bambini(cartella)
+    luce_delle_vene(cartella)
+    (cartella / "Objects").mkdir()
+    oggetto(grezze / VENTRE_COLONNA, cartella / "Objects" / "object_unpassable_1.png", 96, (72, 128), 88)
+    luce(cartella)
+
+
 def stivali_celle(grezza: Path, nicchia: Path) -> None:
     """La nicchia vuota: al posto del bambino il buio e i suoi stivali. La grezza vuota intera non va: il modello, togliendo il
     bambino, aveva cambiato anche la sagoma dell'uomo."""
@@ -3502,6 +3691,8 @@ MATERIALI = {
     "pietra bagnata": (0.3, 18, 1.2), "sale": (0.18, 8, 0.7),
     # la cera è appena lucida: senza la sua voce l'avorio passava per ottone e bruciava di bianco
     "cera": (0.1, 10, 0.9),
+    # la carne di pietra del Ventre
+    "carne": (0.16, 16, 1.0),
 }
 SPIGOLO = 3  # righe di passaggio arrotondato fra cima e faccia
 # La faccia di un muro non è verticale pura: nella vista di tre quarti la riga di schermo di un pixel di faccia somma la
@@ -3632,6 +3823,14 @@ PEZZI_LUCE = {1: [  # il giardino
     ("Objects/Brazier/brazier", None, "cera", True, False),
     ("Objects/arredo_a_muro_?", ("colonna", 3), "cera", False, False),
     ("Objects/object_passable_*", "tutto", "figurine", False, False),
+], 8: [  # il Ventre: carne di pietra appena umida, osso opaco, vene di piombo
+    ("RandomWalls/wall_vertical_*", "tutto", "senza lucido", False, False),
+    ("RandomWalls/wall_horizontal_?", ("righe", CIMA_MURO), "ventre", False, False),
+    ("Massa/massa_*", "tutto", "senza lucido", False, False),
+    ("RandomPillars/pillar_?", ("righe", CIMA_MURO), "ventre", False, False),
+    ("SpecialWalls/wall_special_?", ("righe", CIMA_MURO), "figurine", False, False),
+    ("Bambini/bambino_?_*", ("righe", CIMA_MURO), "figurine", False, False),
+    ("Objects/object_unpassable_1", ("colonna", 12), "ventre", False, False),
 ]}
 
 
@@ -3667,6 +3866,8 @@ def materiale_luce(c, base: str) -> str:
         return "ottone"
     if base in ("cera", "padri"):  # la cera è chiara e calda; legno, nerofumo e pietra sono scuri e opachi
         return "cera" if lum > 62 else "senza lucido"
+    if base == "ventre":  # l'osso e il volto sono opachi, la carne è umida, il piombo delle vene un poco lucido
+        return "ferro battuto" if b > r + 4 else "carne" if r > g * 1.35 else "senza lucido"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
         return "marmo" if r > g + 40 and lum < 100 else "pietra"
     if base == "porta-atrio":  # ingresso e uscita dell'atrio: calcare, zoccolo di marmo, battenti di legno, ferro e ottone
@@ -3930,6 +4131,8 @@ if __name__ == "__main__":
         forgia(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "celle":
         celle(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "ventre":
+        ventre(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "cera":
         cera(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "marmo":
