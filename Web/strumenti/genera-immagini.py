@@ -502,6 +502,19 @@ def mark_scheda() -> Image.Image:
     return tela
 
 
+# Nel giardino cresciuto Mark getta la candela e cammina a mani vuote: la scheda è quella approvata, cambia solo il braccio.
+MARK_SENZA_CANDELA = (
+    "Pixel art game sprite sheet, 16-bit era style. Draw the SAME three sprites of the same boy (facing the viewer, facing right, seen "
+    "from behind), changing ONE thing only: he no longer holds a candle. Remove the candle, its flame and its smoke completely. The arm "
+    "that held it up now hangs relaxed at his side, a mirror of his other arm, with an empty open hand level with the other hand. "
+    "Without the candle light, the yellow rim light on that side of the hair, collar and jacket becomes the normal color of the same "
+    "material. In the side view he stands still with both feet flat on the ground, both arms down along the body. Everything else stays "
+    "EXACTLY the same: same face, same eyes, same hair shape, same dark green jacket, same navy sleeves and trousers, same red-brown boots, "
+    "same proportions, same height, same pixel size, same position of each figure in the image. Do not redesign anything. No candle, no "
+    "flame, no smoke, no object in his hands, no gradients, no dithering, no anti-aliasing, no blur, no text, no ground shadow, fully "
+    "transparent background. "
+)
+
 # Lo Zombie è uno dei bambini mandati giù prima di Mark: porta i resti dei suoi stessi vestiti.
 ZOMBIE_VESTITO = (
     "Pixel art game sprite sheet, 16-bit era style. Redraw the same three sprites of the zombie in the first image "
@@ -2011,6 +2024,132 @@ A8_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three
                GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
 
 
+# Il giardino cresciuto (ambientazione 9, livello 21): il giardino del livello 1 dopo tanti anni, di giorno. Le siepi che i padri
+# squadravano sono cresciute come volevano. Gli stessi pezzi, riconoscibili: ogni prompt parte da quello del livello 1. È l'unica
+# ambientazione in piena luce, quindi il volume e i colori vivi stanno nel disegno.
+A9_GIORNO = ("on a bright clear early summer morning, full DAYLIGHT, warm sun from the upper left. Rich, vivid, realistic pixel art with real volume "
+             "and depth: many tones of green, from warm yellow-green where the sun hits to deep cool blue-green in the shade, leaves in "
+             "clusters of different sizes, never flat, never one single color, never dark or gloomy. ")
+A9_GRANA = ("VERY FINE pixel art, drawn exactly as if this piece were only 72 pixels wide and 72 pixels tall, then scaled up 12 times: every pixel "
+            "a perfect square of one flat color. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, fully transparent "
+            "background outside the piece.")
+A9_PRATI = {
+    "fiori": "a wild MEADOW that nobody has mown for many years: tall soft grass in thick tufts bent in different directions, clover, and wild flowers "
+             "scattered at random, a few white daisies, small yellow buttercups, some violet-blue cornflowers and a couple of red poppies; flowers are small "
+             "and sparse, the grass is the protagonist",
+    "erba": "a wild MEADOW that nobody has mown for many years: tall soft grass in thick tufts bent in different directions, some paler dry stalks, clover "
+            "and low broad leaves, only very few tiny white daisies",
+}
+A9_SIEPI = {
+    "selvatica": "long new shoots and whole branches stick out in every direction, the top is wavy and uneven, the square shape made by the shears is "
+                 "completely lost, and small white flowers have opened here and there",
+    "rose": "a wild climbing ROSE has grown all through it, with thorny arching canes and many open pale pink and white roses in loose clusters, and "
+            "shoots stick out from the uneven top",
+    "edera": "IVY and bindweed with white trumpet flowers have climbed over it and hang down in curtains, an old forgotten bird's nest sits "
+             "in a fork, and shoots stick out from the uneven top",
+    "alta": "it has grown into a dense wall of small trees, a few thin twisted trunks can be seen low down in the shade between the leaves, and thick round "
+            "bunches of leaves bulge out above",
+}
+A9_CANCELLI = {
+    # l'uscita del livello 1, qui l'ingresso; l'ingresso del livello 1, qui l'uscita
+    "wall_ingresso_closed": ("wall_uscita_closed", "a wrought-iron double gate, CLOSED, between two square grey stone pillars. The iron is completely eaten by orange-brown "
+                             "RUST, a few bars are bent, the stone is cracked and covered in green moss and yellow lichen, thick ivy has climbed "
+                             "over the pillars and hangs from their caps, brambles have wound around the lower bars"),
+    "wall_uscita_closed": ("wall_ingresso_closed", "a small wrought-iron double gate, CLOSED, under an arch of hedge. The arch is no longer trimmed: it has grown wild, thick and "
+                           "uneven, full of open pale pink climbing roses, with shoots hanging down; the iron is eaten by orange-brown RUST and "
+                           "one thin bramble with leaves has wound around the bars"),
+}
+
+
+def prompt_prato(nome: str) -> str:
+    return ("Pixel art texture for a top-down adventure game, seen from straight above: " + A9_PRATI[nome] + ", " + A9_GIORNO +
+            "It fills the whole image edge to edge, evenly, with no border, no vignette, no path, no objects, no bare earth, no center of interest, no light "
+            "gradient across the image. The texture is TILEABLE: what leaves the right edge comes back on the left edge, what leaves the bottom "
+            "comes back on top. VERY FINE pixel art, drawn exactly as if the whole image were only 288 pixels wide and 288 pixels tall. No outline, "
+            "no dithering, no anti-aliasing, no blur, no text.")
+
+
+def prompt_siepe_cresciuta(nome: str) -> str:
+    return ("Pixel art wall piece for a top-down adventure game in three-quarter view: the image shows a horizontal piece of a trimmed boxwood hedge wall "
+            "in a castle garden, at night under the snow. Draw the SAME piece of hedge MANY YEARS LATER, in summer, no snow at all: nobody has "
+            "trimmed it any more and it has grown WILD and free: " + A9_SIEPI[nome] + "; tall grass grows at its foot, " + A9_GIORNO +
+            "The front face falls into a cooler shade towards the foot. It fills the image from the left edge of the original piece to its right edge with "
+            "leaves, without gaps, so pieces join side by side; same position, same width, only the top is a little taller and uneven. " + A9_GRANA)
+
+
+def prompt_cancello_cresciuto(nome: str) -> str:
+    return ("Pixel art wall piece for a top-down adventure game in three-quarter view: the image shows a gateway of a castle garden at night under the "
+            "snow. Draw the SAME gateway MANY YEARS LATER, in summer, no snow at all, abandoned: " + A9_CANCELLI[nome][1] + ". It must still be "
+            "recognized at a glance as the same gateway, " + A9_GIORNO + "Through the bars, between them, everything is transparent. Keep EXACTLY the "
+            "position and size of the gate, its bars, its jambs and its arch. No chains, no padlock, no lantern. " + A9_GRANA)
+
+
+A9_CHIOMA = ("Pixel art texture for a top-down adventure game, seen from straight above: the top of a dense wild thicket, hedges and small trees grown "
+             "together for many years without anybody trimming them, " + A9_GIORNO + "Round bunches of leaves of different sizes, each with a sunlit "
+             "side on the upper left and a deep shaded side, dark gaps between them, a few sprays of small white blossom and one or two pink wild "
+             "roses, sparse. The texture fills the whole image edge to edge, evenly, no border, no ground, no trunk, no center of interest, "
+             "TILEABLE on all sides. VERY FINE pixel art, drawn exactly as if the whole image were only 288 pixels wide and 288 pixels tall. No "
+             "outline, no dithering, no anti-aliasing, no blur, no text.")
+
+
+A9_CANCELLI_SCELTI = {"wall_ingresso": "20261227-140434-2.png", "wall_uscita": "20261227-140422-2.png"}
+A9_CANCELLO_APERTO = ("The image shows a gateway with a closed, rusty wrought-iron double gate, overgrown, in full daylight. Draw the SAME gateway with its two "
+                      "leaves wide OPEN, swung back flat against the two sides, so each leaf is seen almost edge-on, a narrow rusty strip next to its "
+                      "jamb; the whole opening between them is EMPTY and transparent. Everything else, the jambs, the arch, the leaves, the flowers, "
+                      "stays identical, in the same position and size. " + A9_GRANA)
+# Il solco: la madre ha camminato avanti e indietro fino a consumare l'erba. Stretto come una persona sola, o sembra una strada.
+A9_SOLCO = ("Pixel art texture for a top-down adventure game, seen from straight above: the image shows a wild meadow. Draw the SAME meadow, with the same "
+            "grass, the same flowers and the same colors, crossed from the left edge to the right edge by ONE narrow FOOTPATH, perfectly horizontal, "
+            "exactly at half of the height, and only ONE TENTH of the image high: the bare earth trodden by the steps of one single person who walked to "
+            "and fro on the same line for years. Compact warm light-brown earth, smooth and slightly hollow in the middle, irregular soft edges where the "
+            "grass bends over it from both sides, a few flattened blades and two or three tiny daisies that are starting to grow back in the middle. It must "
+            "leave the left edge at exactly the same height at which it reaches the right edge. No stones, no gravel, no footprints, no wheel tracks. "
+            "VERY FINE pixel art, drawn exactly as if the whole image were only 288 pixels wide and 288 pixels tall. No outline, no dithering, no "
+            "anti-aliasing, no blur, no text.")
+A9_CIUFFI = {
+    "spighe": "one thick TUFT of tall wild grass with a few golden seed heads, blades fanning out from one base",
+    "erba": "one low dense TUFT of soft green wild grass, blades fanning out and drooping at the sides",
+    "margherite": "one TUFT of tall grass with four white DAISIES with yellow hearts on long stems, at different heights",
+    "papaveri": "one TUFT of tall grass with two big red POPPIES and one bud on long thin stems",
+    "fiordalisi": "one TUFT of tall grass with four violet-blue CORNFLOWERS on long thin stems",
+    "soffione": "one TUFT of tall grass with two round white fluffy DANDELION clocks on long stems and one yellow dandelion flower",
+}
+A9_OGGETTI = {
+    # il cavallino di Mark («ne avevamo due uguali», livello 12): l'albero che ci è cresciuto attraverso dice da solo quanto tempo è passato
+    "cavallino": ("a child's old wooden ROCKING HORSE, big and simple, seen from the side, its head to the left: weathered grey-brown wood with a "
+                  "few flakes of old red paint left on the saddle, green moss on its back, one rocker sunk in the grass; and a young TREE has "
+                  "grown right up THROUGH the middle of it over the years: a slender trunk comes out of its broken back, lifting and tilting the horse "
+                  "a little, and opens above it in a round crown of fresh bright green leaves with small white blossoms", "NINE TENTHS", "height"),
+    "giacca": ("a man's old heavy dark-green hooded JACKET, a big grown-up jacket, lying forgotten on the ground, spread open with its two sleeves "
+               "stretched out, faded by many years of sun and rain, half covered with soft bright green MOSS; blades of grass and three white daisies "
+               "have grown through it, and from its breast pocket hangs the end of a sky-BLUE ribbon; seen from above at three-quarter view, much "
+               "wider than tall, no person", "TWO THIRDS", "width"),
+    "cassetta": ("an old small wooden CASHBOX with its lid broken open, rotten grey planks with rusty iron corners, half sunk in the grass and full to "
+                 "the brim of many identical dull blue-grey LEAD KEYS, big and simple, a few fallen in front of it; moss, two small mushrooms and "
+                 "little yellow flowers grow around and inside it; seen from above at three-quarter view, wider than tall", "HALF", "width"),
+    "lanterna": ("a small old wrought-iron wall LANTERN hanging from a short curled bracket that comes out on the left, the iron all eaten by "
+                 "orange-brown rust, its little roof covered with moss, one glass pane missing, one thin ivy shoot wound around the "
+                 "bracket, and inside it one short candle with a small warm yellow flame", "A QUARTER", "height"),
+}
+A9_ISOLATO = ("No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, no ground, no cast shadow, fully transparent background, "
+              "the whole object inside the image with empty space all around.")
+
+
+def prompt_ciuffo(nome: str) -> str:
+    return ("Pixel art game object for a top-down adventure game in three-quarter view: " + A9_CIUFFI[nome] + ", standing alone in the middle of the image, "
+            "seen slightly from above, " + A9_GIORNO + "The colors of the grass like the meadow of the image. As tall as HALF of the image. Chunky pixel "
+            "art, drawn exactly as if the tuft were only 28 pixels tall: every pixel a perfect square of one flat color, few big blades and "
+            "few big flowers that read at a glance. " + A9_ISOLATO)
+
+
+def prompt_oggetto_cresciuto(nome: str) -> str:
+    cosa, quanto, lato = A9_OGGETTI[nome]
+    return ("Pixel art game object for a top-down adventure game in three-quarter top-down view, in the garden of an old castle abandoned for many years: "
+            + cosa + ", " + A9_GIORNO + f"The object takes about {quanto} of the image {lato}, centered. Chunky pixel art: every pixel a perfect square of one flat "
+            "color, about 10 image pixels wide, few big shapes that read at a glance. Same style, palette, light and level of detail as the reference "
+            "image (a hedge of the same garden). " + A9_ISOLATO)
+
+
 def prompt_oggetto_forgia(nome: str) -> str:
     cosa, largo, lato = A5_OGGETTI[nome]
     return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the forge of an "
@@ -2183,9 +2322,21 @@ SCENE_MENU = {
 }
 
 
-def mark_grande(vista: str):
+# La fine del gioco: di giorno e senza candela in mano, quindi con uno stile e un riferimento suoi. Cosa trova fuori resta aperto: nessuno.
+MENU_FINE = STILE_MENU.replace("a dark fairy-tale adventure", "a melancholic fairy-tale adventure").replace(
+    ", holding a single lit white candle. ", ". His hands are EMPTY: he holds nothing. ") + (
+    "Early summer morning, full daylight, everything overgrown: many, many years have passed. The boy, small and alone, seen from behind, has just "
+    "walked out through an old rusty iron garden gate, wide open and swallowed by wild roses, at the right of the image. In front of him a narrow "
+    "trodden path fades into a wide sunlit valley of tall grass and wildflowers; in the pale hazy distance, the roofs of a small village with grown "
+    "trees coming out of them and no smoke, no people, no animals. In the grass behind him, near the gate, one small white candle stands on the ground, "
+    "still lit. Warm golden light, long quiet, bittersweet, not sad and not happy. No other people anywhere. "
+    "The LEFT 45% of the image is the deep, dark, calm green shade under big overgrown hedges and branches, almost empty, because the title and the menu "
+    "will be written over it; everything important is on the right.")
+
+
+def mark_grande(vista: str, frame: str = "player_{}_iddle_1"):
     def f() -> Image.Image:
-        fig = Image.open(QUI.parent / "grafica" / "fine" / "Player" / f"player_{vista}_iddle_1.png").convert("RGBA")
+        fig = Image.open(QUI.parent / "grafica" / "fine" / "Player" / f"{frame.format(vista)}.png").convert("RGBA")
         fig = fig.crop(fig.getbbox())
         k = 900 // fig.height
         tela = Image.new("RGBA", (1024, 1024))
@@ -2197,6 +2348,7 @@ def mark_grande(vista: str):
 ASSET = {
     **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])
        for n, (vista, scena) in SCENE_MENU.items()},
+    "menu-fine": (MENU_FINE, "2048x1152", [mark_grande("back", "player_nocandle_{}_iddle_1")]),
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
     **{f"a2-facciata-{n}": (prompt_facciata_cortile(n), "1024x1024",
                             [castello_pixel("wall_special_4"),
@@ -2366,6 +2518,14 @@ ASSET = {
         + A8_TONO + "The ribs, the dark band on top, the wall and everything near the left and right edges stay identical. No outline, no "
         "gradients, no dithering, no anti-aliasing, no blur, no text; what is flat pure magenta #FF00FF stays flat pure magenta.",
         "1024x1024", [grezza_scelta(f"a8-prova-{n}", scelta)]) for n, (scelta, cosa) in A8_SVEGLI.items()},
+    **{f"a9-pavimento-{n}": (prompt_prato(n), "1024x1024", []) for n in A9_PRATI},
+    "a9-pavimento-chioma": (A9_CHIOMA, "1024x1024", []),
+    **{f"a9-siepe-{n}": (prompt_siepe_cresciuta(n), "1024x1024", [rifatto("Grounds/ambientazione1/RandomWalls/wall_horizontal_1")]) for n in A9_SIEPI},
+    **{f"a9-cancello-{n}": (prompt_cancello_cresciuto(n), "1024x1024", [rifatto(f"Grounds/ambientazione1/{A9_CANCELLI[n][0]}")]) for n in A9_CANCELLI},
+    **{f"a9-cancello-{n}_open": (A9_CANCELLO_APERTO, "1024x1024", [grezza_scelta(f"a9-cancello-{n}_closed", g)]) for n, g in A9_CANCELLI_SCELTI.items()},
+    "a9-solco": (A9_SOLCO, "1024x1024", [grezza_scelta("a9-pavimento-fiori", "20261227-140430-1.png")]),
+    **{f"a9-ciuffo-{n}": (prompt_ciuffo(n), "1024x1024", [grezza_scelta("a9-pavimento-fiori", "20261227-140430-1.png")]) for n in A9_CIUFFI},
+    **{f"a9-oggetto-{n}": (prompt_oggetto_cresciuto(n), "1024x1024", [grezza_scelta("a9-siepe-rose", "20261227-140420-1.png")]) for n in A9_OGGETTI},
     "a8-pilastro": (A8_PILASTRO, "1024x1024", [sagoma_pilastro, muro_ventre]),
     **{f"a8-pavimento-{n}": (prompt_pavimento_ventre(n), "1024x1024", []) for n in A8_PAVIMENTI},
     **{f"a8-prova-{n}": (prompt_bambino_nel_muro(n), "1024x1024", [muro_ventre]) for n in A8_BAMBINI},
@@ -2399,6 +2559,7 @@ ASSET = {
     "scheletro-scheda": (SCHELETRO_SCHEDA, "1536x1024", [pose_scheletro, mark_scheda]),
     **{f"zombie-vestito-{n}": (ZOMBIE_VESTITO, "1536x1024", [zombie_scelto(n), mark_scheda]) for n in (2, 3)},
     "zombie-scheda": (ZOMBIE_SCHEDA, "1536x1024", [pose_zombie]),
+    "mark-senza-candela": (MARK_SENZA_CANDELA, "1536x1024", [mark_scheda]),
     "mark-originale-48": (ORIGINALE_48, "1536x1024", [pose_di_oggi_48]),
     "mark-scheda": (
         STILE + MARK + GRIGLIA_32

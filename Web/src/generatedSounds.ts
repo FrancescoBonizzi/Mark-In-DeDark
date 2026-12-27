@@ -7,6 +7,7 @@ export const LOOP_MARGIN_MS = 100;
 export const SOUND_FILES = {
     stepSnow: { variants: 6 },
     stepStone: { variants: 6 },
+    stepGrass: { variants: 4 },
     candlePickup: {},
     candlePlace: {},
     candleEmpty: {},
@@ -46,6 +47,8 @@ export const SOUND_FILES = {
     goblinStep: { variants: 4 },
     goblinVoice: { variants: 3 },
     ghostLoop: { loopMs: 13300 },
+    gardenWindLoop: { loopMs: 21000 },
+    birdCall: { variants: 5 },
     ghostFollows: {},
     strike: { variants: 3 },
     musicTheme: { halfwayMs: 49200 },

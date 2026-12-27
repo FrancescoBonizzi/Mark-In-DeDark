@@ -14,6 +14,7 @@ export interface GameHudOptions extends Omit<GamePagesOptions, "onDiaryOpen"> {
   /** Ciò che c'è nel livello: di una candela che non c'è non si parla. */
   hasCandles: boolean;
   hasKey: boolean;
+  isDaylight: boolean;
 }
 
 /** Il disegno di uno sprite dell'atlas, senza il vuoto attorno, a un pixel per pixel di gioco. */
@@ -81,6 +82,8 @@ export class GameHud {
   private _elapsedMs = 0;
   private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
+  /** Uscendo al sole dopo venti livelli al buio, per un momento non si vede niente. */
+  private _glare: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, options: GameHudOptions) {
     this._parent = parent;
@@ -98,6 +101,12 @@ export class GameHud {
     this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
 
     parent.append(this._icons, this._keys, this._textBox.el);
+    if (options.isDaylight) {
+      this._keys.classList.add("hud-tasti--giorno");
+      this._glare = element("hud-abbaglio");
+      this._glare.addEventListener("animationend", () => this._glare?.remove());
+      parent.append(this._glare);
+    }
 
     this._pages = new GamePages(parent, {
       ...options,
@@ -192,6 +201,6 @@ export class GameHud {
 
   destroy(): void {
     this._pages.destroy();
-    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl]) el?.remove();
+    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl, this._glare]) el?.remove();
   }
 }

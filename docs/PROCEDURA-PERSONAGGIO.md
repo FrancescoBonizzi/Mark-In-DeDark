@@ -46,6 +46,9 @@ fallire in modo visibile (alone opaco, gambe che non passano sotto il busto): si
   fine. La morte in piedi e i pezzi della scheda fatti volare dal codice non sono piaciuti.
 - **Azioni** (il Taurus che si prepara alla carica, il volo del Ghost): `custom_action`, una per vista. La corsa del
   Taurus è una camminata al galoppo (`walking`).
+- **Mark a mani vuote** (`mark-mani-vuote`, livello 21): una scheda a sé, le stesse tre viste senza candela, e da lì fermo e camminate. Il
+  gesto di posarla (`mark place`) parte invece dalla scheda di sempre; la candela che resta a terra è ritagliata dai suoi ultimi frame,
+  così non cambia misura quando Mark si rialza.
 - **Quadrupedi**: di schiena escono gambe umane e zampe in fuori; «bull legs with hooves, the hind legs bend backward at
   the hock», «the legs never splay outward».
 

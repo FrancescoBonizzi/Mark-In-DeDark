@@ -15,6 +15,7 @@ ridistribuire senza citare nessuno. Le citiamo lo stesso. Qui ci sono solo i fil
 | `oga-100-cc0-sfx-2` | rubberduck | <https://opengameart.org/content/100-cc0-sfx-2> |
 | `oga-42-snow-and-gravel-footsteps` | qubodup | <https://opengameart.org/content/42-snow-and-gravel-footsteps> |
 | `oga-50-rpg-sound-effects` | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> |
+| `oga-ambient-bird-sounds` | isaiah658 | <https://opengameart.org/content/ambient-bird-sounds> |
 | `oga-big-scary-troll-sounds` | Darsycho | <https://opengameart.org/content/big-scary-troll-sounds> |
 | `oga-bones-rattle` | congusbongus | <https://opengameart.org/content/bones-rattle> |
 | `oga-childrens-xylophone` | AntumDeluge | <https://opengameart.org/content/childrens-xylophone> |

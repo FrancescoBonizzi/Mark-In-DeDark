@@ -7,8 +7,7 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
   lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Ogni livello appartiene a
   un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa. L'ambientazione N ha
-  la cartella `grafica/fine/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Il livello 21 usa ancora la 1, finché il
-  giardino in cenere non viene disegnato.
+  la cartella `grafica/fine/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando; `PORTA=5174` usa un server tutto suo, se la 5173 la tiene il server di un altro checkout. `npm run build` non si lancia mentre girano i test: riscrive i `src/generated*.ts`, il server ricarica la pagina e i test falliscono.
 
@@ -22,7 +21,8 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   `resize()` tiene grande come la canvas. Le misure nel CSS sono in pixel di gioco: `calc(N * var(--px))`. Pausa (Esc) e
   diario (T) fermano il mondo: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
 - **Menu** (`src/ui/menuScene.ts`, `menuKeys.ts`): ogni pagina fuori dal gioco passa da `renderMenuScene`, che dà scena,
-  voci e tasti (frecce, Invio, Esc). Le scene (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`.
+  voci e tasti (frecce, Invio, Esc). Le scene (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`. Dopo l'ultimo
+  livello della campagna `gameover.ts` mostra la fine del gioco (scena `fine`).
 
 ## Suoni
 
@@ -30,8 +30,9 @@ Gli mp3 in `Web/public/assets/sounds/` e `Web/src/generatedSounds.ts` sono gener
 `strumenti/genera-suoni.py` (stesso `.venv` degli sprite, più `numpy`; serve `ffmpeg`) dalle registrazioni CC0 in
 `Web/suoni/` e da sintesi. Si committano insieme. Una registrazione nuova si aggiunge a `Web/suoni/FONTI.md`, solo se
 la licenza permette di ridistribuirla. Un suono è una funzione `@suono` del generatore più il suo volume in
-`src/services/sounds.ts`. In gioco: `SoundManagerInstance.play(nome, posizione)` nel punto dell'evento; passi e voci
-dei mostri li fa `src/world/WorldSounds.ts`, il pianoforte dei livelli all'aperto (1, 2 e 21) `src/world/LevelMusic.ts`.
+`src/services/sounds.ts`; un suono in ciclo ha il nome che finisce in `Loop`. In gioco: `SoundManagerInstance.play(nome, posizione)` nel punto dell'evento; passi e voci
+dei mostri li fa `src/world/WorldSounds.ts`, il pianoforte dei livelli all'aperto (1, 2 e 21) `src/world/LevelMusic.ts`,
+vento e uccelli del 21 `src/world/GardenAir.ts`.
 
 ## Sprite e atlas
 
@@ -97,6 +98,9 @@ Nel Ventre del Padre le vene le disegna il gioco all'avvio (`src/world/Veins.ts`
 chiave), il battito lo calcola uno shader (`src/lighting/PulseMesh.ts`, tempi in `src/world/Heart.ts`), i bambini di muri e colonne si
 svegliano vicino a Mark (`src/world/WalledChildren.ts`) e mani e volti premono da sotto (`src/world/HandsBelow.ts`).
 Un pezzo `X_luce` è ciò che di `X` si accende da sé.
+Nel giardino cresciuto (ambientazione 9, livello 21) è giorno: luce del sole uguale ovunque e nessuna ombra (`src/lighting/Sunlight.ts`,
+`isDaylight` in `LevelCustomization.ts`). Erba, fiori, farfalle, soffioni e la candela che Mark posa li mette il gioco
+(`src/world/WildGarden.ts`): la posa nella prima cella di sentiero senza siepi a nord e a sud.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve e Mark che muore sopra il buio), mentre la

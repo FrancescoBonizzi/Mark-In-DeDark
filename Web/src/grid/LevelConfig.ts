@@ -13,10 +13,15 @@ export interface LevelConfig {
     floor: GroundVariant[];
     /** Lato in celle del disegno unico di cui le varianti del pavimento sono i pezzi, riga per riga; 0 se sono celle sciolte. */
     floorSheetSide: number;
+    /** Le colonne del disegno unico di cui `mass` sono i pezzi. Se non è 0 la massa riempie lo schermo attorno alle stanze, senza veli. */
+    massSheetColumns: number;
+    /** I pezzi di `mass` col bordo alto di foglie (`Massa/sud_N`), per le celle a sud di una stanza. */
+    massSouth: GroundVariant[];
     /**
      * I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato), con le
      * varianti `sentiero_<NESO>_2`, `_3`, …: il gioco ne sceglie una dalla posizione, così un rettilineo lungo non
-     * ripete la stessa chiazza di neve a ogni cella.
+     * ripete la stessa chiazza di neve a ogni cella. Dove il pavimento è un disegno unico i pezzi sono trasparenti e ci si
+     * posano sopra, e le varianti seguono la colonna.
      */
     path: Map<string, GroundVariant[]>;
     darkCellTexture: Texture;
@@ -165,10 +170,10 @@ const MATERIALE_DEI_MURI: Record<number, [WallTypes, string][]> = {
     2: [[WallTypes.Speciale2, 'mura'], [WallTypes.Speciale3, 'mura'], [WallTypes.Speciale4, 'mura'], [WallTypes.Uscita, 'mura']],
 };
 
-function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
+function varianti(sheets: Spritesheet[], cartella: string, nome = 'massa'): GroundVariant[] {
     const out: GroundVariant[] = [];
     for (let n = 1; ; n++) {
-        const v = groundVariant(sheets, `${cartella}/massa_${n}`);
+        const v = groundVariant(sheets, `${cartella}/${nome}_${n}`);
         if (!v) return out;
         out.push(v);
     }
@@ -180,7 +185,9 @@ function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
 const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64, 7: 64, 8: 64 };
 
 /** Le ambientazioni col pavimento disegnato in un pezzo solo, che si ripete. */
-const FLOOR_SHEET_SIDE: Readonly<Record<number, number>> = { 8: 4 };
+const FLOOR_SHEET_SIDE: Readonly<Record<number, number>> = { 8: 4, 9: 4 };
+/** Le colonne del disegno unico della massa: di giorno non sfuma nel nero, continua fin oltre lo schermo. */
+const MASS_SHEET_COLUMNS: Readonly<Record<number, number>> = { 9: 8 };
 
 export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/ambientazione${ambientazioneId}`;
@@ -254,6 +261,8 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
         })),
         floor,
         floorSheetSide: FLOOR_SHEET_SIDE[ambientazioneId] ?? 0,
+        massSheetColumns: MASS_SHEET_COLUMNS[ambientazioneId] ?? 0,
+        massSouth: varianti(sheets, `${p}/Massa`, 'sud'),
         path,
         darkCellTexture: getTexture(sheets, 'Grounds/celldark'),
         randomHorizontalWalls,

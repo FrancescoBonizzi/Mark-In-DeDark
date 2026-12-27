@@ -6,7 +6,7 @@ Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.k
       → strumenti/.grezze/<personaggio>-rd/<azione>-<vista>/<ora>.png
   python3 strumenti/anima-personaggio.py <personaggio> ciclo <foglio>   → i tratti del foglio che si chiudono in ciclo
   python3 strumenti/anima-personaggio.py <personaggio> monta <azione> <vista> <foglio> [primo ultimo [ruota]]
-    personaggio: mark | zombie | scheletro | taurus | goblin | ghost; azione: walking | idle | attack | run | charge | death | float; vista: front | side | back
+    personaggio: mark | mark-mani-vuote | zombie | scheletro | taurus | goblin | ghost; azione: walking | idle | attack | run | charge | death | float | place; vista: front | side | back
 
 Il primo frame è la scheda del personaggio in strumenti/riferimenti/<personaggio>-scheda (l'originale rifatto da
 OpenAI e riportato alla griglia da pulisci-immagini.py). Retro Diffusion anima su una tela con la figura in
@@ -40,7 +40,9 @@ STILE = {"walking": "rd_advanced_animation__walking", "idle": "rd_advanced_anima
          # Il Ghost non cammina: con lo stile della camminata gli spuntano le gambe.
          "float": "rd_advanced_animation__custom_action",
          # Il Taurus: la corsa della carica è una camminata al galoppo, la preparazione un'azione descritta.
-         "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action"}
+         "run": "rd_advanced_animation__walking", "charge": "rd_advanced_animation__custom_action",
+         # Mark che posa la candela nell'ultimo livello.
+         "place": "rd_advanced_animation__custom_action"}
 # I prompt che hanno funzionato: profilo stretto e gambe che si incrociano di lato, niente alone di schiena.
 PROMPT_MARK = {
     ("walking", "front"): "front view, little boy walking toward the viewer in place, a seamless looping walk "
@@ -69,12 +71,33 @@ PROMPT_MARK = {
                               "splatter: his body tears into chunks of flesh, limbs and bright red blood that fly "
                               "outward and fall to the ground around his feet, the candle falls and goes out, at the "
                               "end only scattered bloody pieces lie on the ground, no background",
+    ("place", "front"): "front view, the little boy looks at the lit candle in his raised hand, then slowly crouches down, bending his "
+                        "knees, and gently sets the burning candle upright on the ground next to his foot, on the right side of the "
+                        "image. He lets go of it and stands up again. In the last frames he stands straight facing the viewer with both "
+                        "arms relaxed down at his sides and both hands EMPTY, while the small candle stays on the ground beside him, "
+                        "still burning. Calm, gentle, slow movement, the feet never move, no background, no smoke, no glow",
+}
+# L'ultimo livello, dopo che ha posato la candela.
+PROMPT_MANI_VUOTE = {
+    ("walking", "front"): "front view, little boy walking toward the viewer in place, a seamless looping walk cycle: the last frame flows "
+                          "into the first. Contact, passing, contact, passing: the legs alternate evenly, both arms swing loosely and "
+                          "gently at his sides, steady body with a gentle bob, no jumps between frames. Empty hands, no background, no smoke",
+    ("walking", "side"): "strict side view profile, little boy walking to the right in place, a seamless looping walk cycle: the last frame "
+                         "flows into the first. Contact, passing, contact, passing: each leg swings forward past the other and is in front "
+                         "half of the time, the arms swing loosely opposite to the legs. Body and head stay in profile, empty hands, no "
+                         "background, no smoke",
+    ("walking", "back"): "back view, little boy seen from behind walking away from the viewer in place, a seamless looping walk cycle: the "
+                         "last frame flows into the first. Contact, passing, contact, passing: the legs alternate evenly, both arms swing "
+                         "loosely and gently at his sides, steady body with a gentle bob, no jumps between frames. Empty hands, clean "
+                         "transparent background, no smoke, no glow, no aura",
+    **{("idle", v): "almost still: the boy stands with both arms relaxed at his sides and empty hands, only the chest rises very slightly "
+                    "with a slow breath; hair, head, arms and legs stay still" for v in ("front", "side", "back")},
 }
 NOME = {"walking": "walking", "idle": "iddle", "attack": "attack", "run": "run", "charge": "charge",
-        "death": "dying", "float": "walking"}  # nomi dei frame letti da Player.ts
+        "death": "dying", "float": "walking", "place": "placing"}  # nomi dei frame letti da Player.ts
 # Frame chiesti a Retro Diffusion. Le camminate se ne fanno dare 16 per trovarci dentro un tratto che si chiude
 # in ciclo (comando `ciclo`).
-FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8, "death": 16, "float": 16}
+FRAMES = {"walking": 8, "idle": 8, "attack": 8, "run": 8, "charge": 8, "death": 16, "float": 16, "place": 16}
 FRAMES_VISTA = {("walking", "side"): 16, ("walking", "front"): 16, ("walking", "back"): 16}
 
 # Lo Zombie porta i resti del vestito di Mark: è uno dei bambini mandati giù prima di lui.
@@ -261,11 +284,15 @@ RICOLORA: dict[str, dict[tuple[int, int, int, int], tuple[int, int, int, int]]] 
     "20261130-100643-486f3477.png": {(64, 28, 186, 255): ARCO},  # Zombie, attacco di schiena F
 }
 
+CANDELA_DA = 44  # prima colonna della tela in cui può stare la candela posata a terra
+
 GRAFICA = QUI.parent / "grafica" / "fine"
 PERSONAGGI = {
     # Mark è alto 56: tela 64×64 con i piedi sul fondo, frame 64×80.
     "mark": Personaggio(QUI / "riferimenti" / "mark-scheda", QUI / ".grezze" / "mark-rd", GRAFICA / "Player",
                         "player", 64, 64, PROMPT_MARK),
+    "mark-mani-vuote": Personaggio(QUI / "riferimenti" / "mark-mani-vuote", QUI / ".grezze" / "mark-mani-vuote-rd", GRAFICA / "Player",
+                                   "player_nocandle", 64, 64, PROMPT_MANI_VUOTE),
     # Lo Zombie è alto 64: tela 64×80 con 8 righe libere sopra la testa e 8 sotto i piedi, frame 64×96.
     "zombie": Personaggio(QUI / "riferimenti" / "zombie-scheda", QUI / ".grezze" / "zombie-rd", GRAFICA / "Zombie",
                           "zombie", 80, 72, PROMPT_ZOMBIE),
@@ -410,7 +437,30 @@ def monta(p: Personaggio, azione: str, vista: str, foglio: Path, primo: int = 1,
         # La morte si disegna sopra il buio del game over, dove le normali non servono.
         if azione != "death":
             normale(fr).save(cartella / f"{p.prefisso}_{vista}_{NOME[azione]}_{i}_normal.png")
+    if azione == "place":
+        candela_a_terra(p, tutti[-5:])
     print(f"{p.prefisso}_{vista}_{NOME[azione]}: {n} frame {p.largo}×{p.alto + p.sotto}")
+
+
+def candela_a_terra(p: Personaggio, fermi: list[Image.Image]) -> None:
+    """La candela che resta nell'erba, presa dagli ultimi frame del gesto, dove Mark è già in piedi: stessa candela e stesso posto, così il
+    cambio non si vede. Si separa dalla mano per colore, e solo a destra degli stivali, che hanno lo stesso giallo della fiamma."""
+    def sua(c: tuple[int, int, int, int]) -> bool:
+        r, g, b, a = c
+        fiamma = r > 120 and r - b > 90 and (g < 80 or g > 130 or r > 215)
+        cera = r > 160 and 15 < r - b < 90 and abs(r - g) < 22
+        stoppino = r > 110 and b < 40 and g < 110
+        return a > 0 and (fiamma or cera or stoppino)
+
+    for i, fr in enumerate(fermi, 1):
+        fr = nel_gioco(p, fr)
+        im = Image.new("RGBA", fr.size)
+        for y in range(fr.height * 2 // 5, fr.height):
+            for x in range(CANDELA_DA, fr.width):
+                if sua(c := fr.getpixel((x, y))):
+                    im.putpixel((x, y), c)
+        im.save(p.uscita / f"{p.prefisso}_laid_candle_{i}.png")
+        normale(im).save(p.uscita / f"{p.prefisso}_laid_candle_{i}_normal.png")
 
 
 if __name__ == "__main__":

@@ -180,6 +180,14 @@ def stepStone():
 
 
 @suono
+def stepGrass():
+    # Fantozzi cammina sulla sabbia, più chiara e più piano: con l'erba che struscia sugli stivali diventa un prato.
+    return [insieme((0, filtro(reg(f"footstep0{i}", 0.95, g=0.7), 70, 900)), (0.01, filtro(reg(f"Fantozzi-Sand{p}", g=0.6), 300, 6000)),
+                    (0.03, rumore(0.26, 1800, 7500, 40 + i) * inviluppo((0, 0), (0.05, 0.4), (0.12, 0.16), (0.26, 0))))
+            for i, p in enumerate(["L1", "R1", "L2", "R2"])]
+
+
+@suono
 def candlePickup():
     return stanza(insieme((0, reg("cloth2", 1.2, g=0.5)), (0.06, filtro(reg("bookPlace3", 1.7), 250, 5000)),
                           (0.16, filtro(reg("bookPlace1", 2.0, g=0.6), 250, 5000))), 0.6, 0.12)
@@ -440,6 +448,22 @@ def goblinVoice():
 def ghostLoop():
     # Canticchia a bocca chiusa, come chi si fa coraggio nel nascondiglio.
     return ciclo(stanza(filtro(reg("ghostly_humming", 1.5, da=14, a=32), 180, 2200), 2.5, 0.7, 2200), 1.2)
+
+
+@suono
+def gardenWindLoop():
+    # Il vento nell'erba alta: due fruscii che crescono e calano ognuno per conto suo, a onde lente come quelle che si vedono.
+    n = 24
+    t = np.arange(int(n * SR)) / SR
+    onda = lambda periodi, fase: 0.55 + 0.45 * sum(np.sin(2 * np.pi * t / p + fase * p) for p in periodi) / len(periodi)
+    return ciclo(rumore(n, 250, 1300, 60, 1) * onda((7.0, 11.3), 1) + 0.5 * rumore(n, 2200, 6500, 61, 1) * onda((4.7, 8.9), 2), 3)
+
+
+@suono
+def birdCall():
+    # Lontani: senza i bassi del microfono e con le note più acute smorzate dall'aria.
+    return [filtro(sfuma(reg("birds-isaiah658", da=da, a=a), 0.12, 0.35), 1500, 7000)
+            for da, a in ((1.35, 4.85), (5.7, 7.6), (9.8, 13.8), (14.8, 17.3), (24.7, 27.95))]
 
 
 @suono

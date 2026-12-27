@@ -18,12 +18,14 @@ const EVENT = 0.38; // è successo qualcosa
 const DETAIL = 0.24; // gesti piccoli e passi dei mostri
 const BACKGROUND = 0.15; // ciò che si sente di continuo
 const MUSIC = 0.13;
+const AMBIENCE = 0.06; // sotto la musica: si nota quando smette
 
 /** Tutti i suoni del gioco. Li genera `strumenti/genera-suoni.py`; qui si decide quanto si sente ognuno. */
 export const SOUNDS: Record<SoundName, SoundSettings> = {
   // Mark
   stepSnow: { volume: BACKGROUND },
   stepStone: { volume: BACKGROUND },
+  stepGrass: { volume: BACKGROUND },
   candlePickup: { volume: DETAIL },
   candlePlace: { volume: DETAIL },
   candleEmpty: { volume: DETAIL },
@@ -52,6 +54,8 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   trapCrack: { volume: WARNING },
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
+  gardenWindLoop: { volume: AMBIENCE },
+  birdCall: { volume: AMBIENCE },
   waterDrop: { volume: BACKGROUND },
   heartbeat: { volume: EVENT },
 

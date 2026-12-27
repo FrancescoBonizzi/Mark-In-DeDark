@@ -11,7 +11,8 @@ import type { SoundName } from "../services/sounds";
 import { StepCounter } from "./StepCounter";
 
 /** Il luogo del livello: decide i passi di Mark. */
-export type Place = "snow" | "castle";
+export type Place = "snow" | "castle" | "grass";
+const STEPS = { snow: "stepSnow", castle: "stepStone", grass: "stepGrass" } as const satisfies Record<Place, SoundName>;
 
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
@@ -52,7 +53,8 @@ function soundsOf(enemy: Enemy): EnemySounds | null {
 /**
  * I suoni che non nascono da un evento ma dallo stare in un posto: i passi di tutti e le voci dei mostri.
  * Quelli dei mostri arrivano da dove sono, così nel buio si sente chi c'è e da che parte. Niente vento, aria di
- * fondo né rumori lontani: il silenzio fa la tensione, e ogni rumore che si sente viene da qualcosa che c'è.
+ * fondo né rumori lontani: il silenzio fa la tensione, e ogni rumore che si sente viene da qualcosa che c'è. Fa eccezione il giardino
+ * cresciuto, dopo l'ultimo mostro (`GardenAir`).
  */
 export class WorldSounds {
   private readonly _player: Player;
@@ -73,7 +75,7 @@ export class WorldSounds {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
 
-    if (this._playerSteps.update(this._player)) sounds.play(this._place === "snow" ? "stepSnow" : "stepStone");
+    if (this._playerSteps.update(this._player)) sounds.play(STEPS[this._place]);
 
     this._msSinceVoice += deltaMS;
     for (const e of this._enemies) {

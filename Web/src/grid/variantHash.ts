@@ -29,4 +29,5 @@ export const VariantSalt = {
     HandBelow: 18,
     FaceBelow: 19,
     Column: 26,
+    WildGrass: 27,
 } as const;

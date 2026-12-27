@@ -5,6 +5,9 @@ import { CELL_SIZE } from "../grid/GameCell";
 import { isAudioUnlocked } from "./AudioUnlocker";
 import { SOUNDS, type SoundName } from "./sounds";
 
+/** `genera-suoni.py` riconosce dal nome i suoni da ripetere: senza `Loop` in fondo il ciclo non c'è, e il suono resta muto. */
+type LoopName = Extract<SoundName, `${string}Loop`>;
+
 interface Point {
   x: number;
   y: number;
@@ -142,7 +145,7 @@ class SoundManager {
    * Un suono che si ripete, da richiamare a ogni fotogramma. Viene dalla più vicina a Mark fra le
    * `sources` (due Ghost sono un suono solo). `gain` lo alza o lo abbassa.
    */
-  loop(name: SoundName, sources: readonly Point[], gain = 1): void {
+  loop(name: LoopName, sources: readonly Point[], gain = 1): void {
     let heard = { gain: 0, pan: 0 };
     for (const at of sources) {
       const h = this._heardFrom(at);
@@ -229,8 +232,15 @@ class SoundManager {
 
   private _fadeOut(playing: Playing, ms: number): void {
     const { howl, id } = playing;
+    const volume = howl.volume(id) as number;
+    // Una sfumata da 0 a 0 in Howler non finisce mai: un ciclo lontano resterebbe acceso, muto, fino alla chiusura della pagina.
+    if (volume === 0) {
+      howl.stop(id);
+      this._fading = this._fading.filter((p) => p !== playing);
+      return;
+    }
     this._fading.push(playing);
-    howl.fade(howl.volume(id) as number, 0, ms, id);
+    howl.fade(volume, 0, ms, id);
     // Dopo `fade`, che se il suono stava già sfumando dà per finita la sfumata di prima.
     howl.once("fade", () => {
       howl.stop(id);

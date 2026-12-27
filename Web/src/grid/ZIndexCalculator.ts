@@ -1,6 +1,8 @@
 const GRID_MAX_HEIGHT = 4800; // 25 rows * 192px
 
 export const Z_GROUND = 0;
+/** Il sentiero disegnato trasparente, posato sul foglio del pavimento. */
+export const Z_GROUND_PATH = 0.00000002;
 /** Impronte nella neve: sopra il terreno, sotto sangue e trappole. */
 export const Z_GROUND_FOOTPRINTS = 0.00000005;
 export const Z_GROUND_BLOOD = 0.0000002;

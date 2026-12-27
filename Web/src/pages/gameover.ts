@@ -11,6 +11,23 @@ interface GameOverPayload {
     isWin: boolean;
 }
 
+/** Dopo l'ultimo livello della campagna: il gioco è finito. */
+function renderEndingPage(container: HTMLElement, levelId: number): void {
+    renderMenuScene(container, {
+        image: 'fine',
+        path: '/gameover',
+        back: { path: '/', label: 'menu' },
+        content: `
+<h1 class="scena__titolo">Hai finito il gioco</h1>
+<p class="scena__testo">Mark è uscito.<br>La sua candela è rimasta accesa.</p>
+<nav class="scena__voci">
+    ${menuLink('/', 'Torna al menu')}
+    ${menuLink(`/game/${CAMPAIGN_FOLDER}/${levelId}`, 'Rigioca il livello')}
+</nav>`,
+    });
+    router.updatePageLinks();
+}
+
 export function renderGameOverPage(container: HTMLElement) {
     let payload: GameOverPayload | null = null;
     try {
@@ -22,9 +39,12 @@ export function renderGameOverPage(container: HTMLElement) {
     const levelId = payload?.levelId ?? 1;
     const folder = payload?.folder ?? '';
 
-    const nextLevel = isWin && folder === CAMPAIGN_FOLDER
-        ? LEVELS.find(l => l.id === levelId + 1)
-        : undefined;
+    const isCampaignWin = isWin && folder === CAMPAIGN_FOLDER;
+    const nextLevel = isCampaignWin ? LEVELS.find(l => l.id === levelId + 1) : undefined;
+    if (isCampaignWin && !nextLevel) {
+        renderEndingPage(container, levelId);
+        return;
+    }
     const retry = menuLink(`/game/${folder}/${levelId}`, isWin ? 'Rigioca il livello' : 'Riprova');
     const next = nextLevel
         ? mainMenuLink(`/game/${folder}/${nextLevel.id}`, 'Avanti', nextLevel.name || `Livello ${nextLevel.id}`)

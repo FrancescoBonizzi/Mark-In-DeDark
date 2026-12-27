@@ -52,6 +52,8 @@ import type { SoundName } from "../services/sounds";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { LevelMusic } from "../world/LevelMusic";
 import { LEVELS } from "../generatedLevelManifest";
+import { GardenAir } from "../world/GardenAir";
+import { clearing, WildGarden } from "../world/WildGarden";
 import { WorldSounds } from "../world/WorldSounds";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
@@ -134,8 +136,12 @@ const BRAZIER_SPARK_MS = 220;
 let collapseParticles: (WallDustParticleSystem | WallSparksParticleSystem)[] = [];
 let snowingManager: SnowingManager | null = null;
 let snowFootprints: SnowFootprints | null = null;
+let wildGarden: WildGarden | null = null;
+/** La cella in cui Mark poserà la candela; null dove non la posa, o l'ha già posata. */
+let candleClearing: GameCell | null = null;
 let worldSounds: WorldSounds | null = null;
 let levelMusic: LevelMusic | null = null;
+let gardenAir: GardenAir | null = null;
 /** Le ambientazioni che si chiudono col cancello di ferro: il giardino e il cortile. Il giardino ne ha uno anche all'uscita. */
 const GARDEN_ID = 1;
 const COURTYARD_ID = 2;
@@ -223,8 +229,11 @@ export async function initGame(
   environmentObjects = [];
   snowingManager = null;
   snowFootprints = null;
+  wildGarden = null;
+  candleClearing = null;
   worldSounds = null;
   levelMusic = null;
+  gardenAir = null;
 
   if (!hasPhysicalKeyboard()) {
     container.innerHTML = `
@@ -372,6 +381,7 @@ export async function initGame(
     shadowSystem.glowScale = levelCustomization.glowScale;
     shadowSystem.addHullsFromWalls(grid.allWalls);
     shadowSystem.addHullsFromPillars(grid.allPillars);
+    shadowSystem.isDaylight = levelCustomization.isDaylight;
 
     // Create player and controller
     controller = new Controller();
@@ -380,8 +390,10 @@ export async function initGame(
       assets.spriteSheets,
       grid.objectsContainer,
       grid.objectsNormalContainer,
-      shadowSystem.shadowContainer,
+      // Di giorno la sua fiamma non fa ombra.
+      levelCustomization.isDaylight ? null : shadowSystem.shadowContainer,
     );
+    if (levelCustomization.isDaylight && player.surroundingLight) player.surroundingLight.enabled = false;
 
     if (player.surroundingLight) {
       shadowSystem.addLight(player.surroundingLight);
@@ -432,6 +444,10 @@ export async function initGame(
         },
       );
       snowFootprints = new SnowFootprints(assets.spriteSheets, grid);
+    }
+    if (levelCustomization.isDaylight) {
+      wildGarden = new WildGarden(assets.spriteSheets, grid, camera, shadowSystem.worldIndicatorsContainer);
+      candleClearing = clearing(grid);
     }
 
     // CandlePacks from grid placements
@@ -553,8 +569,11 @@ export async function initGame(
       grid.objectsNormalContainer,
       levelConfig.ambientazioneId,
     );
-    shadowSystem.addLight(exit.surroundingLight);
-    for (const l of exit.flameLights) shadowSystem.addLight(l);
+    // Col sole le lanterne si vedono accese, ma non illuminano: sommate alla luce del giorno bruciavano i colori del cancello.
+    if (!levelCustomization.isDaylight) {
+      shadowSystem.addLight(exit.surroundingLight);
+      for (const l of exit.flameLights) shadowSystem.addLight(l);
+    }
 
     // Il cancello d'ingresso è aperto finché Mark non ne esce: poi si richiude alle spalle (vedi il game loop).
     grid.entranceDoor?.setOpen();
@@ -607,22 +626,23 @@ export async function initGame(
     worldSounds = new WorldSounds(
       player,
       enemies,
-      levelCustomization.isSnowing ? "snow" : "castle",
+      levelCustomization.isDaylight ? "grass" : levelCustomization.isSnowing ? "snow" : "castle",
     );
-    const isOutdoors = bundle.ambientazioneId === GARDEN_ID || bundle.ambientazioneId === COURTYARD_ID;
+    const { isOutdoors, isDaylight } = levelCustomization;
     const isGhostHome = bundle.ambientazioneId === SILENT_CELLS_ID;
     if (isOutdoors) {
       const isLastLevel = currentFolder === CAMPAIGN_FOLDER && LEVELS[LEVELS.length - 1]?.id === currentLevelId;
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
       levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }
+    if (isDaylight) gardenAir = new GardenAir();
     // Di ferro, non battenti di legno: i cancelli all'aperto e le saracinesche della forgia.
     const isForge = bundle.ambientazioneId === FORGE_ID;
     const isBelly = bundle.ambientazioneId === BELLY_ID;
     const [creakSound, slamSound]: [SoundName, SoundName] = isOutdoors || isForge ? ["gateCreak", "gateSlam"]
       : isBelly ? ["ribsCreak", "ribsSlam"] : ["doorCreak", "doorSlam"];
     if (isBelly && grid.exitDoor) grid.exitDoor.openSound = "leadOpen";
-    if ((bundle.ambientazioneId === GARDEN_ID || isForge) && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
+    if ((bundle.ambientazioneId === GARDEN_ID || isDaylight || isForge) && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
         "[gamebootstrap] no lights registered after initialization; frame will appear black.",
@@ -636,6 +656,7 @@ export async function initGame(
         keyIcon: getTexture(assets.spriteSheets, "Objects/key"),
         hasCandles: grid.candlePlacements.length > 0,
         hasKey: grid.hasKey,
+        isDaylight,
         levelName: bundle.levelName,
         memoryCount: memories.size,
         onPauseChange: (value) => {
@@ -684,9 +705,11 @@ export async function initGame(
         candlesManager?.update(dt);
         updateSignature(dt, false);
         worldSounds?.update(dt);
+        gardenAir?.update(dt, player.worldCenter);
         aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
         snowingManager?.update(dt);
+        wildGarden?.update(dt, player.worldCenter);
         if (shadowSystem) shadowSystem.update(app!, dt);
         // Sync death overlay sprite texture with the ongoing death animation
         if (deathOverlaySprite) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
@@ -705,8 +728,9 @@ export async function initGame(
         candlesManager?.updateFlames(dt);
         updateSignature(dt);
         aggiornaScintille(player, ticker);
-        // La neve non è gioco: continua a cadere mentre la telecamera mostra l'uscita.
+        // Neve e vento non sono gioco: continuano mentre la telecamera mostra l'uscita.
         snowingManager?.update(dt);
+        wildGarden?.update(dt, player.worldCenter);
         if (shadowSystem) shadowSystem.update(app!, dt);
         return;
       }
@@ -714,6 +738,15 @@ export async function initGame(
       elapsedMs += dt;
       hud?.update(candlesManager?.leftCandles ?? 0, key?.isCollected ?? false);
       hud?.tick(dt);
+
+      // Alla luce del giorno la candela non serve più: nel primo punto aperto del giardino Mark la posa accesa e prosegue senza.
+      if (candleClearing && player.nextCell === candleClearing) {
+        candleClearing = null;
+        player.layDownCandle((x, y) => {
+          wildGarden?.layCandle(x, y);
+          SoundManagerInstance.play("candlePlace");
+        });
+      }
 
       // Input + player update
       player.handleInput(controller.currentAction);
@@ -799,6 +832,7 @@ export async function initGame(
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
             levelMusic?.fadeOut();
+            gardenAir?.fadeOut();
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
@@ -893,6 +927,7 @@ export async function initGame(
 
       worldSounds?.update(dt);
       levelMusic?.update();
+      gardenAir?.update(dt, player.worldCenter);
 
       // Grid (portone, cancello, muri rotti)
       grid.update(dt);
@@ -905,6 +940,7 @@ export async function initGame(
       aggiornaScintille(player, ticker);
 
       snowingManager?.update(dt);
+      wildGarden?.update(dt, player.worldCenter);
       puddles?.update(dt, [player, ...enemies]);
       updateSignature(dt, !player.isDying);
 
@@ -945,7 +981,7 @@ function aggiornaScintille(player: Player, ticker: Ticker): void {
   }
   if (!torchFireParticles) return;
   const intero = !player.isDead && !player.isPlayingDeath && !player.isFallingInTrap && player.mainSprite.alpha === 1;
-  if (intero && player.surroundingLight) {
+  if (intero && player.surroundingLight?.enabled) {
     const p = player.surroundingLight.position;
     torchFireParticles.addParticles(new Point(p.x, p.y));
   }
@@ -1149,8 +1185,12 @@ export function destroyGame() {
   snowingManager = null;
   snowFootprints?.destroy();
   snowFootprints = null;
+  wildGarden?.destroy();
+  wildGarden = null;
+  candleClearing = null;
   worldSounds = null;
   levelMusic = null;
+  gardenAir = null;
   player?.destroy();
   player = null;
   controller?.dispose();
