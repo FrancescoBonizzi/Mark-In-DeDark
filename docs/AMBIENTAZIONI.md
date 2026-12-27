@@ -273,7 +273,8 @@ tenevano tagliato è cresciuto lo stesso, ed è più bello.
 
 - **Luce**: il sole, uguale ovunque, più l'azzurro del cielo. **Niente ombre** (scelta di Francesco: sull'erba mossa dal vento sfarfallavano).
   La candela di Mark ha la fiamma ma non illumina
-- **Colori**: quattro piani, dal più scuro e spento al più chiaro e pieno: chiome attorno, siepi, prato, fiori. L'azzurro è solo dei nastrini
+- **Colori**: ogni piano ha i suoi, come nell'aria vera: le chiome attorno, lontane, sono sbiadite, fredde e quasi senza contrasto; le siepi
+  accanto a Mark sono piene, scure e calde; il prato sta in mezzo. Al contrario sembravano le siepi in fondo. L'azzurro è solo dei nastrini
   e l'ottone solo della chiave: con la stessa forza ovunque i nastrini sparivano
 - **Pavimento**: prato alto, un disegno solo di 4×4 celle
 - **Sentiero**: il solco di terra che la madre ha scavato andando e tornando, posato trasparente sul prato

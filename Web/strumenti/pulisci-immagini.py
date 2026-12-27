@@ -2639,10 +2639,11 @@ def ventre(cartella: Path) -> None:
 
 CRESCIUTO_PRATO = "a9-pavimento-fiori/20261227-140430-1.png"
 CRESCIUTO_CHIOME = ["a9-pavimento-chioma/20261227-140431-1.png", "a9-pavimento-chioma/20261227-140428-2.png"]  # affiancate: una sola si vedeva ripetere
-# I piani della scena, dal più lontano: luminosità media, contrasto, saturazione. Con lo stesso contrasto e la stessa saturazione ovunque i
-# nastrini sparivano fra foglie e fiori: i colori pieni restano a ciò che conta (Mark, nastrini, chiave, cancelli).
-CRESCIUTO_PIANI = {"chiome": (46, .45, .76), "siepi": (92, .55, .72), "prato": (104, .55, .74), "ciuffi": (112, .72, .8)}
-CRESCIUTO_CHIOME_FREDDE = (.88, 1, 1.12)
+# I piani della scena, dal più lontano: luminosità media, contrasto, saturazione, e la tinta che li sposta verso il freddo o il caldo. Come
+# nell'aria vera, chi è lontano è sbiadito e freddo e chi è vicino pieno e caldo: al contrario, le siepi accanto a Mark sembravano in fondo.
+# Il prato resta sotto i colori pieni di ciò che conta (Mark, nastrini, chiave, cancelli), o i nastrini spariscono fra i fiori.
+CRESCIUTO_PIANI = {"chiome": (62, .2, .42), "siepi": (74, .85, .9), "lati": (62, .6, .85), "prato": (104, .55, .74), "ciuffi": (112, .72, .8)}
+CRESCIUTO_TINTE = {"chiome": (.86, 1, 1.1), "siepi": (1.02, 1.02, .68), "lati": (1.02, 1.02, .68)}
 FRANGIA = 12  # pixel in cui il bordo di una chioma si apre in foglie
 CRESCIUTO_SOLCO = "a9-solco/20261227-140657-1.png"
 CRESCIUTO_SIEPI = ["a9-siepe-selvatica/20261227-140419-1.png", "a9-siepe-rose/20261227-140420-1.png", "a9-siepe-edera/20261227-140422-1.png",
@@ -2805,6 +2806,7 @@ def sul_piano(im: Image.Image, piano: str, media: float | None = None) -> Image.
     se `im` è un pezzo di un insieme che deve restare in proporzione. Ogni azzurro e viola di fiore passa al rosa: l'azzurro è dei nastrini."""
     import colorsys
     chiaro, contrasto, saturazione = CRESCIUTO_PIANI[piano]
+    tinta = CRESCIUTO_TINTE.get(piano, (1, 1, 1))
     media = media_luce(im) if media is None else media
     fatti: dict[tuple[int, ...], tuple[int, ...]] = {}
 
@@ -2815,10 +2817,24 @@ def sul_piano(im: Image.Image, piano: str, media: float | None = None) -> Image.
         l = luminanza(c)
         nuova = chiaro + (l - media) * contrasto
         k = nuova / max(l, 1)
-        return (*(max(0, min(255, round(nuova + (q * k - nuova) * saturazione))) for q in c[:3]), *c[3:])
+        colore = saturazione * min(1, l / 24)  # il quasi nero, schiarito, prendeva un blu acceso che nel disegno non si vede
+        return (*(max(0, min(255, round((nuova + (q * k - nuova) * colore) * t))) for q, t in zip(c[:3], tinta)), *c[3:])
 
     out = im.copy()
     out.putdata([fatti.setdefault(c, tono(c)) if c not in fatti else fatti[c] for c in im.get_flattened_data()])
+    return out
+
+
+def foglie_calde(im: Image.Image) -> Image.Image:
+    """Le foglie attorno a un cancello con la tinta delle siepi; ferro, pietra e rose restano com'erano."""
+    import colorsys
+
+    def tono(c: tuple[int, ...]) -> tuple[int, ...]:
+        h, s, _ = colorsys.rgb_to_hsv(*(q / 255 for q in c[:3]))
+        return (*(min(255, round(q * t)) for q, t in zip(c[:3], CRESCIUTO_TINTE["siepi"])), *c[3:]) if .2 < h < .56 and s > .2 else c
+
+    out = im.copy()
+    out.putdata([tono(c) for c in im.get_flattened_data()])
     return out
 
 
@@ -2852,10 +2868,10 @@ def a_frangia(im: Image.Image, dal_bordo) -> None:
                 im.putpixel((x, y), (0, 0, 0, 0))
 
 
-def siepi_dall_alto(cartella: Path, chioma: Image.Image) -> None:
-    """I muri laterali, di cui si vede solo la cima: la stessa chioma della massa, coi bordi di foglie."""
+def siepi_dall_alto(cartella: Path, cima: Image.Image) -> None:
+    """I muri laterali, di cui si vede solo la cima, coi bordi di foglie: le foglie della massa, coi colori delle siepi."""
     for k in (1, 2):
-        im = chioma.crop((k * 90, 0, k * 90 + 24, CELLA)).convert("RGBA")
+        im = cima.crop((k * 90, 0, k * 90 + 24, CELLA)).convert("RGBA")
         a_frangia(im, lambda x, y: min(x, 23 - x))
         im.save(cartella / "RandomWalls" / f"wall_vertical_{k}.png")
 
@@ -2931,10 +2947,10 @@ def cresciuto(cartella: Path) -> None:
     for n, g in enumerate(CRESCIUTO_CHIOME):
         chioma.paste(verde_continuo(g, 10 + n, CRESCIUTO_CHIOME[0]), (n * lato, 0))
     prato = sul_piano(prato, "prato")
+    cima = sul_piano(chioma, "lati")  # guardano il cielo, e il sole le schiarisce più della faccia delle siepi
     chioma = sul_piano(chioma, "chiome")
-    chioma = Image.merge("RGB", [z.point(lambda v, q=q: min(255, round(v * q))) for z, q in zip(chioma.split(), CRESCIUTO_CHIOME_FREDDE)])
     a_celle(prato, rilievo_continuo(prato, 1.2, 3), cartella / "Pavimento", "pavimento", 6)
-    a_celle(chioma, rilievo_continuo(chioma, 1.6, 5), cartella / "Massa", "massa")
+    a_celle(chioma, rilievo_continuo(chioma, .4, 5), cartella / "Massa", "massa")
     # Le celle a sud di una stanza coprono il piede della sua siepe: col bordo alto dritto si vedeva il taglio.
     for file in [f for f in sorted((cartella / "Massa").glob("massa_*.png")) if not f.stem.endswith("_normal")]:
         im = Image.open(file).convert("RGBA")
@@ -2952,7 +2968,7 @@ def cresciuto(cartella: Path) -> None:
     siepi = [sul_piano(im, "siepi", media_siepi) for im in siepi]
     for n, im in enumerate(siepi, 1):
         con_lati_comuni(im, siepi[0], n).save(cartella / "RandomWalls" / f"wall_horizontal_{n}.png")
-    siepi_dall_alto(cartella, chioma)
+    siepi_dall_alto(cartella, cima)
     for n, (g, x0) in enumerate(CRESCIUTO_PILASTRI, 1):
         im = sul_piano(dalla_cella(sulla_tela(g)), "siepi", media_siepi).crop((x0, 0, x0 + 30, CELLA))
         for y in range(CELLA):
@@ -2963,10 +2979,10 @@ def cresciuto(cartella: Path) -> None:
         im.save(cartella / "RandomPillars" / f"pillar_{n}.png")
     for porta, stati in CRESCIUTO_CANCELLI.items():
         nome = f"cresciuto-{porta}"
-        intero = sulla_tela(stati[0])
+        intero = foglie_calde(sulla_tela(stati[0]))
         c, a = (cartella / f"wall_{porta}_{stato}.png" for stato in ("closed", "open"))
         dalla_cella(intero).save(c)
-        dalla_cella(sulla_tela(stati[1])).save(a)
+        dalla_cella(foglie_calde(sulla_tela(stati[1]))).save(a)
         porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
         arco_davanti(cartella, porta, nome)
         su = Image.open(cartella / f"wall_{porta}_up.png").convert("RGBA")
