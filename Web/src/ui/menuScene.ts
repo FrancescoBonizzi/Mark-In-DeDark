@@ -2,14 +2,15 @@ import { AssetsRoot } from "../assets/constants";
 import { keycap } from "./GamePages";
 import { startMenu } from "./menuKeys";
 
-/** Le tappe della prova, una per pagina: davanti al castello, sulla scala che scende, sotto l'ombra del padre. */
-export type MenuImage = "castello" | "discesa" | "ombra";
+/** Le tappe della prova, una per pagina: davanti al castello, sulla scala che scende, sotto l'ombra del padre, fuori dal cancello. */
+export type MenuImage = "castello" | "discesa" | "ombra" | "fine";
 
-/** Dove sta la fiamma in ogni immagine, in percentuale: lì il bagliore tremola. */
-const FLAME: Record<MenuImage, [number, number]> = {
-  castello: [78.5, 74.5],
-  discesa: [78, 45],
-  ombra: [84.7, 58],
+/** Dove sta la fiamma in ogni immagine e quanto è largo il suo bagliore, che tremola: x, y e larghezza in percentuale. Di giorno è piccolo. */
+const FLAME: Record<MenuImage, [number, number, number]> = {
+  castello: [78.5, 74.5, 26],
+  discesa: [78, 45, 26],
+  ombra: [84.7, 58, 26],
+  fine: [87.6, 78, 9],
 };
 
 export interface MenuSceneOptions {
@@ -22,7 +23,7 @@ export interface MenuSceneOptions {
 }
 
 export function renderMenuScene(container: HTMLElement, options: MenuSceneOptions): void {
-  const [x, y] = FLAME[options.image];
+  const [x, y, glow] = FLAME[options.image];
   const back = options.back
     ? `<a href="${options.back.path}" class="scena__indietro" data-navigo data-indietro></a>`
     : "";
@@ -30,7 +31,7 @@ export function renderMenuScene(container: HTMLElement, options: MenuSceneOption
 <div class="scena">
     <div class="scena__quadro" aria-hidden="true">
         <img src="${AssetsRoot}assets/images/menu/${options.image}.webp" alt="" />
-        <span class="scena__fiamma" style="left:${x}%;top:${y}%"></span>
+        <span class="scena__fiamma" style="left:${x}%;top:${y}%;width:${glow}%"></span>
     </div>
     <main class="scena__colonna">${options.content}</main>
     <footer class="scena__tasti">${back}</footer>

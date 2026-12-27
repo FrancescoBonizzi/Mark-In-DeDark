@@ -2322,9 +2322,21 @@ SCENE_MENU = {
 }
 
 
-def mark_grande(vista: str):
+# La fine del gioco: di giorno e senza candela in mano, quindi con uno stile e un riferimento suoi. Cosa trova fuori resta aperto: nessuno.
+MENU_FINE = STILE_MENU.replace("a dark fairy-tale adventure", "a melancholic fairy-tale adventure").replace(
+    ", holding a single lit white candle. ", ". His hands are EMPTY: he holds nothing. ") + (
+    "Early summer morning, full daylight, everything overgrown: many, many years have passed. The boy, small and alone, seen from behind, has just "
+    "walked out through an old rusty iron garden gate, wide open and swallowed by wild roses, at the right of the image. In front of him a narrow "
+    "trodden path fades into a wide sunlit valley of tall grass and wildflowers; in the pale hazy distance, the roofs of a small village with grown "
+    "trees coming out of them and no smoke, no people, no animals. In the grass behind him, near the gate, one small white candle stands on the ground, "
+    "still lit. Warm golden light, long quiet, bittersweet, not sad and not happy. No other people anywhere. "
+    "The LEFT 45% of the image is the deep, dark, calm green shade under big overgrown hedges and branches, almost empty, because the title and the menu "
+    "will be written over it; everything important is on the right.")
+
+
+def mark_grande(vista: str, frame: str = "player_{}_iddle_1"):
     def f() -> Image.Image:
-        fig = Image.open(QUI.parent / "grafica" / "fine" / "Player" / f"player_{vista}_iddle_1.png").convert("RGBA")
+        fig = Image.open(QUI.parent / "grafica" / "fine" / "Player" / f"{frame.format(vista)}.png").convert("RGBA")
         fig = fig.crop(fig.getbbox())
         k = 900 // fig.height
         tela = Image.new("RGBA", (1024, 1024))
@@ -2336,6 +2348,7 @@ def mark_grande(vista: str):
 ASSET = {
     **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])
        for n, (vista, scena) in SCENE_MENU.items()},
+    "menu-fine": (MENU_FINE, "2048x1152", [mark_grande("back", "player_nocandle_{}_iddle_1")]),
     "a2-pavimento": (A2_PAVIMENTO, "1024x1024", [neve_scelta]),
     **{f"a2-facciata-{n}": (prompt_facciata_cortile(n), "1024x1024",
                             [castello_pixel("wall_special_4"),

@@ -110,4 +110,6 @@ mai**, né nel gioco né nei testi: lo dicono le siepi che nessuno taglia, il ca
 Appena la siepe si apre Mark **posa la candela a terra, accesa**, e prosegue a mani vuote. Non la soffia: nel deposito le candele alte
 sono quelle che qualcuno ha spento troppo presto, e la sua è l'unica che nessuno ha spento.
 
-Mark esce da solo, uguale per tutti: aver trovato tutti i nastrini non cambia il finale.
+Mark esce da solo, uguale per tutti: aver trovato tutti i nastrini non cambia il finale. La schermata di fine gioco lo mostra di spalle
+sul cancello aperto, a mani vuote, con la candela accesa nell'erba e il paese in lontananza, ricoperto dagli alberi: «Mark è uscito. La sua
+candela è rimasta accesa.» Che cosa trova laggiù non si dice.
