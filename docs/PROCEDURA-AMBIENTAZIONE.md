@@ -79,6 +79,10 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    allineata al mondo. Più grezze di un gruppo danno le varianti `sentiero_<NESO>_K`. Un gruppo di soli rettilinei il
    modello lo disegna come un sentiero solo: le varianti dei rettilinei vengono da più gruppi «croce».
 
+4. Un pavimento senza celle: un disegno solo di N×N celle, ripetuto. Il lato va in `FLOOR_SHEET_SIDE` (`src/grid/LevelConfig.ts`) e le celle
+   si numerano per righe (`pavimento_1..N²`), come fa `ventre`. Mescolate a caso, si vedevano gli agganci.
+5. La `_spec` di un pavimento è un grigio (quanto riflette l'alone), non il formato R e G dei muri: colorata, tinge ogni luce a terra.
+
 ## 2. Muri, pilastri, muri speciali
 
 1. Muri normali e pilastri (`genera-immagini.py siepe-…` nel giardino), poi `pulisci-immagini.py muro` o
@@ -94,8 +98,8 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione dalle grezze scelte, luce e vano
 trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
 `GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma, come la forgia
-(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`) le celle (`celle`, tabelle `CELLE_*`) e il deposito
-della cera (`cera`, tabelle `CERA_*`).
+(`pulisci-immagini.py forgia`, tabelle `FORGIA_*`) le celle (`celle`, tabelle `CELLE_*`), il deposito
+della cera (`cera`, tabelle `CERA_*`) e il Ventre (`ventre`, tabelle `VENTRE_*`).
 
 La cima di muri, pilastri e muri speciali (le prime 12 righe) è fatta della stessa pietra della massa: quella che disegna il modello
 ha un'altra tinta (`cime_celle`). Se è una striscia dritta alta 12 righe, l'ambientazione va in `TOPS_OFFSET`
@@ -164,9 +168,8 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 
 1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
 2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dell'ambientazione, legati al suo numero.
-   L'atlas a grana fine è un foglio di 4096×4096, il limite di `impacchetta-sprite.py`: dopo il deposito della
-   cera ne usa 3578 righe (il `y + h` più alto dei frame nel json). Il Ventre e il giardino in cenere insieme possono non starci:
-   allora serve un secondo foglio.
+   La grana fine sta in due fogli da 4096×4096 al massimo, il limite di `impacchetta-sprite.py`: `ambientazioni` e `fine`, tutto il resto.
+   Dopo il Ventre `ambientazioni` usa circa 2700 righe (il `y + h` più alto dei frame nel json).
 3. I livelli dell'ambientazione col suo numero (riga 4 del `.mark`).
 
 ## 7. Verifica e scelta

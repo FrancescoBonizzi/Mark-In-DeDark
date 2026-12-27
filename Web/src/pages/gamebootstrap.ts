@@ -121,7 +121,7 @@ let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
-/** Le faville dei bracieri a fiamma nuda: solo nella forgia, le altre ambientazioni rifatte hanno candele o vetri. */
+/** Le faville dei bracieri a fiamma nuda: nella forgia e nel Ventre, le altre ambientazioni hanno candele o vetri. */
 let brazierSparks: BrazierSparksParticleSystem | null = null;
 let puddles: Puddles | null = null;
 let wallCandles: WallCandles | null = null;
@@ -311,7 +311,7 @@ export async function initGame(
 
   gameContainer.prepend(app.canvas);
 
-  // La prima partita scarica circa 4 MB di sprite: senza una scritta il canvas resterebbe nero.
+  // La prima partita scarica circa 7 MB di sprite: senza una scritta il canvas resterebbe nero.
   const caricamento = new Text({
     text: GameTexts.loadingLevel,
     style: { fontFamily: '"VT323", monospace', fontSize: 60, fill: { color: "#ff9900" } },

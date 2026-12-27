@@ -59,7 +59,7 @@ stesso riempimento era stato scartato perché sfumava oltre un terzo dei bordi.
 
 La canvas è posizionata su pixel interi del dispositivo, e lo stage è spostato di 1/(4n) px di RT perché
 con n dispari nessun pixel del dispositivo campioni esattamente sul bordo fra due texel della RT. Gli
-sprite degli atlas sono pixel art a misura nativa: l'atlas `fine` ha `meta.scale` 0.375 (un pixel = 8/3 di
+sprite degli atlas sono pixel art a misura nativa: gli atlas `fine` e `ambientazioni` hanno `meta.scale` 0.375 (un pixel = 8/3 di
 unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non ancora rifatti 0.25 (un frame da
 32 px vale 128 unità).
 
@@ -115,7 +115,7 @@ _lightTexture          256×256   Gradient radiale bianco pre-renderizzato (stat
 > **Dipendenza di costruzione**: `Camera` deve essere costruita **prima** di `ShadowSystem`.
 > Il costruttore di Camera chiama `app.stage.addChild(this._world)` (posizione 0).
 > Il costruttore di ShadowSystem usa `addChildAt(x, 0/1/2)`, spostando `_world` in
-> posizione [3]. Se l'ordine fosse invertito, il layout sarebbe errato.
+> posizione [4]. Se l'ordine fosse invertito, il layout sarebbe errato.
 
 Dopo la costruzione di `ShadowSystem`, `app.stage` contiene:
 
@@ -123,9 +123,10 @@ Dopo la costruzione di `ShadowSystem`, `app.stage` contiene:
 app.stage
   [0] _normalMappedGroundSprite   blendMode='normal'    ground + NM lighting
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
-  [2] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere, prima c'è WaterMesh e gli indici scalano di uno)
-  [3] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
-  [4] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
+  [2] floorGlowContainer          (luce propria del pavimento: il battito delle vene, mani e volti sotto la pelle)
+  [3] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere, prima c'è WaterMesh e gli indici scalano di uno)
+  [4] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
+  [5] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
 ```
 
 La neve se la calcola da sé (`SnowingManager`), fiocco per fiocco, con
@@ -133,7 +134,7 @@ lo stesso modello del pavimento: ambiente del livello più le luci a quadrato in
 Non riceve le ombre dei muri.
 
 > **Critico**: il lightmap in posizione [1] usa `multiply` quindi scurisce SOLO il ground ([0]).
-> Gli objects ([2]) sono sopra il lightmap e **non** vengono scuriti dalle ombre.
+> Gli objects ([3]) sono sopra il lightmap e **non** vengono scuriti dalle ombre.
 > Questo è comportamento intenzionale: i muri/personaggi emergono sempre nel buio. Le ombre dei muri li tagliano
 > già nella fase 6, luce per luce, con la maschera letta al loro piede (fasi 2d e 4b).
 
@@ -390,13 +391,29 @@ faccia. Nel PNG: g < 128 = la normale guarda a sud (lo shader gira la y).
 ```
 1. Fill nero → _objectsSpecularRT (clear=true)
 2. A ogni sprite di _objectsNormalContainer: texture → la sua _spec (mappa objectSpeculars di AssetsLoader,
-   solo atlas fine) oppure, senza _spec, stessa texture con tint nero (la sagoma copre il riflesso dietro)
+   solo la grana fine) oppure, senza _spec, stessa texture con tint nero (la sagoma copre il riflesso dietro)
 3. Render con camera e ordinamento → _objectsSpecularRT; texture e tint del momento tornano nel finally
 ```
 
 Un oggetto che sta sopra un muro lucido deve avere lo sprite di normal, o il riflesso del muro gli passa sopra:
 per questo l'arco del portone (`*_up`) ha il suo (`*_up_normal`). Debug: `disableObjectSpecular`,
 `showObjectSpecular`.
+
+---
+
+### Fase 5c — Luce propria degli oggetti → `_objectsGlowRT`
+
+Solo se `objectGlows` non è vuota (il Ventre del Padre: vene nei muri, bambini). Come la 5b, sugli sprite delle normal:
+
+```
+1. Chi è in objectGlows prende la texture che si accende e la sua tinta; gli altri tint nero, così chi sta davanti la copre
+2. Render con camera e ordinamento → _objectsGlowRT
+3. objectGlowMask, se ha figli, la moltiplica: è il battito nelle vene dei muri, pixel per pixel (PulseMesh)
+4. _objectsGlowRT si somma a _normalMappedObjectsRT prima delle luci
+```
+
+La luce propria del pavimento (vene a terra, mani sotto la pelle) non passa di qui: sta in `floorGlowContainer`, sullo stage sopra
+il pavimento già scurito dalla lightmap e sotto gli oggetti, quindi si vede anche dove non arriva nessuna luce.
 
 ---
 
@@ -868,6 +885,8 @@ update()
 ├── Fase 4: render _objectsContainer → _objectsRT  (clear)
 │
 ├── Fase 5: render _objectsNormalContainer → _objectsNormalRT  (0x8080FF BG)
+│
+├── Fase 5c: luce propria → _objectsGlowRT, sommata a _normalMappedObjectsRT (solo se c'è)
 │
 ├── Fase 6: normal-map objects → _normalMappedObjectsRT
 │   ├── clear nero → _normalMappedObjectsRT

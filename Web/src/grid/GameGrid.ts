@@ -638,9 +638,8 @@ export class GameGrid {
     // sagoma d'ombra (`lighting/piedi.ts`): ciò che aggiunge al container prende quel piede. Una porta senza ombra
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
-    // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
-    // 1-7). L'ambientazione 8, livelli 19-20, è ancora a grana pixel: li prende lo stesso e si illumina male finché
-    // non viene rifatta.
+    // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine: un muro a grana pixel
+    // li prende lo stesso e si illumina male.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
       aggiungi();

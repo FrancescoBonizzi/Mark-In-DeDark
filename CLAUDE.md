@@ -7,9 +7,8 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
 - La storia (Mark, la prova, cosa sono i mostri) è in `docs/STORIA.md`: testi, livelli e grafica nuovi partono da
   lì, e una scelta nuova sulla storia la aggiorna nello stesso cambio. Ogni livello appartiene a
   un'ambientazione della discesa (`docs/AMBIENTAZIONI.md`), con i suoi materiali e il suo mostro di casa. L'ambientazione N ha
-  la cartella `grafica/*/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Le cartelle a grana `pixel`
-  sono la grafica di prima, provvisoria finché quell'ambientazione non viene rifatta, e il loro numero è solo un
-  nome: `pixel/Grounds/ambientazione8`, per esempio, non è il Ventre del Padre.
+  la cartella `grafica/fine/Grounds/ambientazioneN`, e il suo numero è la riga 4 del `.mark`. Il livello 21 usa ancora la 1, finché il
+  giardino in cenere non viene disegnato.
 - Il funzionamento preciso della pipeline di rendering è qui: `docs/rendering/RENDERING_PIPELINE_PIXIJS.md`. Utilizzalo solo se ti chiedo cose inerenti questo aspetto.
 - Per iterare in autonomia senza disturbarmi puoi inserire da solo dei debug console, e lanciare il test automatico `npx playwright test tests/debug-game.spec.ts`, questo fa girare il gioco sul livello 1 della campagna `default` e scrive tutto l'output della console in `debug/game-debug-output.txt`, così puoi fare tutto da solo e iterare a volontà. Un altro livello si apre con `LIVELLO=default/3` davanti al comando; `PORTA=5174` usa un server tutto suo, se la 5173 la tiene il server di un altro checkout. `npm run build` non si lancia mentre girano i test: riscrive i `src/generated*.ts`, il server ricarica la pagina e i test falliscono.
 
@@ -52,7 +51,8 @@ dopo ogni altro sottocomando che tocca l'ambientazione (tranne `vano-trasparente
 si ruota se non a multipli di 90°, quindi una variante di misura si disegna come frame a sé (es.
 `Effects/blood_decal_1..3`).
 
-Gli atlas in `Web/public/assets/images/spriteSheets/` sono generati, non si toccano a mano. Dopo ogni
+Gli atlas in `Web/public/assets/images/spriteSheets/` sono generati, non si toccano a mano: `pixel` e, per la grana fine, `ambientazioni`
+(le cartelle `Grounds/ambientazioneN`) e `fine` (tutto il resto), perché in un foglio solo superava 4096×4096. Dopo ogni
 modifica a `Web/grafica/` (dalla cartella `Web/`):
 
 ```bash
@@ -93,6 +93,10 @@ Le pozzanghere (`Pozzanghere/pozza_K` e `bordo_K`, oggi solo nelle celle del sil
 pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Nel deposito della cera le candele alte dei muri si riaccendono
 al passaggio di Mark (`src/world/WallCandles.ts`): la posizione degli stoppini è la tabella `WICKS`, misurata sui disegni, e va
 rifatta quando cambiano. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
+Nel Ventre del Padre le vene le disegna il gioco all'avvio (`src/world/Veins.ts`, `veinDrawing.ts`: un albero solo, da ogni cella alla
+chiave), il battito lo calcola uno shader (`src/lighting/PulseMesh.ts`, tempi in `src/world/Heart.ts`), i bambini di muri e colonne si
+svegliano vicino a Mark (`src/world/WalledChildren.ts`) e mani e volti premono da sotto (`src/world/HandsBelow.ts`).
+Un pezzo `X_luce` è ciò che di `X` si accende da sé.
 
 Ogni sprite del mondo si disegna con l'angolo su un pixel di gioco intero (`Web/src/world/pixelGrid.ts`,
 usato da `ShadowSystem` prima di ogni passata e da particelle, neve e Mark che muore sopra il buio), mentre la

@@ -1,6 +1,7 @@
 import { LinkDirection } from "../grid/enums";
 import type { GameCell } from "../grid/GameCell";
 
+/** WARNING: il suono `heartbeat` ha dentro la distanza fra i due colpi (`BEAT_MS` × `SECOND_AT`): cambiandoli va rifatto. */
 export const BEAT_MS = 1700;
 /** Quanto corre il battito lungo le vene, in pixel di gioco al millisecondo: circa sei celle al secondo. */
 export const BEAT_SPEED = 0.44;
