@@ -95,14 +95,18 @@ export class Veins {
       const texture = sprite instanceof Sprite ? glowOf.get(sprite.texture) : undefined;
       // La faccia di un muro si vede dalla cella che ha sotto.
       const cell = texture ? _grid.getCellAtPixel(sprite.x + CELL_SIZE / 2, sprite.y + CELL_SIZE) : null;
-      if (!texture || !cell || !known.has(cell)) continue;
+      // Dietro una colonna no: il riquadro moltiplica anche ciò che sta davanti al muro, e spegnerebbe il bambino.
+      if (!texture || !cell || !known.has(cell) || cell.isUnwalkable) continue;
       shadows.objectGlows.set(sprite, { texture, tint: WALL_PULSE });
       walls.push({ x: sprite.x, y: sprite.y });
       this._wallCells.push(cell);
       wallData.push(this._wallDistances(cell, drawing.distances));
     }
-    const all = new Uint8ClampedArray(wallData.length * CELL_PX * CELL_PX * 4);
+    const cellBytes = CELL_PX * CELL_PX * 4;
+    const all = new Uint8ClampedArray(wallData.length * cellBytes);
     wallData.forEach((d, n) => all.set(d, n * d.length));
+    // La luce del pavimento sta sopra ogni disegno a terra: senza questo la vena batterebbe sopra la trappola e nel suo buco.
+    this._cells.forEach((cell, n) => { if (cell.noDecals) drawing.data.fill(0, n * cellBytes, (n + 1) * cellBytes); });
     const floorData = sheetOf(drawing.data, this._cells.length), wallsData = sheetOf(all, wallData.length);
     this._sources.push(floorData, wallsData);
     this._floor = new PulseMesh(floorData, this._cells.map((c, n) => ({ x: c.x, y: c.y, ...slot(n) })), FLOOR_PULSE);
