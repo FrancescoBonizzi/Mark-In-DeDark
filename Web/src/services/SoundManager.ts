@@ -189,8 +189,7 @@ class SoundManager {
 
   /** Il mondo si ferma mentre la telecamera mostra l'uscita: un ruggito che continuasse lascerebbe muta la carica che annuncia. */
   holdPlaced(): void {
-    // Il cuore del Ventre batte anche allora: fermato a metà di un battito, lo finirebbe alla ripresa.
-    const held = this._playing.filter((p) => p.isPlaced && p.name !== "heartbeat");
+    const held = this._playing.filter((p) => p.isPlaced && !SOUNDS[p.name].isAmbient);
     for (const p of held) p.howl.pause(p.id);
     this._held.push(...held);
     this._playing = this._playing.filter((p) => !held.includes(p));
