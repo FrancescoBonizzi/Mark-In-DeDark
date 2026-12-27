@@ -13,6 +13,7 @@ import { Enemy } from "../characters/Enemy";
 import { Player } from "../characters/Player";
 import { ChargeDirectionAI } from "../ai/ChargeDirectionAI";
 import { createEnemiesFromGrid } from "../characters/enemies/EnemyFactory";
+import { HandsBelow } from "../world/HandsBelow";
 import { Veins } from "../world/Veins";
 import { WallCandles } from "../world/WallCandles";
 import { WalledChildren } from "../world/WalledChildren";
@@ -125,6 +126,7 @@ let puddles: Puddles | null = null;
 let wallCandles: WallCandles | null = null;
 let veins: Veins | null = null;
 let walledChildren: WalledChildren | null = null;
+let handsBelow: HandsBelow | null = null;
 /** Ogni quanto, in media, un braciere fa una favilla. */
 const BRAZIER_SPARK_MS = 220;
 /** Polvere e scintille dei muri fragili: solo nei livelli che ne hanno. */
@@ -599,6 +601,7 @@ export async function initGame(
     if (levelConfig.ambientazioneId === BELLY_ID) {
       veins = new Veins(grid, assets.spriteSheets, shadowSystem);
       walledChildren = new WalledChildren(grid, assets.spriteSheets, shadowSystem);
+      handsBelow = new HandsBelow(grid, assets.spriteSheets, shadowSystem);
     }
     worldSounds = new WorldSounds(
       player,
@@ -1109,6 +1112,7 @@ function updateSignature(dt: number): void {
   wallCandles?.update(dt, player.worldCenter, goblins.map((g) => g.worldCenter));
   veins?.update(dt, player.worldCenter);
   walledChildren?.update(dt, player.worldCenter);
+  handsBelow?.update(dt, player.worldCenter);
 }
 
 export function destroyGame() {
@@ -1131,8 +1135,10 @@ export function destroyGame() {
   puddles = null;
   wallCandles?.destroy();
   wallCandles = null;
+  veins?.destroy();
   veins = null;
   walledChildren = null;
+  handsBelow = null;
   torchFireParticles?.dispose();
   torchFireParticles = null;
   snowingManager?.destroy();

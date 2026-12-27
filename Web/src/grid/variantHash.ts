@@ -26,4 +26,6 @@ export const VariantSalt = {
     PassableObject: 15,
     Puddle: 16,
     PuddleShape: 17,
+    HandBelow: 18,
+    FaceBelow: 19,
 } as const;

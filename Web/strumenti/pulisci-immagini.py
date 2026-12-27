@@ -46,6 +46,7 @@ faccia si impastano. Qui invece si ritrovano i bordi veri dei pixel disegnati (d
 prende un colore per ogni pixel del generatore e, se la figura viene più alta della misura del gioco, si
 tolgono le righe e le colonne quasi uguali alla vicina, che portano meno disegno.
 """
+import bisect
 import math
 import sys
 from collections import Counter
@@ -2351,124 +2352,137 @@ def cera(cartella: Path) -> None:
 
 # Il Ventre del Padre (ambientazione 8): pietra come carne, costole d'osso, vene di piombo che il gioco fa pulsare e bambini
 # murati che si svegliano quando passa Mark.
-VENTRE_CARNE = [f"a8-materiale-carne/{f}" for f in ("20261227-104133-1.png", "20261227-104137-2.png")]
-VENTRE_MURI = ["a8-muro-costole/20261227-104148-1.png", "a8-muro-vene/20261227-104144-4.png", "a8-muro-costole/20261227-104143-3.png"]
+VENTRE_PAVIMENTO = "a8-pavimento-fibre/20261227-111013-1.png"
+VENTRE_CARNE = "a8-pavimento-fibre/20261227-111014-2.png"  # cime, massa e carne attorno ai bambini
+VENTRE_MURI = ["a8-muro-costole-reali/20261227-111008-2.png", "a8-muro-vene-reali/20261227-111002-1.png",
+               "a8-muro-costole-reali/20261227-111008-3.png", "a8-muro-vene-reali/20261227-111023-3.png"]
 VENTRE_PILASTRO = "a8-pilastro/20261227-104535-1.png"
 # Il muro speciale, col bambino sveglio, e il foglio di Retro Diffusion in cui si riaddormenta: nel gioco si legge al contrario.
 VENTRE_BAMBINI = {1: ("a8-prova-membrana/20261227-104257-2.png", "porte-rd/ventre-membrana-20261227-104434-f47baf01.png"),
                   3: ("a8-sveglio-fuso/20261227-105119-3.png", "porte-rd/ventre-fuso-20261227-105219-e325a186.png"),
                   5: ("a8-sveglio-controluce/20261227-105125-2.png", "porte-rd/ventre-controluce-20261227-105219-0e36d7fc.png")}
 VENTRE_COLONNA = "a8-colonna-fuso/20261227-105125-2.png"
-VENTRE_VARIANTI = 6
-# Dove le vene passano da una cella all'altra: lo stesso punto per tutti i pezzi, o fra due celle si spezzano.
-VENTRE_PASSO_NS, VENTRE_PASSO_EO = 43, 27
-VENTRE_PIOMBO = ((38, 38, 52), (66, 70, 90), (100, 108, 130))  # ombra, corpo, dorso
+VENTRE_MANO = "porte-rd/ventre-mano-20261227-111253-4da19e04.png"
+VENTRE_LATO = 4  # il pavimento è un disegno solo di 4×4 celle, che si ripete
 
 
 def e_piombo(c) -> bool:
-    """Le vene sono l'unica cosa più blu che rossa di tutta l'ambientazione."""
-    return c[3] > 0 and c[2] > c[0] + 4 and luminanza(c) > 42
+    """Le vene sono grigie e fredde: la carne è molto più rossa che blu, l'osso molto più giallo."""
+    return c[3] > 0 and c[2] >= c[0] * .86 and max(c[:3]) - min(c[:3]) < 24 and luminanza(c) > 24
 
 
-def pelli(grezze: list[str], quante: int, quanto: float, seme: int) -> list[Image.Image]:
-    """Celle di carne che si affiancano in qualunque ordine: il bordo è lo stesso per tutte, dentro cambiano."""
-    import random
-    fonti = materiale_forgia(grezze)
-    lati = lambda im, x, y: im.getpixel((x % CELLA, y % CELLA))
+def carne_continua(grezza: str, quanto: float) -> Image.Image:
+    """La grezza ridotta a 4×4 celle, che si ripete senza giunture: ai bordi sfuma nella copia spostata di mezzo disegno, che
+    lì è continua."""
+    from PIL import ImageFilter
+    n = VENTRE_LATO * CELLA
+    im = (Image.open(Path(__file__).resolve().parent / ".grezze" / grezza).convert("RGB").resize((n, n), Image.BOX)
+          .filter(ImageFilter.UnsharpMask(1, 60, 0)))
+    px, out = im.load(), Image.new("RGB", (n, n))
+    for y in range(n):
+        for x in range(n):
+            k = min(1, max(0, (min(x, y, n - 1 - x, n - 1 - y) - 2) / 26))
+            a, b = px[x, y], px[(x + n // 2) % n, (y + n // 2) % n]
+            out.putpixel((x, y), tuple(min(255, round((p * k + q * (1 - k)) * quanto)) for p, q in zip(a, b)))
+    return out.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 
-    def periodica(im: Image.Image) -> Image.Image:
-        out = Image.new("RGB", (CELLA, CELLA))
-        for y in range(CELLA):
-            for x in range(CELLA):
-                # verso il bordo prende la copia spostata di mezza cella, che lì è continua
-                k = min(1, max(0, (min(x, y, CELLA - 1 - x, CELLA - 1 - y) - 4) / 16))
-                a, b = lati(im, x, y), lati(im, x + CELLA // 2, y + CELLA // 2)
-                out.putpixel((x, y), tuple(round(p * k + q * (1 - k)) for p, q in zip(a, b)))
-        return out
 
-    comune = periodica(fonti[0])
-    out = []
+def cime_di_carne(carne: Image.Image, quante: int) -> list[Image.Image]:
+    """Celle che si affiancano in qualunque ordine: la prima si ripete da sola, le altre ne hanno lo stesso bordo. Le chiazze più
+    larghe di una fibra si tolgono, o ogni giuntura si vede come un gradino di luce."""
+    from PIL import ImageFilter
+    chiazze, medio = carne.filter(ImageFilter.GaussianBlur(9)), sum(map(luminanza, carne.get_flattened_data())) / (carne.width * carne.height)
+    piana = Image.new("RGB", carne.size)
+    for y in range(carne.height):
+        for x in range(carne.width):
+            q = medio / max(1, luminanza(chiazze.getpixel((x, y))))
+            piana.putpixel((x, y), tuple(min(255, round(v * q)) for v in carne.getpixel((x, y))))
+    carne = piana
+    lato = lambda im, x, y: im.getpixel((x % CELLA, y % CELLA))
+    out: list[Image.Image] = []
     for n in range(quante):
-        caso = random.Random(seme + n)
-        sua = caso.choice(fonti).rotate(180 * caso.randrange(2))
+        sua = carne.crop((n * CELLA, CELLA, (n + 1) * CELLA, 2 * CELLA))
         cella = Image.new("RGB", (CELLA, CELLA))
         for y in range(CELLA):
             for x in range(CELLA):
-                k = min(1, max(0, (min(x, y, CELLA - 1 - x, CELLA - 1 - y) - 3) / 14))
-                c = [p * k + q * (1 - k) for p, q in zip(sua.getpixel((x, y)), comune.getpixel((x, y)))]
-                cella.putpixel((x, y), tuple(min(255, round(v * quanto)) for v in c))
+                k = min(1, max(0, (min(x, y, CELLA - 1 - x, CELLA - 1 - y) - 2) / 22))
+                bordo = out[0].getpixel((x, y)) if out else lato(sua, x + CELLA // 2, y + CELLA // 2)
+                cella.putpixel((x, y), tuple(round(p * k + q * (1 - k)) for p, q in zip(sua.getpixel((x, y)), bordo)))
         out.append(cella)
-    foglio = Image.new("RGB", (CELLA * quante, CELLA))
-    for n, c in enumerate(out):
-        foglio.paste(c, (n * CELLA, 0))
-    foglio = foglio.quantize(colors=COLORI_FORGIA, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    return [foglio.crop((n * CELLA, 0, (n + 1) * CELLA, CELLA)) for n in range(quante)]
+    return out
 
 
-def vene(cartella: Path) -> None:
-    """`Vene/vena_<NESO>_<1|2>`: il pezzo di vena di una cella, coi rami verso i lati della maschera. La luce che ci passa
-    dentro la mette il gioco (`src/world/Veins.ts`), con lo stesso disegno."""
-    import random
+def carne_attorno(muro: Path, carne: Image.Image) -> None:
+    """La carne e le costole attorno a un bambino, della stessa materia degli altri muri: resta l'ombreggiatura del disegno, e il
+    bambino, dentro l'ovale, non si tocca."""
+    im = Image.open(muro).convert("RGBA")
+    for y in range(CIMA_MURO, CELLA):
+        for x in range(CELLA):
+            if ((x - 36) / 22) ** 2 + ((y - 40) / 28) ** 2 <= 1:
+                continue
+            c, l = im.getpixel((x, y)), luminanza(im.getpixel((x, y)))
+            fibra = carne.getpixel((x + 90, y + 100))
+            if c[1] > c[0] * .72:  # osso: più giallo, coi pori della fibra
+                poro = min(1.08, max(.72, luminanza(fibra) / 62))
+                nuovo = (l * 1.1 * poro, l * .87 * poro, l * .6 * poro)
+            else:
+                ombra = min(1, l / 62)
+                nuovo = tuple(v * ombra for v in fibra)
+            im.putpixel((x, y), tuple(min(255, round(v)) for v in nuovo) + (255,))
+    im.save(muro)
+
+
+def sotto_la_pelle(cartella: Path, pavimento: Image.Image) -> None:
+    """`SottoPelle/mano_<1..7>` e `volto_1`: chi preme da sotto il pavimento. Prende i colori del pavimento, scelti per luminosità,
+    e verso il bordo svanisce, così sta su ogni cella; di quanto affiora lo decide il gioco (`src/world/HandsBelow.ts`)."""
     from PIL import ImageFilter
-    uscita = cartella / "Vene"
-    uscita.mkdir(parents=True, exist_ok=True)
-    porte = {"N": (VENTRE_PASSO_NS, -1), "E": (CELLA, VENTRE_PASSO_EO), "S": (VENTRE_PASSO_NS, CELLA), "O": (-1, VENTRE_PASSO_EO)}
-    for bit in range(1, 16):
-        maschera = "".join(l for i, l in enumerate("NESO") if bit >> i & 1)
-        for v in (1, 2):
-            caso = random.Random(bit * 10 + v)
-            nodo = (caso.randrange(28, 46), caso.randrange(26, 46))
-            spesso: dict[tuple[int, int], float] = {}
-
-            def ramo(a, b, r0: float, r1: float, onda: float) -> list[tuple[float, float]]:
-                """Una curva fra due punti che serpeggia e si assottiglia da r0 a r1."""
-                fase, giri = caso.uniform(0, 6.3), caso.choice((.5, .75, 1))
-                lx, ly = b[0] - a[0], b[1] - a[1]
-                lungo = math.hypot(lx, ly) or 1
-                punti = []
-                for i in range(int(lungo * 3) + 1):
-                    q = i / (lungo * 3)
-                    s = math.sin(q * math.pi) * onda * math.sin(q * 6.2832 * giri + fase)
-                    x, y = a[0] + lx * q - ly / lungo * s, a[1] + ly * q + lx / lungo * s
-                    punti.append((x, y))
-                    r = r0 + (r1 - r0) * q
-                    for py in range(int(y - r) - 1, int(y + r) + 2):
-                        for px in range(int(x - r) - 1, int(x + r) + 2):
-                            d = math.hypot(px - x, py - y)
-                            if d <= r and 0 <= px < CELLA and 0 <= py < CELLA:
-                                spesso[px, py] = max(spesso.get((px, py), 0), 1 - d / (r + .01))
-                return punti
-
-            tronchi = [ramo(nodo, porte[l], 3.0, 2.2, 6) for l in maschera]
-            for _ in range(5 if len(maschera) < 3 else 3):  # i capillari, che finiscono nella carne
-                x, y = caso.choice(caso.choice(tronchi)[8:-8] or [nodo])
-                giro, lungo = caso.uniform(0, 6.3), caso.uniform(14, 30)
-                fine = (min(66, max(5, x + math.cos(giro) * lungo)), min(66, max(5, y + math.sin(giro) * lungo)))
-                ramo((x, y), fine, 1.3, .6, 4)
-            im, rilievo = Image.new("RGBA", (CELLA, CELLA)), Image.new("L", (CELLA, CELLA))
-            for (x, y), k in spesso.items():
-                rilievo.putpixel((x, y), round(90 + 165 * k))
-                sotto_luce = (x - 1, y - 1) not in spesso
-                in_ombra = (x + 1, y + 1) not in spesso
-                im.putpixel((x, y), VENTRE_PIOMBO[2 if sotto_luce and not in_ombra else 0 if in_ombra and not sotto_luce else 1] + (255,))
-            im.save(uscita / f"vena_{maschera}_{v}.png")
-            tondo = rilievo.filter(ImageFilter.GaussianBlur(.6)).convert("RGB")
-            tondo.putalpha(im.getchannel("A"))
-            normal_dal_rilievo(tondo, 1.6).save(uscita / f"vena_{maschera}_{v}_normal.png")
+    grezze, uscita = Path(__file__).resolve().parent / ".grezze", cartella / "SottoPelle"
+    uscita.mkdir(parents=True)
+    scala = sorted(pavimento.get_flattened_data(), key=luminanza)
+    volto = Image.open(Path(__file__).resolve().parent / "riferimenti" / "ventre" / "volto.png")
+    pezzi = [(f"mano_{n}", f, (36, 36, 23, 24)) for n, f in enumerate(fotogrammi_rd(grezze / VENTRE_MANO)[:13:2], 1)]
+    for nome, f, (cx, cy, rx, ry) in [*pezzi, ("volto_1", volto, (37, 38, 27, 29))]:
+        f = f.convert("RGB")
+        ordine = sorted(luminanza(c) for c in f.get_flattened_data())
+        # La luce è quella che le arriva da sotto la pelle: solo su ciò che sporge, dita e lineamenti.
+        out, calda, sfumata = Image.new("RGBA", f.size), Image.new("RGB", f.size), f.filter(ImageFilter.GaussianBlur(.6))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                k = min(1, max(0, (1 - math.hypot((x - cx) / rx, (y - cy) / ry)) / .35))
+                if not k:
+                    continue
+                posto = bisect.bisect_left(ordine, luminanza(f.getpixel((x, y)))) / len(ordine)
+                c = scala[min(len(scala) - 1, int(posto * len(scala)))]
+                out.putpixel((x, y), tuple(min(255, round(v * (.7 + .75 * posto))) for v in c) + (round(255 * k),))
+                sporge = bisect.bisect_left(ordine, luminanza(sfumata.getpixel((x, y)))) / len(ordine)
+                calda.putpixel((x, y), (round(255 * k * max(0, (sporge - .35) / .65) ** 1.6),) * 3)
+        out.save(uscita / f"{nome}.png")
+        calda.save(uscita / f"{nome}_luce.png")
+        rilievo = f.filter(ImageFilter.GaussianBlur(.8)).convert("RGBA")
+        normale = normal_dal_rilievo(rilievo, 3)
+        normale.putalpha(out.getchannel("A"))
+        normale.save(uscita / f"{nome}_normal.png")
 
 
 def luce_delle_vene(cartella: Path) -> None:
-    """`X_luce`: di ogni pezzo di muro, le sole vene di piombo; il gioco le accende col battito."""
-    for schema in ("RandomWalls/wall_horizontal_?.png", "RandomPillars/pillar_?.png", "SpecialWalls/wall_special_?.png"):
-        for file in sorted(cartella.glob(schema)):
-            im = Image.open(file).convert("RGBA")
-            out = Image.new("RGBA", im.size)
-            for y in range(CIMA_MURO, im.height):
-                for x in range(im.width):
-                    c = im.getpixel((x, y))
-                    if e_piombo(c):
-                        out.putpixel((x, y), c)
-            out.save(file.with_name(file.stem + "_luce.png"))
+    """`X_luce`: di ogni muro, le sole vene di piombo; il gioco le accende col battito. Le macchie grigie piccole sono carne."""
+    for file in sorted(cartella.glob("RandomWalls/wall_horizontal_?.png")):
+        im = Image.open(file).convert("RGBA")
+        piombo = {(x, y) for y in range(CIMA_MURO, im.height) for x in range(im.width) if e_piombo(im.getpixel((x, y)))}
+        out = Image.new("RGBA", im.size)
+        while piombo:
+            macchia, coda = [], [piombo.pop()]
+            while coda:
+                x, y = coda.pop()
+                macchia.append((x, y))
+                for v in [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]:
+                    if v in piombo:
+                        piombo.remove(v)
+                        coda.append(v)
+            if len(macchia) >= 14:
+                for p in macchia:
+                    out.putpixel(p, im.getpixel(p))
+        out.save(file.with_name(file.stem + "_luce.png"))
 
 
 def bambini(cartella: Path) -> None:
@@ -2509,18 +2523,27 @@ def ventre(cartella: Path) -> None:
     """Tutta l'ambientazione 8 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
     from PIL import ImageFilter
     grezze = Path(__file__).resolve().parent / ".grezze"
-    ricomponi(cartella, 8, [*VENTRE_CARNE, *VENTRE_MURI, VENTRE_PILASTRO, VENTRE_COLONNA, *(g for b in VENTRE_BAMBINI.values() for g in b)])
+    ricomponi(cartella, 8, [VENTRE_PAVIMENTO, VENTRE_CARNE, *VENTRE_MURI, VENTRE_PILASTRO, VENTRE_COLONNA, VENTRE_MANO,
+                            *(g for b in VENTRE_BAMBINI.values() for g in b)])
     (cartella / "Pavimento").mkdir(parents=True)
-    for k, im in enumerate(pelli(VENTRE_CARNE, VENTRE_VARIANTI, .62, 810), 1):
-        file = cartella / "Pavimento" / f"pavimento_{k}.png"
-        im.save(file)
-        normal_dal_rilievo(im.filter(ImageFilter.GaussianBlur(1.5)).convert("RGBA"), 5).convert("RGB").save(file.with_name(f"pavimento_{k}_normal.png"))
-        Image.new("RGB", im.size, (46, 60, 0)).save(file.with_name(f"pavimento_{k}_spec.png"))
-    vene(cartella)
+    pavimento, lato = carne_continua(VENTRE_PAVIMENTO, .72), VENTRE_LATO * CELLA
+    # Il rilievo si calcola sul disegno ripetuto attorno a sé, o ogni cella avrebbe il bordo piatto.
+    largo = Image.new("RGB", (lato * 3, lato * 3))
+    for n in range(9):
+        largo.paste(pavimento, (n % 3 * lato, n // 3 * lato))
+    normale = normal_dal_rilievo(largo.crop((lato - 8, lato - 8, lato * 2 + 8, lato * 2 + 8)).filter(ImageFilter.GaussianBlur(1.1)).convert("RGBA"), 6)
+    for k in range(VENTRE_LATO ** 2):
+        x, y = k % VENTRE_LATO * CELLA, k // VENTRE_LATO * CELLA
+        file = cartella / "Pavimento" / f"pavimento_{k + 1}.png"
+        pavimento.crop((x, y, x + CELLA, y + CELLA)).save(file)
+        normale.crop((x + 8, y + 8, x + 8 + CELLA, y + 8 + CELLA)).convert("RGB").save(file.with_name(f"pavimento_{k + 1}_normal.png"))
+        Image.new("RGB", (CELLA, CELLA), (46, 60, 0)).save(file.with_name(f"pavimento_{k + 1}_spec.png"))
+    sotto_la_pelle(cartella, pavimento)
+    carne = carne_continua(VENTRE_CARNE, 1)
     primo = cartella / "RandomWalls" / "wall_horizontal_1.png"
     for n, g in enumerate(VENTRE_MURI, 1):
-        pezzo_atrio(grezze / g, cartella / "RandomWalls" / f"wall_horizontal_{n}.png", primo if n == 3 else None)
-    cime = pelli(VENTRE_CARNE, 4, .8, 830)
+        pezzo_atrio(grezze / g, cartella / "RandomWalls" / f"wall_horizontal_{n}.png")
+    cime = cime_di_carne(carne, 4)
     (cartella / "Massa").mkdir(parents=True)
     for k, im in enumerate(cime, 1):
         im.save(cartella / "Massa" / f"massa_{k}.png")
@@ -2528,7 +2551,9 @@ def ventre(cartella: Path) -> None:
         cime[k].crop((0, 0, 24, CELLA)).save(cartella / "RandomWalls" / f"wall_vertical_{k}.png")
     pezzo_stretto(grezze / VENTRE_PILASTRO, cartella / "RandomPillars" / "pillar_1.png", 30)
     for k, (g, _) in VENTRE_BAMBINI.items():
-        pezzo_atrio(grezze / g, cartella / "SpecialWalls" / f"wall_special_{k}.png", primo)
+        muro = cartella / "SpecialWalls" / f"wall_special_{k}.png"
+        pezzo_atrio(grezze / g, muro, primo)
+        carne_attorno(muro, carne)
     cime_a_lastre(cartella, lambda caso, w, h: cime[0].crop((0, 0, w, h)), cime[0].getpixel((0, 0)))
     bambini(cartella)
     luce_delle_vene(cartella)

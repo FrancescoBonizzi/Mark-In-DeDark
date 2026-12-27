@@ -1808,6 +1808,28 @@ A7_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three
 # cappuccio del rito: macabro, mai sangue.
 A8_CARNE = ("smooth dull wine-brown STONE that looks like the inside of a living body: soft swollen folds, polished like skin, warm dark "
             "mauve-brown, matt, never bright red")
+# Le tinte unite sembravano «arcade» (Francesco, 27/12/2026): la carne ha fibre, pori, lividi, pieghe che scendono nel nero.
+A8_REALE = ("old STONE that has become living FLESH, painted realistically with a lot of fine detail and a wide range of tones: bundles of tight muscle "
+            "fibres that run in different directions, deep wrinkled creases that fall into near black, thin pale tendons, pores and small pits, "
+            "colors that keep changing from place to place: dark oxblood, dusty mauve, bruised violet, greyish dead patches, a few ochre stains. "
+            "Desaturated and dark, like an old master painting, never flat, never one single color, never bright red")
+A8_PAVIMENTI = {
+    "fibre": "the floor of a huge body: " + A8_REALE + ". Low wide swellings and hollows give it relief, trodden smooth and paler on top, and a few "
+             "cracks show that it is still stone",
+    "mani": "the floor of a huge body: " + A8_REALE + ". Low wide swellings give it relief; and here and there, scattered, from BELOW the skin a "
+            "few small child HANDS with spread fingers and one small FACE with closed eyes faintly press up against it, stretched over by the "
+            "skin, no color of their own, barely emerging, noticed only at a second look",
+}
+
+
+def prompt_pavimento_ventre(nome: str) -> str:
+    return ("Pixel art texture for a dark top-down adventure game, seen from straight above: " + A8_PAVIMENTI[nome] + ". No veins, no blood, no "
+            "organs, no holes, no objects. It fills the whole image edge to edge, with no border, no frame, no vignette, evenly lit from above with "
+            "real depth: every crease has a shaded and a lit side, no reflections, no light gradient across the image. The texture is TILEABLE: "
+            "what leaves the right edge comes back on the left edge, what leaves the bottom comes back on top. VERY FINE pixel art, drawn exactly "
+            "as if the whole image were only 288 pixels wide and 288 pixels tall. No outline, no dithering, no anti-aliasing, no blur, no text.")
+
+
 A8_MATERIALI = {
     "carne": "one single slab of " + A8_CARNE + ", with a few very soft shallow folds and slightly paler worn patches. No veins, no joints, "
              "no cracks, no blood, no holes",
@@ -1821,6 +1843,17 @@ A8_MURI = {
                "back into shadow, crossed by a few thin raised blue-grey LEAD veins",
     "vene": "made of " + A8_CARNE + " in big soft vertical folds, like a throat, with no straight line anywhere; over the folds climb raised VEINS of dull "
             "blue-grey LEAD, one thick trunk rising from the foot of the wall and splitting into four or five branches towards the top",
+}
+
+
+A8_MURI |= {
+    "costole-reali": "made of " + A8_REALE + "; it is held by FOUR thick vertical curved RIBS of old bone, evenly spaced, that rise from the foot of the "
+                     "wall and bend forward under the top band like the ribs of a huge chest: the bone is cracked, stained, porous, yellow-grey with dark "
+                     "brown in its cracks, and thin wet membranes stretch from the ribs to the flesh; between the ribs the flesh sinks back into deep "
+                     "shadow, its fibres pulled tight, crossed by a few thin raised blue-grey LEAD veins",
+    "vene-reali": "made of " + A8_REALE + ", in big heavy hanging folds like the inside of a throat, with no straight line anywhere; over the folds climb "
+                  "raised knotted VEINS of dull blue-grey LEAD, half sunk in the flesh, one thick trunk rising from the foot of the wall and splitting "
+                  "into four or five branches towards the top, each with a dark line of shadow beside it",
 }
 
 
@@ -2244,6 +2277,7 @@ ASSET = {
         "gradients, no dithering, no anti-aliasing, no blur, no text; what is flat pure magenta #FF00FF stays flat pure magenta.",
         "1024x1024", [grezza_scelta(f"a8-prova-{n}", scelta)]) for n, (scelta, cosa) in A8_SVEGLI.items()},
     "a8-pilastro": (A8_PILASTRO, "1024x1024", [sagoma_pilastro, muro_ventre]),
+    **{f"a8-pavimento-{n}": (prompt_pavimento_ventre(n), "1024x1024", []) for n in A8_PAVIMENTI},
     **{f"a8-prova-{n}": (prompt_bambino_nel_muro(n), "1024x1024", [muro_ventre]) for n in A8_BAMBINI},
     **{f"a8-colonna-{n}": (prompt_colonna(n), "1024x1536", [muro_ventre]) for n in A8_BAMBINI},
     **{f"a5-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A5_MATERIALI.items()},
@@ -2359,7 +2393,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo negli interni (dall'atrio in poi), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|a8-(materiale|muro|speciale|pilastro|porta|arredo|prova|sveglio)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|a8-(materiale|pavimento|muro|speciale|pilastro|porta|arredo|prova|sveglio)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

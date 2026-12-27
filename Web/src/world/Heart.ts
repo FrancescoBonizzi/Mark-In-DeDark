@@ -2,8 +2,13 @@ import { LinkDirection } from "../grid/enums";
 import type { GameCell } from "../grid/GameCell";
 
 export const BEAT_MS = 1700;
-/** Di quanto il battito di una cella è in ritardo su quella un passo più lontana dalla chiave. */
-const DELAY_PER_CELL = 0.085;
+/** Quanto corre il battito lungo le vene, in pixel di gioco al millisecondo: circa sei celle al secondo. */
+export const BEAT_SPEED = 0.44;
+/** Il secondo colpo, più debole: a che punto del battito cade. */
+export const SECOND_AT = 0.24;
+export const SECOND_STRENGTH = 0.65;
+/** Fra un battito e l'altro resta un filo di luce. */
+export const REST = 0.1;
 
 export const DIRECTIONS = [LinkDirection.NorthLink, LinkDirection.EastLink, LinkDirection.SouthLink, LinkDirection.WestLink] as const;
 
@@ -23,14 +28,13 @@ export function stepsFrom(from: GameCell): Map<GameCell, { steps: number; via: G
   return seen;
 }
 
-/** Il battito, da 0 a 1: due colpi ravvicinati, il secondo più debole, che corrono verso la chiave. */
-export function heartbeat(ms: number, stepsFromKey: number): number {
-  const t = (((ms / BEAT_MS + stepsFromKey * DELAY_PER_CELL) % 1) + 1) % 1;
-  const thump = (at: number, strength: number): number => {
-    const q = t - at;
-    return q < 0 ? 0 : strength * Math.min(1, q / 0.05) * Math.exp(-Math.max(0, q - 0.05) * 9);
+/** Il battito, da 0 a 1: due colpi ravvicinati, come in `PulseMesh`. */
+export function heartbeat(ms: number): number {
+  const thump = (t: number, strength: number): number => {
+    const q = t - Math.floor(t);
+    return strength * Math.min(1, q / 0.05) * Math.exp(-Math.max(0, q - 0.05) * 9);
   };
-  return Math.max(thump(0, 1), thump(0.24, 0.65));
+  return Math.max(thump(ms / BEAT_MS, 1), thump(ms / BEAT_MS - SECOND_AT, SECOND_STRENGTH));
 }
 
 /** Una tinta scurita: `k` da 0 a 1. */

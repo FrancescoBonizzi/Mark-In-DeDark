@@ -221,6 +221,8 @@ export class ShadowSystem {
    * la copre, perché la passata disegna tutta la scena.
    */
   readonly objectGlows = new Map<Container, ObjectGlow>();
+  /** Ciò che moltiplica la luce propria, in coordinate di mondo: il battito nelle vene dei muri, pixel per pixel. */
+  readonly objectGlowMask = new Container();
   private _deathFading = false;
   private _deathFadeElapsedMs = 0;
   private _deathFadeDurationMs = 1500;
@@ -732,6 +734,7 @@ export class ShadowSystem {
       } finally {
         this._restoreFromSwap(this._glowSaved);
       }
+      if (this.objectGlowMask.children.length > 0) renderWithCam(this.objectGlowMask, this._objectsGlowRT, false);
       renderer.render({ container: this._objectsGlowSprite, target: this._normalMappedObjectsRT, clear: false });
     }
 
@@ -970,6 +973,7 @@ export class ShadowSystem {
     this.worldIndicatorsContainer.destroy();
     this.objectGlows.clear();
     this.floorGlowContainer.destroy({ children: true });
+    this.objectGlowMask.destroy({ children: true });
   }
 
   // -------------------------------------------------------------------------

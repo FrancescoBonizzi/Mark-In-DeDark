@@ -88,7 +88,7 @@ export class WalledChildren {
       // Il caldo è solo dei bambini: si accendono da dentro, col cuore più veloce di quello del Padre.
       const warmth = Math.min(1, c.frame / WARM_FRAMES);
       c.glow.texture = c.glows[shown]!;
-      c.glow.tint = dimmed(WARM, warmth * (0.7 + 0.3 * heartbeat(this._ms * 1.7, 0)));
+      c.glow.tint = dimmed(WARM, warmth * (0.7 + 0.3 * heartbeat(this._ms * 1.7)));
     }
   }
 }

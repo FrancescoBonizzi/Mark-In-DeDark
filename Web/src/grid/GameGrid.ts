@@ -387,7 +387,8 @@ export class GameGrid {
   }
 
   private _floorVariant(cell: GameCell): GroundVariant {
-    const floor = this._config.floor;
+    const { floor, floorSheetSide: side } = this._config;
+    if (side > 0) return floor[(cell.row % side) * side + (cell.col % side)]!;
     return floor[variantIndex(floor.length, cell.col, cell.row, VariantSalt.Ground)]!;
   }
 

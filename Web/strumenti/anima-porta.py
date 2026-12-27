@@ -79,6 +79,17 @@ ANIMAZIONI = {
                           "hugs his knees and bows his head; in the last frame he is a small curled dark shape, no hands visible, and the "
                           "amber has become dim and dark; the bone ribs and the dark band on top stay perfectly still, no blood, no smoke, no "
                           "camera move"),
+    # Le mani e i volti sotto il pavimento del Ventre: come i bambini, si leggono al contrario.
+    "ventre-mano": ("ventre/mano.png",
+                    "seen from straight above, a floor of dark red stone flesh; a child's open hand presses up from below the skin, which is "
+                    "stretched tight over the fingers; the fingers strain and claw a little, then the hand slowly sinks back down and the skin "
+                    "closes over it, until in the last frame only the flat floor of fibres and folds is left, no hand; the rest of the floor stays "
+                    "perfectly still, no blood, no glow, no smoke, no camera move"),
+    "ventre-volto": ("ventre/volto.png",
+                     "seen from straight above, a floor of dark red stone flesh; the face of a sleeping child presses up from below the skin, which "
+                     "is stretched tight over it; the mouth opens slowly in a silent cry, then the face sinks back down and the skin closes over it, "
+                     "until in the last frame only the flat floor of fibres and folds is left, no face; the rest of the floor stays perfectly "
+                     "still, no blood, no glow, no smoke, no camera move"),
 }
 
 
