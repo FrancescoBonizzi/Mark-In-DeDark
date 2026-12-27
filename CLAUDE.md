@@ -22,7 +22,9 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   diario (T) fermano il mondo: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
 - **Menu** (`src/ui/menuScene.ts`, `menuKeys.ts`): ogni pagina fuori dal gioco passa da `renderMenuScene`, che dà scena,
   voci e tasti (frecce, Invio, Esc). Le scene (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`. Dopo l'ultimo
-  livello della campagna `gameover.ts` mostra la fine del gioco (scena `fine`).
+  livello della campagna `gameover.ts` mostra la fine del gioco (scena `fine`). I livelli finiti stanno in `localStorage`
+  (`src/services/progress.ts`): la lista si apre su quello da cui riprendere. Una partita che non può cominciare (rete, WebGL
+  spento) finisce in `src/ui/problemPage.ts`.
 
 ## Suoni
 

@@ -2,6 +2,7 @@ import {
   Application,
   Point,
   Rectangle,
+  RendererType,
   Sprite,
   Text,
   Texture,
@@ -46,8 +47,9 @@ import { SnowingManager } from "../particleEmitters/SnowingManager";
 import { BrazierSparksParticleSystem } from "../particleEmitters/BrazierSparksParticleSystem";
 import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSystem";
 import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmitters/WallDustParticleSystem";
-import { hasPhysicalKeyboard } from "../services/DeviceGuard";
+import { blockIfNoKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
+import { markFinished } from "../services/progress";
 import type { SoundName } from "../services/sounds";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { LevelMusic } from "../world/LevelMusic";
@@ -57,6 +59,7 @@ import { clearing, WildGarden } from "../world/WildGarden";
 import { WorldSounds } from "../world/WorldSounds";
 import { GameHud } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
+import { renderProblemPage } from "../ui/problemPage";
 import Camera from "../world/Camera";
 import { GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
 
@@ -68,7 +71,6 @@ const GAMEOVER_KEY = "mark-in-dedark-gameover";
 
 let app: Application | null = null;
 let gameContainer: HTMLDivElement | null = null;
-let orientationOverlay: HTMLDivElement | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let dprQuery: MediaQueryList | null = null;
 let camera: Camera | null = null;
@@ -122,6 +124,7 @@ const MOSTRA_RITORNO_MS = 1000;
 let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
+let blurHandler: (() => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 /** Le faville dei bracieri a fiamma nuda: nella forgia e nel Ventre, le altre ambientazioni hanno candele o vetri. */
 let brazierSparks: BrazierSparksParticleSystem | null = null;
@@ -199,14 +202,6 @@ export async function initGame(
   folder: string,
   levelIdParam: string,
 ) {
-  console.log(
-    "[gamebootstrap] initGame called, folder=" +
-      folder +
-      ", level=" +
-      levelIdParam +
-      ", hasKeyboard=" +
-      hasPhysicalKeyboard(),
-  );
   if (app) {
     destroyGame();
   }
@@ -235,37 +230,11 @@ export async function initGame(
   levelMusic = null;
   gardenAir = null;
 
-  if (!hasPhysicalKeyboard()) {
-    container.innerHTML = `
-        <div id="keyboard-overlay">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"
-               fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="14" rx="2" />
-            <line x1="6" y1="8" x2="6" y2="8" />
-            <line x1="10" y1="8" x2="10" y2="8" />
-            <line x1="14" y1="8" x2="14" y2="8" />
-            <line x1="18" y1="8" x2="18" y2="8" />
-            <line x1="6" y1="12" x2="6" y2="12" />
-            <line x1="18" y1="12" x2="18" y2="12" />
-            <line x1="8" y1="16" x2="16" y2="16" />
-          </svg>
-          <p>Questo gioco richiede una tastiera</p>
-        </div>
-        `;
-    return;
-  }
+  if (blockIfNoKeyboard(container)) return;
 
   container.innerHTML = `
     <div id="game-wrapper">
         <div id="game-container"><div id="game-ui"></div></div>
-        <div id="orientation-overlay">
-          <svg class="rotate-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-               fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-          <p>Ruota il dispositivo</p>
-        </div>
     </div>
     `;
 
@@ -277,39 +246,38 @@ export async function initGame(
 
   gameUi = gameContainer.querySelector<HTMLDivElement>("#game-ui");
 
-  orientationOverlay = container.querySelector<HTMLDivElement>(
-    "#orientation-overlay",
-  );
-
   const questaApp = new Application();
   app = questaApp;
 
   TextureSource.defaultOptions.scaleMode = "nearest";
 
-  await questaApp.init({
-    background: "#0a0a0a",
-    width: GAME_W,
-    height: GAME_H,
-    premultipliedAlpha: false,
-    antialias: false,
-    autoDensity: true,
-    resolution: 1,
-  });
+  await Promise.all([
+    questaApp.init({
+      background: "#0a0a0a",
+      width: GAME_W,
+      height: GAME_H,
+      premultipliedAlpha: false,
+      antialias: false,
+      autoDensity: true,
+      resolution: 1,
+    }),
+    // Un Text disegnato prima che il font arrivi resta nel font di ripiego. Se non arriva, si parte lo stesso.
+    document.fonts.load('60px "VT323"').catch(() => []),
+  ]);
 
   questaApp.canvas.classList.add("game-canvas");
-
-  try {
-    await (
-      screen.orientation as unknown as { lock: (o: string) => Promise<void> }
-    ).lock("landscape");
-  } catch {
-    /* not supported on all browsers */
-  }
 
   // Uscendo (o rientrando) mentre PixiJS si avviava, app è già un'altra o null, e il contenitore non c'è più.
   if (app !== questaApp || !gameContainer) {
     // Ha ancora il renderer solo se destroyGame è passata prima che finisse di avviarsi.
     if (questaApp.renderer) questaApp.destroy(true, { children: true });
+    return;
+  }
+
+  // Le luci sono shader: col ripiego su Canvas 2D PixiJS disegnerebbe solo la neve, su un livello nero.
+  if (questaApp.renderer.type !== RendererType.WEBGL && questaApp.renderer.type !== RendererType.WEBGPU) {
+    destroyGame();
+    renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
     return;
   }
 
@@ -329,13 +297,19 @@ export async function initGame(
   caricamento.position.set(GAME_W / 2, GAME_H / 2);
   app.stage.addChild(caricamento);
 
+  // Esc lo legge `GamePages`, che nasce a livello pronto: con la rete lenta non si potrebbe tornare indietro.
+  const leaveWhileLoading = (e: KeyboardEvent) => {
+    if (e.key === "Escape") window.location.hash = "#/";
+  };
+  document.addEventListener("keydown", leaveWhileLoading);
+
   try {
     // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
     SoundManagerInstance.warmUp();
     const [assets, bundle] = await Promise.all([
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
-    ]);
+    ]).finally(() => document.removeEventListener("keydown", leaveWhileLoading));
     caricamento.destroy();
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
@@ -834,6 +808,7 @@ export async function initGame(
             player.win(exit.unlockMs);
             levelMusic?.fadeOut();
             gardenAir?.fadeOut();
+            markFinished(currentFolder, currentLevelId);
             sessionStorage.setItem(
               GAMEOVER_KEY,
               JSON.stringify({
@@ -948,23 +923,31 @@ export async function initGame(
       if (shadowSystem) shadowSystem.update(app!, dt);
     });
 
-    // Pause/resume on tab visibility change
+    // Chi passa a un'altra scheda ritrova la pausa: ripartendo da solo, il gioco lo farebbe prendere prima che rimetta le mani sui tasti.
     visibilityHandler = () => {
       if (!app) return;
       if (document.hidden) {
+        hud?.pause();
         app.ticker.stop();
         SoundManagerInstance.pauseAll();
       } else {
-        const isPortrait =
-          orientationOverlay?.classList.contains("visible") ?? false;
-        if (!isPortrait) app.ticker.start();
+        app.ticker.start();
         if (!paused) SoundManagerInstance.resumeAll();
       }
     };
     document.addEventListener("visibilitychange", visibilityHandler);
+    // Un'altra finestra davanti: i tasti non arrivano più, ma la pagina è ancora visibile e i mostri camminano.
+    blurHandler = () => hud?.pause();
+    window.addEventListener("blur", blurHandler);
   } catch (err) {
     console.error("[gamebootstrap] Failed to load level:", err);
-    if (!caricamento.destroyed) caricamento.text = GameTexts.levelLoadFailed;
+    if (app !== questaApp) return;
+    destroyGame();
+    renderProblemPage(container, {
+      title: GameTexts.levelLoadFailedTitle,
+      text: GameTexts.levelLoadFailed,
+      onRetry: () => void initGame(container, folder, levelIdParam),
+    });
   }
 }
 
@@ -1096,16 +1079,6 @@ function resize() {
 
   if (containerW === 0 || containerH === 0) return;
 
-  if (orientationOverlay) {
-    const isPortrait = containerH > containerW;
-    orientationOverlay.classList.toggle("visible", isPortrait);
-    if (isPortrait) {
-      app.ticker.stop();
-    } else {
-      app.ticker.start();
-    }
-  }
-
   const dpr = window.devicePixelRatio || 1;
   const { n, smooth, shownW, shownH, left, top } = resolveCanvasScale(containerW, containerH, dpr);
 
@@ -1163,6 +1136,10 @@ export function destroyGame() {
   if (visibilityHandler) {
     document.removeEventListener("visibilitychange", visibilityHandler);
     visibilityHandler = null;
+  }
+  if (blurHandler) {
+    window.removeEventListener("blur", blurHandler);
+    blurHandler = null;
   }
   levelMusic?.fadeOut();
   SoundManagerInstance.stopAll();
@@ -1232,17 +1209,11 @@ export function destroyGame() {
   resizeObserver = null;
   dprQuery?.removeEventListener("change", onDevicePixelRatioChange);
   dprQuery = null;
-  orientationOverlay = null;
   camera = null;
   grid = null;
   shadowSystem?.destroy();
   shadowSystem = null;
 
-  try {
-    (screen.orientation as unknown as { unlock: () => void }).unlock();
-  } catch {
-    /* not supported on all browsers */
-  }
   // Senza renderer PixiJS si sta ancora avviando: la distrugge initGame appena finisce.
   if (app.renderer) app.destroy(true, { children: true });
   app = null;

@@ -342,6 +342,14 @@ function buildToolbar(
   toolbar.className = "editor-toolbar";
 
   // Bottoni file
+  const btnMenu = makeBtn("Menu");
+  btnMenu.title = "Torna al menu del gioco";
+  btnMenu.addEventListener("click", () => {
+    if (confirmIfDirty(state)) window.location.hash = "#/";
+  });
+  toolbar.appendChild(btnMenu);
+  toolbar.appendChild(makeSep());
+
   const btnNew = makeBtn("Nuovo", "danger");
   const btnOpen = makeBtn("Apri");
   const btnSave = makeBtn("Salva");
