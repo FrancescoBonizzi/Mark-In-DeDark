@@ -340,12 +340,14 @@ def candela_al_minimo(accesa: Image.Image) -> Image.Image:
     return out
 
 
-def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scoperta: bool = False, fredda: bool = False) -> None:
+def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scoperta: bool = False, fredda: bool = False,
+                     sporge: bool = False) -> None:
     """La lanterna del portone d'uscita accesa (com'è disegnata) e al minimo: il vetro acceso diventa vetro scuro,
     e resta solo la colonna della candela, smorzata. È la sorgente della luce flebile che il portone fa prima della
     chiave. Normal dalla sagoma, una per tutte e due. Con `lampada` (la lampada a olio dell'atrio) il vetro è solo il
     camino, dalla fiamma in su: sotto ci sono il serbatoio e le fasce d'ottone, caldi e chiari come la fiamma. Con `fredda`
-    (la lanterna delle stelle) non c'è fiamma: al minimo la luce azzurra dei buchi resta, molto più debole."""
+    (la lanterna delle stelle) non c'è fiamma: al minimo la luce azzurra dei buchi resta, molto più debole. Con `sporge` (il
+    braccio del Ventre) la normal guarda quasi solo avanti: l'estremità, tonda, voltava le spalle al portone e restava nera."""
     accesa = Image.open(sorgente).convert("RGBA")
     accesa = accesa.crop(accesa.getbbox())
     spenta = accesa.copy()
@@ -381,6 +383,9 @@ def lanterna_portone(sorgente: Path, cartella: Path, lampada: bool = False, scop
     normal = normal_dalla_sagoma(accesa)
     if scoperta:  # fuori dalla sagoma al minimo resta la normal del muro: al buio la fiamma alta, che non c'è, ci si stampava nera
         normal.paste((0, 0, 0, 0), mask=spenta.getchannel("A").point(lambda v: 255 if v < 128 else 0))
+    if sporge:
+        r, g, b, a = normal.split()
+        normal = Image.merge("RGBA", (r.point(lambda v: round(128 + (v - 128) * .2)), g.point(lambda v: round(128 + (v - 128) * .4)), b.point(lambda v: max(v, 225)), a))
     specchio = Image.FLIP_LEFT_RIGHT
     normal_destra = normal.transpose(specchio)
     pn = normal_destra.load()
@@ -1690,8 +1695,13 @@ def fragile_forgia(cartella: Path, disegno: Path, scritte: list[Path]) -> None:
             for x, y in lettere:
                 sfondato.putpixel((x0 + x, y0 + SCRITTA_GIU + y), SCRITTA_FONDO + (255,))
         out.save(cartella / f"wall_horizontal_breakable{'' if n == 1 else f'_{n}'}.png")
+    muro_sfondato(cartella, sfondato, im)
+
+
+def muro_sfondato(cartella: Path, rotto: Image.Image, intero: Image.Image) -> None:
+    """Il muro fragile crollato, con gli stipiti in piedi, e i pezzi di lato, intero e in due monconi, coi mattoni di `intero`."""
+    import random
     caso = random.Random(5)
-    rotto = sfondato
     for lato in (0, 1):
         sporge = 1.0
         for y in range(CELLA):
@@ -1703,7 +1713,7 @@ def fragile_forgia(cartella: Path, disegno: Path, scritte: list[Path]) -> None:
     rotto.save(cartella / "wall_horizontal_broken.png")
     # di lato si vede solo la cima: gli stessi mattoni, girati, al posto delle lastre fra due monconi
     lato = Image.open(cartella / "RandomWalls" / "wall_vertical_1.png").convert("RGBA")
-    mattoni = im.crop((FRAGILE_VARCO[0] + 1, 53, FRAGILE_VARCO[0] + 45, CELLA - 1)).transpose(Image.ROTATE_90)
+    mattoni = intero.crop((FRAGILE_VARCO[0] + 1, 53, FRAGILE_VARCO[0] + 45, CELLA - 1)).transpose(Image.ROTATE_90)
     x0, y0 = (lato.width - mattoni.width) // 2, (CELLA - mattoni.height) // 2
     lato.paste(mattoni, (x0, y0))
     lato.save(cartella / "wall_vertical_breakable.png")
@@ -2361,7 +2371,18 @@ VENTRE_PILASTRO = "a8-pilastro/20261227-104535-1.png"
 VENTRE_BAMBINI = {1: ("a8-prova-membrana/20261227-104257-2.png", "porte-rd/ventre-membrana-20261227-104434-f47baf01.png"),
                   3: ("a8-sveglio-fuso/20261227-105119-3.png", "porte-rd/ventre-fuso-20261227-105219-e325a186.png"),
                   5: ("a8-sveglio-controluce/20261227-105125-2.png", "porte-rd/ventre-controluce-20261227-105219-0e36d7fc.png")}
-VENTRE_COLONNA = "a8-colonna-fuso/20261227-105125-2.png"
+VENTRE_COLONNE = {1: "porte-rd/ventre-colonna-fuso-20261227-112742-70655875.png", 2: "porte-rd/ventre-colonna-controluce-20261227-112733-c09ef36f.png",
+                  3: "porte-rd/ventre-colonna-membrana-20261227-112656-ea2bbbc2.png"}
+VENTRE_COLONNE_FERME = {1: "colonna-fuso", 2: "colonna-controluce", 3: "colonna-membrana"}  # in strumenti/riferimenti/ventre
+VENTRE_PORTE = {"ingresso": ("a8-porta-wall_ingresso_closed/20261227-112538-3.png", "a8-porta-wall_ingresso_open/20261227-112655-1.png"),
+                "uscita": ("a8-porta-wall_uscita_closed/20261227-112534-2.png", "a8-porta-wall_uscita_open/20261227-112648-1.png")}
+VENTRE_FRAGILE = "a8-fragile/20261227-112711-2.png"
+VENTRE_LUCINA = "a8-oggetto-lucina/20261227-112525-2.png"
+VENTRE_FUOCO = "porte-rd/braciere-ventre-20261227-112703-cbe8818b.png"
+VENTRE_LANTERNA = "a8-oggetto-lanterna/20261227-112521-1.png"
+# Quale tocca a un livello lo dice la posizione: con tre disegni il 19 ha i soldatini e il 20 la poltrona, con due avevano lo stesso.
+VENTRE_A_TERRA = {1: ("a8-oggetto-terra-sedia/20261227-112528-2.png", 58, 2.3), 2: ("a8-oggetto-terra-soldatini/20261227-112521-2.png", 44, 2.1),
+                  3: ("a8-oggetto-terra-soldatini/20261227-112523-1.png", 44, 1.8)}
 VENTRE_MANO = "porte-rd/ventre-mano-20261227-111253-4da19e04.png"
 VENTRE_LATO = 4  # il pavimento è un disegno solo di 4×4 celle, che si ripete
 
@@ -2485,46 +2506,72 @@ def luce_delle_vene(cartella: Path) -> None:
         out.save(file.with_name(file.stem + "_luce.png"))
 
 
+def risveglio(fermo: Image.Image, foglio: Path, ovale: tuple[int, int, int, int], uscita: Path, nome: str, alto: int = CELLA) -> None:
+    """`<nome>_<1..16>`, dal sonno a sveglio, e `_luce`, il solo ovale, che si scalda da dentro. Retro Diffusion ridisegna tutto il
+    pezzo con pochi colori: del foglio resta ciò che si muove nell'ovale (centro e raggi), il resto è `fermo`, il disegno del modello."""
+    fr = [f.convert("RGBA") for f in fotogrammi_rd(foglio, CELLA, alto)]
+    cx, cy, rx, ry = ovale
+    for n, f in enumerate(reversed(fr), 1):
+        pezzo, calda = fermo.copy(), Image.new("RGBA", f.size)
+        for y in range(f.height):
+            for x in range(f.width):
+                if math.hypot((x - cx) / rx, (y - cy) / ry) > 1 or not CIMA_MURO < y < f.height - 4 or not fermo.getpixel((x, y))[3]:
+                    continue
+                c, sveglio = f.getpixel((x, y)), fr[0].getpixel((x, y))
+                if c[3] and max(abs(p - q) for p, q in zip(c[:3], sveglio[:3])) > 24:
+                    pezzo.putpixel((x, y), c)
+                c = pezzo.getpixel((x, y))
+                # il caldo viene da dentro: pieno dove il disegno è chiaro (volto, mani), spento verso il bordo
+                lontano = math.hypot((x - cx) / rx, (y - cy + 2) / ry)
+                quanto = min(1.7, (luminanza(c) / 88) ** 1.3) * min(1, max(0, (1.08 - lontano) / .6))
+                calda.putpixel((x, y), tuple(min(255, round(v * quanto)) for v in c[:3]) + (255,))
+        pezzo.save(uscita / f"{nome}_{n}.png")
+        calda.save(uscita / f"{nome}_{n}_luce.png")
+
+
 def bambini(cartella: Path) -> None:
-    """`Bambini/bambino_<speciale>_<1..16>`: il risveglio, dal sonno a sveglio, e `_luce`, il solo ovale, che si scalda da dentro. Retro Diffusion ridisegna tutto il pezzo con pochi
-    colori: del foglio resta l'ovale fra le due costole, il resto è il muro."""
+    """`Bambini/bambino_<speciale>_<1..16>`: il risveglio nei muri, fra le due costole."""
     grezze = Path(__file__).resolve().parent / ".grezze"
     uscita = cartella / "Bambini"
     uscita.mkdir(parents=True, exist_ok=True)
     for k, (_, foglio) in VENTRE_BAMBINI.items():
-        muro = Image.open(cartella / "SpecialWalls" / f"wall_special_{k}.png").convert("RGBA")
-        fr = [f.convert("RGBA") for f in fotogrammi_rd(grezze / foglio)]
-        ovale = Image.new("L", (CELLA, CELLA))
-        for y in range(CIMA_MURO + 1, CELLA - 4):
-            for x in range(CELLA):
-                if ((x - 36) / 22) ** 2 + ((y - 40) / 28) ** 2 <= 1:
-                    ovale.putpixel((x, y), 255)
-        for n, f in enumerate(reversed(fr), 1):
-            pezzo, calda = muro.copy(), Image.new("RGBA", f.size)
-            for y in range(CELLA):
-                for x in range(CELLA):
-                    if not ovale.getpixel((x, y)):
-                        continue
-                    c, fermo = f.getpixel((x, y)), fr[0].getpixel((x, y))
-                    # dove non si muove niente resta il disegno del modello, che ha più colori
-                    if max(abs(p - q) for p, q in zip(c[:3], fermo[:3])) > 24:
-                        pezzo.putpixel((x, y), c)
-                    c = pezzo.getpixel((x, y))
-                    # il caldo viene da dentro: pieno dove il disegno è chiaro (volto, mani), spento verso le costole
-                    lontano = math.hypot((x - 36) / 22, (y - 38) / 28)
-                    quanto = min(1.7, (luminanza(c) / 88) ** 1.3) * min(1, max(0, (1.08 - lontano) / .6))
-                    calda.putpixel((x, y), tuple(min(255, round(v * quanto)) for v in c[:3]) + (255,))
-            pezzo.save(uscita / f"bambino_{k}_{n}.png")
-            calda.save(uscita / f"bambino_{k}_{n}_luce.png")
-        Image.open(uscita / f"bambino_{k}_1.png").save(cartella / "SpecialWalls" / f"wall_special_{k}.png")
+        speciale = cartella / "SpecialWalls" / f"wall_special_{k}.png"
+        risveglio(Image.open(speciale).convert("RGBA"), grezze / foglio, (36, 40, 22, 28), uscita, f"bambino_{k}")
+        Image.open(uscita / f"bambino_{k}_1.png").save(speciale)
+
+
+def colonne(cartella: Path) -> None:
+    """`Colonne/colonna_<k>_<1..16>`, il risveglio, e `colonna_<k>`, che dorme e porta normal e lucido di tutti: cambia poco, e una
+    normal per fotogramma riempiva l'atlas. `Objects/object_unpassable_1` è la prima, per l'editor."""
+    import tempfile
+    qui, uscita = Path(__file__).resolve().parent, cartella / "Colonne"
+    uscita.mkdir()
+    (cartella / "Objects").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as d:
+        for k, foglio in VENTRE_COLONNE.items():
+            fermo = Image.open(qui / "riferimenti" / "ventre" / f"{VENTRE_COLONNE_FERME[k]}.png").convert("RGBA")
+            risveglio(fermo, qui / ".grezze" / foglio, (36, 48, 26, 35), Path(d), "c", fermo.height)
+            for n in range(1, 17):
+                for coda in ("", "_luce"):
+                    tela = Image.new("RGBA", COLONNA_TELA)
+                    tela.paste(Image.open(Path(d) / f"c_{n}{coda}.png"), (0, COLONNA_TELA[1] // 2 + 24 - COLONNA_PIEDE))
+                    tela.save(uscita / f"colonna_{k}_{n}{coda}.png")
+            Image.open(uscita / f"colonna_{k}_1.png").save(uscita / f"colonna_{k}.png")
+    Image.open(uscita / "colonna_1.png").save(cartella / "Objects" / "object_unpassable_1.png")
+
+
+COLONNA_TELA = (72, 152)
+COLONNA_PIEDE = 102  # la riga del piede nei fogli delle colonne
 
 
 def ventre(cartella: Path) -> None:
     """Tutta l'ambientazione 8 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import tempfile
     from PIL import ImageFilter
     grezze = Path(__file__).resolve().parent / ".grezze"
-    ricomponi(cartella, 8, [VENTRE_PAVIMENTO, VENTRE_CARNE, *VENTRE_MURI, VENTRE_PILASTRO, VENTRE_COLONNA, VENTRE_MANO,
-                            *(g for b in VENTRE_BAMBINI.values() for g in b)])
+    ricomponi(cartella, 8, [VENTRE_PAVIMENTO, VENTRE_CARNE, *VENTRE_MURI, VENTRE_PILASTRO, *VENTRE_COLONNE.values(), VENTRE_MANO,
+                            *(g for b in (*VENTRE_BAMBINI.values(), *VENTRE_PORTE.values()) for g in b), VENTRE_FRAGILE, VENTRE_LUCINA,
+                            VENTRE_FUOCO, VENTRE_LANTERNA, *(g for g, *_ in VENTRE_A_TERRA.values())])
     (cartella / "Pavimento").mkdir(parents=True)
     pavimento, lato = carne_continua(VENTRE_PAVIMENTO, .72), VENTRE_LATO * CELLA
     # Il rilievo si calcola sul disegno ripetuto attorno a sé, o ogni cella avrebbe il bordo piatto.
@@ -2537,7 +2584,7 @@ def ventre(cartella: Path) -> None:
         file = cartella / "Pavimento" / f"pavimento_{k + 1}.png"
         pavimento.crop((x, y, x + CELLA, y + CELLA)).save(file)
         normale.crop((x + 8, y + 8, x + 8 + CELLA, y + 8 + CELLA)).convert("RGB").save(file.with_name(f"pavimento_{k + 1}_normal.png"))
-        Image.new("RGB", (CELLA, CELLA), (46, 60, 0)).save(file.with_name(f"pavimento_{k + 1}_spec.png"))
+        Image.new("RGB", (CELLA, CELLA), (24, 24, 24)).save(file.with_name(f"pavimento_{k + 1}_spec.png"))
     sotto_la_pelle(cartella, pavimento)
     carne = carne_continua(VENTRE_CARNE, 1)
     primo = cartella / "RandomWalls" / "wall_horizontal_1.png"
@@ -2557,9 +2604,34 @@ def ventre(cartella: Path) -> None:
     cime_a_lastre(cartella, lambda caso, w, h: cime[0].crop((0, 0, w, h)), cime[0].getpixel((0, 0)))
     bambini(cartella)
     luce_delle_vene(cartella)
-    (cartella / "Objects").mkdir()
-    oggetto(grezze / VENTRE_COLONNA, cartella / "Objects" / "object_unpassable_1.png", 96, (72, 128), 88)
+    colonne(cartella)
+    for porta, (chiusa, aperta) in VENTRE_PORTE.items():
+        nome = f"ventre-{porta}"
+        c, a = (cartella / f"wall_{porta}_{stato}.png" for stato in ("closed", "open"))
+        pezzo_atrio(grezze / chiusa, c)
+        pezzo_atrio(grezze / aperta, a)
+        porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
+        arco_davanti(cartella, porta, nome)
+    with tempfile.TemporaryDirectory() as d:
+        fragile = cartella / "wall_horizontal_breakable.png"
+        pezzo_atrio(grezze / VENTRE_FRAGILE, fragile, primo)
+        im = Image.open(fragile).convert("RGBA")
+        im.paste(cime[0].crop((0, 0, CELLA, CIMA_MURO)), (0, 0))
+        im.save(fragile)
+        muro_sfondato(cartella, im.copy(), im)
+        oggetto(grezze / VENTRE_LUCINA, Path(d) / "lucina.png", 58, (48, 80), 64)
+        lucina(Path(d) / "lucina.png", cartella)
+        fuoco(Path(d) / "lucina.png", grezze / VENTRE_FUOCO, cartella)
+        lanterna = Path(d) / "lanterna.png"
+        oggetto(grezze / VENTRE_LANTERNA, lanterna, 24, (32, 32), 28)
+        Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # il braccio esce dallo stipite verso il muro
+        lanterna_portone(lanterna, cartella, scoperta=True, sporge=True)
+    for k, (g, alto, quanto) in VENTRE_A_TERRA.items():
+        file = cartella / "Objects" / f"object_passable_{k}.png"
+        oggetto(grezze / g, file, alto, (72, 80), 47)  # le loro celle hanno un muro a sud, che ne copre metà
+        tono(Image.open(file), quanto).save(file)
     luce(cartella)
+    vano_trasparente(cartella)
 
 
 def stivali_celle(grezza: Path, nicchia: Path) -> None:
@@ -3234,10 +3306,11 @@ def normal_dal_rilievo(im: Image.Image, forza: float) -> Image.Image:
     return normal
 
 
-def fotogrammi_rd(foglio: Path, lato: int = 72) -> list[Image.Image]:
-    """I fotogrammi di un foglio di Retro Diffusion a 4 colonne, in ordine di lettura."""
+def fotogrammi_rd(foglio: Path, lato: int = 72, alto: int | None = None) -> list[Image.Image]:
+    """I fotogrammi di un foglio di Retro Diffusion a 4 colonne, in ordine di lettura; `alto` se non sono quadrati."""
     sh = Image.open(foglio).convert("RGBA")
-    return [sh.crop((x, y, x + lato, y + lato)) for y in range(0, sh.height, lato) for x in range(0, sh.width, lato)]
+    alto = alto or lato
+    return [sh.crop((x, y, x + lato, y + alto)) for y in range(0, sh.height, alto) for x in range(0, sh.width, lato)]
 
 
 def piu_vicino(c, tavolozza):
@@ -3447,7 +3520,8 @@ FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
                "galleria-ingresso": (12, 60, 9, 17), "galleria-uscita": (12, 60, 10, 21),
                "forgia-ingresso": (12, 60, 11, 24), "forgia-uscita": (13, 60, 10, 24),
                "celle-ingresso": (12, 60, 14, 26), "celle-uscita": (13, 59, 14, 26),
-               "cera-ingresso": (12, 60, 10, 21), "cera-uscita": (12, 60, 9, 20)}
+               "cera-ingresso": (12, 60, 10, 21), "cera-uscita": (12, 60, 9, 20),
+               "ventre-ingresso": (13, 60, 9, 26), "ventre-uscita": (13, 59, 9, 26)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -3855,7 +3929,17 @@ PEZZI_LUCE = {1: [  # il giardino
     ("RandomPillars/pillar_?", ("righe", CIMA_MURO), "ventre", False, False),
     ("SpecialWalls/wall_special_?", ("righe", CIMA_MURO), "figurine", False, False),
     ("Bambini/bambino_?_*", ("righe", CIMA_MURO), "figurine", False, False),
-    ("Objects/object_unpassable_1", ("colonna", 12), "ventre", False, False),
+    ("Objects/object_unpassable_1", ("colonna", 12), "figurine", False, False),
+    ("Colonne/colonna_?", ("colonna", 12), "figurine", False, False),
+    ("wall_ingresso_*", None, "ventre", False, False),
+    ("wall_uscita_*", None, "ventre", False, False),
+    ("IngressoChiusura/*", None, "ventre", False, False),
+    ("UscitaApertura/*", None, "ventre", False, False),
+    ("uscita_lanterna_*", None, "ferro", True, False),
+    ("wall_horizontal_br*", ("righe", CIMA_MURO), "ventre", False, False),
+    ("wall_vertical_br*", "tutto", "ventre", False, False),
+    ("Objects/Brazier/brazier", None, "senza lucido", True, False),
+    ("Objects/object_passable_*", "tutto", "figurine", False, False),
 ]}
 
 
@@ -3891,6 +3975,8 @@ def materiale_luce(c, base: str) -> str:
         return "ottone"
     if base in ("cera", "padri"):  # la cera è chiara e calda; legno, nerofumo e pietra sono scuri e opachi
         return "cera" if lum > 62 else "senza lucido"
+    if base == "ventre" and r > 170 and r > b + 90:  # le crepe roventi del muro fragile
+        return "fiamma"
     if base == "ventre":  # l'osso e il volto sono opachi, la carne è umida, il piombo delle vene un poco lucido
         return "ferro battuto" if b > r + 4 else "carne" if r > g * 1.35 else "senza lucido"
     if base == "calcare":  # l'atrio: il crema e l'ocra della pietra sono caldi e chiari come l'ottone; il vino è marmo
@@ -4048,7 +4134,7 @@ def luce(cartella: Path) -> None:
                 coppie.append((stati, radice))
         else:
             coppie = [([p], p.with_suffix("")) for p in sorted(cartella.glob(f"{schema}.png"))
-                      if not p.stem.endswith(("_normal", "_spec"))]
+                      if not p.stem.endswith(("_normal", "_spec", "_luce"))]
         if not coppie:
             raise SystemExit(f"{cartella}: nessun pezzo per la riga {schema!r} di PEZZI_LUCE")
         for stati, radice in coppie:

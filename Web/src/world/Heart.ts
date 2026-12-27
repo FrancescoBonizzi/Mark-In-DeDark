@@ -12,17 +12,22 @@ export const REST = 0.1;
 
 export const DIRECTIONS = [LinkDirection.NorthLink, LinkDirection.EastLink, LinkDirection.SouthLink, LinkDirection.WestLink] as const;
 
-/** Passi da `from` a ogni cella che si raggiunge a piedi, con la cella da cui ci si arriva. */
-export function stepsFrom(from: GameCell): Map<GameCell, { steps: number; via: GameCell | null }> {
+/** La vicina da quel lato, se ci si passa. */
+export type Neighbour = (cell: GameCell, d: LinkDirection) => GameCell | null | undefined;
+
+const linked: Neighbour = (cell, d) => cell.links.get(d);
+
+/** Passi da `from` a ogni cella che si raggiunge passando per `next`, di solito a piedi, con la cella da cui ci si arriva. */
+export function stepsFrom(from: GameCell, next: Neighbour = linked): Map<GameCell, { steps: number; via: GameCell | null }> {
   const seen = new Map<GameCell, { steps: number; via: GameCell | null }>([[from, { steps: 0, via: null }]]);
   const queue = [from];
   for (let i = 0; i < queue.length; i++) {
     const cell = queue[i]!;
     for (const d of DIRECTIONS) {
-      const next = cell.links.get(d);
-      if (!next || seen.has(next)) continue;
-      seen.set(next, { steps: seen.get(cell)!.steps + 1, via: cell });
-      queue.push(next);
+      const near = next(cell, d);
+      if (!near || seen.has(near)) continue;
+      seen.set(near, { steps: seen.get(cell)!.steps + 1, via: cell });
+      queue.push(near);
     }
   }
   return seen;

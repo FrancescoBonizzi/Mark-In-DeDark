@@ -4,7 +4,7 @@ nastrino che luccica, fuoco del braciere, lanterna che gira.
 Uso (dalla cartella Web/, serve Pillow; chiave in ~/.config/retrodiffusion/api.key):
   python3 strumenti/anima-porta.py costo <animazione>
   python3 strumenti/anima-porta.py genera <animazione>   → strumenti/.grezze/porte-rd/<animazione>-<ora>.png
-    animazione: cancello | catene | nastrino | braciere-forgia | candele-cera | luce-lanterna | ventre-<bambino>
+    animazione: cancello | catene | nastrino | braciere-forgia | candele-cera | luce-lanterna | braciere-ventre | ventre-<…>
 
 Il primo fotogramma è il pezzo in strumenti/riferimenti/ (il cancello aperto; il cancello del giardino con le
 catene arrugginite, comuni a tutte le uscite; il nastrino dei ricordi segreti). Retro Diffusion ridisegna tutto il riquadro
@@ -79,6 +79,25 @@ ANIMAZIONI = {
                           "hugs his knees and bows his head; in the last frame he is a small curled dark shape, no hands visible, and the "
                           "amber has become dim and dark; the bone ribs and the dark band on top stay perfectly still, no blood, no smoke, no "
                           "camera move"),
+    # Le tre braccia che reggono il fuoco del Ventre: come il braciere della forgia, si tiene solo il fuoco (`pulisci-immagini.py ventre`).
+    "braciere-ventre": ("braciere/ventre.png",
+                        "front view of three thin stone arms holding up a shallow lead bowl with a lively open fire burning in it; the flames dance and "
+                        "lick upward, tongues of fire rise, bend left and right, split and shrink back, always burning, a seamless loop: the last "
+                        "frame flows into the first; bright yellow heart, orange tips, never red; the arms, the hands and the bowl stay "
+                        "perfectly still, no smoke, no glow, no halo, no background, no camera move"),
+    # Le colonne coi bambini: come i muri, dal bambino sveglio a quando si arrende, e si leggono al contrario.
+    "ventre-colonna-membrana": ("ventre/colonna-membrana.png",
+                                "front view of a thick column of dark red stone flesh with the face and two hands of a child pressing out from under the "
+                                "skin; the face and the hands slowly sink back into the column, until in the last frame only smooth skin with "
+                                "soft folds is left; the capital, the foot, the bone ribs and the outline of the column stay perfectly still, no blood, no smoke, no background, no camera move"),
+    "ventre-colonna-fuso": ("ventre/colonna-fuso.png",
+                            "front view of a thick column of dark red stone flesh with a frightened stone child in a green hood grown into it, eyes wide open, "
+                            "one hand reaching out; he slowly gives up: the open hand lowers and hangs down, the head sinks to one side, the eyes "
+                            "close; in the last frame he is asleep; the capital, the foot, the bone ribs and the outline of the column stay perfectly still, no blood, no smoke, no background, no camera move"),
+    "ventre-colonna-controluce": ("ventre/colonna-controluce.png",
+                                  "front view of a column with a translucent glowing amber blister, and inside it the dark silhouette of a hooded child pressing "
+                                  "both open hands against the skin; he slowly gives up: the hands slide down and leave the skin, he bows his head and "
+                                  "hugs his knees; in the last frame he is a small curled dark shape and the amber has become dim and dark; the capital, the foot, the bone ribs and the outline of the column stay perfectly still, no blood, no smoke, no background, no camera move"),
     # Le mani e i volti sotto il pavimento del Ventre: come i bambini, si leggono al contrario.
     "ventre-mano": ("ventre/mano.png",
                     "seen from straight above, a floor of dark red stone flesh; a child's open hand presses up from below the skin, which is "

@@ -6,7 +6,8 @@ import type { GameGrid } from "../grid/GameGrid";
 import { Z_GROUND_FOOTPRINTS } from "../grid/ZIndexCalculator";
 import { PulseMesh } from "../lighting/PulseMesh";
 import type { ShadowSystem } from "../lighting/ShadowSystem";
-import { stepsFrom } from "./Heart";
+import { SoundManagerInstance } from "../services/SoundInstance";
+import { BEAT_MS, BEAT_SPEED, stepsFrom } from "./Heart";
 import { CELL_PX, DISTANCE_SCALE, drawVeins } from "./veinDrawing";
 
 const FOLDER = "Grounds/ambientazione8";
@@ -16,6 +17,11 @@ const WALL_PULSE = 0xa9b8ff;
 /** Le vene si vedono solo fin qui, in passi da Mark: oltre disegnerebbero al buio la mappa del livello. */
 const SEEN_STEPS = 5.5;
 const SEEN_FADE_MS = 260;
+/** Il cuore si sente ovunque: più lontano di così suona come da qui, dal lato della chiave. */
+const HEARD_FROM = 5.5 * CELL_SIZE;
+/** Camminando la fase cambia: due colpi non si accavallano. */
+const MIN_BEAT_GAP_MS = 0.6 * BEAT_MS;
+
 /** Riquadri per riga nella texture del disegno. */
 const SLOTS_PER_ROW = 24;
 
@@ -45,7 +51,11 @@ export class Veins {
   private readonly _wallCells: GameCell[] = [];
   /** Quanto si vede ogni cella, da 0 a 1: segue Mark un poco in ritardo, così non scatta quando cambia cella. */
   private readonly _seen = new Map<GameCell, number>();
+  private readonly _distances: ReadonlyMap<GameCell, number>;
+  private readonly _heart: GameCell | null;
   private _ms = 0;
+  private _phase = 0;
+  private _sinceBeatMs = 0;
   private _cell: GameCell | null = null;
   private _near: ReturnType<typeof stepsFrom> = new Map();
 
@@ -56,7 +66,10 @@ export class Veins {
         if (cell && !cell.isUnLinked) this._cells.push(cell);
       }
     }
-    const drawing = drawVeins(this._cells, _grid.getCell(_grid.keyCol, _grid.keyRow), _grid.columns, _grid.rows);
+    this._heart = _grid.hasKey ? _grid.getCell(_grid.keyCol, _grid.keyRow) : null;
+    const drawing = drawVeins(this._cells, this._heart, _grid.columns, _grid.rows,
+      (cell, d) => cell.links.get(d) ?? _grid.beyondFragileWall(cell, d));
+    this._distances = drawing.distances;
     const color = sheetOf(drawing.color, this._cells.length), normal = sheetOf(drawing.normal, this._cells.length);
     this._sources.push(color, normal);
     const slot = (n: number) => ({ u: (n % SLOTS_PER_ROW) * CELL_PX, v: Math.floor(n / SLOTS_PER_ROW) * CELL_PX, pixels: CELL_PX, size: CELL_SIZE });
@@ -117,7 +130,8 @@ export class Veins {
     return out;
   }
 
-  update(deltaMS: number, mark: { x: number; y: number }): void {
+  /** `isAudible` è falso a partita finita: il battito si vede ancora, ma non copre la morte e la vittoria. */
+  update(deltaMS: number, mark: { x: number; y: number }, isAudible: boolean): void {
     this._ms += deltaMS;
     const cell = this._grid.getCellAtPixel(mark.x, mark.y);
     if (cell && cell !== this._cell) {
@@ -139,6 +153,22 @@ export class Veins {
     });
     this._floor.update(this._ms);
     this._walls.update(this._ms);
+    if (isAudible) this._sound(deltaMS, mark);
+  }
+
+  /** Il colpo si sente quando passa sotto i piedi di Mark, con la stessa fase che `PulseMesh` disegna. */
+  private _sound(deltaMS: number, mark: { x: number; y: number }): void {
+    this._sinceBeatMs += deltaMS;
+    const distance = this._cell && this._distances.get(this._cell);
+    if (distance == null) return;
+    const phase = Math.floor(this._ms / BEAT_MS + distance / (BEAT_SPEED * BEAT_MS));
+    const isBeat = phase !== this._phase && this._sinceBeatMs >= MIN_BEAT_GAP_MS;
+    this._phase = phase;
+    if (!isBeat) return;
+    this._sinceBeatMs = 0;
+    const dx = this._heart ? this._heart.centerX - mark.x : 0, dy = this._heart ? this._heart.centerY - mark.y : 0;
+    const k = Math.min(1, HEARD_FROM / Math.max(1, Math.hypot(dx, dy)));
+    SoundManagerInstance.play("heartbeat", { x: mark.x + dx * k, y: mark.y + dy * k });
   }
 
   /** Quanto si vede `c` nei suoi nove vertici: su un bordo o un angolo la media con le celle che ci arrivano, uguale per tutte. */

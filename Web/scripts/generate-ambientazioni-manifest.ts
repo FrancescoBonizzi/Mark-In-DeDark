@@ -1,10 +1,10 @@
 /**
  * Genera Web/src/generatedAmbientazioni.ts scansionando gli atlas
- * Web/public/assets/images/spriteSheets/<tipo>-<hash>.json scritti da
+ * Web/public/assets/images/spriteSheets/<foglio>-<hash>.json scritti da
  * strumenti/impacchetta-sprite.py.
  *
  * Elenca gli atlas da caricare (SPRITE_SHEETS) e si ferma se un atlas non
- * corrisponde più alle sorgenti in Web/grafica/<tipo>/: chi cambia uno sprite
+ * corrisponde più alle sorgenti in Web/grafica/<cartella>/: chi cambia uno sprite
  * deve reimpacchettare.
  *
  * Per ogni ambientazione trovata nei nomi dei frame (es. Grounds/ambientazione2/Pavimento/pavimento_1)
@@ -94,7 +94,7 @@ const ssFiles = fs
 // Un atlas con un nome che il caricamento non riconosce resterebbe fuori in silenzio, e con lui le sue texture.
 for (const f of ssFiles) {
   if (!/^[a-z]+-[0-9a-f]+\.json$/.test(f)) {
-    throw new Error(`Atlas con un nome non valido: ${f} (atteso <tipo di sole lettere>-<hash>.json).`);
+    throw new Error(`Atlas con un nome non valido: ${f} (atteso <foglio di sole lettere>-<hash>.json).`);
   }
 }
 const sheets: SheetInfo[] = [];
@@ -109,13 +109,13 @@ for (const file of ssFiles) {
       string,
       { frame: { x: number; y: number; w: number; h: number } }
     >;
-    meta: { image: string; scale: string; sorgenti: string };
+    meta: { image: string; scale: string; cartella: string; sorgenti: string };
   };
-  const tipo = file.split("-")[0]!;
-  const attuale = hashSorgenti(path.join(graficaDir, tipo));
+  const { cartella } = data.meta;
+  const attuale = hashSorgenti(path.join(graficaDir, cartella));
   if (attuale !== data.meta.sorgenti) {
     throw new Error(
-      `L'atlas ${file} non corrisponde alle sorgenti in grafica/${tipo}/: ` +
+      `L'atlas ${file} non corrisponde alle sorgenti in grafica/${cartella}/: ` +
         `rilancia strumenti/impacchetta-sprite.py (vedi l'intestazione dello script).`,
     );
   }

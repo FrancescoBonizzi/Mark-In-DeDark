@@ -889,6 +889,11 @@ export class GameGrid {
     return true;
   }
 
+  /** La cella che un muro fragile intero divide da questa: sfondato, ci si passa. */
+  beyondFragileWall(cell: GameCell, dir: LinkDirection): GameCell | null {
+    return this._fragileWall(cell, dir) && this._cellInDirection(cell, dir);
+  }
+
   /** Il muro fragile ancora intero da questo lato della cella. Il muro fra due celle sta su una delle due, dal suo lato. */
   private _fragileWall(cell: GameCell, dir: LinkDirection): WallBreakable | null {
     const neighbor = this._cellInDirection(cell, dir);

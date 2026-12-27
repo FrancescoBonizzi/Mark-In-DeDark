@@ -48,6 +48,7 @@ import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSy
 import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmitters/WallDustParticleSystem";
 import { hasPhysicalKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
+import type { SoundName } from "../services/sounds";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { LevelMusic } from "../world/LevelMusic";
 import { LEVELS } from "../generatedLevelManifest";
@@ -403,7 +404,7 @@ export async function initGame(
     // Torch fire particle effect
     torchFireParticles = new TorchFireParticleSystem(camera);
 
-    if (levelConfig.ambientazioneId === FORGE_ID) {
+    if (levelConfig.ambientazioneId === FORGE_ID || levelConfig.ambientazioneId === BELLY_ID) {
       brazierSparks = new BrazierSparksParticleSystem(camera, shadowSystem.worldIndicatorsContainer);
     }
 
@@ -617,7 +618,10 @@ export async function initGame(
     }
     // Di ferro, non battenti di legno: i cancelli all'aperto e le saracinesche della forgia.
     const isForge = bundle.ambientazioneId === FORGE_ID;
-    const isIronEntrance = isOutdoors || isForge;
+    const isBelly = bundle.ambientazioneId === BELLY_ID;
+    const [creakSound, slamSound]: [SoundName, SoundName] = isOutdoors || isForge ? ["gateCreak", "gateSlam"]
+      : isBelly ? ["ribsCreak", "ribsSlam"] : ["doorCreak", "doorSlam"];
+    if (isBelly && grid.exitDoor) grid.exitDoor.openSound = "leadOpen";
     if ((bundle.ambientazioneId === GARDEN_ID || isForge) && grid.exitDoor) grid.exitDoor.openSound = "gateOpen";
     if (shadowSystem.lights.length === 0) {
       console.warn(
@@ -678,7 +682,7 @@ export async function initGame(
         exit?.update(dt);
         for (const b of braziers) b.update(dt);
         candlesManager?.update(dt);
-        updateSignature(dt);
+        updateSignature(dt, false);
         worldSounds?.update(dt);
         aggiornaScintille(player, ticker);
         snowFootprints?.update(dt, player);
@@ -721,11 +725,11 @@ export async function initGame(
           (player.currentCell.col !== grid.playerStartCol || player.currentCell.row !== grid.playerStartRow)) {
         ingressoChiuso = true;
         // Dove l'ambientazione non ha i fotogrammi della chiusura il tonfo arriva prima che il cigolio finisca.
-        const stopCreaking = SoundManagerInstance.play(isIronEntrance ? "gateCreak" : "doorCreak");
+        const stopCreaking = SoundManagerInstance.play(creakSound);
         grid.entranceDoor.setClosed(() => {
           camera?.startShake(1);
           stopCreaking();
-          SoundManagerInstance.play(isIronEntrance ? "gateSlam" : "doorSlam");
+          SoundManagerInstance.play(slamSound);
         });
       }
 
@@ -902,7 +906,7 @@ export async function initGame(
 
       snowingManager?.update(dt);
       puddles?.update(dt, [player, ...enemies]);
-      updateSignature(dt);
+      updateSignature(dt, !player.isDying);
 
       if (shadowSystem) shadowSystem.update(app!, dt);
     });
@@ -1106,11 +1110,11 @@ function onDevicePixelRatioChange() {
 }
 
 /** Ciò che nell'ambientazione risponde al passaggio di Mark: le candele del deposito, le vene e i bambini del Ventre. */
-function updateSignature(dt: number): void {
+function updateSignature(dt: number, isPlaying = true): void {
   if (!player) return;
   const goblins = enemies.filter((e) => e instanceof Goblin && !e.isDying && !e.isDead);
   wallCandles?.update(dt, player.worldCenter, goblins.map((g) => g.worldCenter));
-  veins?.update(dt, player.worldCenter);
+  veins?.update(dt, player.worldCenter, isPlaying);
   walledChildren?.update(dt, player.worldCenter);
   handsBelow?.update(dt, player.worldCenter);
 }

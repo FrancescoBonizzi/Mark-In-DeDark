@@ -1,6 +1,6 @@
 import { LinkDirection } from "../grid/enums";
 import type { GameCell } from "../grid/GameCell";
-import { DIRECTIONS, stepsFrom } from "./Heart";
+import { DIRECTIONS, type Neighbour, stepsFrom } from "./Heart";
 
 /** Lato di una cella in pixel di gioco. */
 export const CELL_PX = 72;
@@ -67,8 +67,9 @@ const radiusFor = (cellsBehind: number): number => Math.min(6.5, 1.1 + 0.5 * Mat
 /**
  * Disegna tutte le vene del livello in una volta sola: un albero che da ogni cella porta alla chiave e lì è più grosso. Fra
  * due celle la vena è la stessa curva, con lo stesso spessore e la stessa distanza, quindi non c'è un punto in cui si agganciano.
+ * `next` dice dove si passa: anche attraverso un muro fragile, o dalla partenza le vene non porterebbero alla chiave.
  */
-export function drawVeins(cells: readonly GameCell[], heart: GameCell | null, columns: number, rows: number): VeinDrawing {
+export function drawVeins(cells: readonly GameCell[], heart: GameCell | null, columns: number, rows: number, next: Neighbour): VeinDrawing {
   const random = seeded(columns * 73856093 ^ rows * 19349663 ^ cells.length);
   const width = columns * CELL_PX, height = rows * CELL_PX;
   const relief = new Float32Array(width * height);
@@ -76,23 +77,22 @@ export function drawVeins(cells: readonly GameCell[], heart: GameCell | null, co
   const across = new Float32Array(width * height);
   const halo = new Float32Array(width * height);
 
-  // Le stanze che un muro fragile separa dalla chiave hanno un albero loro.
   const steps = new Map<GameCell, number>();
   const roots: GameCell[] = [];
   for (const from of heart ? [heart, ...cells] : cells) {
     if (steps.has(from)) continue;
     roots.push(from);
-    for (const [cell, s] of stepsFrom(from)) steps.set(cell, s.steps);
+    for (const [cell, s] of stepsFrom(from, next)) steps.set(cell, s.steps);
   }
   const parent = new Map<GameCell, LinkDirection>();
   const children = new Map<GameCell, GameCell[]>();
   const outward = [...steps.keys()].sort((a, b) => steps.get(a)! - steps.get(b)!);
   for (const cell of outward) {
-    const towards = DIRECTIONS.filter((d) => cell.links.get(d) && steps.get(cell.links.get(d)!) === steps.get(cell)! - 1);
+    const towards = DIRECTIONS.filter((d) => next(cell, d) && steps.get(next(cell, d)!) === steps.get(cell)! - 1);
     if (towards.length === 0) continue;
     const d = towards[Math.floor(random() * towards.length)]!;
     parent.set(cell, d);
-    const to = cell.links.get(d)!;
+    const to = next(cell, d)!;
     children.set(to, [...(children.get(to) ?? []), cell]);
   }
   const behind = new Map<GameCell, number>();
@@ -103,15 +103,15 @@ export function drawVeins(cells: readonly GameCell[], heart: GameCell | null, co
   const left = (c: GameCell): number => c.col * CELL_PX, top = (c: GameCell): number => c.row * CELL_PX;
   /** La parte di una cella che i muri attorno non coprono. */
   const visible = (c: GameCell) => ({
-    x0: c.links.get(LinkDirection.WestLink) ? 8 : WALL_COVERS_X, x1: CELL_PX - (c.links.get(LinkDirection.EastLink) ? 8 : WALL_COVERS_X),
-    y0: c.links.get(LinkDirection.NorthLink) ? 8 : WALL_COVERS_Y, y1: CELL_PX - (c.links.get(LinkDirection.SouthLink) ? 8 : WALL_COVERS_Y),
+    x0: next(c, LinkDirection.WestLink) ? 8 : WALL_COVERS_X, x1: CELL_PX - (next(c, LinkDirection.EastLink) ? 8 : WALL_COVERS_X),
+    y0: next(c, LinkDirection.NorthLink) ? 8 : WALL_COVERS_Y, y1: CELL_PX - (next(c, LinkDirection.SouthLink) ? 8 : WALL_COVERS_Y),
   });
   const between = (a: number, b: number): number => {
     const m = (a + b) / 2, half = Math.max(0, (b - a) / 2) * 0.75;
     return m + (random() * 2 - 1) * half;
   };
   const crossing = (cell: GameCell, d: LinkDirection): Crossing => {
-    const a = visible(cell), b = visible(cell.links.get(d)!);
+    const a = visible(cell), b = visible(next(cell, d)!);
     const slant = (random() - 0.5) * 1.1;
     if (d === LinkDirection.NorthLink || d === LinkDirection.SouthLink) {
       return { x: left(cell) + between(Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)), y: top(cell) + (d === LinkDirection.SouthLink ? CELL_PX : 0), slant };

@@ -16,7 +16,7 @@ export const loadAssets = async (): Promise<MarkInDeDarkAssets> => {
 const PEZZO_DA_TERRA = /(^|\/)(Pavimento|Sentiero)\/|^Effects\/footprint_|^Grounds\/trap\//;
 
 /**
- * Specular degli oggetti: per ogni normal dell'atlas a grana fine, la sua `_spec` (R = intensità, G = lucentezza),
+ * Specular degli oggetti: per ogni normal a grana fine, la sua `_spec` (R = intensità, G = lucentezza),
  * se c'è; le fa `pulisci-immagini.py luce`. Restano fuori i pezzi da terra, la cui `_spec` ha il formato del
  * pavimento: una cella di pavimento che finisce fra gli oggetti riflette come oggi, cioè niente. La grana pixel non
  * ha specular di oggetti. ShadowSystem la usa per disegnare la specular degli oggetti dal container delle normal.
@@ -24,7 +24,7 @@ const PEZZO_DA_TERRA = /(^|\/)(Pavimento|Sentiero)\/|^Effects\/footprint_|^Groun
 export const objectSpeculars = (sheets: Spritesheet[]): Map<Texture, Texture> => {
     const out = new Map<Texture, Texture>();
     SPRITE_SHEETS.forEach((info, i) => {
-        if (!info.json.startsWith('fine-')) return;
+        if (info.json.startsWith('pixel-')) return;
         const textures = sheets[i]!.textures;
         for (const [name, normal] of Object.entries(textures)) {
             if (!name.endsWith('_normal') || PEZZO_DA_TERRA.test(name)) continue;
