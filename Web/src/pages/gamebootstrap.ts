@@ -4,7 +4,6 @@ import {
   Rectangle,
   RendererType,
   Sprite,
-  Text,
   Texture,
   TextureSource,
   Ticker,
@@ -125,6 +124,7 @@ let currentLevelId = 1;
 let currentFolder = "";
 let visibilityHandler: (() => void) | null = null;
 let blurHandler: (() => void) | null = null;
+let loadingKeyHandler: ((e: KeyboardEvent) => void) | null = null;
 let torchFireParticles: TorchFireParticleSystem | null = null;
 /** Le faville dei bracieri a fiamma nuda: nella forgia e nel Ventre, le altre ambientazioni hanno candele o vetri. */
 let brazierSparks: BrazierSparksParticleSystem | null = null;
@@ -163,8 +163,12 @@ function registerEnemyOnFloorTraps(enemy: Enemy): void {
   }
 }
 
+function stopLoadingKeys(): void {
+  if (loadingKeyHandler) document.removeEventListener("keydown", loadingKeyHandler);
+  loadingKeyHandler = null;
+}
+
 function navigateToGameOver(): void {
-  // Avoids circular import with router.ts — Navigo listens to hashchange
   window.location.hash = "#/gameover";
 }
 
@@ -234,7 +238,7 @@ export async function initGame(
 
   container.innerHTML = `
     <div id="game-wrapper">
-        <div id="game-container"><div id="game-ui"></div></div>
+        <div id="game-container"><p class="partita-caricamento">${GameTexts.loadingLevel}</p><div id="game-ui"></div></div>
     </div>
     `;
 
@@ -248,11 +252,17 @@ export async function initGame(
 
   const questaApp = new Application();
   app = questaApp;
+  let isEngineReady = false;
 
-  TextureSource.defaultOptions.scaleMode = "nearest";
+  // Esc lo legge `GamePages`, che nasce a livello pronto: con la rete lenta non si potrebbe tornare indietro.
+  loadingKeyHandler = (e) => {
+    if (e.key === "Escape") window.location.hash = "#/";
+  };
+  document.addEventListener("keydown", loadingKeyHandler);
 
-  await Promise.all([
-    questaApp.init({
+  try {
+    TextureSource.defaultOptions.scaleMode = "nearest";
+    await questaApp.init({
       background: "#0a0a0a",
       width: GAME_W,
       height: GAME_H,
@@ -260,59 +270,42 @@ export async function initGame(
       antialias: false,
       autoDensity: true,
       resolution: 1,
-    }),
-    // Un Text disegnato prima che il font arrivi resta nel font di ripiego. Se non arriva, si parte lo stesso.
-    document.fonts.load('60px "VT323"').catch(() => []),
-  ]);
+    });
+    isEngineReady = true;
 
-  questaApp.canvas.classList.add("game-canvas");
+    questaApp.canvas.classList.add("game-canvas");
 
-  // Uscendo (o rientrando) mentre PixiJS si avviava, app è già un'altra o null, e il contenitore non c'è più.
-  if (app !== questaApp || !gameContainer) {
-    // Ha ancora il renderer solo se destroyGame è passata prima che finisse di avviarsi.
-    if (questaApp.renderer) questaApp.destroy(true, { children: true });
-    return;
-  }
+    // Uscendo (o rientrando) mentre PixiJS si avviava, app è già un'altra o null, e il contenitore non c'è più.
+    if (app !== questaApp || !gameContainer) {
+      // Ha ancora il renderer solo se destroyGame è passata prima che finisse di avviarsi.
+      if (questaApp.renderer) questaApp.destroy(true, { children: true });
+      return;
+    }
 
-  // Le luci sono shader: col ripiego su Canvas 2D PixiJS disegnerebbe solo la neve, su un livello nero.
-  if (questaApp.renderer.type !== RendererType.WEBGL && questaApp.renderer.type !== RendererType.WEBGPU) {
-    destroyGame();
-    renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
-    return;
-  }
+    // Le luci sono shader: col ripiego su Canvas 2D PixiJS disegnerebbe solo la neve, su un livello nero.
+    if (questaApp.renderer.type !== RendererType.WEBGL && questaApp.renderer.type !== RendererType.WEBGPU) {
+      destroyGame();
+      renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
+      return;
+    }
 
-  resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(gameContainer);
-  watchDevicePixelRatio();
-  resize();
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(gameContainer);
+    watchDevicePixelRatio();
+    resize();
 
-  gameContainer.prepend(app.canvas);
+    gameContainer.prepend(app.canvas);
 
-  // La prima partita scarica circa 7 MB di sprite: senza una scritta il canvas resterebbe nero.
-  const caricamento = new Text({
-    text: GameTexts.loadingLevel,
-    style: { fontFamily: '"VT323", monospace', fontSize: 60, fill: { color: "#ff9900" } },
-  });
-  caricamento.anchor.set(0.5);
-  caricamento.position.set(GAME_W / 2, GAME_H / 2);
-  app.stage.addChild(caricamento);
-
-  // Esc lo legge `GamePages`, che nasce a livello pronto: con la rete lenta non si potrebbe tornare indietro.
-  const leaveWhileLoading = (e: KeyboardEvent) => {
-    if (e.key === "Escape") window.location.hash = "#/";
-  };
-  document.addEventListener("keydown", leaveWhileLoading);
-
-  try {
     // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
     SoundManagerInstance.warmUp();
     const [assets, bundle] = await Promise.all([
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
-    ]).finally(() => document.removeEventListener("keydown", leaveWhileLoading));
-    caricamento.destroy();
+    ]);
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
+    stopLoadingKeys();
+    gameContainer.querySelector(".partita-caricamento")?.remove();
 
     const levelConfig = createLevelConfig(
       bundle.ambientazioneId,
@@ -939,6 +932,9 @@ export async function initGame(
     // Un'altra finestra davanti: i tasti non arrivano più, ma la pagina è ancora visibile e i mostri camminano.
     blurHandler = () => hud?.pause();
     window.addEventListener("blur", blurHandler);
+    // Chi ha cambiato scheda o finestra durante il caricamento non manda più nessuno dei due eventi.
+    if (document.hidden) visibilityHandler();
+    else if (!document.hasFocus()) hud?.pause();
   } catch (err) {
     console.error("[gamebootstrap] Failed to load level:", err);
     if (app !== questaApp) return;
@@ -946,7 +942,8 @@ export async function initGame(
     renderProblemPage(container, {
       title: GameTexts.levelLoadFailedTitle,
       text: GameTexts.levelLoadFailed,
-      onRetry: () => void initGame(container, folder, levelIdParam),
+      // Un pezzo di PixiJS che manca (dopo un rilascio ha un altro nome) si trova solo ricaricando la pagina.
+      onRetry: isEngineReady ? () => void initGame(container, folder, levelIdParam) : () => window.location.reload(),
     });
   }
 }
@@ -1141,6 +1138,7 @@ export function destroyGame() {
     window.removeEventListener("blur", blurHandler);
     blurHandler = null;
   }
+  stopLoadingKeys();
   levelMusic?.fadeOut();
   SoundManagerInstance.stopAll();
   hud?.destroy();

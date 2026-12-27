@@ -136,6 +136,20 @@ canvas {
   height: 100%;
 }
 
+/* C'è già prima che PixiJS si avvii: con la rete lenta lo schermo resterebbe nero. La canvas le arriva sotto. */
+.partita-caricamento {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font:
+    400 min(3.125vw, 5.5vh) / 1 "VT323",
+    monospace;
+  color: #ff9900;
+}
+
 #game-container canvas.game-canvas {
   max-width: none;
 }
@@ -370,6 +384,7 @@ canvas {
   transform: translate(-50%, -50%);
   font-size: calc(48 * var(--px));
   line-height: 1;
+  text-align: center;
   color: #ff4444;
   white-space: nowrap;
   opacity: 0;
@@ -379,7 +394,6 @@ canvas {
 .hud-game-over__motivo {
   margin-top: calc(10 * var(--px));
   font-size: calc(22 * var(--px));
-  text-align: center;
   color: #e8d9c0;
 }
 
