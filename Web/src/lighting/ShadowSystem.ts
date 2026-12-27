@@ -17,6 +17,7 @@ import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLig
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
 import { piedeDi, riflessoDi } from "./piedi";
 import { sagomaDi } from "./sagome";
+import { shineSunOn } from "./Sunlight";
 import { RIPPLE_SECONDS, WaterMesh } from "./WaterMesh";
 
 /** Quanto la faccia di un muro finisce sotto il suo piede (metà della sua sagoma d'ombra), in unità di mondo: lì comincia il riflesso. */
@@ -197,6 +198,8 @@ export class ShadowSystem {
   /** L'acqua alla grana del gioco: la sua forma e chi si specchia diverso da com'è. */
   private _water: { maskRT: RenderTexture; extraRT: RenderTexture; mesh: WaterMesh; hasReflections: boolean } | null = null;
   private _waterSeconds = 0;
+  /** Splende il sole: una luce in più su pavimento e oggetti. */
+  isDaylight = false;
   /** I cerchi nell'acqua, in coordinate di mondo. */
   private readonly _ripples: { x: number; y: number; age: number; strength: number }[] = [];
 
@@ -634,6 +637,8 @@ export class ShadowSystem {
     groundAmbient.setLightKind(null, false);
     groundAmbient.setShadowMask(null);
 
+    if (this.isDaylight) shineSunOn(this._groundLights.next());
+
     if (debug.enabled) {
       console.log(`[NM-ground] cw.pos=(${cw.position.x.toFixed(1)},${cw.position.y.toFixed(1)}) scale=(${cw.scale.x.toFixed(3)}) pivot=(${cw.pivot.x.toFixed(1)},${cw.pivot.y.toFixed(1)})`);
     }
@@ -754,6 +759,8 @@ export class ShadowSystem {
     objectsAmbient.setLightKind(null, false);
     objectsAmbient.setShadowMask(null);
     objectsAmbient.setLightFloor(null);
+
+    if (this.isDaylight) shineSunOn(nextObjectsMesh());
 
     for (let i = 0; i < this.lights.length; i++) {
       const light = this.lights[i]!;

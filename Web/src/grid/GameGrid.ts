@@ -16,7 +16,7 @@ import type { Pillar } from "./Pillar";
 import { createPillarsForCell } from "./PillarFactory";
 import { WallBreakable } from "./WallBreakable";
 import { WallEsteticDoor } from "./WallEsteticDoor";
-import { Z_GROUND, zForMass } from "./ZIndexCalculator";
+import { Z_GROUND, Z_GROUND_PATH, zForMass } from "./ZIndexCalculator";
 import { VariantSalt, variantIndex } from "./variantHash";
 
 export const GRID_COLS = 45;
@@ -26,6 +26,14 @@ const STRAIGHT_TOP_HEIGHT = 32;
 const THRESHOLD_HEIGHT = 72;
 /** Quanto di ogni lato della porta è stipite: lì dietro resta la massa. Anche questo, pixel interi nelle due grane. */
 const DOOR_JAMB_WIDTH = 32;
+/** Quante celle oltre una stanza entrano nello schermo (13,3 × 7,5 celle, con Mark al centro). */
+const VIEW_REACH = { cols: 7, rows: 5 };
+
+/** Il posto di una cella in un disegno unico di `pieces` celle su `columns` colonne, anche a sinistra e sopra la griglia. */
+function sheetIndex(pieces: number, columns: number, col: number, row: number): number {
+  const m = (v: number, n: number): number => ((v % n) + n) % n;
+  return m(row, pieces / columns) * columns + m(col, columns);
+}
 
 
 export interface EnemyPlacement {
@@ -90,6 +98,9 @@ export class GameGrid {
   private readonly _bundle: GridBundle;
   private readonly _config: LevelConfig;
   private readonly _customization: LevelCustomization;
+
+  /** La massa oltre i bordi della griglia, dove riempie lo schermo (`massSheetColumns`). */
+  private readonly _outerMass: GameCell[] = [];
 
   allWalls: IWall[] = [];
   allPillars: Pillar[] = [];
@@ -228,6 +239,10 @@ export class GameGrid {
   private _fillMass(): void {
     const mass = this._config.mass;
     if (mass.length === 0) return;
+    if (this._config.massSheetColumns > 0) {
+      this._fillMassSheet();
+      return;
+    }
     const { rows, columns } = this._bundle;
     const isMass = (col: number, row: number): boolean => {
       if (this._isRoomGround(col, row)) return false;
@@ -287,6 +302,33 @@ export class GameGrid {
     }
   }
 
+  /** La massa di un disegno unico: ogni cella che si può vedere da una stanza, anche fuori dalla griglia. */
+  private _fillMassSheet(): void {
+    const { mass, massSouth, massSheetColumns, topsOffset } = this._config;
+    const { rows, columns } = this._bundle;
+    const visible = new Map<string, [number, number]>();
+    for (let col = 0; col < columns; col++) {
+      for (let row = 0; row < rows; row++) {
+        if (!this._isRoomGround(col, row)) {
+          (this._cells[col]![row] ??= new GameCell(col, row)).isUnLinked = true;
+          continue;
+        }
+        for (let c = col - VIEW_REACH.cols; c <= col + VIEW_REACH.cols; c++)
+          for (let r = row - VIEW_REACH.rows; r <= row + VIEW_REACH.rows; r++)
+            if (!this._isRoomGround(c, r)) visible.set(`${c},${r}`, [c, r]);
+      }
+    }
+    for (const [col, row] of visible.values()) {
+      let cell = this._cells[col]?.[row];
+      if (!cell) this._outerMass.push(cell = new GameCell(col, row));
+      const v = (this._isRoomGround(col, row - 1) ? massSouth : mass)[sheetIndex(mass.length, massSheetColumns, col, row)]!;
+      const z = zForMass(cell.y);
+      cell.setGroundSprite(v.texture, z, -topsOffset);
+      segnaPiede(cell.groundSprite!, cell.centerY, "cima");
+      if (v.normal) cell.setGroundNormalSprite(v.normal, z, -topsOffset);
+    }
+  }
+
   /**
    * Il pavimento oltre ingresso e uscita: a porta aperta il vano mostrava il nero, e Mark ci camminava dentro. Ne basta
    * la striscia che si vede dal vano, dall'architrave alla cella della porta: più alta spunterebbe sopra il muro.
@@ -314,12 +356,30 @@ export class GameGrid {
         strip.zIndex = Z_GROUND;
         container.addChild(strip);
       }
+      // Il sentiero che arriva alla porta continua oltre: la sua curva esce dalla cella a metà del lato nord.
+      const beyond = this._config.floorSheetSide > 0 && this._isPath(col, row) ? this._config.path.get("NS")?.[0] : undefined;
+      if (beyond) this._layPath(beyond, cell.x, cell.y - CELL_SIZE, CELL_SIZE - THRESHOLD_HEIGHT);
       // La massa, spostata in su di `topsOffset`, scende fin dentro il vano.
       this._cells[col]?.[row - 1]?.cutMassDoorway(THRESHOLD_HEIGHT - this._config.topsOffset, DOOR_JAMB_WIDTH);
     }
   }
 
   /** Una cella del livello su cui si cammina: pavimento, sentiero o trappola. */
+  /** Le celle in cui si cammina. */
+  get roomCells(): GameCell[] {
+    return this._cells.flat().filter((c): c is GameCell => c !== null && c !== undefined && this._isRoomGround(c.col, c.row));
+  }
+
+  isPathCell(cell: GameCell): boolean {
+    return this._isPath(cell.col, cell.row);
+  }
+
+  /** Nella cella c'è qualcosa da vedere: la chiave, un nastrino, delle candele, un oggetto. */
+  hasSomethingToSee({ col, row }: GameCell): boolean {
+    return (this.hasKey && this.keyCol === col && this.keyRow === row)
+      || [...this.memoryPlacements, ...this.candlePlacements, ...this.environmentObjectPlacements].some((p) => p.col === col && p.row === row);
+  }
+
   private _isRoomGround(col: number, row: number): boolean {
     const g = this._bundle.grid[col]?.[row]?.groundType ?? GroundTypes.Vuoto;
     return g === GroundTypes.Pavimento || g === GroundTypes.Sentiero || g === GroundTypes.Trappola;
@@ -365,12 +425,20 @@ export class GameGrid {
       case GroundTypes.Sentiero: {
         // Il pezzo dipende dalle vicine di sentiero (N E S O); se l'ambientazione non ha quel pezzo, il pavimento.
         const { col, row } = cell;
+        const isSheet = this._config.floorSheetSide > 0;
+        const top = this._bundle.grid[col]?.[row]?.top;
+        const leadsToDoor = isSheet && (top === WallTypes.Ingresso || top === WallTypes.Uscita);
         const mask =
-          (this._isPath(col, row - 1) ? "N" : "") +
+          (leadsToDoor || this._isPath(col, row - 1) ? "N" : "") +
           (this._isPath(col + 1, row) ? "E" : "") +
           (this._isPath(col, row + 1) ? "S" : "") +
           (this._isPath(col - 1, row) ? "O" : "");
         const pezzi = this._config.path.get(mask || "0");
+        if (isSheet) {
+          this._setGround(cell, this._floorVariant(cell));
+          if (pezzi) this._layPath(pezzi[col % pezzi.length]!, cell.x, cell.y);
+          break;
+        }
         this._setGround(cell, pezzi ? pezzi[variantIndex(pezzi.length, col, row, VariantSalt.Path)]! : this._floorVariant(cell));
         break;
       }
@@ -388,8 +456,22 @@ export class GameGrid {
 
   private _floorVariant(cell: GameCell): GroundVariant {
     const { floor, floorSheetSide: side } = this._config;
-    if (side > 0) return floor[(cell.row % side) * side + (cell.col % side)]!;
+    if (side > 0) return floor[sheetIndex(floor.length, side, cell.col, cell.row)]!;
     return floor[variantIndex(floor.length, cell.col, cell.row, VariantSalt.Ground)]!;
+  }
+
+  /** Posa un pezzo di sentiero trasparente sul pavimento; `skipTop` toglie le prime unità in alto. */
+  private _layPath(v: GroundVariant, x: number, y: number, skipTop = 0): void {
+    for (const [texture, container] of [[v.texture, this.groundContainer], [v.normal, this.groundNormalContainer]] as const) {
+      if (!texture) continue;
+      const f = texture.frame;
+      const sprite = new Sprite(skipTop > 0
+        ? new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y + skipTop, f.width, f.height - skipTop) })
+        : texture);
+      sprite.position.set(x, y + skipTop);
+      sprite.zIndex = Z_GROUND_PATH;
+      container.addChild(sprite);
+    }
   }
 
   private _setGround(cell: GameCell, v: GroundVariant): void {
@@ -646,6 +728,9 @@ export class GameGrid {
       if (!r) return;
       for (const c of this.objectsContainer.children.slice(prima)) segnaPiede(c, r.y + r.height / 2, luce);
     };
+    for (const cell of this._outerMass) {
+      cell.addToContainer(this.groundContainer, this.objectsContainer, this.groundNormalContainer, this.objectsNormalContainer, this.groundSpecularContainer);
+    }
     for (const wall of this.allWalls) {
       const laterale = wall.direction === LinkDirection.EastLink || wall.direction === LinkDirection.WestLink;
       // Il muro fragile di lato si vede solo dalla cima, ma la sua luce esce dalle crepe: al buio non si riconoscerebbe.

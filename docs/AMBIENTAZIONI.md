@@ -21,7 +21,7 @@ ogni ambientazione è una tappa della prova per «diventare uomo».
 | 6 | Le celle del silenzio | 11-13 | Ghost: la paura | pietra umida, porte basse, graffi per contare i giorni | `#b9c2bd` `#4f6466` `#2b3d3f` `#121617` |
 | 7 | Il deposito della cera | 14-18 | Goblin: l'avidità di luce | cera colata, mozziconi a migliaia, candelabri vuoti | `#9c8a5e` `#5e5240` `#2a2621` `#141210` |
 | 8 | Il Ventre del Padre | 19-20 | tutti, nessuno nuovo | pietra che sembra carne, archi come costole, piombo | `#5b5f66` `#3a1416` `#1c0d0e` `#0b0909` |
-| ↺ | Il giardino in cenere | 21 | nessuno: è come il livello 1 | il giardino con la cenere al posto della neve, siepi bruciate | `#9a9590` `#5e5a56` `#3a2a24` `#2a2826` |
+| 9 | Il giardino cresciuto | 21 | nessuno: è come il livello 1 | erba alta e fiori, siepi non più tagliate, terra battuta, ferro arrugginito | `#5f8f2e` `#2f5a3a` `#c98a4a` `#8a4a2a` |
 
 ## L'idea di ogni ambientazione
 
@@ -45,8 +45,8 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    troppo presto si riaccendono quando passa Mark. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
 8. **Il Ventre del Padre.** Il castello è vivo e ha un cuore: la chiave di piombo. Le vene battono verso di lei, e muri e
    colonne hanno dentro i bambini murati, che si svegliano quando passa Mark.
-9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
-   Non c'è più nessuno, nemmeno i mostri: il contrasto col livello 1 è anche visivo.
+9. **Il giardino cresciuto.** Il giardino del livello 1, di giorno, dopo tantissimo tempo: ci è cresciuto sopra tutto.
+   Non c'è più nessuno, nemmeno i mostri. È il livello più bello e il più triste.
 
 ## Regole comuni a tutte le ambientazioni
 
@@ -55,7 +55,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Ognuno è un muro intero col suo disegno: di solito uno bucato per vedere oltre, uno con l'elemento firma, gli altri con le idee più forti della scheda (ritratti, scritte, crepe). Le macchie di sangue a terra restano a parte. Aggiungerne uno dopo costa una generazione.
 - **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi. Il Ventre non ha sentiero: ha le vene.
 - **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto e chiuso, che si richiude alle spalle di Mark girando sui cardini (`IngressoChiusura/`); il portone d'uscita chiuso, aperto e i fotogrammi in cui si apre (`UscitaApertura/`: aprirsi di scatto stonava), fatti a codice dai pezzi fermi (`porta-animata`) o, per il cancello fra le siepi, da Retro Diffusion; le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Catene e lucchetto sopra l'uscita sono uguali in tutte le ambientazioni (`Effects/Catene/`, con la caduta, ed `Effects/Lucchetto/`), così si riconoscono come elemento di gioco: ruggine a maglie grosse e ottone, che staccano da qualunque portone. Presa la chiave, la telecamera va al portone e si accendono le lanterne; arrivato Mark, le catene cadono mentre il lucchetto svanisce (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), poi il portone si apre.
-- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
+- **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero (nel giardino cresciuto no: è giorno, e le chiome riempiono lo schermo). Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
 - **Restano comuni** candele e pacchi di candele, chiave, sangue e alone: sono la lingua del giocatore, e la candela è quella di Mark.
 - **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
@@ -78,7 +78,7 @@ La discesa racconta in tre tempi la mascolinità che i padri impongono: prima la
 
 1. **La promessa** (giardino, cortile, corridoio): diventerai un uomo vero. Maschere, baffi, regole, obbedienza.
 2. **L'addestramento** (galleria, forgia): i modelli da imitare e la forza da costruire. Ritratti, trofei, armi, muscoli, le frasi contro le emozioni. Le donne sono cancellate.
-3. **Il conto** (celle, deposito, Ventre, giardino in cenere): chi non piange resta solo, chi si isola si spegne, e alla fine non resta nessuno.
+3. **Il conto** (celle, deposito, Ventre, giardino cresciuto): chi non piange resta solo, chi si isola si spegne, e alla fine non resta nessuno.
 
 Le donne, bersaglio principale della manosfera, ci sono per assenza: tolte, cancellate, tenute lontane. Il suicidio si evoca e non si mostra mai: niente metodi, solo la metafora delle candele spente.
 
@@ -263,16 +263,26 @@ Macabro sì, cruento no: i bambini sono di pietra, vestiti e interi. Niente sang
 - **Bracieri**: tre braccia di bambino intrecciate, che reggono il fuoco
 - **Suoni**: il cuore si sente ovunque, dal lato della chiave, più forte vicino a lei
 
-### ↺ · Il giardino in cenere (livello 21 · nessun mostro)
+### 9 · Il giardino cresciuto (livello 21 · nessun mostro)
 
-**Elemento firma.** Lo stesso cancello del livello 1, aperto. Nella cenere, solo le impronte di Mark: le prime che escono.
+**Elemento firma.** Il giardino del livello 1, stessa pianta e stessi due cancelli, dopo che nessuno se n'è più occupato. È l'unico livello
+di giorno. Il tempo passato si capisce guardando e non si dice mai in anni.
 
-**La critica.** Il villaggio che ha creduto al rito è in cenere: il premio non è servito a nessuno, nemmeno agli uomini.
+**La critica.** Il premio non è servito a nessuno: Mark è diventato quello che volevano, e chi lo voleva non c'è più. Ciò che i padri
+tenevano tagliato è cresciuto lo stesso, ed è più bello.
 
-- **Asset**: gli stessi del giardino, ridisegnati bruciati: si riconosce il livello 1
-- **Pavimento**: cenere al posto della neve, ghiaia annerita
-- **Muri**: siepi bruciate, scheletri di rami
-- **Muri speciali**: la cancellata bruciata, le siepi con i varchi aperti dal fuoco
-- **Ostacoli**: la fontana secca, le panchine carbonizzate
-- **Bracieri**: lanterne spente: la luce viene solo dal cielo grigio
-- **Decal**: le impronte del livello 1 sepolte, il fumo del villaggio oltre il cancello
+- **Luce**: il sole, uguale ovunque, più l'azzurro del cielo. **Niente ombre** (scelta di Francesco: sull'erba mossa dal vento sfarfallavano).
+  La candela di Mark ha la fiamma ma non illumina
+- **Colori**: quattro piani, dal più scuro e spento al più chiaro e pieno: chiome attorno, siepi, prato, fiori. L'azzurro è solo dei nastrini
+  e l'ottone solo della chiave: con la stessa forza ovunque i nastrini sparivano
+- **Pavimento**: prato alto, un disegno solo di 4×4 celle
+- **Sentiero**: il solco di terra che la madre ha scavato andando e tornando, posato trasparente sul prato
+- **Muri**: siepi cresciute, alcune in fiore; attorno, le chiome continuano fin oltre lo schermo, senza nero
+- **Muri speciali, muro fragile, bracieri**: non disegnati, il livello 21 non li usa
+- **Ingresso e uscita**: i due cancelli del livello 1 arrugginiti e presi dai rovi, fra i pilastri di pietra e sotto l'arco di rose
+- **Arredi e oggetti**: il cavallino a dondolo con un albero cresciuto dentro; la giacca del padre sotto il muschio (1) e la cassetta delle
+  chiavi di piombo (2), accanto ai loro nastrini
+- **Vita**: ciuffi d'erba e fiori che ondeggiano e si scostano al passaggio, farfalle che scappano, soffioni che si sfanno. All'inizio un
+  abbaglio bianco: si esce dal buio di venti livelli
+- **La candela**: dove la siepe si apre Mark la posa a terra accesa, e da lì cammina a mani vuote
+- **Suoni**: vento nell'erba e uccelli lontani, molto piano sotto il pianoforte: è l'unico livello con un'aria di fondo

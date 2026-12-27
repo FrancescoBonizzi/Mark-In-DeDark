@@ -14,6 +14,11 @@ export class AnimationsManager {
         return this;
     }
 
+    /** Prende le animazioni di `other` al posto delle proprie con lo stesso nome; quella in corso va fatta ripartire con `forcePlay`. */
+    replaceWith(other: AnimationsManager): void {
+        for (const [name, anim] of other._animations) this._animations.set(name, anim);
+    }
+
     has(name: string): boolean {
         return this._animations.has(name);
     }

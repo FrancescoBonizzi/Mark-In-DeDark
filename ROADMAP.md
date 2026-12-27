@@ -8,8 +8,8 @@ backup locale `Backup videogiochi e grafiche/Mark in DeDark/`.
 
 ## Prossimo passo
 
-**La grafica delle ambientazioni dalla 7 in poi**, tutte di seguito. I 21 livelli sono definitivi, provati a mano da
-Francesco il 24/12/2026: i pezzi da disegnare si contano da lì. Suoni, musica e segnale del muro fragile sono approvati.
+**L'ultimo giro sulla grafica di tutti i livelli** (punto 6). Le nove ambientazioni sono disegnate e i 21 livelli sono definitivi, provati
+a mano da Francesco il 24/12/2026. Suoni, musica e segnale del muro fragile sono approvati.
 
 ## Decisioni prese
 
@@ -63,7 +63,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
 - [x] **Guida di stile della discesa**: `docs/AMBIENTAZIONI.md`. Le ambientazioni sono le tappe del rito, non luoghi
   realistici del castello, ognuno con il suo mostro di casa, i materiali, la palette e un'idea legata alla
   storia: giardino → cortile del castello → corridoio dei passi → galleria degli antenati → forgia → celle
-  del silenzio → deposito della cera → Ventre del Padre, e il giardino in cenere per il finale.
+  del silenzio → deposito della cera → Ventre del Padre, e il giardino cresciuto per il finale.
 - [ ] Togliere il riuso delle texture fra ambientazioni e la mescolanza usata per le transizioni.
 - [ ] Semplificare quanto serve disegnare per ogni ambientazione e quanto offre l'editor: all'epoca fu
   sovraingegnerizzato (per esempio le mattonelle grosse), e si può rivedere tutto. Ostacoli e bracieri diventano
@@ -73,8 +73,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   in autotile; ingresso e uscita in un pezzo solo; 6 muri speciali in una lista; una
   trappola sola (via il buco che uccide subito); via Buio e Trappola Goblin. I livelli esistenti si convertono
   una volta con uno script.
-- [ ] I 21 livelli sono assegnati alle ambientazioni della discesa; il 21 usa la 1 finché il giardino in cenere non
-  c'è. Resta da dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi solo la 1 ha la sua).
+- [ ] I 21 livelli sono assegnati alle ambientazioni della discesa. Resta da dare a ogni ambientazione la sua riga in `LevelCustomization` (neve, luce ambiente: oggi ce l'hanno la 1, la 2 e la 9).
 - [ ] Ogni ambientazione: celle, muri, muri speciali, ingresso e uscita, decal; normal e specular map ricavate a codice
   (`pulisci-immagini.py luce`: normal strutturali e lucido per materiale, fatto per il giardino il 02/12/2026).
   Ingresso e uscita con tutti i pezzi del giardino (cancello che si chiude, portone che si apre, lanterne al minimo e accese;

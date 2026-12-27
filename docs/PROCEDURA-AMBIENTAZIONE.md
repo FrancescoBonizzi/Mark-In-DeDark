@@ -81,6 +81,8 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
 
 4. Un pavimento senza celle: un disegno solo di N×N celle, ripetuto. Il lato va in `FLOOR_SHEET_SIDE` (`src/grid/LevelConfig.ts`) e le celle
    si numerano per righe (`pavimento_1..N²`), come fa `ventre`. Mescolate a caso, si vedevano gli agganci.
+   Lì il sentiero è trasparente fuori dal suo materiale e il gioco lo posa sopra. Anche la massa può essere un disegno solo
+   (`MASS_SHEET_COLUMNS`, come fa `cresciuto`): riempie lo schermo attorno alle stanze e non sfuma nel nero.
 5. La `_spec` di un pavimento è un grigio (quanto riflette l'alone), non il formato R e G dei muri: colorata, tinge ogni luce a terra.
 
 ## 2. Muri, pilastri, muri speciali
@@ -99,7 +101,7 @@ Dalla galleria (ambientazione 4) un comando solo ricompone tutta l'ambientazione
 trasparente compresi: `pulisci-immagini.py galleria grafica/fine/Grounds/ambientazione4`. Le scelte stanno nelle tabelle
 `GALLERIA_*`, e cambiare una grezza è cambiare una riga. Un'ambientazione nuova prende questa forma, come la forgia
 (`pulisci-immagini.py forgia`, tabelle `FORGIA_*`) le celle (`celle`, tabelle `CELLE_*`), il deposito
-della cera (`cera`, tabelle `CERA_*`) e il Ventre (`ventre`, tabelle `VENTRE_*`).
+della cera (`cera`, tabelle `CERA_*`), il Ventre (`ventre`, tabelle `VENTRE_*`) e il giardino cresciuto (`cresciuto`, tabelle `CRESCIUTO_*`).
 
 La cima di muri, pilastri e muri speciali (le prime 12 righe) è fatta della stessa pietra della massa: quella che disegna il modello
 ha un'altra tinta (`cime_celle`). Se è una striscia dritta alta 12 righe, l'ambientazione va in `TOPS_OFFSET`
@@ -169,7 +171,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
 1. `strumenti/impacchetta-sprite.py`, poi `npm run generate-manifest` se il server è acceso.
 2. `src/grid/LevelCustomization.ts`: luce ambiente, neve e alone dell'ambientazione, legati al suo numero.
    La grana fine sta in due fogli da 4096×4096 al massimo, il limite di `impacchetta-sprite.py`: `ambientazioni` e `fine`, tutto il resto.
-   Dopo il Ventre `ambientazioni` usa circa 2700 righe (il `y + h` più alto dei frame nel json).
+   Dopo il giardino cresciuto `ambientazioni` usa circa 3250 righe (il `y + h` più alto dei frame nel json).
 3. I livelli dell'ambientazione col suo numero (riga 4 del `.mark`).
 
 ## 7. Verifica e scelta

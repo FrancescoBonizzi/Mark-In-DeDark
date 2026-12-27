@@ -7,6 +7,7 @@ import { GameGrid } from "../grid/GameGrid";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { MarkLight } from "../lighting/MarkLight";
 import { CandlesManager } from "../objects/CandlesManager";
+import { CharacterState } from "./CharacterState";
 import { Character, ShadowConfig, ShadowOffsets, TorchOffsets } from "./Character";
 import Numbers from "../services/Numbers";
 import { SoundManagerInstance } from "../services/SoundInstance";
@@ -32,6 +33,9 @@ const SHADOW_OFFSETS: ShadowOffsets = {
   right: px(-23, 34),
   down: px(-23, 12),
 };
+/** Mark guarda la fiamma prima di chinarsi, e il giardino dopo essersi rialzato. */
+const BEFORE_LAYING_MS = 700;
+const AFTER_LAYING_MS = 500;
 /** Oltre questo tempo senza passi Mark è fermo; sotto, è solo il frame fra un passo e il successivo. */
 const WALK_GAP_MS = 100;
 const LINKS: Partial<Record<CharacterActions, LinkDirection>> = {
@@ -47,17 +51,27 @@ const OPPOSITE: Partial<Record<CharacterActions, CharacterActions>> = {
   [CharacterActions.Left]: CharacterActions.Right,
 };
 
+/** Quanti frame dura un ciclo di camminata (due passi) in ogni vista. */
+const WALK_FRAMES = { down: 8, up: 10, side: 12 } as const;
+/** A mani vuote, dopo aver posato la candela nell'ultimo livello. */
+const WALK_FRAMES_EMPTY_HANDED = { down: 7, up: 9, side: 11 } as const;
+
 /**
  * Fermo e camminate di Mark, o della sua ombra (`Player/player_shadow`): stessi frame e stesse durate, così l'ombra
  * resta sincronizzata col corpo.
  */
-function buildStandAndWalkAnimations(sheets: Spritesheet[], prefix: string, withNormals: boolean): AnimationsManager {
+function buildStandAndWalkAnimations(
+  sheets: Spritesheet[],
+  prefix: string,
+  withNormals: boolean,
+  frames: { down: number; up: number; side: number } = WALK_FRAMES,
+): AnimationsManager {
   const mgr = new AnimationsManager();
   // Un ciclo di camminata (due passi) dura quanto una cella: con frame più lunghi i piedi scivolano sul terreno.
   const cellMs = PLAYER_SPEED * 1000;
-  mgr.add("WalkDown", buildFrameAnimation(sheets, `${prefix}_front_walking`, 8, true, cellMs / 8, withNormals));
-  mgr.add("WalkUp", buildFrameAnimation(sheets, `${prefix}_back_walking`, 10, true, cellMs / 10, withNormals));
-  mgr.add("WalkSide", buildFrameAnimation(sheets, `${prefix}_side_walking`, 12, true, cellMs / 12, withNormals));
+  mgr.add("WalkDown", buildFrameAnimation(sheets, `${prefix}_front_walking`, frames.down, true, cellMs / frames.down, withNormals));
+  mgr.add("WalkUp", buildFrameAnimation(sheets, `${prefix}_back_walking`, frames.up, true, cellMs / frames.up, withNormals));
+  mgr.add("WalkSide", buildFrameAnimation(sheets, `${prefix}_side_walking`, frames.side, true, cellMs / frames.side, withNormals));
   mgr.add("IdleDown", buildFrameAnimation(sheets, `${prefix}_front_iddle`, 8, true, undefined, withNormals));
   mgr.add("IdleUp", buildFrameAnimation(sheets, `${prefix}_back_iddle`, 8, true, undefined, withNormals));
   mgr.add("IdleSide", buildFrameAnimation(sheets, `${prefix}_side_iddle`, 8, true, undefined, withNormals));
@@ -68,6 +82,7 @@ function buildPlayerAnimations(sheets: Spritesheet[]): AnimationsManager {
   const mgr = buildStandAndWalkAnimations(sheets, "Player/player", true);
   // Una sola morte, vista di fronte, qualunque sia la direzione in cui guardava: si spappola, una volta.
   mgr.add("Dying", buildFrameAnimation(sheets, "Player/player_front_dying", 16, false, undefined, false));
+  mgr.add("LayCandle", buildFrameAnimation(sheets, "Player/player_front_placing", 11, false, 140));
   return mgr;
 }
 
@@ -88,6 +103,9 @@ export class Player extends Character {
   /** Quanto si alza da terra a metà volo: 18 pixel di gioco. */
   private static readonly THROW_HEIGHT = 18 * GAME_PIXEL_UNITS;
 
+  /** Mark sta posando la candela: quanto resta fermo prima e dopo il gesto, e a chi dire che la candela è a terra. */
+  private _laying: { beforeMs: number; afterMs: number; onLaid: ((x: number, y: number) => void) | null } | null = null;
+
   private _isExiting = false;
   /** Quanto Mark resta fermo sulla soglia prima di entrare: il tempo che le catene cadano e il portone si apra. */
   private _winWaitMs = 0;
@@ -99,7 +117,7 @@ export class Player extends Character {
 
   constructor(
     grid: GameGrid,
-    sheets: Spritesheet[],
+    private readonly _sheets: Spritesheet[],
     objectsContainer: Container,
     objectsNormalContainer: Container,
     shadowContainer: Container | null = null,
@@ -129,7 +147,7 @@ export class Player extends Character {
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,
-      animations: buildStandAndWalkAnimations(sheets, "Player/player_shadow", false),
+      animations: buildStandAndWalkAnimations(_sheets, "Player/player_shadow", false),
       offsets: SHADOW_OFFSETS,
     } : null;
 
@@ -137,7 +155,7 @@ export class Player extends Character {
       startX,
       startY,
       movementSpeed: PLAYER_SPEED,
-      animations: buildPlayerAnimations(sheets),
+      animations: buildPlayerAnimations(_sheets),
       torch: { light: torchLight, offsets: TORCH_OFFSETS },
       ...(shadowConfig !== null ? { shadow: shadowConfig } : {}),
     });
@@ -223,6 +241,36 @@ export class Player extends Character {
     super.handleInput(CharacterActions.Idle);
   }
 
+  /**
+   * Mark finisce il passo, posa la candela accesa accanto a sé e da lì cammina a mani vuote. Finché non si è rialzato i tasti non fanno niente.
+   * `onLaid` riceve il centro della tela di Mark, su cui è disegnata anche la candela.
+   */
+  layDownCandle(onLaid: (x: number, y: number) => void): void {
+    if (this._laying) return;
+    this._laying = { beforeMs: BEFORE_LAYING_MS, afterMs: AFTER_LAYING_MS, onLaid };
+    super.handleInput(CharacterActions.Idle);
+  }
+
+  private _updateLaying(deltaMS: number): void {
+    const laying = this._laying;
+    if (!laying || this.isMoving) return;
+    if (laying.beforeMs > 0) {
+      this.setDirectionAnimation(CharacterActions.IdleDown);
+      this._state = CharacterState.IdleDown;
+      laying.beforeMs -= deltaMS;
+      if (laying.beforeMs <= 0) this._animations.play("LayCandle");
+    } else if (laying.onLaid) {
+      if (!this._animations.currentAnimation?.isFinished) return;
+      this._animations.replaceWith(buildStandAndWalkAnimations(this._sheets, "Player/player_nocandle", true, WALK_FRAMES_EMPTY_HANDED));
+      this._animations.forcePlay("IdleDown");
+      laying.onLaid(this._x, this._y);
+      laying.onLaid = null;
+    } else {
+      laying.afterMs -= deltaMS;
+      if (laying.afterMs <= 0) this._laying = null;
+    }
+  }
+
   /** L'uscita è finita: Mark è svanito nel portone. */
   get hasExited(): boolean {
     return this._isExiting && this._mainSprite.alpha <= 0;
@@ -234,6 +282,7 @@ export class Player extends Character {
       return;
     }
     if (this._isExiting) this._winWaitMs -= deltaMS;
+    this._updateLaying(deltaMS);
     const height = this._updateThrow(deltaMS);
     super.update(deltaMS);
     // L'ombra resta a terra: è la distanza fra lei e Mark che fa vedere il volo.
@@ -282,7 +331,7 @@ export class Player extends Character {
   }
 
   override handleInput(action: CharacterActions): void {
-    if (this.isDead || this.isDying) return;
+    if (this.isDead || this.isDying || this._laying) return;
 
     if (action === CharacterActions.Candle) {
       const cell = this.currentCell;

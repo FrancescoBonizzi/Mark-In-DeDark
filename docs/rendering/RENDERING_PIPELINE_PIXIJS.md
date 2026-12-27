@@ -26,6 +26,7 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/NormalMapMesh.ts`   | La luce di una sorgente: mesh con shader WGSL (WebGPU) + GLSL (WebGL2) |
 | `Web/src/lighting/MarkLight.ts`       | Sorgente luminosa — posizione, colore animato, parametri shader   |
 | `Web/src/lighting/lampLight.ts`       | Colori e moto della luce delle lucine, per ambientazione          |
+| `Web/src/lighting/Sunlight.ts`       | Il sole del giardino cresciuto: una luce uguale ovunque, senza ombre |
 | `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
 | `Web/src/world/WallCandles.ts`        | Le candele dei muri che si riaccendono: una luce senza ombre per muro, solo se accesa |
@@ -792,15 +793,19 @@ normalMapAmbienceColor: {
 } // Tint ambient sul layer NM
 ```
 
-| Livello | penumbraAmbientColor | penumbraAmbientAlpha | normalMapAmbienceColor     |
-| ------- | -------------------- | -------------------- | -------------------------- |
-| 1-2     | 0x686868 (grigio)    | 1.0                  | { r:0.11, g:0.10, b:0.22 } |
-| 3-8     | 0x000000 (nero)      | 1.0                  | { r:0.00, g:0.00, b:0.00 } |
+| Ambientazione | penumbraAmbientColor | penumbraAmbientAlpha | normalMapAmbienceColor     |
+| ------------- | -------------------- | -------------------- | -------------------------- |
+| 1-2           | 0x686868 (grigio)    | 1.0                  | { r:0.11, g:0.10, b:0.22 } |
+| 3-8           | 0x000000 (nero)      | 1.0                  | { r:0.00, g:0.00, b:0.00 } |
+| 9 (giorno)    | 0xffffff (bianco)    | 1.0                  | { r:0.42, g:0.52, b:0.72 } |
+
+Nella 9 (`isDaylight`) le fasi 3 e 6 aggiungono dopo l'ambiente una mesh sola per il sole (`shineSunOn`): una luce puntiforme così lontana
+che i raggi sono paralleli, senza maschera delle ombre. La luce di Mark è spenta.
 
 `glowScale`:
 
-- Livelli 1-2: `2.0`
-- Livelli 3-8: `1.0`
+- Ambientazioni 1, 2 e 9: `2.0`
+- Ambientazioni 3-8: `1.0`
 
 ---
 

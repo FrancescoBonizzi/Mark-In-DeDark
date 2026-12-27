@@ -18,8 +18,8 @@ rituale, cioè qualcosa di Mark.
 
 Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
 diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la tocca è piombo:
-«La chiave è pesantissima.», «Sa di piombo.», «Sono diventato quello che volevano.». Esce, e il villaggio è in
-cenere: è un uomo, e non c'è più nessuno a cui dirlo.
+«La chiave è pesantissima.», «Sa di piombo.», «Sono diventato quello che volevano.». Esce, e fuori è
+passato tantissimo tempo: è un uomo, e non c'è più nessuno a cui dirlo.
 
 Il gioco è un'allegoria dei messaggi di forza che i padri passano ai figli, quelli della manosfera: il padre lo
 manda giù, gli stringe la mano troppo forte, racconta la prova come necessaria, e forse non l'ha mai fatta
@@ -67,7 +67,7 @@ I nastrini seguono tre fili, più uno che si apre solo nel finale:
   nessuno dei padri. Per il fratello di Mark, invece, non è venuto nessuno. Nel finale: le chiavi di piombo tutte uguali,
   che non hanno mai aperto niente, e il nastrino che si è tenuto in tasca tutta la vita.
 - **I bambini di prima**. Chi era ogni mostro prima di diventarlo.
-- **La madre**. Le sue impronte nella cenere, avanti e indietro fino al cancello: è l'unica che ha aspettato.
+- **La madre**. Il solco che ha scavato nell'erba, avanti e indietro da un cancello all'altro: è l'unica che ha aspettato.
 
 Che il padre abbia mentito lo scopre anche chi segue solo la strada: in fondo, fra i nomi di chi è arrivato, il suo non
 c'è. I nastrini dicono come è andata davvero.
@@ -103,5 +103,11 @@ gioco lo spiega.
 
 ## Il finale
 
-Il giardino dell'inizio, percorso al contrario: la neve è cenere e non c'è più nessuno. Mark esce da solo, uguale per
-tutti: aver trovato tutti i nastrini non cambia il finale.
+Il giardino dell'inizio, percorso al contrario: è giorno, è estate, e ci è cresciuto sopra tutto. Mark ha ancora l'aspetto del
+bambino che è sceso, ma laggiù ha lasciato una vita: chi doveva vederlo tornare uomo non c'è più. **Quanto tempo è passato non si dice
+mai**, né nel gioco né nei testi: lo dicono le siepi che nessuno taglia, il cancello arrugginito, l'albero cresciuto dentro al cavallino.
+
+Appena la siepe si apre Mark **posa la candela a terra, accesa**, e prosegue a mani vuote. Non la soffia: nel deposito le candele alte
+sono quelle che qualcuno ha spento troppo presto, e la sua è l'unica che nessuno ha spento.
+
+Mark esce da solo, uguale per tutti: aver trovato tutti i nastrini non cambia il finale.

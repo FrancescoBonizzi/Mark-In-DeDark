@@ -346,6 +346,34 @@ canvas {
   border-bottom-width: calc(1.5 * var(--px));
 }
 
+/* Sul verde in pieno sole le scritte chiare non si leggono: hanno un fondo scuro, e non si smorzano */
+#hud-tasti.hud-tasti--giorno {
+  opacity: 1;
+}
+
+.hud-tasti--giorno .tasto {
+  padding: calc(2 * var(--px)) calc(5 * var(--px)) calc(2 * var(--px)) calc(2 * var(--px));
+  color: #e8dcc4;
+  background: rgb(23 17 11 / 0.82);
+}
+
+#hud-abbaglio {
+  position: absolute;
+  inset: 0;
+  background: #fffbe6;
+  pointer-events: none;
+  animation: abbaglio 3.2s ease-out forwards;
+}
+
+@keyframes abbaglio {
+  0%, 12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+#game-ui:has(.pagina) #hud-abbaglio {
+  animation-play-state: paused;
+}
+
 /* Nel diario c'è qualcosa di non ancora letto */
 .tasto--nuovo,
 .tasto--nuovo kbd {

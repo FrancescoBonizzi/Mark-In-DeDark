@@ -22,6 +22,7 @@ Uso (dalla cartella Web/, serve Pillow):
   python3 strumenti/pulisci-immagini.py celle grafica/fine/Grounds/ambientazione6   (tutte le celle, come la forgia)
   python3 strumenti/pulisci-immagini.py cera grafica/fine/Grounds/ambientazione7   (tutto il deposito della cera, come la forgia)
   python3 strumenti/pulisci-immagini.py ventre grafica/fine/Grounds/ambientazione8   (tutto il Ventre del Padre, come la forgia)
+  python3 strumenti/pulisci-immagini.py cresciuto grafica/fine/Grounds/ambientazione9   (tutto il giardino cresciuto, come la forgia)
   python3 strumenti/pulisci-immagini.py speciale-atrio <grezza di a3-speciale-…> <png di uscita> [regola]   (con `regola`, la incide sulla lapide)
   python3 strumenti/pulisci-immagini.py porta-atrio <grezza di a3-porta-…> <png di uscita>
   python3 strumenti/pulisci-immagini.py arredo-atrio <grezza di a3-arredo-…> <png di uscita>   (arredo a muro, base sull'ultima riga)
@@ -2634,6 +2635,357 @@ def ventre(cartella: Path) -> None:
     vano_trasparente(cartella)
 
 
+# --- Il giardino cresciuto (ambientazione 9) -----------------------------------------------------------------------
+
+CRESCIUTO_PRATO = "a9-pavimento-fiori/20261227-140430-1.png"
+CRESCIUTO_CHIOME = ["a9-pavimento-chioma/20261227-140431-1.png", "a9-pavimento-chioma/20261227-140428-2.png"]  # affiancate: una sola si vedeva ripetere
+# I piani della scena, dal più lontano: luminosità media, contrasto, saturazione. Con lo stesso contrasto e la stessa saturazione ovunque i
+# nastrini sparivano fra foglie e fiori: i colori pieni restano a ciò che conta (Mark, nastrini, chiave, cancelli).
+CRESCIUTO_PIANI = {"chiome": (46, .45, .76), "siepi": (92, .55, .72), "prato": (104, .55, .74), "ciuffi": (112, .72, .8)}
+CRESCIUTO_CHIOME_FREDDE = (.88, 1, 1.12)
+FRANGIA = 12  # pixel in cui il bordo di una chioma si apre in foglie
+CRESCIUTO_SOLCO = "a9-solco/20261227-140657-1.png"
+CRESCIUTO_SIEPI = ["a9-siepe-selvatica/20261227-140419-1.png", "a9-siepe-rose/20261227-140420-1.png", "a9-siepe-edera/20261227-140422-1.png",
+                   "a9-siepe-alta/20261227-140417-1.png", "a9-siepe-selvatica/20261227-140419-2.png", "a9-siepe-rose/20261227-140426-2.png",
+                   "a9-siepe-edera/20261227-140418-2.png", "a9-siepe-alta/20261227-140420-2.png"]
+CRESCIUTO_PILASTRI = [("a9-siepe-alta/20261227-140417-1.png", 40), ("a9-siepe-rose/20261227-140420-1.png", 12)]  # grezza, prima colonna
+CRESCIUTO_CANCELLI = {"ingresso": ("a9-cancello-wall_ingresso_closed/20261227-140434-2.png", "a9-cancello-wall_ingresso_open/20261227-140657-1.png"),
+                      "uscita": ("a9-cancello-wall_uscita_closed/20261227-140422-2.png", "a9-cancello-wall_uscita_open/20261227-140656-2.png")}
+CRESCIUTO_LANTERNA = "a9-oggetto-lanterna/20261227-140657-2.png"
+CRESCIUTO_CAVALLINO = "a9-oggetto-cavallino/20261227-140708-1.png"
+CRESCIUTO_A_TERRA = [("a9-oggetto-giacca/20261227-140702-2.png", 39), ("a9-oggetto-cassetta/20261227-140656-1.png", 42)]  # grezza, altezza
+CRESCIUTO_CIUFFI = {"spighe": 30, "erba": 20, "margherite": 28, "papaveri": 30, "fiordalisi": 28, "soffione": 27}  # alti così, in pixel di gioco
+FARFALLE = [((246, 176, 48), (178, 88, 26)), ((240, 240, 226), (150, 158, 150)), ((104, 150, 240), (48, 74, 160))]  # ala, bordo dell'ala
+# Aperta, a metà, chiusa: a ala, b bordo, c corpo.
+FARFALLA = [["bb...bb", "baa.aab", "baacaab", ".bacab.", ".bacab.", "..b.b.."],
+            [".......", ".bb.bb.", ".bacab.", ".bacab.", "..bcb..", "......."],
+            ["...b...", "..ba...", "..bac..", "...ac..", "...bc..", "......."]]
+SEME = [".s.s.", "s.s.s", "..g..", "..g..", "..c.."]  # s seta, g gambo, c seme
+CIUFFO_TELA = (48, 40)
+CIUFFO_PIEGHE = 4  # fotogrammi per parte: 0 è dritto, ±4 è l'erba che Mark sposta passando
+CIUFFO_CORSA = 9  # di quanti pixel si sposta la punta di un ciuffo alto come la tela, alla piega più forte
+SOLCO_ERBA_ALTO = 50  # la riga della cella su cui corre il solco: poco sopra i piedi di Mark, che stanno a 60
+SOLCO_ERBA_META = 13  # mezza altezza della fascia presa dalla grezza, bordi d'erba compresi
+SBORDO_SIEPE = 6  # righe disegnate sopra la cella: la cima cresciuta dei cancelli, che il pezzo `_up` porta con sé
+
+
+def sulla_tela(grezza: str) -> Image.Image:
+    """Una grezza nata da un riferimento ×12 posato a (80, 80): blocchi fissi, colore prevalente, trasparenza a maggioranza. Sopra la cella
+    restano le `SBORDO_SIEPE` righe in cui i rami escono dal pezzo."""
+    im = Image.open(Path(__file__).resolve().parent / ".grezze" / grezza).convert("RGBA")
+    out = Image.new("RGBA", (CELLA, CELLA + SBORDO_SIEPE))
+    for y in range(out.height):
+        for x in range(CELLA):
+            x0, y0 = 80 + x * 12, 80 + (y - SBORDO_SIEPE) * 12
+            cs = list(im.crop((x0 + 2, y0 + 2, x0 + 10, y0 + 10)).get_flattened_data())
+            pieni = [c for c in cs if c[3] >= 128]
+            if len(pieni) * 2 < len(cs):
+                continue
+            k = Counter((c[0] // 10, c[1] // 10, c[2] // 10) for c in pieni).most_common(1)[0][0]
+            sel = [c for c in pieni if (c[0] // 10, c[1] // 10, c[2] // 10) == k]
+            out.putpixel((x, y), tuple(sum(c[t] for c in sel) // len(sel) for t in range(3)) + (255,))
+    return out
+
+
+def verde_continuo(grezza: str, seme: int, bordo: str | None = None) -> Image.Image:
+    """La grezza ridotta a 4×4 celle, che si ripete senza giunture. Verso i bordi passa a macchie nella copia di `bordo` (di suo, sé stessa)
+    spostata di mezzo disegno, che lì è continua: sfumare le due farebbe erba doppia e sfocata. Fogli con lo stesso `bordo` si affiancano."""
+    import random
+    from PIL import ImageFilter
+    n = VENTRE_LATO * CELLA
+    ridotta = lambda g: (Image.open(Path(__file__).resolve().parent / ".grezze" / g).convert("RGB").resize((n, n), Image.BOX)
+                         .filter(ImageFilter.UnsharpMask(1, 70, 0)))
+    im, comune = ridotta(grezza), ridotta(bordo or grezza).load()
+    caso = random.Random(seme)
+    macchie = Image.new("L", (n // 6, n // 6))
+    macchie.putdata([caso.randrange(256) for _ in range(macchie.width * macchie.height)])
+    macchie = macchie.resize((n, n), Image.BICUBIC)
+    px, pm, out = im.load(), macchie.load(), Image.new("RGB", (n, n))
+    for y in range(n):
+        for x in range(n):
+            k = (min(x, y, n - 1 - x, n - 1 - y) - 2) / 24
+            out.putpixel((x, y), px[x, y] if k > pm[x, y] / 255 else comune[(x + n // 2) % n, (y + n // 2) % n])
+    # MAXCOVERAGE tiene i colori rari: con gli altri metodi i fiori diventavano color erba.
+    return out.quantize(colors=200, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert("RGB")
+
+
+def rilievo_continuo(foglio: Image.Image, sfuma: float, forza: float) -> Image.Image:
+    """La normal di un foglio che si ripete: calcolata sul foglio ripetuto attorno a sé, o ogni bordo sarebbe piatto."""
+    from PIL import ImageFilter
+    w, h = foglio.size
+    largo = Image.new("RGB", (w * 3, h * 3))
+    for k in range(9):
+        largo.paste(foglio, (k % 3 * w, k // 3 * h))
+    vicino = largo.crop((w - 8, h - 8, w * 2 + 8, h * 2 + 8)).filter(ImageFilter.GaussianBlur(sfuma)).convert("RGBA")
+    return normal_dal_rilievo(vicino, forza).crop((8, 8, 8 + w, 8 + h)).convert("RGB")
+
+
+def a_celle(foglio: Image.Image, normal: Image.Image, cartella: Path, nome: str, spec: int | None = None) -> None:
+    cartella.mkdir(parents=True, exist_ok=True)
+    colonne = foglio.width // CELLA
+    for k in range(colonne * (foglio.height // CELLA)):
+        x, y = k % colonne * CELLA, k // colonne * CELLA
+        box = (x, y, x + CELLA, y + CELLA)
+        foglio.crop(box).save(cartella / f"{nome}_{k + 1}.png")
+        normal.crop(box).save(cartella / f"{nome}_{k + 1}_normal.png")
+        if spec is not None:
+            Image.new("RGB", (CELLA, CELLA), (spec, spec, spec)).save(cartella / f"{nome}_{k + 1}_spec.png")
+
+
+def solco_nell_erba(cartella: Path) -> None:
+    """Il sentiero della madre: solo la terra battuta e l'erba che ci si piega sopra, trasparente attorno, da posare sul prato. I pezzi dritti
+    sono quattro, uno per colonna del foglio, così corre continuo; le curve lo piegano lungo un quarto di ellisse."""
+    im = Image.open(Path(__file__).resolve().parent / ".grezze" / CRESCIUTO_SOLCO).convert("RGB").resize((VENTRE_LATO * CELLA,) * 2, Image.BOX)
+    n = im.width
+    terra = lambda c: c[0] > c[1] + 6 and c[0] > 90
+    righe = [sum(terra(im.getpixel((x, y))) for x in range(n)) for y in range(n // 3, n * 2 // 3)]
+    centro = n // 3 + round(sum(k * r for k, r in enumerate(righe)) / sum(righe))
+    fascia = Image.new("RGBA", (n, SOLCO_ERBA_META * 2))
+    di_terra = [[terra(im.getpixel((x, centro - SOLCO_ERBA_META + y))) for x in range(n)] for y in range(fascia.height)]
+    for y in range(fascia.height):
+        for x in range(n):
+            # Un pixel d'erba oltre la terra è l'ombra del bordo: senza, il solco sembra un nastro posato.
+            if any(0 <= y + b < fascia.height and di_terra[y + b][(x + a) % n] for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                fascia.putpixel((x, y), im.getpixel((x, centro - SOLCO_ERBA_META + y)) + (255,))
+
+    def preso(lungo: float, attraverso: float) -> tuple[int, int, int, int]:
+        y = math.floor(attraverso + SOLCO_ERBA_META)
+        return fascia.getpixel((math.floor(lungo) % n, y)) if 0 <= y < fascia.height else (0, 0, 0, 0)
+
+    def pezzo(da: str, quale: int) -> Image.Image:
+        out = Image.new("RGBA", (CELLA, CELLA))
+        for y in range(CELLA):
+            for x in range(CELLA):
+                cx, cy = x + .5, y + .5
+                if da in ("EO", "E", "O"):
+                    c = preso(x + quale * CELLA, cy - SOLCO_ERBA_ALTO)
+                    fine = {"EO": 99, "E": x - 22, "O": 49 - x}[da]
+                elif da in ("NS", "N", "S"):
+                    c = preso(y + quale * CELLA, cx - CELLA / 2)
+                    fine = {"NS": 99, "N": 60 - y, "S": y - 30}[da]
+                else:
+                    # il quarto di ellisse fra il centro del lato nord (o sud) e la riga del solco sul lato est (o ovest)
+                    alto = SOLCO_ERBA_ALTO if da[0] == "N" else CELLA - SOLCO_ERBA_ALTO
+                    dx, dy = (CELLA - cx if da[1] == "E" else cx) / (CELLA / 2), (cy if da[0] == "N" else CELLA - cy) / alto
+                    r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+                    raggio = math.hypot(CELLA / 2 * math.cos(a), alto * math.sin(a))
+                    c, fine = preso(a * (CELLA / 2 + alto) / 2, (r - 1) * raggio), 99
+                # un solco che finisce si perde nell'erba, a ciuffi
+                if c[3] and (fine > 14 or fine > (x * 7 + y * 13 + x * y) % 14):
+                    out.putpixel((x, y), c)
+        return out
+
+    (cartella / "Sentiero").mkdir(parents=True)
+
+    def salva(nome: str, parti: list[Image.Image]) -> None:
+        out = parti[0]
+        for p in parti[1:]:
+            out.alpha_composite(p)
+        file = cartella / "Sentiero" / f"sentiero_{nome}.png"
+        out.save(file)
+        normal_dal_rilievo(out, 2.5).save(file.with_name(f"sentiero_{nome}_normal.png"))
+
+    for maschera in MASCHERE_SENTIERO:
+        if maschera == "EO":
+            for k in range(VENTRE_LATO):
+                salva("EO" if k == 0 else f"EO_{k + 1}", [pezzo("EO", k)])
+            continue
+        if maschera == "0":
+            parti = ["E", "O"]
+        elif len(maschera) == 2 or len(maschera) == 1:
+            parti = [{"ES": "SE"}.get(maschera, maschera)]
+        else:
+            parti = [p for p in ("NS", "EO") if all(l in maschera for l in p)]
+            parti += [p for p in ("N", "S", "E", "O") if p in maschera and not any(p in q for q in parti)]
+        salva(maschera, [pezzo(p, 0) for p in parti])
+
+
+def sul_piano(im: Image.Image, piano: str, media: float | None = None) -> Image.Image:
+    """Porta l'immagine alla luminosità, al contrasto e alla saturazione del suo piano (`CRESCIUTO_PIANI`). `media`: la luminosità di partenza,
+    se `im` è un pezzo di un insieme che deve restare in proporzione. Ogni azzurro e viola di fiore passa al rosa: l'azzurro è dei nastrini."""
+    import colorsys
+    chiaro, contrasto, saturazione = CRESCIUTO_PIANI[piano]
+    media = media_luce(im) if media is None else media
+    fatti: dict[tuple[int, ...], tuple[int, ...]] = {}
+
+    def tono(c: tuple[int, ...]) -> tuple[int, ...]:
+        h, s, v = colorsys.rgb_to_hsv(*(q / 255 for q in c[:3]))
+        if .52 < h < .82 and s > .25 and v > .3:
+            c = (*(round(q * 255) for q in colorsys.hsv_to_rgb(.88, s * .7, v)), *c[3:])
+        l = luminanza(c)
+        nuova = chiaro + (l - media) * contrasto
+        k = nuova / max(l, 1)
+        return (*(max(0, min(255, round(nuova + (q * k - nuova) * saturazione))) for q in c[:3]), *c[3:])
+
+    out = im.copy()
+    out.putdata([fatti.setdefault(c, tono(c)) if c not in fatti else fatti[c] for c in im.get_flattened_data()])
+    return out
+
+
+def media_luce(*pezzi: Image.Image) -> float:
+    l = [luminanza(c) for im in pezzi for c in im.convert("RGBA").get_flattened_data() if c[3]]
+    return sum(l) / len(l)
+
+
+def con_lati_comuni(im: Image.Image, comune: Image.Image, seme: int, largo: int = 14) -> Image.Image:
+    """Ai due lati la siepe passa, a macchie di foglie, nella parte centrale di `comune`, che lì è continua: così le siepi si affiancano in
+    qualunque ordine."""
+    import random
+    caso, out = random.Random(seme), im.copy()
+    macchie = Image.new("L", (CELLA // 4, CELLA // 4))
+    macchie.putdata([caso.randrange(256) for _ in range(macchie.width * macchie.height)])
+    macchie = macchie.resize((CELLA, CELLA), Image.BICUBIC)
+    for y in range(CELLA):
+        for x in range(CELLA):
+            if (min(x, CELLA - 1 - x) - 1) / largo < macchie.getpixel((x, y)) / 255:
+                out.putpixel((x, y), comune.getpixel(((x + CELLA // 2) % CELLA, y)))
+    return out
+
+
+def a_frangia(im: Image.Image, dal_bordo) -> None:
+    """Apre in foglie il bordo di una chioma: verso l'orlo restano solo i pixel al sole, che sono le foglie, e il buio fra loro sparisce."""
+    chiaro = sorted(luminanza(c) for c in im.get_flattened_data())
+    for y in range(im.height):
+        for x in range(im.width):
+            d = dal_bordo(x, y)
+            if d < FRANGIA and luminanza(im.getpixel((x, y))) < chiaro[int(len(chiaro) * .85 * (1 - d / FRANGIA))]:
+                im.putpixel((x, y), (0, 0, 0, 0))
+
+
+def siepi_dall_alto(cartella: Path, chioma: Image.Image) -> None:
+    """I muri laterali, di cui si vede solo la cima: la stessa chioma della massa, coi bordi di foglie."""
+    for k in (1, 2):
+        im = chioma.crop((k * 90, 0, k * 90 + 24, CELLA)).convert("RGBA")
+        a_frangia(im, lambda x, y: min(x, 23 - x))
+        im.save(cartella / "RandomWalls" / f"wall_vertical_{k}.png")
+
+
+def oggetto_fitto(grezza: Path, uscita: Path, alto: int, tela: tuple[int, int], base: int) -> None:
+    """Come `oggetto`, per un disegno molto più fitto dei pixel che avrà: ogni pixel è la media della sua zona. Con un pixel ogni tanti la giacca e il
+    muschio diventavano un tappeto di puntini. Un orlo scuro la stacca dall'erba."""
+    from PIL import ImageFilter
+    im = Image.open(grezza).convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox())
+    piccola = im.resize((round(im.width * alto / im.height), alto), Image.BOX)
+    colori = piccola.convert("RGB").filter(ImageFilter.UnsharpMask(1, 60, 0))
+    pieno = lambda x, y: 0 <= x < piccola.width and 0 <= y < alto and piccola.getpixel((x, y))[3] >= 128
+    t = Image.new("RGBA", tela)
+    x0, y0 = (tela[0] - piccola.width) // 2, base - alto
+    for y in range(alto):
+        for x in range(piccola.width):
+            if pieno(x, y):
+                orlo = not all(pieno(x + a, y + b) for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+                t.putpixel((x0 + x, y0 + y), (*(round(c * (.45 if orlo else 1)) for c in colori.getpixel((x, y))), 255))
+    t.save(uscita)
+
+
+def ciuffi(cartella: Path) -> None:
+    """I ciuffi d'erba alta, dritti e piegati dal vento o da chi passa: ogni riga si sposta di pixel interi, tanto più quanto è alta, e la punta
+    piegata si abbassa."""
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    (cartella / "Ciuffi").mkdir(parents=True)
+    for nome, alto in CRESCIUTO_CIUFFI.items():
+        with tempfile.TemporaryDirectory() as d:
+            file = Path(d) / "ciuffo.png"
+            oggetto(sorted((grezze / f"a9-ciuffo-{nome}").glob("*.png"))[0], file, alto, CIUFFO_TELA, CIUFFO_TELA[1])
+            fermo = sul_piano(Image.open(file).convert("RGBA"), "ciuffi")
+        for piega in range(-CIUFFO_PIEGHE, CIUFFO_PIEGHE + 1):
+            im = Image.new("RGBA", CIUFFO_TELA)
+            for y in range(CIUFFO_TELA[1]):
+                su = (CIUFFO_TELA[1] - 1 - y) / CIUFFO_TELA[1]
+                spinta = CIUFFO_CORSA * piega / CIUFFO_PIEGHE * su ** 1.6
+                giu = round(abs(spinta) * .35)
+                im.alpha_composite(fermo.crop((0, y, CIUFFO_TELA[0], y + 1)), (0, min(CIUFFO_TELA[1] - 1, y + giu))) if round(spinta) == 0 else \
+                    im.paste(fermo.crop((max(0, -round(spinta)), y, CIUFFO_TELA[0] - max(0, round(spinta)), y + 1)),
+                             (max(0, round(spinta)), min(CIUFFO_TELA[1] - 1, y + giu)))
+            im.save(cartella / "Ciuffi" / f"{nome}_{piega + CIUFFO_PIEGHE}.png")
+
+
+def vita(cartella: Path) -> None:
+    """Farfalle e semi di soffione: pochi pixel, disegnati qui sopra a mano perché a questa misura il modello non arriva."""
+    (cartella / "Vita").mkdir(parents=True)
+
+    def disegna(righe: list[str], colori: dict, nome: str) -> None:
+        im = Image.new("RGBA", (len(righe[0]), len(righe)))
+        for y, riga in enumerate(righe):
+            for x, c in enumerate(riga):
+                if c != ".":
+                    im.putpixel((x, y), (*colori[c], 255))
+        im.save(cartella / "Vita" / f"{nome}.png")
+
+    for k, (ala, bordo) in enumerate(FARFALLE, 1):
+        for f, righe in enumerate(FARFALLA, 1):
+            disegna(righe, {"a": ala, "b": bordo, "c": (46, 34, 30)}, f"farfalla_{k}_{f}")
+    disegna(SEME, {"s": (255, 255, 250), "g": (226, 226, 208), "c": (120, 92, 60)}, "seme")
+
+
+def cresciuto(cartella: Path) -> None:
+    """Tutta l'ambientazione 9 dalle grezze scelte, luce compresa: si rilancia da capo a ogni scelta cambiata."""
+    import tempfile
+    grezze = Path(__file__).resolve().parent / ".grezze"
+    ricomponi(cartella, 9, [CRESCIUTO_PRATO, *CRESCIUTO_CHIOME, CRESCIUTO_SOLCO, *CRESCIUTO_SIEPI, *(g for g, _ in CRESCIUTO_PILASTRI),
+                            *(g for c in CRESCIUTO_CANCELLI.values() for g in c), CRESCIUTO_LANTERNA])
+    prato, lato = verde_continuo(CRESCIUTO_PRATO, 9), VENTRE_LATO * CELLA
+    chioma = Image.new("RGB", (lato * len(CRESCIUTO_CHIOME), lato))
+    for n, g in enumerate(CRESCIUTO_CHIOME):
+        chioma.paste(verde_continuo(g, 10 + n, CRESCIUTO_CHIOME[0]), (n * lato, 0))
+    prato = sul_piano(prato, "prato")
+    chioma = sul_piano(chioma, "chiome")
+    chioma = Image.merge("RGB", [z.point(lambda v, q=q: min(255, round(v * q))) for z, q in zip(chioma.split(), CRESCIUTO_CHIOME_FREDDE)])
+    a_celle(prato, rilievo_continuo(prato, 1.2, 3), cartella / "Pavimento", "pavimento", 6)
+    a_celle(chioma, rilievo_continuo(chioma, 1.6, 5), cartella / "Massa", "massa")
+    # Le celle a sud di una stanza coprono il piede della sua siepe: col bordo alto dritto si vedeva il taglio.
+    for file in [f for f in sorted((cartella / "Massa").glob("massa_*.png")) if not f.stem.endswith("_normal")]:
+        im = Image.open(file).convert("RGBA")
+        a_frangia(im, lambda x, y: y)
+        im.save(file.with_name(f"sud_{file.stem.removeprefix('massa_')}.png"))
+        normal = Image.open(file.with_name(f"{file.stem}_normal.png")).convert("RGBA")
+        normal.putalpha(im.getchannel("A"))
+        normal.save(file.with_name(f"sud_{file.stem.removeprefix('massa_')}_normal.png"))
+    solco_nell_erba(cartella)
+    for d in ("RandomWalls", "RandomPillars"):
+        (cartella / d).mkdir()
+    dalla_cella = lambda im: im.crop((0, SBORDO_SIEPE, CELLA, CELLA + SBORDO_SIEPE))
+    siepi = [dalla_cella(sulla_tela(g)) for g in CRESCIUTO_SIEPI]
+    media_siepi = media_luce(*siepi)
+    siepi = [sul_piano(im, "siepi", media_siepi) for im in siepi]
+    for n, im in enumerate(siepi, 1):
+        con_lati_comuni(im, siepi[0], n).save(cartella / "RandomWalls" / f"wall_horizontal_{n}.png")
+    siepi_dall_alto(cartella, chioma)
+    for n, (g, x0) in enumerate(CRESCIUTO_PILASTRI, 1):
+        im = sul_piano(dalla_cella(sulla_tela(g)), "siepi", media_siepi).crop((x0, 0, x0 + 30, CELLA))
+        for y in range(CELLA):
+            stretto = 3 + (y * 7 + n) % 3 - (y % 5 == 0) + max(0, 16 - y) // 2
+            for x in range(30):
+                if min(x, 29 - x) < stretto:
+                    im.putpixel((x, y), (0, 0, 0, 0))
+        im.save(cartella / "RandomPillars" / f"pillar_{n}.png")
+    for porta, stati in CRESCIUTO_CANCELLI.items():
+        nome = f"cresciuto-{porta}"
+        intero = sulla_tela(stati[0])
+        c, a = (cartella / f"wall_{porta}_{stato}.png" for stato in ("closed", "open"))
+        dalla_cella(intero).save(c)
+        dalla_cella(sulla_tela(stati[1])).save(a)
+        porta_animata(nome, "chiusura" if porta == "ingresso" else "apertura", cartella, c, a)
+        arco_davanti(cartella, porta, nome)
+        su = Image.open(cartella / f"wall_{porta}_up.png").convert("RGBA")
+        su.paste(intero.crop((0, 0, CELLA, SBORDO_SIEPE)), (0, ARCO_SOPRA - SBORDO_SIEPE))
+        su.save(cartella / f"wall_{porta}_up.png")
+    with tempfile.TemporaryDirectory() as d:
+        lanterna = Path(d) / "lanterna.png"
+        oggetto(grezze / CRESCIUTO_LANTERNA, lanterna, 24, (32, 32), 28)
+        Image.open(lanterna).transpose(Image.FLIP_LEFT_RIGHT).save(lanterna)  # il braccio esce dallo stipite verso la siepe
+        lanterna_portone(lanterna, cartella, scoperta=True)
+    (cartella / "Objects").mkdir(exist_ok=True)
+    oggetto_fitto(grezze / CRESCIUTO_CAVALLINO, cartella / "Objects" / "arredo_a_muro_1.png", 66, (CELLA, 66), 66)
+    for k, (g, alto) in enumerate(CRESCIUTO_A_TERRA, 1):
+        oggetto_fitto(grezze / g, cartella / "Objects" / f"object_passable_{k}.png", alto, (72, 80), 52)  # in alto: il muro a sud ne copre metà
+    ciuffi(cartella)
+    vita(cartella)
+    luce(cartella)
+
+
 def stivali_celle(grezza: Path, nicchia: Path) -> None:
     """La nicchia vuota: al posto del bambino il buio e i suoi stivali. La grezza vuota intera non va: il modello, togliendo il
     bambino, aveva cambiato anche la sagoma dell'uomo."""
@@ -3521,7 +3873,8 @@ FERMI_PORTE = {"cancello": (11, 61, 8), "portone": (11, 61, 12),
                "forgia-ingresso": (12, 60, 11, 24), "forgia-uscita": (13, 60, 10, 24),
                "celle-ingresso": (12, 60, 14, 26), "celle-uscita": (13, 59, 14, 26),
                "cera-ingresso": (12, 60, 10, 21), "cera-uscita": (12, 60, 9, 20),
-               "ventre-ingresso": (13, 60, 9, 26), "ventre-uscita": (13, 59, 9, 26)}
+               "ventre-ingresso": (13, 60, 9, 26), "ventre-uscita": (13, 59, 9, 26),
+               "cresciuto-ingresso": (12, 60, 8, 14), "cresciuto-uscita": (15, 56, 12, 30)}
 
 
 def fermo_porta(porta: str, x: int, y: int) -> bool:
@@ -3940,6 +4293,18 @@ PEZZI_LUCE = {1: [  # il giardino
     ("wall_vertical_br*", "tutto", "ventre", False, False),
     ("Objects/Brazier/brazier", None, "senza lucido", True, False),
     ("Objects/object_passable_*", "tutto", "figurine", False, False),
+], 9: [  # il giardino cresciuto: foglie, pietra e ruggine sono tutte opache, il volume sta nel disegno
+    ("RandomWalls/wall_vertical_*", "tutto", "prato", False, False),
+    ("RandomWalls/wall_horizontal_*", ("colonna", 6), "prato", False, False),
+    ("RandomPillars/pillar_*", ("colonna", 6), "prato", False, False),
+    ("wall_ingresso_*", None, "prato", False, False),
+    ("wall_uscita_*", None, "prato", False, False),
+    ("IngressoChiusura/*", None, "prato", False, False),
+    ("UscitaApertura/*", None, "prato", False, False),
+    ("uscita_lanterna_*", None, "prato", True, False),
+    ("Ciuffi/*", None, "prato", False, False),
+    ("Objects/arredo_a_muro_1", None, "prato", False, False),
+    ("Objects/object_passable_*", None, "prato", False, False),
 ]}
 
 
@@ -3954,6 +4319,8 @@ def materiale_luce(c, base: str) -> str:
         return "ruggine"
     r, g, b = rgb
     lum = luminanza(c)
+    if base == "prato":  # di giorno il colore non dice il materiale: foglie al sole e ruggine passavano per ottone, i fiordalisi per neve
+        return "foglie"
     if base == "stoffa":  # l'arazzo: il filo d'oro luccica un poco, la lana no
         return "ottone" if r > b + 40 and lum > 110 else "senza lucido"
     if base == "figurine":  # figure piccole di più materiali: divise per colore, il pelo dell'orso diventava ottone
@@ -4244,6 +4611,8 @@ if __name__ == "__main__":
         celle(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "ventre":
         ventre(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "cresciuto":
+        cresciuto(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "cera":
         cera(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "marmo":
