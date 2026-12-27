@@ -252,6 +252,8 @@ export class Player extends Character {
   }
 
   private _updateLaying(deltaMS: number): void {
+    // Colpito mentre si ferma, tornerebbe in piedi e la partita non finirebbe mai.
+    if (this.isDying || this.isDead) this._laying = null;
     const laying = this._laying;
     if (!laying || this.isMoving) return;
     if (laying.beforeMs > 0) {

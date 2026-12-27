@@ -21,7 +21,7 @@ export class GardenAir {
   update(deltaMS: number, listener: { x: number; y: number }): void {
     const step = this._isLeaving ? -deltaMS / FADE_OUT_MS : deltaMS / FADE_IN_MS;
     this._wind = Numbers.clamp(this._wind + step, 0, 1);
-    SoundManagerInstance.loop("gardenWind", [listener], this._wind);
+    SoundManagerInstance.loop("gardenWindLoop", [listener], this._wind);
 
     if (this._isLeaving) return;
     this._birdMs -= deltaMS;

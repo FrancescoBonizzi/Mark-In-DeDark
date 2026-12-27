@@ -54,7 +54,7 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   trapCrack: { volume: WARNING },
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
-  gardenWind: { volume: AMBIENCE },
+  gardenWindLoop: { volume: AMBIENCE },
   birdCall: { volume: AMBIENCE },
   waterDrop: { volume: BACKGROUND },
   heartbeat: { volume: EVENT },

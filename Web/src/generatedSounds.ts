@@ -47,7 +47,7 @@ export const SOUND_FILES = {
     goblinStep: { variants: 4 },
     goblinVoice: { variants: 3 },
     ghostLoop: { loopMs: 13300 },
-    gardenWind: {},
+    gardenWindLoop: { loopMs: 21000 },
     birdCall: { variants: 5 },
     ghostFollows: {},
     strike: { variants: 3 },

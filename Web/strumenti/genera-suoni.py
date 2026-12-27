@@ -451,7 +451,7 @@ def ghostLoop():
 
 
 @suono
-def gardenWind():
+def gardenWindLoop():
     # Il vento nell'erba alta: due fruscii che crescono e calano ognuno per conto suo, a onde lente come quelle che si vedono.
     n = 24
     t = np.arange(int(n * SR)) / SR
