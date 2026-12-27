@@ -790,6 +790,7 @@ export async function initGame(
           // Il mondo si ferma da qui: niente altro in questo frame (uscita, trappole, morte).
           if (exit) {
             mostraUscita = { t: 0, daX: camera.x, daY: camera.y };
+            SoundManagerInstance.holdPlaced();
             if (shadowSystem) shadowSystem.update(app!, dt);
             return;
           }
@@ -1060,6 +1061,7 @@ function aggiornaMostraUscita(
     camera.y = mark.y;
     exit.turnOn();
     mostraUscita = null;
+    SoundManagerInstance.releasePlaced();
   }
 }
 
