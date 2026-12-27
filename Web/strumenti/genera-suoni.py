@@ -301,6 +301,26 @@ def doorOpen():
 
 
 @suono
+def ribsCreak():
+    # Le costole dell'ingresso del Ventre che si piegano: ossa che scricchiolano, non legno.
+    ossa = [(0.05 + 0.13 * i, filtro(reg(str(n), 0.6 - 0.02 * i, g=0.5), 90, 3500)) for i, n in enumerate((3, 5, 1, 7, 2))]
+    return stanza(insieme(*ossa, (0.1, filtro(reg("creak1", 0.45, g=0.5), 90, 1400))), 1.1, 0.28, 1800)
+
+
+@suono
+def ribsSlam():
+    return stanza(insieme((0, filtro(reg("Deep Break 4", 0.6, g=0.7), 60, 3000)), (0, tonfo(76, 36, 0.5) * 0.8), (0.03, filtro(reg("9", 0.6, g=0.6), 90, 3000)),
+                          (0.09, filtro(reg("4", 0.7, g=0.4), 120, 3000))), 1.6, 0.35, 1600)
+
+
+@suono
+def leadOpen():
+    # I battenti di piombo: pesanti e sordi, il metallo non squilla.
+    return stanza(insieme((0, tonfo(70, 38, 0.5) * 0.6), (0, filtro(reg("metal_open_01", 0.45, g=0.7), 60, 1200)),
+                          (0, rumore(1.8, 40, 260, 37) * inviluppo((0, 0), (0.3, 0.8), (1.3, 0.55), (1.8, 0)))), 1.9, 0.35, 1500)
+
+
+@suono
 def trapCrack():
     # Due secondi, il tempo che la lastra regge: gli scricchiolii si fanno più fitti e più forti.
     rng = np.random.default_rng(6)
@@ -327,6 +347,16 @@ def waterDrop():
         return np.sin(2 * np.pi * np.cumsum(da + (a - da) * (t / secondi) ** 1.6) / SR) * np.exp(-t * 5 / secondi)
     return [stanza(insieme((0, sfuma(bolla(da, da * 1.7, 0.09), 0.002, 0.02)), (0.07, sfuma(bolla(da * 1.35, da * 2.1, 0.05), 0.002, 0.02) * 0.4)), 1.6, 0.35)
             for da in (620, 760, 910)]
+
+
+@suono
+def heartbeat():
+    # Il cuore del Ventre: due colpi alla distanza di `SECOND_AT` in `Heart.ts`, ovattati dalla carne. Il tonfo solo grave sparirebbe
+    # nelle casse di un portatile: la pelle che si tende sta fra 120 e 420 Hz.
+    def colpo(da, a, forza, seme):
+        pelle = rumore(0.16, 120, 420, seme) * inviluppo((0, 0), (0.012, 1), (0.05, 0.35), (0.16, 0))
+        return insieme((0, tonfo(da, a, 0.3)), (0, filtro(tonfo(da * 2.3, a * 2.2, 0.18), 90, 500) * 0.55), (0, pelle * 0.3)) * forza
+    return [stanza(insieme((0, colpo(82, 44, 1, s)), (0.408, colpo(96, 52, 0.65, s + 1))), 0.8, 0.22, 700) for s in (31, 35)]
 
 
 @suono

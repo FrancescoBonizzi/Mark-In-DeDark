@@ -387,7 +387,8 @@ export class GameGrid {
   }
 
   private _floorVariant(cell: GameCell): GroundVariant {
-    const floor = this._config.floor;
+    const { floor, floorSheetSide: side } = this._config;
+    if (side > 0) return floor[(cell.row % side) * side + (cell.col % side)]!;
     return floor[variantIndex(floor.length, cell.col, cell.row, VariantSalt.Ground)]!;
   }
 
@@ -637,9 +638,8 @@ export class GameGrid {
     // sagoma d'ombra (`lighting/piedi.ts`): ciò che aggiunge al container prende quel piede. Una porta senza ombra
     // (aperta) poggia sul suo rettangolo di collisione.
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
-    // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine (ambientazioni
-    // 1-7). L'ambientazione 8, livelli 19-20, è ancora a grana pixel: li prende lo stesso e si illumina male finché
-    // non viene rifatta.
+    // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine: un muro a grana pixel
+    // li prende lo stesso e si illumina male.
     const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
       const prima = this.objectsContainer.children.length;
       aggiungi();
@@ -886,6 +886,11 @@ export class GameGrid {
       this._setOpen(c, dir, this._cellInDirection(c, dir)!, true);
     }
     return true;
+  }
+
+  /** La cella che un muro fragile intero divide da questa: sfondato, ci si passa. */
+  beyondFragileWall(cell: GameCell, dir: LinkDirection): GameCell | null {
+    return this._fragileWall(cell, dir) && this._cellInDirection(cell, dir);
   }
 
   /** Il muro fragile ancora intero da questo lato della cella. Il muro fra due celle sta su una delle due, dal suo lato. */

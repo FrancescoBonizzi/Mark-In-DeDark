@@ -1,6 +1,6 @@
 import { Container, Sprite, type Spritesheet, type Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
-import { LinkDirection, ObjectTypes } from "../grid/enums";
+import { ObjectTypes } from "../grid/enums";
 import { CELL_SIZE, type GameCell } from "../grid/GameCell";
 import type { GameGrid } from "../grid/GameGrid";
 import { WallFixed } from "../grid/WallFixed";
@@ -9,6 +9,7 @@ import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
 import type { ShadowSystem } from "../lighting/ShadowSystem";
 import { createNormalTwin } from "../objects/normalTwin";
+import { cellsInSight } from "./cellsInSight";
 import { GAME_PIXEL_UNITS } from "./pixelGrid";
 
 const FOLDER = "Grounds/ambientazione7";
@@ -69,27 +70,6 @@ interface CandleWall {
 }
 
 interface Point { x: number; y: number }
-
-/** Le celle che da `from` si vedono senza girare un angolo: due passi in linea, e le diagonali di uno spazio aperto. */
-function cellsInSight(from: GameCell): Set<GameCell> {
-  const seen = new Set([from]);
-  const vertical = [LinkDirection.NorthLink, LinkDirection.SouthLink];
-  const horizontal = [LinkDirection.EastLink, LinkDirection.WestLink];
-  for (const d of [...vertical, ...horizontal]) {
-    const near = from.links.get(d);
-    if (!near) continue;
-    seen.add(near);
-    const far = near.links.get(d);
-    if (far) seen.add(far);
-  }
-  for (const v of vertical) {
-    for (const h of horizontal) {
-      const corner = from.links.get(v)?.links.get(h);
-      if (corner && corner === from.links.get(h)?.links.get(v)) seen.add(corner);
-    }
-  }
-  return seen;
-}
 
 /**
  * Le candele spente sugli scaffali del deposito della cera, una per bambino: quando Mark passa si riaccendono una dopo l'altra,

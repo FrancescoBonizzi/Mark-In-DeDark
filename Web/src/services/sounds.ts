@@ -44,12 +44,16 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   doorCreak: { volume: DETAIL },
   doorSlam: { volume: EVENT },
   doorOpen: { volume: EVENT },
+  ribsCreak: { volume: DETAIL },
+  ribsSlam: { volume: EVENT },
+  leadOpen: { volume: EVENT },
   lanternsLit: { volume: EVENT },
   chainsFall: { volume: EVENT },
   trapCrack: { volume: WARNING },
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
   waterDrop: { volume: BACKGROUND },
+  heartbeat: { volume: EVENT },
 
   // Mostri: è il volume di quando sono addosso a Mark, poi cala con la distanza.
   zombieStep: { volume: DETAIL },

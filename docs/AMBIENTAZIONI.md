@@ -43,8 +43,8 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    nell'acqua si vede chi c'era. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Le candele di tutti i bambini scesi prima: la cera ha sepolto i pavimenti, e quelle spente
    troppo presto si riaccendono quando passa Mark. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
-8. **Il Ventre del Padre.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la
-   chiave di piombo.
+8. **Il Ventre del Padre.** Il castello è vivo e ha un cuore: la chiave di piombo. Le vene battono verso di lei, e muri e
+   colonne hanno dentro i bambini murati, che si svegliano quando passa Mark.
 9. **Il giardino in cenere.** Lo stesso cancello del livello 1, aperto, e il villaggio in cenere all'orizzonte.
    Non c'è più nessuno, nemmeno i mostri: il contrasto col livello 1 è anche visivo.
 
@@ -53,7 +53,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Cambia il materiale, non il segnale.** Un muro fragile o un'uscita si riconoscono in ogni ambientazione dalla stessa sagoma e dallo stesso segno. Il segno del muro fragile è la luce rossa che esce dalle sue crepe: i mattoni dentro sono ancora roventi (`WallBreakable`, la mette il gioco da sé). Nessun altro muro fa luce così, e non ha la crepa a stella, che è della trappola. Sfondato, crolla per tutta la sua larghezza e lascia i mattoni accesi a terra. Se il giocatore deve imparare di nuovo cosa è pericoloso a ogni ambientazione, la varietà diventa ingiusta.
 - **La trappola è un oggetto solo, uguale in tutte le ambientazioni** (scelta di Francesco, 21/12/2026), come catene e lucchetto: uccide, e il giocatore la impara una volta sola. È una lastra di granito grigio sprofondata nel pavimento, con il bordo chiaro scheggiato e una crepa nera a stella; cede dopo che ci si ferma sopra e lascia un pozzo dello stesso granito (`Grounds/trap/`, `Grounds/trapHole/`). Si disegna solo dal bordo in dentro: attorno si vede il pavimento dell'ambientazione. Dalle crepe sale un chiarore pallido (`TimedBreakableTrap`), così si riconosce da qualche passo anche al buio, e del buco si vede il bordo. Un pavimento nuovo si prova con la trappola sopra, alla luce della candela: se non stacca, cambia il pavimento. Il buco come trappola a sé, piazzabile dall'editor, è tolto (01/12/2026): nessun livello lo usava.
 - **Per ambientazione: 6 muri speciali, in un'unica lista dell'editor.** Ognuno è un muro intero col suo disegno: di solito uno bucato per vedere oltre, uno con l'elemento firma, gli altri con le idee più forti della scheda (ritratti, scritte, crepe). Le macchie di sangue a terra restano a parte. Aggiungerne uno dopo costa una generazione.
-- **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi, le venature del Ventre.
+- **Il sentiero è un elemento solo**: chi disegna il livello dipinge le celle di sentiero e il gioco sceglie il pezzo guardando le vicine (dritto, curva, T, incrocio, terminale). Ogni ambientazione disegna solo il materiale del suo sentiero: la siepe e la ghiaia del giardino, il solco del corridoio dei passi. Il Ventre non ha sentiero: ha le vene.
 - **Ingresso e uscita sono la costante del gioco**: ogni ambientazione li ridisegna nella sua materia, ma tutti hanno gli stessi pezzi e gli stessi momenti. Il cancello d'ingresso aperto e chiuso, che si richiude alle spalle di Mark girando sui cardini (`IngressoChiusura/`); il portone d'uscita chiuso, aperto e i fotogrammi in cui si apre (`UscitaApertura/`: aprirsi di scatto stonava), fatti a codice dai pezzi fermi (`porta-animata`) o, per il cancello fra le siepi, da Retro Diffusion; le due lanterne ai lati, al minimo (una luce flebile, perché le catene si intravedano al buio) e accese. Catene e lucchetto sopra l'uscita sono uguali in tutte le ambientazioni (`Effects/Catene/`, con la caduta, ed `Effects/Lucchetto/`), così si riconoscono come elemento di gioco: ruggine a maglie grosse e ottone, che staccano da qualunque portone. Presa la chiave, la telecamera va al portone e si accendono le lanterne; arrivato Mark, le catene cadono mentre il lucchetto svanisce (un'animazione del lucchetto non si vedeva: Mark gli sta davanti), poi il portone si apre.
 - **La massa è la cima del muro che le sta davanti.** Il vuoto che tocca una stanza mostra, per una cella, la cima dei muri vista dall'alto, poi sfuma nel nero. Ogni ambientazione ha la massa del suo muro normale (`Massa/`) e una per ogni altro materiale dei suoi muri (`Massa/<materiale>/`), con la tabella di quali muri sono di quel materiale (`MATERIALE_DEI_MURI` in `LevelConfig.ts`): così nessun livello, comunque disegnato, mette siepe dietro una facciata di pietra. Nel giardino: siepe dietro le siepi. Nel cortile: la cima dei muretti innevati dietro i muri, la cima delle mura (camminamento innevato e merli) dietro la facciata del castello e il portone.
 - **La luce rispetta la forma e il materiale.** Ogni muro e oggetto dell'ambientazione ha la normal strutturale (la cima e la neve guardano il cielo, la faccia guarda chi gioca: una candela dietro un muro non ne illumina la faccia) e il lucido del suo materiale (l'ottone brilla molto, ferro, ruggine e neve un po', la pietra appena, le foglie quasi niente). I muri a mattoni o a conci hanno i bordi dei blocchi smussati verso le fughe: senza, una facciata è un piano unico e sembra dipinta. Le fa `pulisci-immagini.py luce`, con una riga per pezzo che dice dove finisce la cima e di che materiale è ciò che il colore non distingue.
@@ -61,7 +61,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Si disegna solo ciò che i livelli dell'ambientazione usano.** L'editor blocca i pulsanti dei pezzi che l'ambientazione non ha (muri speciali, fragile, sentiero, lucina, ostacoli, arredi a muro), così un livello non può chiedere un pezzo che non esiste; per usarne uno nuovo, prima lo si disegna. Chi disegna un livello sceglie fra gli elementi dell'ambientazione, mai fra quelli di un'altra.
 - **I muri speciali bucati tornano in ogni ambientazione:** finestre, grate, varchi che lasciano vedere dall'altra parte, con la luce e i mostri oltre. Ogni ambientazione ha i suoi (sotto, alla voce «Muri speciali»). Fanno eccezione la forgia, chiusa (la luce che esce dai muri lì è solo quella dei muri fragili), e il deposito della cera, dove ogni muro è uno scaffale pieno.
 - **Ostacoli e bracieri sono dell'ambientazione**; ci sono anche gli **arredi a muro** (due): appoggiati al muro sopra la cella, alti quanto il muro, ci si passa davanti, e si piazzano solo sotto un muro. Un ostacolo chiude la sua cella ai passi e ai percorsi dei mostri, ma non è un muro: non gli nascono pilastri attorno.
-- **Gli addobbi si attraversano.** Un oggetto isolato che ferma i passi non si capisce (le incudini della forgia): ciò che arreda sta per terra e ci si cammina sopra, o contro il muro e ci si passa davanti. Dove il livello deve chiudere una cella, la chiude un blocco di muro. Le voci «Ostacoli» delle schede ancora da fare si leggono così: idee per oggetti a terra e arredi.
+- **Gli addobbi si attraversano.** Un oggetto isolato che ferma i passi non si capisce (le incudini della forgia): ciò che arreda sta per terra e ci si cammina sopra, o contro il muro e ci si passa davanti. Dove il livello deve chiudere una cella, la chiude un blocco di muro. Fanno eccezione le colonne del Ventre, alte e larghe quanto un muro: si capisce da lontano che non ci si passa. Le voci «Ostacoli» delle schede ancora da fare si leggono così: idee per oggetti a terra e arredi.
 - **Ogni addobbo racconta la critica della sua ambientazione**, e si capisce senza spiegazioni. Un oggetto generico del mestiere (sacco, rastrelliera, statua) non basta; quelli dell'addestramento sono a misura di bambino, e la misura da sola non si legge: serve accanto una cosa da bambino (l'orso nei ceppi) o la figura intera (elmo, corazza, stivali).
 - **Le scritte sui muri sono incise a mano**: storte, irregolari, una parola corta. Le disegna il modello; un carattere tipografico a codice sembra stampato.
 - **Pavimento e muro sono di materiali e tinte diversi**, o al buio si confondono. Il materiale firma dell'ambientazione torna in tutti e due, ma come inserto (le fasce di ferro fra i mattoni, i mattoni dove manca una lastra).
@@ -240,19 +240,28 @@ Mark passa e si spengono dietro di lui. La cera ha sepolto i pavimenti.
 
 ### 8 · Il Ventre del Padre (livelli 19-20 · tutti i mostri)
 
-**Elemento firma.** Le colonne che reggono il castello hanno dentro i bambini murati. In fondo, la chiave di piombo.
+**Elemento firma.** La pietra è diventata carne, e il castello la tiene in vita coi bambini che ha murato. Le vene di piombo a terra e
+nei muri battono come un cuore, e il battito corre verso la chiave: seguendole ci si arriva, anche attraverso il muro fragile. Il gioco
+non lo dice mai. Nei muri e nelle colonne ci sono i bambini: dormono, e quando Mark gli passa accanto si svegliano, si scaldano da
+dentro e tendono le mani. Da soli si riaddormentano. Dove lui cammina, da sotto il pavimento premono mani e volti.
 
-**La critica.** Ogni bambino murato è in una colonna sua, da solo. In fondo, davanti all'altare della chiave, una tavola apparecchiata per uno: la sedia del padre, vuota.
+**La critica.** Ciò che il padre chiama forza vive di chi ha tenuto dentro: ogni bambino è murato da solo, e basta che qualcuno passi
+perché si svegli. Della sedia del padre resta la poltrona, rovesciata e presa dalle vene.
 
-- **Pavimento**: pietra rossastra, levigata come pelle, con venature
-- **Muri**: pareti curve, archi come costole, nessuna linea dritta
-- **Pilastri**: le colonne con le sagome dei bambini murati
-- **Muri speciali**: costole aperte: fra una e l'altra si vede oltre
-- **Muro fragile**: una parete sottile, quasi una membrana di pietra
-- **Ingresso e uscita**: varchi ad arco, come gole
-- **Ostacoli**: costole che spuntano dal pavimento, catene di piombo, l'altare della chiave
-- **Bracieri**: fuochi bassi (non rossi: è il colore del muro fragile)
-- **Decal**: colature di piombo, impronte di mani di bambino nella pietra
+Macabro sì, cruento no: i bambini sono di pietra, vestiti e interi. Niente sangue né ferite.
+
+- **Pavimento**: fibre di carne di pietra, un disegno solo di 4×4 celle. Le vene, le mani e i volti sotto la pelle li disegna il gioco
+- **Muri**: costole d'osso vecchio fra le fibre, e in due varianti le vene di piombo, che si accendono col battito
+- **Pilastri**: un osso
+- **Muri speciali**: tre bambini. 1 quello che preme da sotto la membrana, 3 quello fuso nella parete, 5 quello in controluce dentro una
+  vescica d'ambra. Il 2, il 4 e il 6 non sono disegnati, i livelli 19-20 non li usano, e nessuno è bucato
+- **Muro fragile**: una cicatrice di pelle morta, chiusa male, in piastre grigie
+- **Ingresso e uscita**: due costole ad arco, come una gola. L'ingresso si richiude come una cassa toracica; l'uscita ha i battenti di
+  piombo, e a ogni lato un braccio di bambino che regge un mozzicone di candela
+- **Ostacoli**: le colonne, coi tre bambini dei muri. Passabili: la poltrona del padre (1), i soldatini di piombo fusi insieme, con uno solo
+  ancora in piedi (2 e 3)
+- **Bracieri**: tre braccia di bambino intrecciate, che reggono il fuoco
+- **Suoni**: il cuore si sente ovunque, dal lato della chiave, più forte vicino a lei
 
 ### ↺ · Il giardino in cenere (livello 21 · nessun mostro)
 

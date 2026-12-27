@@ -11,6 +11,8 @@ export interface LevelConfig {
     topsOffset: number;
     /** Le varianti del pavimento (`Pavimento/pavimento_N`): il gioco ne sceglie una dalla posizione. */
     floor: GroundVariant[];
+    /** Lato in celle del disegno unico di cui le varianti del pavimento sono i pezzi, riga per riga; 0 se sono celle sciolte. */
+    floorSheetSide: number;
     /**
      * I pezzi del sentiero per maschera delle vicine (`Sentiero/sentiero_<NESO>`, `sentiero_0` se isolato), con le
      * varianti `sentiero_<NESO>_2`, `_3`, …: il gioco ne sceglie una dalla posizione, così un rettilineo lungo non
@@ -173,10 +175,12 @@ function varianti(sheets: Spritesheet[], cartella: string): GroundVariant[] {
 }
 
 /**
- * `topsOffset` dove la cima dei muri è una striscia dritta di 12 righe. Giardino e cortile ce l'hanno irregolare, e le cartelle a grana
- * pixel sono provvisorie: lì resta 48.
+ * `topsOffset` dove la cima dei muri è una striscia dritta di 12 righe. Giardino e cortile ce l'hanno irregolare: lì resta 48.
  */
-const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64, 7: 64 };
+const TOPS_OFFSET: Readonly<Record<number, number>> = { 3: 64, 4: 64, 5: 64, 6: 64, 7: 64, 8: 64 };
+
+/** Le ambientazioni col pavimento disegnato in un pezzo solo, che si ripete. */
+const FLOOR_SHEET_SIDE: Readonly<Record<number, number>> = { 8: 4 };
 
 export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]): LevelConfig {
     const p = `Grounds/ambientazione${ambientazioneId}`;
@@ -185,7 +189,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
     const mass = varianti(sheets, `${p}/Massa`);
     const wallMaterial = new Map(MATERIALE_DEI_MURI[ambientazioneId] ?? []);
     const massByMaterial = new Map([...new Set(wallMaterial.values())].map((m) => [m, varianti(sheets, `${p}/Massa/${m}`)]));
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; ; n++) {
         const v = groundVariant(sheets, `${p}/Pavimento/pavimento_${n}`);
         if (!v) break;
         floor.push(v);
@@ -249,6 +253,7 @@ export function createLevelConfig(ambientazioneId: number, sheets: Spritesheet[]
             return t ? [[k, t] as [string, Texture]] : [];
         })),
         floor,
+        floorSheetSide: FLOOR_SHEET_SIDE[ambientazioneId] ?? 0,
         path,
         darkCellTexture: getTexture(sheets, 'Grounds/celldark'),
         randomHorizontalWalls,

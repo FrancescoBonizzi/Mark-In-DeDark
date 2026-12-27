@@ -91,7 +91,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
     proiettano stelle al posto dei bracieri; disegnati solo i muri speciali che i suoi livelli usano (1-5)
   - [x] 7 · Il deposito della cera, livelli 14-18 (26/12/2026): scaffali di candele, e quelle alte si riaccendono al passaggio
     di Mark; disegnati solo i muri speciali che i suoi livelli usano (1, 3-6)
-  - [ ] 8 · Il Ventre del Padre
+  - [x] 8 · Il Ventre del Padre, livelli 19-20 (27/12/2026): vene che battono verso la chiave, bambini nei muri e nelle colonne che si
+    svegliano al passaggio di Mark, mani e volti sotto il pavimento; disegnati solo i muri speciali che i suoi livelli usano (1, 3, 5)
 - [ ] Rifare le decal venute peggio.
 - [ ] Da provare, non indispensabile: i muri a sud di chi cammina (quelli in primo piano, fra la camera e Mark) sono
   sempre un po' alti e coprono parte della stanza sotto. Se c'è un modo sensato di abbassarli, o di mostrarne meno, la

@@ -68,6 +68,8 @@ interface RenderDebugConfig {
   disableWallHeight: boolean;
 }
 
+export interface ObjectGlow { texture: Texture; tint: number }
+
 const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
   enabled: false,
   logEveryNFrames: 120,
@@ -145,6 +147,9 @@ export class ShadowSystem {
   private readonly _objectReflections: ReadonlyMap<Texture, Texture>;
   /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
   private readonly _objectsSpecularRT: RenderTexture;
+  private readonly _objectsGlowRT: RenderTexture;
+  private readonly _objectsGlowSprite: Sprite;
+  private readonly _glowSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
   private readonly _specSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   private readonly _objectsContainer: Container;
@@ -209,6 +214,15 @@ export class ShadowSystem {
    * sincronizzato con la camera, disegnato sopra luci e ombre a piena luminosità.
    */
   readonly worldIndicatorsContainer: Container;
+  /** Ciò che fa luce da sé sul pavimento (le vene del Ventre), in coordinate di mondo: sopra il buio, sotto muri e personaggi. */
+  readonly floorGlowContainer: Container;
+  /**
+   * Luce propria di muri e oggetti: per lo sprite della loro normal, il disegno che si accende e la sua tinta. Chi sta davanti
+   * la copre, perché la passata disegna tutta la scena.
+   */
+  readonly objectGlows = new Map<Container, ObjectGlow>();
+  /** Ciò che moltiplica la luce propria, in coordinate di mondo: il battito nelle vene dei muri, pixel per pixel. */
+  readonly objectGlowMask = new Container();
   private _deathFading = false;
   private _deathFadeElapsedMs = 0;
   private _deathFadeDurationMs = 1500;
@@ -298,6 +312,9 @@ export class ShadowSystem {
     this._objectsNormalRT = mkRT();
     this._normalMappedObjectsRT = mkRT();
     this._objectsSpecularRT = mkRT();
+    this._objectsGlowRT = mkRT();
+    this._objectsGlowSprite = new Sprite(this._objectsGlowRT);
+    this._objectsGlowSprite.blendMode = "add";
     this._lightmap = mkRT();
     this._footRT = mkRT();
     this._maskScratchRT = this._createMaskRT();
@@ -344,6 +361,9 @@ export class ShadowSystem {
     // [2] Walls/pillars with normal map lighting (above lightmap — no shadow multiply)
     this._normalMappedObjectsSprite = new Sprite(this._normalMappedObjectsRT);
     app.stage.addChildAt(this._normalMappedObjectsSprite, 2);
+
+    this.floorGlowContainer = new Container();
+    app.stage.addChildAt(this.floorGlowContainer, 2);
 
     this.worldIndicatorsContainer = new Container();
     app.stage.addChild(this.worldIndicatorsContainer);
@@ -444,9 +464,11 @@ export class ShadowSystem {
     this.playerDeathContainer.position.copyFrom(cw.position);
     this.playerDeathContainer.scale.copyFrom(cw.scale);
     this.playerDeathContainer.pivot.copyFrom(cw.pivot);
-    this.worldIndicatorsContainer.position.copyFrom(cw.position);
-    this.worldIndicatorsContainer.scale.copyFrom(cw.scale);
-    this.worldIndicatorsContainer.pivot.copyFrom(cw.pivot);
+    for (const c of [this.worldIndicatorsContainer, this.floorGlowContainer]) {
+      c.position.copyFrom(cw.position);
+      c.scale.copyFrom(cw.scale);
+      c.pivot.copyFrom(cw.pivot);
+    }
 
     // Death fade: fade out world sprites, playerDeathContainer stays at alpha=1
     if (this._deathFading) {
@@ -458,6 +480,7 @@ export class ShadowSystem {
       this._normalMappedObjectsSprite.alpha = alpha;
       if (this._water) this._water.mesh.fade = alpha;
       this.worldIndicatorsContainer.alpha = alpha;
+      this.floorGlowContainer.alpha = alpha;
     }
 
     // Prende in prestito un container del mondo nel container della camera, lo disegna e lo restituisce.
@@ -703,6 +726,18 @@ export class ShadowSystem {
     // Clear to transparent — non-object pixels stay alpha=0, showing ground through.
     renderer.render({ container: this._emptyContainer, target: this._normalMappedObjectsRT, clear: true });
 
+    // 5c. Luce propria → _objectsGlowRT, sommata alle luci: prima di loro, come il riflesso del pavimento (passata 3).
+    if (this.objectGlows.size > 0) {
+      this._swapToGlow(this._objectsNormalContainer);
+      try {
+        renderWithCamSortable(this._objectsNormalContainer, this._objectsGlowRT, true);
+      } finally {
+        this._restoreFromSwap(this._glowSaved);
+      }
+      if (this.objectGlowMask.children.length > 0) renderWithCam(this.objectGlowMask, this._objectsGlowRT, false);
+      renderer.render({ container: this._objectsGlowSprite, target: this._normalMappedObjectsRT, clear: false });
+    }
+
     this._objectsLights.begin();
     const nextObjectsMesh = () => {
       const mesh = this._objectsLights.next();
@@ -908,6 +943,8 @@ export class ShadowSystem {
     this._objectsNormalRT.destroy();
     this._normalMappedObjectsRT.destroy();
     this._objectsSpecularRT.destroy();
+    this._objectsGlowSprite.destroy();
+    this._objectsGlowRT.destroy();
     this._lightmap.destroy();
     this._footRT.destroy();
     if (this._water) {
@@ -934,6 +971,9 @@ export class ShadowSystem {
     this.playerDeathContainer.destroy({ children: true });
     // La neve la crea e la distrugge gamebootstrap: qui si toglie solo il contenitore.
     this.worldIndicatorsContainer.destroy();
+    this.objectGlows.clear();
+    this.floorGlowContainer.destroy({ children: true });
+    this.objectGlowMask.destroy({ children: true });
   }
 
   // -------------------------------------------------------------------------
@@ -964,6 +1004,17 @@ export class ShadowSystem {
       const spec = texture ? this._objectSpeculars.get(texture) : undefined;
       if (spec) (child as Sprite).texture = spec;
       else child.tint = 0x000000;
+    }
+  }
+
+  /** Come `_swapToSpecular`, con la luce propria di ognuno. */
+  private _swapToGlow(container: Container): void {
+    for (const child of container.children) {
+      const texture = child instanceof Sprite ? child.texture : null;
+      this._glowSaved.push({ child, texture, tint: child.tint });
+      const glow = this.objectGlows.get(child);
+      if (glow && texture) (child as Sprite).texture = glow.texture;
+      child.tint = glow ? glow.tint : 0x000000;
     }
   }
 

@@ -12,13 +12,14 @@ Sorgenti: grafica/<tipo>/<nome>.png, pixel art a misura nativa. Due grane durant
   128 unità).
 Un asset rifatto si sposta da `pixel` a `fine`, non si copia: con lo stesso nome nei due atlas il gioco
 prenderebbe quello vecchio e il level editor quello nuovo, e il generatore del manifest ferma la build.
-Il nome del tipo è di sole lettere minuscole: il generatore del manifest scarta gli altri.
+La grana `fine` sta in due fogli, perché in uno solo supera 4096×4096: `ambientazioni` ha le cartelle Grounds/ambientazioneN, `fine`
+tutto il resto. Il nome di un foglio è di sole lettere minuscole: il generatore del manifest si ferma sugli altri.
 Il nome del frame è il percorso senza .png. Immagini con gli stessi pixel finiscono nello stesso rettangolo, per
 risparmiare spazio.
 
-Scrive public/assets/images/spriteSheets/<tipo>-<hash del contenuto>.png/.json e poi toglie gli atlas
-precedenti dello stesso tipo: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio
-accanto a un JSON nuovo. meta.sorgenti è l'hash delle sorgenti, che il generatore del manifest
+Scrive public/assets/images/spriteSheets/<foglio>-<hash del contenuto>.png/.json e poi toglie gli atlas
+precedenti dello stesso foglio: un nome nuovo a ogni cambio evita che il browser tenga in cache un PNG vecchio
+accanto a un JSON nuovo. meta.cartella è la grana, meta.sorgenti l'hash di tutte le sue sorgenti, che il generatore del manifest
 ricalcola: se non coincide, la build si ferma.
 """
 import hashlib
@@ -31,6 +32,8 @@ QUI = Path(__file__).resolve().parent
 GRAFICA = QUI.parent / "grafica"
 USCITA = QUI.parent / "public" / "assets" / "images" / "spriteSheets"
 SCALE = {"pixel": "0.25", "fine": "0.375"}
+# foglio → la grana da cui prende gli sprite
+FOGLI = {"pixel": "pixel", "fine": "fine", "ambientazioni": "fine"}
 LARGHEZZE = (512, 1024, 2048, 4096)
 
 
@@ -72,18 +75,26 @@ def estrudi(atlas: Image.Image, im: Image.Image, x: int, y: int) -> None:
         atlas.putpixel((x + ax, y + ay), im.getpixel((cx, cy)))
 
 
-def impacchetta(tipo: str) -> None:
+def foglio_di(tipo: str, nome: str) -> str:
+    return "ambientazioni" if tipo == "fine" and nome.startswith("Grounds/ambientazione") else tipo
+
+
+def impacchetta(foglio: str) -> None:
+    tipo = FOGLI[foglio]
     cartella = GRAFICA / tipo
     nomi: dict[str, int] = {}
     immagini: list[Image.Image] = []
     indice: dict[bytes, int] = {}
     for f in sorted(cartella.rglob("*.png")):
+        nome = f.relative_to(cartella).with_suffix("").as_posix()
+        if foglio_di(tipo, nome) != foglio:
+            continue
         im = Image.open(f).convert("RGBA")
         chiave = f"{im.width}x{im.height}".encode() + im.tobytes()
         if chiave not in indice:
             indice[chiave] = len(immagini)
             immagini.append(im)
-        nomi[f.relative_to(cartella).with_suffix("").as_posix()] = indice[chiave]
+        nomi[nome] = indice[chiave]
 
     misure = [im.size for im in immagini]
     for larghezza in LARGHEZZE:
@@ -92,7 +103,7 @@ def impacchetta(tipo: str) -> None:
             break
     else:
         # Oltre 4096 molte GPU (mobile, integrate) non caricano la texture: gli sprite sparirebbero in silenzio.
-        raise SystemExit(f"{tipo}: gli sprite non stanno in un atlas 4096×4096, serve un secondo foglio.")
+        raise SystemExit(f"{foglio}: gli sprite non stanno in un atlas 4096×4096, serve un altro foglio in FOGLI.")
     # Lati potenze di 2: le coordinate UV dei bordi dei texel restano frazioni binarie esatte, e il
     # campionamento nearest non decide a caso fra due texel quando un bordo cade sul centro di un pixel.
     altezza = 1 << max(0, altezza - 1).bit_length()
@@ -101,7 +112,7 @@ def impacchetta(tipo: str) -> None:
         estrudi(atlas, im, x, y)
 
     sorgenti = hash_sorgenti(cartella)
-    provvisorio = USCITA / f"{tipo}.png"
+    provvisorio = USCITA / f"{foglio}.png"
     atlas.save(provvisorio, optimize=True)
     frames = {}
     for nome, i in sorted(nomi.items()):
@@ -115,13 +126,13 @@ def impacchetta(tipo: str) -> None:
         }
     # Il nome prende l'hash del contenuto: cambia appena cambia un pixel o la disposizione dell'atlas.
     contenuto = hashlib.sha256(provvisorio.read_bytes() + json.dumps(frames).encode() + SCALE[tipo].encode()).hexdigest()
-    nome_file = f"{tipo}-{contenuto[:10]}"
+    nome_file = f"{foglio}-{contenuto[:10]}"
     provvisorio.rename(USCITA / f"{nome_file}.png")
     meta = {"image": f"{nome_file}.png", "format": "RGBA8888", "size": {"w": larghezza, "h": altezza},
-            "scale": SCALE[tipo], "sorgenti": sorgenti}
+            "scale": SCALE[tipo], "cartella": tipo, "sorgenti": sorgenti}
     (USCITA / f"{nome_file}.json").write_text(json.dumps({"frames": frames, "meta": meta}, separators=(",", ":")) + "\n")
-    # I vecchi atlas di questo tipo si tolgono solo ora che il nuovo è scritto: un errore lascia quello vecchio.
-    for vecchio in [*USCITA.glob(f"{tipo}-*.png"), *USCITA.glob(f"{tipo}-*.json")]:
+    # I vecchi atlas di questo foglio si tolgono solo ora che il nuovo è scritto: un errore lascia quello vecchio.
+    for vecchio in [*USCITA.glob(f"{foglio}-*.png"), *USCITA.glob(f"{foglio}-*.json")]:
         if vecchio.stem != nome_file:
             vecchio.unlink()
     print(f"{nome_file}: {len(nomi)} nomi, {len(immagini)} immagini, {larghezza}×{altezza}")
@@ -129,5 +140,5 @@ def impacchetta(tipo: str) -> None:
 
 if __name__ == "__main__":
     USCITA.mkdir(parents=True, exist_ok=True)
-    for tipo in SCALE:
-        impacchetta(tipo)
+    for foglio in FOGLI:
+        impacchetta(foglio)

@@ -1803,6 +1803,214 @@ A7_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three
                "and pixel size as the second image. " + VOLUME + GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
 
 
+# Il Ventre del Padre (ambientazione 8): il castello è un corpo che vive dei bambini murati nelle sue colonne. Le vene di piombo sono del Padre,
+# fredde e livide; il caldo è solo dei bambini. Niente rosso acceso, che è del muro fragile. I bambini sono di pietra, vestiti, col
+# cappuccio del rito: macabro, mai sangue.
+A8_CARNE = ("smooth dull wine-brown STONE that looks like the inside of a living body: soft swollen folds, polished like skin, warm dark "
+            "mauve-brown, matt, never bright red")
+# Le tinte unite sembravano «arcade» (Francesco, 27/12/2026): la carne ha fibre, pori, lividi, pieghe che scendono nel nero.
+A8_REALE = ("old STONE that has become living FLESH, painted realistically with a lot of fine detail and a wide range of tones: bundles of tight muscle "
+            "fibres that run in different directions, deep wrinkled creases that fall into near black, thin pale tendons, pores and small pits, "
+            "colors that keep changing from place to place: dark oxblood, dusty mauve, bruised violet, greyish dead patches, a few ochre stains. "
+            "Desaturated and dark, like an old master painting, never flat, never one single color, never bright red")
+A8_PAVIMENTI = {
+    "fibre": "the floor of a huge body: " + A8_REALE + ". Low wide swellings and hollows give it relief, trodden smooth and paler on top, and a few "
+             "cracks show that it is still stone",
+    "mani": "the floor of a huge body: " + A8_REALE + ". Low wide swellings give it relief; and here and there, scattered, from BELOW the skin a "
+            "few small child HANDS with spread fingers and one small FACE with closed eyes faintly press up against it, stretched over by the "
+            "skin, no color of their own, barely emerging, noticed only at a second look",
+}
+
+
+def prompt_pavimento_ventre(nome: str) -> str:
+    return ("Pixel art texture for a dark top-down adventure game, seen from straight above: " + A8_PAVIMENTI[nome] + ". No veins, no blood, no "
+            "organs, no holes, no objects. It fills the whole image edge to edge, with no border, no frame, no vignette, evenly lit from above with "
+            "real depth: every crease has a shaded and a lit side, no reflections, no light gradient across the image. The texture is TILEABLE: "
+            "what leaves the right edge comes back on the left edge, what leaves the bottom comes back on top. VERY FINE pixel art, drawn exactly "
+            "as if the whole image were only 288 pixels wide and 288 pixels tall. No outline, no dithering, no anti-aliasing, no blur, no text.")
+
+
+A8_MATERIALI = {
+    "carne": "one single slab of " + A8_CARNE + ", with a few very soft shallow folds and slightly paler worn patches. No veins, no joints, "
+             "no cracks, no blood, no holes",
+    "vene": "one single slab of " + A8_CARNE + ", and under its surface a net of raised VEINS of dull blue-grey LEAD, branching like the veins on "
+            "the back of an old hand: one thick vein and four or five thinner ones that split off it. No blood, no cracks, no holes",
+    "osso": "one single slab of old STONE that looks like BONE: dusty grey-ivory, dark in its fine pores, worn smooth. No joints, no edges, no cracks",
+}
+A8_MURI = {
+    "costole": "made of " + A8_CARNE + ", held by FOUR thick vertical curved RIBS of dusty grey-ivory bone-like stone, evenly spaced, that rise from the "
+               "foot of the wall and bend forward under the top band like the ribs of a huge chest; between the ribs the stone skin sinks "
+               "back into shadow, crossed by a few thin raised blue-grey LEAD veins",
+    "vene": "made of " + A8_CARNE + " in big soft vertical folds, like a throat, with no straight line anywhere; over the folds climb raised VEINS of dull "
+            "blue-grey LEAD, one thick trunk rising from the foot of the wall and splitting into four or five branches towards the top",
+}
+
+
+A8_MURI |= {
+    "costole-reali": "made of " + A8_REALE + "; it is held by FOUR thick vertical curved RIBS of old bone, evenly spaced, that rise from the foot of the "
+                     "wall and bend forward under the top band like the ribs of a huge chest: the bone is cracked, stained, porous, yellow-grey with dark "
+                     "brown in its cracks, and thin wet membranes stretch from the ribs to the flesh; between the ribs the flesh sinks back into deep "
+                     "shadow, its fibres pulled tight, crossed by a few thin raised blue-grey LEAD veins",
+    "vene-reali": "made of " + A8_REALE + ", in big heavy hanging folds like the inside of a throat, with no straight line anywhere; over the folds climb "
+                  "raised knotted VEINS of dull blue-grey LEAD, half sunk in the flesh, one thick trunk rising from the foot of the wall and splitting "
+                  "into four or five branches towards the top, each with a dark line of shadow beside it",
+}
+
+
+def prompt_muro_ventre(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of a stone wall of an old "
+            "castle, with a dark band on top (the top of the wall seen from above). Redraw it as a piece of the wall of the deepest place "
+            "under the same castle, called the FATHER'S BELLY, " + A8_MURI[nome] + ". Macabre and solemn, never gory: no blood, no organs, no teeth. Few "
+            "big shapes, easy to read in the dark. Nothing glows. The dark band on top stays in the same place and just as tall. " + VOLUME +
+            "Keep EXACTLY the size and the position of the piece. The piece repeats side by side with itself: what leaves its right edge "
+            "comes back on its left edge. " + GRANA_72)
+
+
+# Tre modi di murare un bambino, da confrontare nel gioco: lo stesso bambino addormentato, sul muro e in una colonna.
+A8_BAMBINI = {
+    "membrana": "a CHILD walled up INSIDE, pressing outwards from behind the stone skin as if it were a stretched membrane: the big round face, with closed "
+                "eye hollows, small nose and open mouth, and TWO small open HANDS with spread fingers beside it, all bulging in strong relief under "
+                "the taut smooth skin, which stretches in tight folds between the face and the hands. The skin is unbroken: we never see the "
+                "child, only his shape pushing from the other side",
+    "fuso": "a small CHILD grown INTO the stone, half swallowed by it: his big pale head with closed eyes, asleep, in the raised HOOD of a faded green "
+            "jacket, one shoulder and one arm in its sleeve hanging out, small open hand; everything else has already become part of the wall. "
+            "He is turning into dusty grey stone, and blue-grey lead VEINS run from the wall over his cheek, his sleeve and his hand, holding him "
+            "like roots",
+    "controluce": "a big smooth oval BLISTER of thin translucent stone skin, the color of dark amber and old rose, like a hand held in front of a lamp, and "
+                  "curled up INSIDE it the clear dark SILHOUETTE of a small hooded child, knees drawn up, head bowed, and ONE small hand with spread "
+                  "fingers resting flat against the inside of the skin, darker and sharper than the rest because it touches it. Thin veins cross "
+                  "the blister",
+}
+A8_TONO = "Macabre, sad and unsettling, never gory: no blood, no wounds, no bones of the child, no teeth. The child is fully dressed. "
+
+
+def prompt_bambino_nel_muro(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of the wall of the deepest place "
+            "under an old castle, the Father's Belly: a dark band on top (the top of the wall seen from above), stone like the inside of a body, "
+            "bone-like stone ribs, lead veins. Draw the SAME piece with " + A8_BAMBINI[nome] + ". He is exactly centered between two ribs that open wide "
+            "to make room for him, and he is BIG: he fills the whole height of the wall face and at least half of its width, the head alone a "
+            "third of the piece wide, so he is understood at a glance in the dark. " + A8_TONO + "Nothing glows. " + VOLUME +
+            "Keep EXACTLY the dark top band, the size and the position of the piece, and keep everything unchanged near the left and right edges, so "
+            "pieces join side by side. " + GRANA_72)
+
+
+def prompt_colonna(nome: str) -> str:
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view: one single free-standing thick COLUMN that holds up "
+            "the castle, in the deepest place under it, the Father's Belly. It is made of the same materials as the wall in the reference image: dull "
+            "wine-brown stone like living flesh, bone-like grey-ivory ribs that climb around it, blue-grey lead veins that rise from its wide foot. "
+            "A broad round capital seen slightly from above on top. The WHOLE front of the shaft, from the capital to the foot, is " + A8_BAMBINI[nome] + ". He is "
+            "HUGE compared to the column: he fills all of its shaft, his head alone is three quarters as wide as the column, so he is "
+            "understood at a glance in the dark. The column is swollen around him. " + A8_TONO + "Nothing glows. Nothing behind it, "
+            "no floor, no shadow on the ground. The column is squat and massive, only one and a half times taller than wide, centered, and fills the image height. " + VOLUME +
+            "VERY FINE pixel art, drawn exactly as if the image were only 100 pixels tall, then scaled up 10 times: every pixel a perfect square of "
+            "one flat color. NO black outline: edges are a darker shade of their own color. No gradients, no dithering, no anti-aliasing, no blur, "
+            "no text, fully transparent background.")
+
+
+# Lo stesso pezzo col bambino sveglio: l'ultima posa del risveglio, che Retro Diffusion disegna con pochi colori.
+A8_SVEGLI = {
+    "fuso": ("20261227-104257-2.png", "the child is AWAKE: his eyes are wide OPEN, two big pale shining eyes with dark pupils looking straight at "
+             "the viewer, frightened; his mouth is a little open; and his arm is lifted, the open HAND with spread fingers reaching out towards the "
+             "viewer in front of his chest, asking for help. Same hood, same face, same clothes, same veins"),
+    "controluce": ("20261227-104301-1.png", "the child inside the blister has turned to face the viewer: a clear dark hooded silhouette from the "
+                   "front, head and shoulders close to the skin, BOTH small open hands with spread fingers pressed flat against the inside of the skin at "
+                   "the two sides of his head, almost black and very sharp; two faint pale eyes shine under the hood; the skin around him is brighter amber"),
+}
+
+
+def muro_ventre() -> Image.Image:
+    return grezza_scelta("a8-muro-costole", "20261227-104148-1.png")()
+
+
+def muro_ventre_reale() -> Image.Image:
+    return grezza_scelta("a8-muro-costole-reali", "20261227-111008-2.png")()
+
+
+# L'ingresso è una cassa toracica che si richiude alle spalle di Mark; l'uscita due battenti di piombo quasi neri, perché catene di
+# ruggine e lucchetto d'ottone ci si leggano sopra.
+A8_PORTE = {
+    "wall_ingresso_closed": "between the jambs, a double gate made of BONE, CLOSED: each of the two leaves is a row of FIVE thick curved horizontal RIBS, "
+                            "one above the other, that start from the jamb and meet in the middle with those of the other leaf like interlaced "
+                            "fingers; the bone is old, cracked, yellow-grey; through the gaps between the ribs only pure black #000000 darkness",
+    "wall_uscita_closed": "between the jambs, a heavy solemn double door of nearly BLACK dull LEAD plates, CLOSED, meeting in the middle, each leaf cast in "
+                          "one piece with two raised horizontal bands, dented, with old runs of molten lead at its foot, plain and dark, no "
+                          "handle, no lock, no chain, no gaps",
+}
+
+
+def prompt_porta_ventre(nome: str) -> str:
+    return ("Pixel art wall piece for a dark top-down adventure game in three-quarter view, in the deepest place under an old castle, which is "
+            "alive: a great doorway in the wall, like a THROAT. Keep EXACTLY the silhouette, size and position of the first image, which is only "
+            "the shape to keep: the two jambs, the arch on top, the doorway between them. The two jambs and the arch are two huge old curved "
+            "RIB bones, cracked, stained, porous, yellow-grey, that rise from the floor and join over the doorway, wrapped at their sides by "
+            + A8_REALE + "; " + A8_PORTE[nome] + ". No faces, no hands, no skulls, no blood, no light. The bone and the flesh like the wall of "
+            "the second image. " + VOLUME + GRANA_72)
+
+
+A8_PORTA_APERTA = ("The image shows a doorway with a closed double door between two huge rib bones. Draw the SAME piece with the SAME door, but its "
+                   "two leaves wide OPEN, swung back flat against the jambs, each leaf seen at a steep angle so it looks very narrow, and through "
+                   "the opening only pure black darkness, down to the bottom of the opening. Jambs, arch, flesh, colors, size, position and "
+                   "pixel size exactly as in the image. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text, flat pure "
+                   "magenta #FF00FF outside the piece.")
+
+# Il muro fragile: una cicatrice, chiusa male, dietro cui arde qualcosa. Il segno, uguale ovunque, è la luce nelle crepe.
+A8_FRAGILE = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the image shows a piece of a wall in the deepest place "
+              "under an old castle, which is alive: a dark band on top (the top of the wall seen from above), old rib bones, wine-brown stone "
+              "flesh. Draw the SAME piece with its middle part torn open long ago and closed badly: the two ends stay EXACTLY as they are (each "
+              "one sixth of the width), and between them there are NO ribs, only a thin crust of dead, dry, ash-grey stone skin, a big SCAR from "
+              "the top band down to the foot, sagging, broken like dry mud into a dozen big crooked plates; the gaps between the plates are "
+              "open CRACKS that GLOW hot orange-red from embers inside the wall. No bricks, no iron, no rivets, no metal. " + VOLUME +
+              "Keep EXACTLY the dark top band, the size and the position of the piece, and keep everything unchanged near the left and right "
+              "edges, so pieces join side by side. " + GRANA_72)
+
+A8_OGGETTI = {
+    # la lucina: tre braccia di bambini che dal pavimento reggono il fuoco
+    "lucina": ("THREE thin stone ARMS of children, rising straight up from a small swollen knot of wine-brown stone flesh on the floor, twisted around each "
+               "other like a stem, with torn cloth sleeves, and on top their open HANDS hold up together a small shallow bowl of dull dark "
+               "LEAD in which a big open FIRE burns, bright warm amber and yellow, never red; tall and narrow, as tall as a child",
+               "HALF", "height"),
+    "lanterna": ("a small wall SCONCE: a round lump of wine-brown stone flesh on the left, and out of it, going to the right, a child's thin pale "
+                 "grey stone forearm in a torn sleeve, whose HAND holds upright one short thick ivory candle with a big bright warm "
+                 "orange-yellow flame. No metal, no glass", "A QUARTER", "height"),
+    # a terra, ci si cammina sopra
+    "terra-sedia": ("one big heavy old high-backed wooden ARMCHAIR of a father, dark carved oak with a worn leather seat, EMPTY, tipped over and lying on "
+                    "its back on the floor, and thin blue-grey LEAD veins have grown over its legs and hold it down; seen from above at "
+                    "three-quarter view, much wider than tall", "TWO THIRDS", "width"),
+    "terra-soldatini": ("five old toy LEAD SOLDIERS of a child, big, simple, dull blue-grey lead with faint traces of worn paint, lying in a "
+                        "heap on the floor, half melted together into one puddle of lead, only ONE still standing upright, alone; seen "
+                        "from above at three-quarter view, much wider than tall", "TWO THIRDS", "width"),
+}
+
+
+def prompt_oggetto_ventre(nome: str) -> str:
+    cosa, largo, lato = A8_OGGETTI[nome]
+    return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, in the deepest place under an old castle, "
+            "the Father's Belly, where stone has become living flesh: " + cosa + ". " + A8_TONO +
+            OGGETTO_FORGIA.replace("a wall of the same forge: soot-blackened brick and dark wrought iron",
+                                   "a wall of the same place: wine-brown stone flesh, old yellow-grey rib bones and blue-grey lead veins")
+            .format(largo=largo, lato=lato))
+
+
+# Il bambino della colonna, sveglio: come nei muri, l'animazione parte da qui e si legge al contrario.
+A8_COLONNE_SVEGLIE = {
+    "fuso": ("20261227-105125-2.png", "the child is AWAKE: his head is up, his eyes wide OPEN, two big pale shining eyes with dark pupils looking straight at the "
+             "viewer, frightened, the mouth a little open, and his arm is lifted, the open HAND with spread fingers reaching out towards the "
+             "viewer in front of his chest"),
+    "controluce": ("20261227-105128-2.png", "the child inside the blister has turned to face the viewer: a clear dark hooded silhouette from the front, close to the skin, BOTH "
+                   "small open hands with spread fingers pressed flat against the inside of the skin at the two sides of his head, almost "
+                   "black and very sharp, two faint pale eyes under the hood; the skin around him is brighter glowing amber"),
+}
+
+
+A8_PILASTRO = ("Pixel art wall piece for a dark top-down adventure game in three-quarter view: the first image is only the shape to keep, a narrow "
+               "square pillar. Redraw it with EXACTLY the same silhouette, size and position as a PILLAR of dusty grey-ivory bone-like stone, "
+               "like a thick vertebra or the root of a rib, standing between the ribs of the wall of the second image: the same dark band on top "
+               "as the wall, just as tall; under it the bone is swollen and knotted, then a smooth shaft with one deep shaded groove, "
+               "and one raised blue-grey LEAD vein that climbs around it; at the foot it widens and sinks into wine-brown stone like flesh. "
+               "Sober, few big shapes, no faces, no skulls, no blood. Same colors and pixel size as the second image. " + VOLUME +
+               GRANA_72.replace("72 pixels wide and 72", "30 pixels wide and 72"))
+
+
 def prompt_oggetto_forgia(nome: str) -> str:
     cosa, largo, lato = A5_OGGETTI[nome]
     return ("Pixel art game object for a dark top-down adventure game in three-quarter top-down view, inside the forge of an "
@@ -2139,6 +2347,29 @@ ASSET = {
         "else stays identical. No outline, no gradients, no dithering, no anti-aliasing, no blur, no text; what is flat pure magenta "
         "#FF00FF stays flat pure magenta.", "1024x1024", [grezza_scelta("a7-speciale-spegnitoio", "20261226-093137-2.png")]),
     "a7-pilastro": (A7_PILASTRO, "1024x1024", [sagoma_pilastro, muro_cera]),
+    **{f"a8-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A8_MATERIALI.items()},
+    **{f"a8-muro-{n}": (prompt_muro_ventre(n), "1024x1024",
+                        [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
+       for n in A8_MURI},
+    **{f"a8-porta-{n}": (prompt_porta_ventre(n), "1024x1024", [pezzo_pixel_72(n), muro_ventre_reale]) for n in A8_PORTE},
+    **{f"a8-porta-wall_{porta}_open": (A8_PORTA_APERTA, "1024x1024", [grezza_scelta(f"a8-porta-wall_{porta}_closed", scelta)])
+       for porta, scelta in (("ingresso", "20261227-112538-3.png"), ("uscita", "20261227-112534-2.png"))},
+    "a8-fragile": (A8_FRAGILE, "1024x1024", [muro_ventre_reale]),
+    **{f"a8-oggetto-{n}": (prompt_oggetto_ventre(n), "1024x1024", [muro_ventre_reale]) for n in A8_OGGETTI},
+    **{f"a8-colonna-sveglia-{n}": (
+        "Redraw this pixel art column EXACTLY as it is, same shape, size, position, colors and pixel size, with one single change: " + cosa + ". " +
+        A8_TONO + "Capital, foot, ribs and veins stay identical. No outline, no gradients, no dithering, no anti-aliasing, no blur, no "
+        "text, fully transparent background.", "1024x1024", [grezza_scelta(f"a8-colonna-{n}", scelta)])
+       for n, (scelta, cosa) in A8_COLONNE_SVEGLIE.items()},
+    **{f"a8-sveglio-{n}": (
+        "Redraw this pixel art image EXACTLY as it is, same shape, size, position, colors and pixel size, with one single change: " + cosa + ". "
+        + A8_TONO + "The ribs, the dark band on top, the wall and everything near the left and right edges stay identical. No outline, no "
+        "gradients, no dithering, no anti-aliasing, no blur, no text; what is flat pure magenta #FF00FF stays flat pure magenta.",
+        "1024x1024", [grezza_scelta(f"a8-prova-{n}", scelta)]) for n, (scelta, cosa) in A8_SVEGLI.items()},
+    "a8-pilastro": (A8_PILASTRO, "1024x1024", [sagoma_pilastro, muro_ventre]),
+    **{f"a8-pavimento-{n}": (prompt_pavimento_ventre(n), "1024x1024", []) for n in A8_PAVIMENTI},
+    **{f"a8-prova-{n}": (prompt_bambino_nel_muro(n), "1024x1024", [muro_ventre]) for n in A8_BAMBINI},
+    **{f"a8-colonna-{n}": (prompt_colonna(n), "1024x1536", [muro_ventre]) for n in A8_BAMBINI},
     **{f"a5-materiale-{k}": (A5_MATERIALE.format(cosa=v), "1024x1024", []) for k, v in A5_MATERIALI.items()},
     **{f"a5-muro-{n}": (prompt_muro_forgia(n), "1024x1024",
                         [rifatto("Grounds/ambientazione3/RandomWalls/wall_horizontal_2", sfondo=MAGENTA)])
@@ -2252,7 +2483,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo negli interni (dall'atrio in poi), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|a8-(materiale|pavimento|muro|speciale|pilastro|porta|arredo|prova|sveglio|fragile)|trappola|menu-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:
