@@ -6,7 +6,7 @@ import type { GameGrid } from "../grid/GameGrid";
 import { WallFixed } from "../grid/WallFixed";
 import { zForWall, zForOnWall } from "../grid/ZIndexCalculator";
 import { MarkLight } from "../lighting/MarkLight";
-import { segnaMuro, segnaPiede } from "../lighting/piedi";
+import { segnaPiede } from "../lighting/piedi";
 import type { ShadowSystem } from "../lighting/ShadowSystem";
 import { createNormalTwin } from "../objects/normalTwin";
 import { cellsInSight } from "./cellsInSight";
@@ -119,7 +119,6 @@ export class WallCandles {
         flame.zIndex = z;
         segnaPiede(flame, r.y + r.height / 2);
         const flameNormal = createNormalTwin(flame, this._flameNormals[0]!, _grid.objectsNormalContainer);
-        segnaMuro({ x: wall.centerPosition.x, y: wall.centerPosition.y - CELL_SIZE / 2 }, flame, flameNormal);
         // Tolte dalla scena finché sono spente: ogni passata scorre tutti gli sprite, anche quelli invisibili.
         flameNormal.removeFromParent();
         return { x: flame.x, y: flame.y, flame, flameNormal, heat: 0, waitMs: 0, frameMs: Math.random() * 1000 };

@@ -23,8 +23,8 @@ void main(void) {
 let programs: ReturnType<typeof screenPrograms> | null = null;
 
 /**
- * La luce propria degli oggetti, sommata senza la sua alfa: quella la scrive la luce di fondo. Con l'alfa un muro aperto attorno a
- * Mark lasciava sul pavimento un velo nero.
+ * La luce propria degli oggetti, sommata senza la sua alfa: quella la scrive la luce di fondo. Con l'alfa un pixel
+ * semitrasparente (i veli della massa, chi svanisce) diventava più nero.
  */
 export class OwnLightMesh extends ScreenMesh {
   constructor(glowRT: RenderTexture) {

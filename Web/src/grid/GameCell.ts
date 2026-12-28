@@ -1,7 +1,7 @@
 import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { CellRelativePosition } from "./CellRelativePosition";
 import { LinkDirection, PillarPositions, WallTypes, isFragileWall } from "./enums";
-import { segnaMuro, segnaPiede } from "../lighting/piedi";
+import { segnaPiede } from "../lighting/piedi";
 import type { CellData } from "./GridTypes";
 import type { IWall } from "./IWall";
 import type { LevelConfig } from "./LevelConfig";
@@ -254,10 +254,11 @@ export class GameCell {
     this._groundContainer = groundContainer;
     if (this.groundSprite) {
       if (this.groundSprite.zIndex >= 1) {
-        objectsContainer.addChild(this.groundSprite, ...this._massFadeSprites);
-        const normals = this.groundNormalSprite ? [this.groundNormalSprite, ...this._massNormalSlices] : this._massNormalSlices;
-        if (normals.length > 0) objectsNormalContainer.addChild(...normals);
-        segnaMuro({ x: this.centerX, y: this.centerY - CELL_SIZE }, this.groundSprite, ...this._massFadeSprites, ...normals);
+        objectsContainer.addChild(this.groundSprite);
+        for (const s of this._massFadeSprites) objectsContainer.addChild(s);
+        if (this.groundNormalSprite)
+          objectsNormalContainer.addChild(this.groundNormalSprite);
+        for (const s of this._massNormalSlices) objectsNormalContainer.addChild(s);
       } else {
         groundContainer.addChild(this.groundSprite);
         if (this.groundNormalSprite)
