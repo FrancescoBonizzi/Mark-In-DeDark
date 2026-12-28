@@ -1,4 +1,4 @@
-import type { Container, PointData, Texture } from "pixi.js";
+import type { Container, Texture } from "pixi.js";
 
 /**
  * Dove poggia sul pavimento ogni sprite del mondo, in unità di mondo (y). La luce di una sorgente arriva a uno sprite
@@ -42,18 +42,6 @@ export function segnaRiflesso(sprite: Container, texture: Texture): void {
 
 export function riflessoDi(sprite: Container): Texture | undefined {
   return riflessi.get(sprite);
-}
-
-/** Muri, massa e ciò che ci sta appeso, ognuno con la sua normal: si aprono attorno a Mark quando gli passano davanti (`ShadowSystem`). */
-const muri = new WeakMap<Container, PointData>();
-
-/** `coperto`: il centro, in unità di mondo, del pavimento a nord che il pezzo nasconde. Il muro si apre solo se lì si cammina. */
-export function segnaMuro(coperto: PointData, ...sprites: Container[]): void {
-  for (const s of sprites) muri.set(s, coperto);
-}
-
-export function copertoDaMuro(sprite: Container): PointData | undefined {
-  return muri.get(sprite);
 }
 
 export function piedeDi(sprite: Container): Piede | undefined {

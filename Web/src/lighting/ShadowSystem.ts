@@ -24,7 +24,6 @@ import { PolishMesh } from "./PolishMesh";
 import { sagomaDi } from "./sagome";
 import { shineSunOn } from "./Sunlight";
 import { RIPPLE_SECONDS, WaterMesh } from "./WaterMesh";
-import { WallsInFront } from "./WallsInFront";
 
 /** Quanto la faccia di un muro finisce sotto il suo piede (metà della sua sagoma d'ombra), in unità di mondo: lì comincia il riflesso. */
 export const WALL_BASE = 40;
@@ -222,8 +221,6 @@ export class ShadowSystem {
   /** I fuochi che fanno tremare l'aria sopra di loro, in coordinate di mondo. */
   heatSources: readonly { x: number; y: number }[] = [];
   private _heat: HeatMesh | null = null;
-  /** I muri che passano davanti a Mark, da bucare attorno a lui. */
-  private readonly _wallsInFront = new WallsInFront();
   /** Splende il sole: una luce in più su pavimento e oggetti. */
   isDaylight = false;
   /** I cerchi nell'acqua, in coordinate di mondo. */
@@ -446,12 +443,6 @@ export class ShadowSystem {
     }
   }
 
-  /** I muri davanti a questo sprite si aprono attorno a lui, dove coprono pavimento. */
-  openWallsAround(mark: Sprite, isFloor: (x: number, y: number) => boolean): void {
-    this._wallsInFront.mark = mark;
-    this._wallsInFront.isFloor = isFloor;
-  }
-
   /**
    * Starts fading out the world rendering (ground + lightmap + objects sprites) over `durationMs`.
    * `playerDeathContainer` (above the fading layer) is NOT faded — it stays fully visible.
@@ -543,10 +534,6 @@ export class ShadowSystem {
     // Same but with sortableChildren=true (for objects passes).
     const renderWithCamSortable = (child: Container, target: RenderTexture, clear: boolean) =>
       renderBorrowed(this._camSortableContainer, child, target, clear);
-    // Oggetti e normal, coi muri davanti a Mark bucati attorno a lui.
-    this._wallsInFront.follow(this._objectsContainer, this._objectsNormalContainer);
-    const renderObjects = (child: Container, target: RenderTexture, clear: boolean, isHardEdged = false) =>
-      this._wallsInFront.render(renderer, cw, child, target, clear, isHardEdged, renderWithCamSortable);
 
     // ------------------------------------------------------------------
     // 1. Ground base → _groundRT (opaque black background)
@@ -717,7 +704,7 @@ export class ShadowSystem {
     // ------------------------------------------------------------------
     // 4. Objects base → _objectsRT
     // ------------------------------------------------------------------
-    renderObjects(this._objectsContainer, this._objectsRT, true);
+    renderWithCamSortable(this._objectsContainer, this._objectsRT, true);
 
     // ------------------------------------------------------------------
     // 4b. Piedi degli oggetti → _footRT
@@ -728,8 +715,7 @@ export class ShadowSystem {
       renderer.render({ container: this._emptyContainer, target: this._footRT, clear: true, clearColor: [0, 0, 0, 0] });
       this._swapToFoot(this._objectsContainer, cw);
       try {
-        // Il piede è un numero scritto nel colore: un bordo sfumato ne farebbe un altro.
-        renderObjects(this._objectsContainer, this._footRT, false, true);
+        renderWithCamSortable(this._objectsContainer, this._footRT, false);
       } finally {
         this._restoreFromFoot();
       }
@@ -739,7 +725,7 @@ export class ShadowSystem {
     // 5. Objects normals → _objectsNormalRT (neutral normal = 0x8080FF)
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._objectsNormalRT, clear: true, clearColor: [0x80 / 255, 0x80 / 255, 1, 1] });
-    renderObjects(this._objectsNormalContainer, this._objectsNormalRT, false);
+    renderWithCamSortable(this._objectsNormalContainer, this._objectsNormalRT, false);
 
     // ------------------------------------------------------------------
     // 5b. Objects specular → _objectsSpecularRT
@@ -751,7 +737,7 @@ export class ShadowSystem {
       renderer.render({ container: this._emptyContainer, target: this._objectsSpecularRT, clear: true, clearColor: [0, 0, 0, 1] });
       this._swapToSpecular(this._objectsNormalContainer);
       try {
-        renderObjects(this._objectsNormalContainer, this._objectsSpecularRT, false);
+        renderWithCamSortable(this._objectsNormalContainer, this._objectsSpecularRT, false);
       } finally {
         this._restoreFromSpecular();
       }
@@ -776,7 +762,7 @@ export class ShadowSystem {
     if (this.objectGlows.size > 0) {
       this._swapToGlow(this._objectsNormalContainer);
       try {
-        renderObjects(this._objectsNormalContainer, this._objectsGlowRT, true);
+        renderWithCamSortable(this._objectsNormalContainer, this._objectsGlowRT, true);
       } finally {
         this._restoreFromSwap(this._glowSaved);
       }
@@ -1017,7 +1003,6 @@ export class ShadowSystem {
     this._air?.destroy();
     this._mist?.destroy();
     this._heat?.destroy();
-    this._wallsInFront.destroy();
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
     this._maskBlurContainer.removeChildren();

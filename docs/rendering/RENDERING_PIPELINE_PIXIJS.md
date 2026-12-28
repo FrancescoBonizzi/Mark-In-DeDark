@@ -35,7 +35,6 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/smokeNoise.ts`      | Il rumore di fumo e nebbia, in WGSL e GLSL |
 | `Web/src/lighting/OwnLightMesh.ts`    | La luce propria degli oggetti, sommata senza la sua alfa (fase 5c) |
 | `Web/src/lighting/screenMesh.ts`      | La base di queste mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
-| `Web/src/lighting/WallsInFront.ts`    | I muri che si aprono attorno a Mark quando gli stanno davanti (fase 4) |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
 | `Web/src/world/WallCandles.ts`        | Le candele dei muri che si riaccendono: una luce senza ombre per muro, solo se accesa |
 | `Web/src/lighting/Hull.ts`            | Occluder rettangolare — calcola poligoni shadow per la lightmap   |
@@ -114,7 +113,6 @@ _maskScratchRT         480×270   Ombre di una luce prima della sfocatura (fase 
 _shadowMaskRTs[i]      480×270   Maschera delle ombre della luce i, sfocata: R = quanto il pavimento è in ombra
 _water.maskRT          960×540   Forma dell'acqua: alfa = quanto è fonda, colore = la luce che le arriva (solo con pozzanghere)
 _water.extraRT         960×540   Chi si specchia diverso da com'è, già capovolto (solo con pozzanghere)
-_wallsInFront: target  1920×1080 I muri davanti a Mark, bucati attorno a lui (solo se ce ne sono)
 _lightTexture          256×256   Gradient radiale bianco pre-renderizzato (statico)
 ```
 
@@ -338,19 +336,6 @@ Render _objectsContainer con camera transform → _objectsRT (clear=true)
 Pattern identico alla fase 1 ma per il layer oggetti. Il Container temporaneo usato
 per wrappare `_objectsContainer` ha `sortableChildren=true` (vedi nota nella sezione
 "Container interni").
-
-**I muri davanti a Mark** (`WallsInFront`, non di giorno). Muri, pilastri, massa e ciò che ci sta appeso sono segnati con
-`segnaMuro` (`lighting/piedi.ts`), loro e le loro normal. Quelli con lo zIndex sopra Mark che toccano il buco attorno alle
-sue gambe e coprono pavimento (`segnaMuro` dice quale) non si disegnano con gli altri; i fianchi di un corridoio restano interi:
-
-```
-1. Scena senza quei muri → RT della fase
-2. Copie di quei muri, poi il buco (blendMode='erase') → RT di appoggio
-3. RT di appoggio, poi le copie di ciò che sta davanti a loro (un mostro, un altro muro) → RT della fase
-```
-
-Si ripete da 2 solo se un muro bucato copre qualcosa di ridisegnato in 3. Vale per le fasi 4, 4b, 5, 5b e 5c; nella 4b il bordo del
-buco è netto, perché il piede è un numero scritto nel colore. Costo misurato (Mac M6, WebGL): 0,3-1,3 ms a fotogramma.
 
 ---
 

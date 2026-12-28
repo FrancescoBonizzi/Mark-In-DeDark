@@ -143,7 +143,7 @@ Gli stessi pezzi e gli stessi momenti in ogni ambientazione (`AMBIENTAZIONI.md`)
    (`src/lighting/lampLight.ts`): il colore è quello della fiamma disegnata, e `glow` lo porta anche nel bagliore a terra.
 3. Ostacoli (`Objects/object_unpassable_1..2`, `object_passable_1`, con le varianti `object_passable_2`, … scelte dalla posizione) e arredi a muro (`Objects/arredo_a_muro_1..2`)
    sotto la cartella dell'ambientazione: l'editor li sblocca quando ci sono. Gli ostacoli con `pulisci-immagini.py oggetto`, i piedi 24 righe sotto il centro come quelli di Mark; un
-   oggetto in una cella con un muro a sud resta coperto dal muro, che si apre solo attorno a Mark. Gli arredi il modello li
+   oggetto in una cella con un muro a sud resta coperto dal muro, come i piedi di Mark. Gli arredi il modello li
    disegna partendo dal muro e dal pavimento veri (`a3-arredo-…`), poi `pulisci-immagini.py arredo-atrio`: 72 di
    larghezza, al massimo 84 di altezza (la cima del muro), base sull'ultima riga. Si giudicano in una scena finta col muro e Mark accanto.
    Dove si mettono nei livelli: `LEVEL_DESIGN_GUIDELINES.md`, «Gli addobbi».

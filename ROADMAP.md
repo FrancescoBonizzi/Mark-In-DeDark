@@ -93,7 +93,8 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [x] 8 · Il Ventre del Padre, livelli 19-20 (27/12/2026): vene che battono verso la chiave, bambini nei muri e nelle colonne che si
     svegliano al passaggio di Mark, mani e volti sotto il pavimento; disegnati solo i muri speciali che i suoi livelli usano (1, 3, 5)
 - [ ] Rifare le decal venute peggio.
-- [x] I muri a sud di chi cammina coprivano le gambe di Mark e la sua cella (28/12/2026): si aprono attorno a lui.
+- [x] I muri a sud di chi cammina coprono le gambe di Mark e la sua cella: restano così. Provato ad aprirli attorno a lui
+  (28/12/2026), scartato da Francesco: i pezzi sparivano di colpo e sembrava un difetto. Il codice è nella PR #47, commit 268b57b8.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: pacchi di candele, oggetti non
   attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto
@@ -117,6 +118,6 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
 Chiesto da Francesco il 25/12/2026, da fare quando tutto il resto è finito:
 
 - [x] Rigiocare i 21 livelli guardando solo la grafica, per capire dove si può arricchire in modo sensato e furbo
-  (28/12/2026): muri che si aprono attorno a Mark, pavimenti che specchiano, aria attorno alle fiamme, fuochi del loro colore,
-  nebbia nelle celle, calore nella forgia. Provati e scartati: il fiato di Mark nella neve (sembrava fumo della candela) e l'ombra ai
+  (28/12/2026): pavimenti che specchiano, aria attorno alle fiamme, fuochi del loro colore,
+  nebbia nelle celle, calore nella forgia. Provati e scartati: i muri che si aprono attorno a Mark (sparivano di colpo), il fiato di Mark nella neve (sembrava fumo della candela) e l'ombra ai
   piedi dei muri (al buio non si vede).

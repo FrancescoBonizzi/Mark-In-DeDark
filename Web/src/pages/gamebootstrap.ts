@@ -408,11 +408,6 @@ export async function initGame(
     if (player.surroundingLight) {
       shadowSystem.addLight(player.surroundingLight);
     }
-    // Di giorno si vede tutto, e una siepe bucata sembrerebbe un difetto.
-    if (!levelCustomization.isDaylight) shadowSystem.openWallsAround(player.mainSprite, (x, y) => {
-      const cell = grid!.getCellAtPixel(x, y);
-      return cell !== null && !cell.isUnLinked;
-    });
 
     if (levelConfig.ambientazioneId === SILENT_CELLS_ID) shadowSystem.mistAround = player.mainSprite;
 
