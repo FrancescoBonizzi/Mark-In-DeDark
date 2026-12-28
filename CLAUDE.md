@@ -24,7 +24,7 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   voci e tasti (frecce, Invio, Esc); quelle da leggere (ricordi, crediti) hanno `isReading` e scorrono. Le scene
   (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`. Dopo l'ultimo livello della campagna `gameover.ts`
   mostra la fine del gioco (scena `fine`), con la musica del livello che continua (`src/world/endingMusic.ts`). Livelli finiti,
-  livelli aperti (l'ultimo è quello di «Continua») e nastrini raccolti stanno in `localStorage` (`src/services/progress.ts`), solo per
+  livelli aperti (il più lontano è quello di «Continua») e nastrini raccolti stanno in `localStorage` (`src/services/progress.ts`), solo per
   la campagna: un nastrino è livello, riga e colonna, quindi spostarlo lo fa tornare da trovare. Morto Mark non si cambia
   pagina: Invio riprova dal game over (`GameHud.showGameOver`). Una partita che non può cominciare (rete, WebGL
   spento) finisce in `src/ui/problemPage.ts`.

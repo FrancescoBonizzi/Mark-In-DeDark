@@ -2,7 +2,7 @@ import { CAMPAIGN_FOLDER } from "../assets/LevelLoader";
 import { LEVELS } from "../generatedLevelManifest";
 
 const FINISHED_KEY = "mark-livelli-finiti";
-/** I livelli aperti, dal meno al più recente: l'ultimo è quello da cui riprendere. */
+/** I livelli aperti, dal meno al più recente. */
 const OPENED_KEY = "mark-livelli-aperti";
 /** I nastrini raccolti, ognuno col suo livello e la sua cella. */
 const MEMORIES_KEY = "mark-ricordi";
@@ -41,20 +41,22 @@ export function markOpened(folder: string, levelId: number): void {
   writeList(OPENED_KEY, [...readOpened().filter((id) => id !== levelId), levelId]);
 }
 
-/** Mark è uscito da un livello: si riprende da quello dopo, e finita la campagna dal primo. */
+/** Mark è uscito da un livello: si apre quello dopo, e finita la campagna il primo. */
 export function markFinished(folder: string, levelId: number): void {
   if (folder !== CAMPAIGN_FOLDER) return;
   writeList(FINISHED_KEY, [...new Set([...readFinished(), levelId])].sort((a, b) => a - b));
   markOpened(folder, exists(levelId + 1) ? levelId + 1 : 1);
 }
 
-/** Il livello da cui riprendere: l'ultimo aperto. Chi ha salvato prima che si segnassero riparte da quello dopo l'ultimo finito. */
+/**
+ * Il livello da cui riprendere: il più lontano raggiunto, anche dopo averne rigiocato uno vecchio. Finita la campagna la discesa
+ * ricomincia, e vale l'ultimo aperto.
+ */
 export function levelToResume(): number {
+  const finished = readFinished();
   const opened = readOpened();
-  const last = opened[opened.length - 1];
-  if (last !== undefined) return last;
-  const next = Math.max(0, ...readFinished()) + 1;
-  return exists(next) ? next : 1;
+  if (finished.includes(LEVELS[LEVELS.length - 1]!.id)) return opened[opened.length - 1] ?? 1;
+  return Math.max(1, ...opened, ...finished.map((id) => id + 1).filter(exists));
 }
 
 /** I livelli di cui si può dire il nome: aperti, o subito dopo uno finito. Gli altri lo tengono nascosto. */
