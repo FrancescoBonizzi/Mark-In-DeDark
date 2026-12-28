@@ -287,7 +287,7 @@ export class ShadowSystem {
   private readonly _camSortableContainer!: Container;
   // WARNING: ciò che si passa a `renderer.render` va creato una volta sola. PixiJS tiene per sempre un batcher, coi suoi
   // buffer, per ogni radice che ha disegnato, anche distrutta: con radici nuove a ogni fotogramma si perdevano 17 MB al
-  // secondo, finché il browser restava senza memoria e la pagina diventava nera.
+  // secondo, e in un paio di minuti la pagina arrivava a 3 GB.
   private readonly _specGlowContainer = new Container();
   private readonly _lightmapGlowContainer = new Container();
   private readonly _waterCamContainer = new Container();
