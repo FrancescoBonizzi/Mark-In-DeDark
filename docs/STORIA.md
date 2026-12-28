@@ -17,7 +17,7 @@ rituale, cioè qualcosa di Mark.
 ## Cosa cerca Mark
 
 Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
-diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la prende è solo un peso:
+diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la prende dice:
 «La chiave è pesantissima.», «Sono diventato quello che volevano.». Esce, e fuori è
 passato tantissimo tempo: è un uomo, e non c'è più nessuno a cui dirlo.
 
@@ -28,7 +28,7 @@ bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
 
 In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra si richiude alle sue spalle: non si
 torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello, d'ottone come il lucchetto, con
-l'impugnatura a forma dei baffi dello stemma: è la stessa anche in fondo al Ventre, perché il premio finale non ha niente di speciale;
+l'impugnatura a forma dei baffi dello stemma: è la stessa in ogni livello, e quella in fondo al Ventre resta il premio finale;
 quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
 Le trappole sono botole della prova, messe dalla stessa mano dal giardino al Ventre: per questo sono tutte uguali.
 
