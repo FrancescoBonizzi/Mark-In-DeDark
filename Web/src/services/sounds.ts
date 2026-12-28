@@ -28,7 +28,8 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   stepSnow: { volume: BACKGROUND },
   stepStone: { volume: BACKGROUND },
   stepGrass: { volume: BACKGROUND },
-  stepPuddle: { volume: BACKGROUND },
+  // Un poco sopra la pietra: entrando in una pozza deve spiccare.
+  stepPuddle: { volume: 1.15 * BACKGROUND },
   stepFlesh: { volume: BACKGROUND },
   candlePickup: { volume: DETAIL },
   candlePlace: { volume: DETAIL },
