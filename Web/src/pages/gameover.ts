@@ -1,4 +1,6 @@
 import { mainMenuLink, menuLink, renderMenuScene } from '../ui/menuScene';
+import { blockIfNoKeyboard } from '../services/DeviceGuard';
+import { renderMenuPage } from './menu';
 import router from './router';
 import { CAMPAIGN_FOLDER } from '../assets/LevelLoader';
 import { LEVELS } from '../generatedLevelManifest';
@@ -29,15 +31,20 @@ function renderEndingPage(container: HTMLElement, levelId: number): void {
 }
 
 export function renderGameOverPage(container: HTMLElement) {
+    if (blockIfNoKeyboard(container)) return;
+
     let payload: GameOverPayload | null = null;
     try {
         const raw = sessionStorage.getItem(GAMEOVER_KEY);
         if (raw) payload = JSON.parse(raw) as GameOverPayload;
     } catch { /* ignore */ }
 
-    const isWin = payload?.isWin ?? false;
-    const levelId = payload?.levelId ?? 1;
-    const folder = payload?.folder ?? '';
+    // Indirizzo aperto a mano o in una scheda nuova: non c'è nessuna partita finita di cui dire qualcosa.
+    if (!payload) {
+        renderMenuPage(container);
+        return;
+    }
+    const { isWin, levelId, folder } = payload;
 
     const isCampaignWin = isWin && folder === CAMPAIGN_FOLDER;
     const nextLevel = isCampaignWin ? LEVELS.find(l => l.id === levelId + 1) : undefined;

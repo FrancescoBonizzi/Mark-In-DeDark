@@ -17,8 +17,8 @@ rituale, cioè qualcosa di Mark.
 ## Cosa cerca Mark
 
 Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
-diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la tocca è piombo:
-«La chiave è pesantissima.», «Sa di piombo.», «Sono diventato quello che volevano.». Esce, e fuori è
+diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la prende dice:
+«La chiave è pesantissima.», «Sono diventato quello che volevano.». Esce, e fuori è
 passato tantissimo tempo: è un uomo, e non c'è più nessuno a cui dirlo.
 
 Il gioco è un'allegoria dei messaggi di forza che i padri passano ai figli, quelli della manosfera: il padre lo
@@ -28,7 +28,7 @@ bambini diventati mostri, ognuno un modo diverso di non avercela fatta.
 
 In ogni livello la discesa si ripete in piccolo. Il cancello da cui Mark entra si richiude alle sue spalle: non si
 torna indietro, il rito va solo avanti. L'uscita è sbarrata da catene finché Mark non trova la chiave del livello, d'ottone come il lucchetto, con
-l'impugnatura a forma dei baffi dello stemma (non è la chiave di piombo del Ventre, che resta il premio finale);
+l'impugnatura a forma dei baffi dello stemma: è la stessa in ogni livello, e quella in fondo al Ventre resta il premio finale;
 quando la prende, le lanterne del portone, rimaste al minimo, si accendono, e le catene cadono quando ci arriva.
 Le trappole sono botole della prova, messe dalla stessa mano dal giardino al Ventre: per questo sono tutte uguali.
 
@@ -64,7 +64,7 @@ I nastrini seguono tre fili, più uno che si apre solo nel finale:
   conta, «Tana per te». Il Ghost è l'unico mostro che Mark non può né uccidere né far cadere.
 - **Il padre**. Da bambino si è fermato all'atrio, e di notte suo padre è venuto a
   riprenderselo di nascosto. Poi ha raccontato di avercela fatta, come tutti: in fondo al Ventre non c'è il nome di
-  nessuno dei padri. Per il fratello di Mark, invece, non è venuto nessuno. Nel finale: le chiavi di piombo tutte uguali,
+  nessuno dei padri. Per il fratello di Mark, invece, non è venuto nessuno. Nel finale: le chiavi tutte uguali,
   che non hanno mai aperto niente, e il nastrino che si è tenuto in tasca tutta la vita.
 - **I bambini di prima**. Chi era ogni mostro prima di diventarlo.
 - **La madre**. Il solco che ha scavato nell'erba, avanti e indietro da un cancello all'altro: è l'unica che ha aspettato.

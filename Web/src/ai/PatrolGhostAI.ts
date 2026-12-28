@@ -75,7 +75,8 @@ export class PatrolGhostAI implements IEnemyAI {
         if (enemyCell && playerCell && this._player.isWalking && distance(enemyCell, playerCell) <= FOLLOW_DISTANCE) {
             if (!this._following) {
                 this._following = true;
-                SoundManagerInstance.play('ghostFollows', enemy.worldCenter);
+                // Chi cammina a scatti lo fa ripartire più volte in pochi secondi: gli avvisi si sommerebbero.
+                if (!SoundManagerInstance.isPlaying('ghostFollows')) SoundManagerInstance.play('ghostFollows', enemy.worldCenter);
                 this._patrolSpeedMS ??= enemy.movementSpeedMS;
                 enemy.movementSpeedMS = FOLLOW_SPEED_MS;
             }

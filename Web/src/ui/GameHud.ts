@@ -103,6 +103,7 @@ export class GameHud {
     parent.append(this._icons, this._keys, this._textBox.el);
     if (options.isDaylight) {
       this._keys.classList.add("hud-tasti--giorno");
+      this._icons.classList.add("game-hud--giorno");
       this._glare = element("hud-abbaglio");
       this._glare.addEventListener("animationend", () => this._glare?.remove());
       parent.append(this._glare);
@@ -192,6 +193,11 @@ export class GameHud {
     this._gameOverEl = el;
     // Il frame dopo, così la transizione parte da opacità 0
     requestAnimationFrame(() => el.classList.add("visible"));
+  }
+
+  /** Chi gioca se n'è andato: la partita lo aspetta in pausa, se non è finita e non era già ferma. */
+  pause(): void {
+    this._pages.pause();
   }
 
   /** A partita finita non si mette più in pausa. */

@@ -383,7 +383,7 @@ test("Apri file funziona alla prima apertura (Task 21)", async ({ page }) => {
   await page.waitForSelector(".editor-grid", { timeout: 10_000 });
 
   // Verifica che l'input file sia appendato al DOM durante il click su "Apri"
-  const btnApri = page.locator(".editor-toolbar .btn:nth-child(2)");
+  const btnApri = page.locator(".editor-toolbar").getByRole("button", { name: "Apri", exact: true });
 
   // Intercetta i file chooser
   const [fileChooser] = await Promise.all([

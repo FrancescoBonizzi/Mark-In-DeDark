@@ -22,6 +22,8 @@ const FIRST_VOICE_MS = [0, 1000] as const;
 const MIN_VOICE_GAP_MS = 3500;
 /** Il Ghost che segue Mark si sente di più. */
 const GHOST_FOLLOWING_GAIN = 1.8;
+/** Il canto sale e scende in questo tempo, come il battito della sua luce: in un fotogramma si sentirebbe un salto. */
+const GHOST_GAIN_MS = 600;
 
 interface EnemySounds {
   enemy: Enemy;
@@ -63,6 +65,8 @@ export class WorldSounds {
   private readonly _enemies: EnemySounds[];
   private readonly _ghosts: GhostEnemy[];
   private _msSinceVoice = Infinity;
+  /** 0 col Ghost al suo giro, 1 quando segue Mark. */
+  private _following = 0;
 
   constructor(player: Player, enemies: readonly Enemy[], place: Place) {
     this._player = player;
@@ -75,7 +79,7 @@ export class WorldSounds {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
 
-    if (this._playerSteps.update(this._player)) sounds.play(STEPS[this._place]);
+    if (this._playerSteps.update(this._player, this._player.isWalkingOut ? true : undefined)) sounds.play(STEPS[this._place]);
 
     this._msSinceVoice += deltaMS;
     for (const e of this._enemies) {
@@ -96,7 +100,9 @@ export class WorldSounds {
 
     if (this._ghosts.length > 0) {
       const isFollowed = this._ghosts.some((g) => g.currentAI instanceof PatrolGhostAI && g.currentAI.isFollowing);
-      sounds.loop("ghostLoop", this._ghosts.map((g) => g.worldCenter), isFollowed ? GHOST_FOLLOWING_GAIN : 1);
+      const step = deltaMS / GHOST_GAIN_MS;
+      this._following = Math.max(0, Math.min(1, this._following + (isFollowed ? step : -step)));
+      sounds.loop("ghostLoop", this._ghosts.map((g) => g.worldCenter), 1 + (GHOST_FOLLOWING_GAIN - 1) * this._following);
     }
   }
 }

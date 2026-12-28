@@ -1,4 +1,5 @@
 import Navigo from "navigo";
+import { CAMPAIGN_FOLDER, PREVIEW_FOLDER } from "../assets/LevelLoader";
 import { destroyGame, initGame } from "./gamebootstrap";
 import { renderGameOverPage } from "./gameover";
 import { renderLevelDesignGuidelinesPage } from "./levelDesignGuidelines";
@@ -30,6 +31,11 @@ export function initializeRouter() {
       (match) => {
         const folder = match?.data?.["folder"] ?? "";
         const levelId = match?.data?.["id"] ?? "1";
+        // WARNING: la cartella finisce nell'HTML del game over; presa com'è dall'indirizzo, un link potrebbe metterci del codice.
+        if (folder !== CAMPAIGN_FOLDER && folder !== PREVIEW_FOLDER) {
+          renderMenuPage(appElement);
+          return;
+        }
         initGame(appElement!, folder, levelId);
       },
       {

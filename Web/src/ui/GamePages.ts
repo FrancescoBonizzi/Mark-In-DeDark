@@ -55,6 +55,11 @@ export class GamePages {
     this._diary.push(entry);
   }
 
+  /** Apre la pausa senza che l'abbia chiesta chi gioca. In silenzio: è già altrove. */
+  pause(): void {
+    if (this._enabled && !this._page) this._show("pausa", true);
+  }
+
   /** A partita finita Esc e T non fermano più niente. */
   disable(): void {
     this._enabled = false;
@@ -76,7 +81,7 @@ export class GamePages {
     }
   };
 
-  private _show(page: Page | null): void {
+  private _show(page: Page | null, silent = false): void {
     const previous = this._page;
     const wasPaused = previous !== null;
     this._pageEl?.remove();
@@ -89,7 +94,7 @@ export class GamePages {
       (this._pageEl.querySelector("button") ?? this._pageEl.querySelector<HTMLElement>("[tabindex]"))?.focus();
     }
     const before = previous === "diario" ? "diaryClose" : "menuBack";
-    SoundManagerInstance.play(page === null ? before : page === "diario" ? "diaryOpen" : "menuSelect");
+    if (!silent) SoundManagerInstance.play(page === null ? before : page === "diario" ? "diaryOpen" : "menuSelect");
     if (wasPaused !== (page !== null)) this._options.onPauseChange(page !== null);
   }
 
@@ -120,6 +125,9 @@ export class GamePages {
       chooseWithPointer(button);
       page.append(button);
     }
+    const keys = element("pagina__tasti");
+    keys.append(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"), keycap("Esc", "riprendi"));
+    page.append(keys);
     return page;
   }
 

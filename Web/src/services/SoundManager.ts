@@ -17,6 +17,8 @@ interface Playing {
   name: SoundName;
   howl: Howl;
   id: number;
+  /** Viene da un punto del mondo, non da Mark né dall'interfaccia. */
+  isPlaced: boolean;
 }
 
 /** Oltre questa distanza da Mark un suono del mondo non si sente: poco più di quanto si vede ai lati. */
@@ -49,6 +51,7 @@ class SoundManager {
   private readonly _howls = new Map<SoundName, Howl[]>();
   private _playing: Playing[] = [];
   private _paused: Playing[] = [];
+  private _held: Playing[] = [];
   private _fading: Playing[] = [];
   private readonly _loops = new Map<SoundName, Playing>();
   private readonly _lastVariant = new Map<SoundName, number>();
@@ -57,7 +60,7 @@ class SoundManager {
 
   /**
    * I suoni dei menu, all'avvio e prima di ogni pagina: su un audio a 48 kHz il primo suono creato fa chiudere e
-   * riaprire il contesto a Howler, e chi l'aveva già preso (`onAudioUnlock`) ascolterebbe quello chiuso.
+   * riaprire il contesto a Howler, e `wireAudioUnlockOnce` accenderebbe quello chiuso.
    */
   loadUi(): void {
     Howler.mute(this._isMuted);
@@ -118,9 +121,10 @@ class SoundManager {
     // Ancora in scarico: arriverebbe in ritardo su ciò che si vede.
     if (howl.state() !== "loaded") return nothing;
 
-    const playing: Playing = { name, howl, id: howl.play() };
+    const playing: Playing = { name, howl, id: howl.play(), isPlaced: at !== undefined };
     howl.volume(SOUNDS[name].volume * heard.gain, playing.id);
-    if (heard.pan !== 0) howl.stereo(heard.pan, playing.id);
+    // Anche al centro: il pan di Howler toglie 3 dB, e senza un mostro in colonna con Mark suonerebbe più forte degli altri.
+    if (at) howl.stereo(heard.pan, playing.id);
     this._playing.push(playing);
     howl.once("end", () => this._forget(playing), playing.id);
     return (fadeMs = STOP_FADE_MS) => {
@@ -155,7 +159,7 @@ class SoundManager {
     if (!playing) {
       const howl = this._load(name)[0]!;
       if (heard.gain === 0 || !isAudioUnlocked() || howl.state() !== "loaded") return;
-      playing = { name, howl, id: howl.play(LOOP_SPRITE) };
+      playing = { name, howl, id: howl.play(LOOP_SPRITE), isPlaced: true };
       this._loops.set(name, playing);
       this._playing.push(playing);
     }
@@ -165,11 +169,9 @@ class SoundManager {
 
   /** Ferma tutto ciò che è della partita: i suoni di menu finiscono. */
   stopAll(): void {
-    const loops = [...this._loops.values()];
-    for (const p of this._playing) {
-      if (!SOUNDS[p.name].isUi) this._fadeOut(p, loops.includes(p) ? STOP_FADE_MS : LEAVE_FADE_MS);
-    }
-    for (const p of this._paused) p.howl.stop(p.id);
+    for (const p of this._playing) if (!SOUNDS[p.name].isUi) this._fadeOut(p, LEAVE_FADE_MS);
+    for (const p of [...this._paused, ...this._held]) p.howl.stop(p.id);
+    this._held = [];
     this._playing = this._playing.filter((p) => SOUNDS[p.name].isUi);
     this._paused = [];
     this._loops.clear();
@@ -183,6 +185,20 @@ class SoundManager {
       p.howl.off("fade", undefined, p.id);
       this._fadeOut(p, STOP_FADE_MS);
     }
+  }
+
+  /** Il mondo si ferma mentre la telecamera mostra l'uscita: un ruggito che continuasse lascerebbe muta la carica che annuncia. */
+  holdPlaced(): void {
+    const held = this._playing.filter((p) => p.isPlaced && !SOUNDS[p.name].isAmbient);
+    for (const p of held) p.howl.pause(p.id);
+    this._held.push(...held);
+    this._playing = this._playing.filter((p) => !held.includes(p));
+  }
+
+  releasePlaced(): void {
+    for (const p of this._held) p.howl.play(p.id);
+    this._playing.push(...this._held);
+    this._held = [];
   }
 
   /** Pausa di gioco e scheda nascosta possono fermare tutto due volte: ciò che è già fermo non è più in `_playing`. */

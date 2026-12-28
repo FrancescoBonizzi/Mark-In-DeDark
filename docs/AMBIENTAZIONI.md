@@ -43,7 +43,7 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
    nell'acqua si vede chi c'era. Il Ghost è chi si è nascosto immobile così a lungo da diventare aria.
 7. **Il deposito della cera.** Le candele di tutti i bambini scesi prima: la cera ha sepolto i pavimenti, e quelle spente
    troppo presto si riaccendono quando passa Mark. La luce è la più scarsa del gioco: il livello 14 si chiama già «La privazione».
-8. **Il Ventre del Padre.** Il castello è vivo e ha un cuore: la chiave di piombo. Le vene battono verso di lei, e muri e
+8. **Il Ventre del Padre.** Il castello è vivo e ha un cuore: la chiave. Le vene battono verso di lei, e muri e
    colonne hanno dentro i bambini murati, che si svegliano quando passa Mark.
 9. **Il giardino cresciuto.** Il giardino del livello 1, di giorno, dopo tantissimo tempo: ci è cresciuto sopra tutto.
    Non c'è più nessuno, nemmeno i mostri. È il livello più bello e il più triste.
@@ -282,7 +282,7 @@ tenevano tagliato è cresciuto lo stesso, ed è più bello.
 - **Muri speciali, muro fragile, bracieri**: non disegnati, il livello 21 non li usa
 - **Ingresso e uscita**: i due cancelli del livello 1 arrugginiti e presi dai rovi, fra i pilastri di pietra e sotto l'arco di rose
 - **Arredi e oggetti**: il cavallino a dondolo con un albero cresciuto dentro; la giacca del padre sotto il muschio (1) e la cassetta delle
-  chiavi di piombo (2), accanto ai loro nastrini
+  chiavi (2), accanto ai loro nastrini
 - **Vita**: ciuffi d'erba e fiori che ondeggiano e si scostano al passaggio, farfalle che scappano, soffioni che si sfanno. All'inizio un
   abbaglio bianco: si esce dal buio di venti livelli
 - **La candela**: dove la siepe si apre Mark la posa a terra accesa, e da lì cammina a mani vuote

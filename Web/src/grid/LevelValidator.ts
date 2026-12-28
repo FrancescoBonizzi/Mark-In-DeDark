@@ -349,11 +349,6 @@ export function validateLevel(text: string): ValidationResult {
         addWarning('Nessuna chiave (OBJECT=2). Senza chiave l\'uscita non si apre mai.');
     }
 
-    // Candele
-    if (candles.length === 0) {
-        addWarning('Nessun pacco di candele (OBJECT=4). Il gioco è praticamente ingiocabile senza luce.');
-    }
-
     // Ricordi segreti: il nastrino segna un testo
     const memories = parsedCells.filter(c => c.objectType === OBJECT_RICORDO);
     for (const c of memories) {

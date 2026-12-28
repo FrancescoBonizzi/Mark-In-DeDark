@@ -20,6 +20,8 @@ export interface MenuSceneOptions {
   content: string;
   /** La pagina a cui porta Esc. */
   back?: { path: string; label: string };
+  /** La voce scelta all'apertura, se non è la prima. */
+  startAt?: string;
 }
 
 export function renderMenuScene(container: HTMLElement, options: MenuSceneOptions): void {
@@ -40,7 +42,7 @@ export function renderMenuScene(container: HTMLElement, options: MenuSceneOption
   const keys = container.querySelector(".scena__tasti")!;
   keys.prepend(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"));
   if (options.back) keys.querySelector("[data-indietro]")!.append(keycap("Esc", options.back.label));
-  startMenu(container, options.path);
+  startMenu(container, options.path, options.startAt);
 }
 
 /** Una voce di menu che porta a un'altra pagina. */

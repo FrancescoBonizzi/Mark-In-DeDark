@@ -7,6 +7,8 @@ export interface SoundSettings {
   volume: number;
   /** Suono di menu e pagine: la pausa non lo ferma, e uscire dalla partita non lo tronca. */
   isUi?: boolean;
+  /** Il luogo, non chi lo abita: continua mentre la telecamera mostra l'uscita. */
+  isAmbient?: boolean;
 }
 
 /**
@@ -54,10 +56,10 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   trapCrack: { volume: WARNING },
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
-  gardenWindLoop: { volume: AMBIENCE },
-  birdCall: { volume: AMBIENCE },
-  waterDrop: { volume: BACKGROUND },
-  heartbeat: { volume: EVENT },
+  gardenWindLoop: { volume: AMBIENCE, isAmbient: true },
+  birdCall: { volume: AMBIENCE, isAmbient: true },
+  waterDrop: { volume: BACKGROUND, isAmbient: true },
+  heartbeat: { volume: EVENT, isAmbient: true },
 
   // Mostri: è il volume di quando sono addosso a Mark, poi cala con la distanza.
   zombieStep: { volume: DETAIL },

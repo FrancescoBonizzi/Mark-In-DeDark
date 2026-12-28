@@ -40,16 +40,18 @@ let previousPath = "";
 
 /**
  * Accende i tasti su una pagina di menu appena disegnata: frecce per scegliere, Invio per aprire, Esc per tornare.
- * `path` è la rotta della pagina: mentre la si disegna, l'indirizzo è ancora quello di prima.
+ * `path` è la rotta della pagina: mentre la si disegna, l'indirizzo è ancora quello di prima. `startAt` è la voce da cui
+ * cominciare, quando non si sta tornando indietro.
  */
-export function startMenu(container: HTMLElement, path: string): void {
+export function startMenu(container: HTMLElement, path: string, startAt?: string): void {
   const root = container.firstElementChild as HTMLElement;
   root.dataset["menu"] = "";
   const entries = menuEntries(root);
   entries.forEach(chooseWithPointer);
   keepChoice(root);
   const goingBack = previousPath.startsWith(path);
-  (entries.find((e) => goingBack && e.getAttribute("href") === previousPath) ?? entries[0])?.focus();
+  const entryTo = (href: string | undefined) => entries.find((e) => e.getAttribute("href") === href);
+  ((goingBack ? entryTo(previousPath) : undefined) ?? entryTo(startAt) ?? entries[0])?.focus();
   previousPath = path;
 }
 

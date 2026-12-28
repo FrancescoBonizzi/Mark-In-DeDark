@@ -294,6 +294,11 @@ export class Player extends Character {
     if (this._deathPlaying && !this.isDead && this._animations.currentAnimation?.isFinished) this.finishDying();
   }
 
+  /** Sta entrando nel portone aperto. */
+  get isWalkingOut(): boolean {
+    return this._isExiting && this._winWaitMs <= 0 && !this.hasExited;
+  }
+
   private _updateWinAnimation(deltaMS: number): void {
     this._animations.update(deltaMS);
 
