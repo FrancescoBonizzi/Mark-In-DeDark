@@ -2,6 +2,7 @@ import { CAMPAIGN_FOLDER } from "../assets/LevelLoader";
 import { LEVELS } from "../generatedLevelManifest";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
 import { foundMemories, memoryKey, reachedLevels } from "../services/progress";
+import { memoryElement } from "../ui/memoryText";
 import { renderMenuScene } from "../ui/menuScene";
 import router from "./router";
 
@@ -23,7 +24,7 @@ export function renderMemoriesPage(container: HTMLElement) {
     ${levels.map((l) => `
     <h2><b>${l.id}</b>${l.name}</h2>
     ${l.memories.map((m) => found.has(memoryKey(l.id, m.row, m.col))
-      ? `<p class="scena__ricordo">${m.text}</p>`
+      ? memoryElement("p", "scena__ricordo", m.text).outerHTML
       : '<p class="scena__ricordo scena__ricordo--manca">· · · · ·</p>').join("")}`).join("")}
 </div>`,
   });
