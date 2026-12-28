@@ -650,7 +650,8 @@ export async function initGame(
     worldSounds = new WorldSounds(
       player,
       enemies,
-      levelCustomization.isDaylight ? "grass" : levelCustomization.isSnowing ? "snow" : "castle",
+      levelCustomization.isDaylight ? "grass" : levelCustomization.isSnowing ? "snow" : bundle.ambientazioneId === BELLY_ID ? "flesh" : "castle",
+      () => puddles !== null && player !== null && puddles.isWading(player),
     );
     const { isOutdoors, isDaylight } = levelCustomization;
     const isGhostHome = bundle.ambientazioneId === SILENT_CELLS_ID;

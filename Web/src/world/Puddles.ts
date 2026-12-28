@@ -111,9 +111,14 @@ export class Puddles {
     this._stepMs = 0;
     for (const w of walkers) {
       if (!w.isMoving) continue;
-      const { x } = w.mainSprite;
-      const y = w.mainSprite.y + FEET_BELOW_CENTER;
-      if (this._pools.some((p) => ((x - p.x) / (p.w / 2)) ** 2 + ((y - p.y) / (p.h / 2)) ** 2 < 1)) this._shadows.addRipple(x, y, 0.8);
+      if (this.isWading(w)) this._shadows.addRipple(w.mainSprite.x, w.mainSprite.y + FEET_BELOW_CENTER, 0.8);
     }
+  }
+
+  /** Ha i piedi nell'acqua. */
+  isWading(walker: Character): boolean {
+    const { x } = walker.mainSprite;
+    const y = walker.mainSprite.y + FEET_BELOW_CENTER;
+    return this._pools.some((p) => ((x - p.x) / (p.w / 2)) ** 2 + ((y - p.y) / (p.h / 2)) ** 2 < 1);
   }
 }

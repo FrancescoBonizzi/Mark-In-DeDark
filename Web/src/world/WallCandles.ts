@@ -9,6 +9,7 @@ import { MarkLight } from "../lighting/MarkLight";
 import { segnaMuro, segnaPiede } from "../lighting/piedi";
 import type { ShadowSystem } from "../lighting/ShadowSystem";
 import { createNormalTwin } from "../objects/normalTwin";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { cellsInSight } from "./cellsInSight";
 import { GAME_PIXEL_UNITS } from "./pixelGrid";
 
@@ -37,6 +38,8 @@ const LOSE_DISTANCE = 1.6 * CELL_SIZE;
 const MAX_DELAY_MS = 450;
 /** Il fuoco dalla brace alla fiamma piena, e ritorno. */
 const CATCH_MS = 260;
+/** Fra il suono di una candela che prende e il successivo: in due muri vicini prendono insieme, e farebbero un soffio solo. */
+const CATCH_SOUND_GAP_MS = 120;
 const FLAME_FRAME_MS = 130;
 const SMOKE_FRAME_MS = 130;
 const SMOKE_ALPHA = 0.34;
@@ -84,6 +87,7 @@ export class WallCandles {
   /** Il fumo sta sopra il buio: si spegne proprio dove la luce non c'è più. */
   private readonly _above: Container;
   private _cell: GameCell | null = null;
+  private _msSinceCatch = Infinity;
   private _inSight = new Set<GameCell>();
 
   constructor(
@@ -155,6 +159,7 @@ export class WallCandles {
       this._cell = cell;
       this._inSight = cellsInSight(cell);
     }
+    this._msSinceCatch += deltaMS;
     for (const wall of this._walls) this._updateWall(wall, deltaMS, mark, goblins);
     for (let i = this._wisps.length - 1; i >= 0; i--) {
       const wisp = this._wisps[i]!;
@@ -187,6 +192,10 @@ export class WallCandles {
         if (!isLit && c.heat > 0) {
           this._grid.objectsContainer.addChild(c.flame);
           this._grid.objectsNormalContainer.addChild(c.flameNormal);
+          if (this._msSinceCatch >= CATCH_SOUND_GAP_MS) {
+            this._msSinceCatch = 0;
+            SoundManagerInstance.play("wallCandleCatch", c);
+          }
         } else if (isLit && c.heat === 0) {
           c.flame.removeFromParent();
           c.flameNormal.removeFromParent();
