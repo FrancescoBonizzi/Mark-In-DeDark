@@ -391,6 +391,7 @@ export async function initGame(
     shadowSystem.addHullsFromWalls(grid.allWalls);
     shadowSystem.addHullsFromPillars(grid.allPillars);
     shadowSystem.isDaylight = levelCustomization.isDaylight;
+    shadowSystem.floorPolish = levelCustomization.floorPolish;
 
     // Create player and controller
     controller = new Controller();

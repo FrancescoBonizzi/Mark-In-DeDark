@@ -140,6 +140,7 @@ export class WallCandles {
       light.wallOpacityFactor = SHELF_LIGHT;
       light.lightMaskScale = 0.9;
       light.flicker = 0.18;
+      light.isFlame = true;
       light.enabled = false;
       shadows.addLight(light);
       this._walls.push({ cell, light, candles, holdMs: 0 });

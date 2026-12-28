@@ -15,7 +15,10 @@ import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, snappedSprite
 import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
+import { AirMesh, MAX_FLAMES, type AirFlame } from "./AirMesh";
 import { piedeDi, riflessoDi } from "./piedi";
+import { OwnLightMesh } from "./OwnLightMesh";
+import { PolishMesh } from "./PolishMesh";
 import { sagomaDi } from "./sagome";
 import { shineSunOn } from "./Sunlight";
 import { RIPPLE_SECONDS, WaterMesh } from "./WaterMesh";
@@ -39,6 +42,8 @@ const ALTEZZA_MURI = 160;
  * con il filtro lineare ha già il bordo morbido, e la sfocatura costa poco.
  */
 const SHADOW_MASK_DIVISOR = 4;
+/** Quanto fuori dallo schermo (pixel della RT) una fiamma accende ancora l'aria che si vede. */
+const AIR_MARGIN = 300;
 
 interface RenderDebugConfig {
   enabled: boolean;
@@ -104,7 +109,8 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  *   [1] _lightmapSprite            — shadow lightmap (multiply, ground only)
  *   [2] _normalMappedObjectsSprite — walls/pillars with normal map lighting
  *   [3] camera._world              — particelle della torcia, disegnate direttamente (fuori dalle RT, senza luce)
- *   [4] worldIndicatorsContainer   — neve, sopra luci e ombre; la neve si illumina da sé
+ *   [4] _air                       — alone, fumo e polvere attorno alle fiamme (dal primo fotogramma)
+ *   [5] worldIndicatorsContainer   — neve, sopra luci e ombre; la neve si illumina da sé
  *                                    (SnowingManager)
  *
  * Per-frame pipeline:
@@ -118,6 +124,7 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  *   5. Objects normals  → _objectsNormalRT
  *   5b. Objects specular → _objectsSpecularRT        (il container delle normal con le texture `_spec`)
  *   6. Normal-map objs: per-light Lambertian + riflesso Blinn-Phong (additive) → _normalMappedObjectsRT
+ *   6b-6c. Acqua, riflesso del pavimento lucido e aria → mesh sullo stage
  *   7. Shadow lightmap  → _lightmap (ambient fill + per-light circle - shadows + glow mask additively)
  */
 export class ShadowSystem {
@@ -149,7 +156,7 @@ export class ShadowSystem {
   /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
   private readonly _objectsSpecularRT: RenderTexture;
   private readonly _objectsGlowRT: RenderTexture;
-  private readonly _objectsGlowSprite: Sprite;
+  private readonly _objectsGlowScene = new Container();
   private readonly _glowSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
   private readonly _specSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
@@ -198,6 +205,12 @@ export class ShadowSystem {
   /** L'acqua alla grana del gioco: la sua forma e chi si specchia diverso da com'è. */
   private _water: { maskRT: RenderTexture; extraRT: RenderTexture; mesh: WaterMesh; hasReflections: boolean } | null = null;
   private _waterSeconds = 0;
+  /** Quanto il pavimento specchia chi ci sta sopra: 0, niente riflesso. */
+  floorPolish = 0;
+  private _polish: PolishMesh | null = null;
+  /** L'aria attorno alle fiamme: niente di giorno. */
+  private _air: AirMesh | null = null;
+  private _airSeconds = 0;
   /** Splende il sole: una luce in più su pavimento e oggetti. */
   isDaylight = false;
   /** I cerchi nell'acqua, in coordinate di mondo. */
@@ -316,8 +329,7 @@ export class ShadowSystem {
     this._normalMappedObjectsRT = mkRT();
     this._objectsSpecularRT = mkRT();
     this._objectsGlowRT = mkRT();
-    this._objectsGlowSprite = new Sprite(this._objectsGlowRT);
-    this._objectsGlowSprite.blendMode = "add";
+    this._objectsGlowScene.addChild(new OwnLightMesh(this._objectsGlowRT));
     this._lightmap = mkRT();
     this._footRT = mkRT();
     this._maskScratchRT = this._createMaskRT();
@@ -482,6 +494,8 @@ export class ShadowSystem {
       this._lightmapSprite.alpha = alpha;
       this._normalMappedObjectsSprite.alpha = alpha;
       if (this._water) this._water.mesh.fade = alpha;
+      if (this._polish) this._polish.fade = alpha;
+      if (this._air) this._air.fade = alpha;
       this.worldIndicatorsContainer.alpha = alpha;
       this.floorGlowContainer.alpha = alpha;
     }
@@ -740,7 +754,7 @@ export class ShadowSystem {
         this._restoreFromSwap(this._glowSaved);
       }
       if (this.objectGlowMask.children.length > 0) renderWithCam(this.objectGlowMask, this._objectsGlowRT, false);
-      renderer.render({ container: this._objectsGlowSprite, target: this._normalMappedObjectsRT, clear: false });
+      renderer.render({ container: this._objectsGlowScene, target: this._normalMappedObjectsRT, clear: false });
     }
 
     this._objectsLights.begin();
@@ -785,6 +799,15 @@ export class ShadowSystem {
     // 6b. Acqua → sprite fra la lightmap e gli oggetti. Specchia la scena già illuminata, quindi le ombre del pavimento
     //     non la scuriscono una seconda volta.
     if (this.waterContainer.children.length > 0 && occlusion) this._renderWater(app, renderer, cw, deltaMS);
+    // 6c. Riflesso sul pavimento lucido e aria attorno alle fiamme → stage, sotto gli oggetti e sopra di loro.
+    if (this.floorPolish > 0 && occlusion) {
+      this._polish ??= app.stage.addChildAt(
+        new PolishMesh(this._groundSpecularRT, this._normalMappedObjectsRT, this._footRT),
+        app.stage.getChildIndex(this._normalMappedObjectsSprite),
+      );
+      this._polish.set(WALL_BASE * cw.scale.y, this.floorPolish);
+    }
+    if (!this.isDaylight) this._moveAir(app, cw, deltaMS);
 
     // ------------------------------------------------------------------
     // 7. Shadow lightmap
@@ -950,7 +973,7 @@ export class ShadowSystem {
     this._objectsNormalRT.destroy();
     this._normalMappedObjectsRT.destroy();
     this._objectsSpecularRT.destroy();
-    this._objectsGlowSprite.destroy();
+    this._objectsGlowScene.destroy({ children: true });
     this._objectsGlowRT.destroy();
     this._lightmap.destroy();
     this._footRT.destroy();
@@ -961,6 +984,8 @@ export class ShadowSystem {
       extraRT.destroy();
     }
     this.waterContainer.destroy({ children: true });
+    this._polish?.destroy();
+    this._air?.destroy();
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
     this._maskBlurContainer.removeChildren();
@@ -1078,7 +1103,6 @@ export class ShadowSystem {
       const mk = () => RenderTexture.create({ width: GAME_W / 2, height: GAME_H / 2, scaleMode: "nearest" });
       const maskRT = mk(), extraRT = mk();
       const mesh = new WaterMesh(maskRT, this._normalMappedObjectsRT, this._footRT, extraRT);
-      mesh.scale.set(2);
       app.stage.addChildAt(mesh, app.stage.getChildIndex(this._normalMappedObjectsSprite));
       this._water = { maskRT, extraRT, mesh, hasReflections: true };
     }
@@ -1136,6 +1160,26 @@ export class ShadowSystem {
         const { sx, sy } = this._worldToScreen(r.x, r.y, cw);
         return { x: sx / 2, y: sy / 2, age: r.age, strength: r.strength };
       }));
+  }
+
+  private _moveAir(app: Application, cw: Container, deltaMS: number): void {
+    this._air ??= app.stage.addChildAt(new AirMesh(), app.stage.getChildIndex(this.worldIndicatorsContainer));
+    this._airSeconds += deltaMS / 1000;
+    const flames: AirFlame[] = [];
+    for (const light of this.lights) {
+      if (!light.enabled || !light.isFlame) continue;
+      const { sx, sy } = this._worldToScreen(light.position.x, light.position.y, cw);
+      if (sx < -AIR_MARGIN || sy < -AIR_MARGIN || sx > GAME_W + AIR_MARGIN || sy > GAME_H + AIR_MARGIN) continue;
+      // Una luce ferma è grande quanto il suo bagliore; la candela ne fa a meno e vale come la più forte.
+      const size = this._usesGlow(light) ? Math.min(1, light.lightMaskScale / 2) : 1;
+      flames.push({ x: sx / 2, y: sy / 2, reach: this._usesGlow(light) ? 20 + 70 * size : 120, strength: light.opacity * size, color: light.colorNormalVec3 });
+    }
+    if (flames.length > MAX_FLAMES) {
+      const fromCenter = (f: AirFlame): number => (f.x - GAME_W / 4) ** 2 + (f.y - GAME_H / 4) ** 2;
+      flames.sort((a, b) => fromCenter(a) - fromCenter(b));
+    }
+    const k = cw.scale.x / 2;
+    this._air.set(this._airSeconds, Math.round(cw.pivot.x * k - cw.position.x / 2), Math.round(cw.pivot.y * k - cw.position.y / 2), flames);
   }
 
   private _riflesso(child: Container, texture: Texture | null): Texture | undefined {

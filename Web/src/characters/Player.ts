@@ -144,6 +144,7 @@ export class Player extends Character {
     torchLight.deltaForWall = { x: 0, y: 30 };
     torchLight.wallOpacityFactor = CANDLE_FLAME.wallOpacityFactor;
     torchLight.flicker = CANDLE_FLAME.flicker;
+    torchLight.isFlame = true;
 
     const shadowConfig: ShadowConfig | null = shadowContainer !== null ? {
       container: shadowContainer,

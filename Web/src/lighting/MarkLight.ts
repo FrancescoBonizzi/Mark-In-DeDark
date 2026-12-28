@@ -66,6 +66,8 @@ export class MarkLight {
   spinMs = 0;
   /** Vola sopra i muri: è l'unica luce che ne accende le cime, più alte di ogni fiamma. */
   isAboveWalls = false;
+  /** Una fiamma vera, non una luce di servizio: attorno le si vedono alone, fumo e polvere (`AirMesh`). */
+  isFlame = false;
 
   /** Ognuna parte da un punto suo, o le luci della stessa stanza tremerebbero tutte insieme. */
   private _motionClock = Math.random() * 1000;

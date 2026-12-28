@@ -1,5 +1,6 @@
-import { GlProgram, GpuProgram, Mesh, MeshGeometry, Shader, Texture, UniformGroup } from "pixi.js";
+import { UniformGroup, type Texture } from "pixi.js";
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE } from "./NormalMapMesh";
+import { ScreenMesh, screenPrograms, type ScreenPrograms } from "./screenMesh";
 
 /** Quanti cerchi nell'acqua si vedono insieme: gocce che cadono e passi. */
 export const MAX_RIPPLES = 12;
@@ -12,41 +13,17 @@ const RIPPLE_RADIUS = 26;
 /** Condizione, uguale in WGSL e GLSL: il pixel è di chi l'acqua mostra diverso da com'è. */
 const SENZA_RIFLESSO = [FOOT_KIND.piedeSenzaRiflesso, FOOT_KIND.altezzaSenzaRiflesso].map((k) => `abs(foot.b - ${(k / 255).toFixed(4)}) < 0.02`).join(" || ");
 
-const wgslSource = /* wgsl */ `
-struct GlobalUniforms {
-    uProjectionMatrix:     mat3x3<f32>,
-    uWorldTransformMatrix: mat3x3<f32>,
-    uWorldColorAlpha:      vec4<f32>,
-    uResolution:           vec2<f32>,
-};
-struct LocalUniforms {
-    uTransformMatrix: mat3x3<f32>,
-    uColor:           vec4<f32>,
-    uRound:           f32,
-};
+const wgslFragment = /* wgsl */ `
 struct WaterUniforms {
     uWater:   vec4<f32>,                          // x = tempo (s), y = base dei muri sotto il loro piede (px della RT), zw = spostamento della camera (px di gioco)
     uRipples: array<vec4<f32>, ${MAX_RIPPLES}>,   // xy = centro (px di gioco sullo schermo), z = età (s), w = forza
     uFade:    f32,                                // 0 = svanita, quando Mark muore
 };
-@group(0) @binding(0) var<uniform> globalUniforms: GlobalUniforms;
-@group(1) @binding(0) var<uniform> localUniforms: LocalUniforms;
 @group(2) @binding(0) var<uniform> waterUniforms: WaterUniforms;
 @group(2) @binding(1) var uMask:   texture_2d<f32>;
 @group(2) @binding(2) var uLit:    texture_2d<f32>;
 @group(2) @binding(3) var uFoot:   texture_2d<f32>;
 @group(2) @binding(4) var uExtra:  texture_2d<f32>;
-
-struct VSOutput {
-    @builtin(position) position: vec4<f32>,
-    @location(0) pixel: vec2<f32>,
-};
-
-@vertex
-fn mainVertex(@location(0) aPosition: vec2<f32>, @location(1) aUV: vec2<f32>) -> VSOutput {
-    let mvp = globalUniforms.uProjectionMatrix * globalUniforms.uWorldTransformMatrix * localUniforms.uTransformMatrix;
-    return VSOutput(vec4<f32>((mvp * vec3<f32>(aPosition, 1.0)).xy, 0.0, 1.0), aPosition);
-}
 
 @fragment
 fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
@@ -108,23 +85,8 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
 }
 `;
 
-const glslVert = /* glsl */ `#version 300 es
-precision highp float;
-in vec2 aPosition;
-in vec2 aUV;
-out vec2 vPixel;
-uniform mat3 uProjectionMatrix;
-uniform mat3 uWorldTransformMatrix;
-uniform mat3 uTransformMatrix;
-void main(void) {
-    mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
-    vPixel = aPosition;
-}
-`;
-
 // Gli stessi conti del WGSL: i commenti stanno lì.
-const glslFrag = /* glsl */ `#version 300 es
+const glslFragment = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 in vec2 vPixel;
@@ -186,7 +148,7 @@ void main(void) {
 }
 `;
 
-let programs: { gpuProgram: GpuProgram; glProgram: GlProgram } | null = null;
+let programs: ScreenPrograms | null = null;
 
 /**
  * L'acqua delle pozzanghere, alla grana del gioco: per ogni suo pixel risale lo schermo finché trova chi ci si specchia,
@@ -194,35 +156,18 @@ let programs: { gpuProgram: GpuProgram; glProgram: GlProgram } | null = null;
  *
  * NOTE: si specchia solo ciò che si vede sullo schermo: la parte di un oggetto coperta da un altro manca anche nell'acqua.
  */
-export class WaterMesh extends Mesh<MeshGeometry, Shader> {
+export class WaterMesh extends ScreenMesh {
   private readonly _water: UniformGroup;
 
   /** `mask` è la forma dell'acqua: alfa = quanto è fonda, colore = la luce che le arriva. `mask` ed `extra` sono alla misura del gioco (960×540), `lit` e `foot` a quella delle RT della luce, il doppio. */
   constructor(mask: Texture, lit: Texture, foot: Texture, extra: Texture) {
-    programs ??= {
-      gpuProgram: GpuProgram.from({
-        vertex: { source: wgslSource, entryPoint: "mainVertex" },
-        fragment: { source: wgslSource, entryPoint: "mainFragment" },
-      }),
-      glProgram: GlProgram.from({ vertex: glslVert, fragment: glslFrag, name: "water-mesh" }),
-    };
-    const { width, height } = mask;
+    programs ??= screenPrograms("water-mesh", wgslFragment, glslFragment);
     const water = new UniformGroup({
       uWater: { value: new Float32Array(4), type: "vec4<f32>" },
       uRipples: { value: new Float32Array(4 * MAX_RIPPLES), type: "vec4<f32>", size: MAX_RIPPLES },
       uFade: { value: 1, type: "f32" },
     });
-    super({
-      geometry: new MeshGeometry({
-        positions: new Float32Array([0, 0, width, 0, width, height, 0, height]),
-        uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
-        indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
-      }),
-      shader: new Shader({
-        ...programs,
-        resources: { waterUniforms: water, uMask: mask.source, uLit: lit.source, uFoot: foot.source, uExtra: extra.source },
-      }),
-    });
+    super(programs, { waterUniforms: water, uMask: mask.source, uLit: lit.source, uFoot: foot.source, uExtra: extra.source }, "normal");
     this._water = water;
   }
 
@@ -235,12 +180,5 @@ export class WaterMesh extends Mesh<MeshGeometry, Shader> {
 
   set fade(value: number) {
     (this._water.uniforms as { uFade: number }).uFade = value;
-  }
-
-  override destroy(): void {
-    const { geometry, shader } = this;
-    super.destroy();
-    geometry.destroy(true);
-    shader?.destroy();
   }
 }

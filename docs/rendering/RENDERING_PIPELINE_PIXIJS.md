@@ -28,6 +28,10 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/lampLight.ts`       | Colori e moto della luce delle lucine, per ambientazione          |
 | `Web/src/lighting/Sunlight.ts`       | Il sole del giardino cresciuto: una luce uguale ovunque, senza ombre |
 | `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
+| `Web/src/lighting/PolishMesh.ts`      | Il riflesso sui pavimenti lucidi: mesh con shader WGSL + GLSL (fase 6c) |
+| `Web/src/lighting/AirMesh.ts`         | Alone, fumo e polvere attorno alle fiamme: mesh con shader WGSL + GLSL (fase 6c) |
+| `Web/src/lighting/OwnLightMesh.ts`    | La luce propria degli oggetti, sommata senza la sua alfa (fase 5c) |
+| `Web/src/lighting/screenMesh.ts`      | La base di queste mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
 | `Web/src/world/WallCandles.ts`        | Le candele dei muri che si riaccendono: una luce senza ombre per muro, solo se accesa |
 | `Web/src/lighting/Hull.ts`            | Occluder rettangolare — calcola poligoni shadow per la lightmap   |
@@ -125,9 +129,10 @@ app.stage
   [0] _normalMappedGroundSprite   blendMode='normal'    ground + NM lighting
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
   [2] floorGlowContainer          (luce propria del pavimento: il battito delle vene, mani e volti sotto la pelle)
-  [3] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere, prima c'è WaterMesh e gli indici scalano di uno)
+  [3] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere o pavimento lucido, prima c'è WaterMesh o PolishMesh e gli indici scalano di uno)
   [4] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
-  [5] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
+  [5] AirMesh                     blendMode='add'       alone, fumo e polvere attorno alle fiamme (non di giorno)
+  [6] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
 ```
 
 La neve se la calcola da sé (`SnowingManager`), fiocco per fiocco, con
@@ -410,7 +415,7 @@ Solo se `objectGlows` non è vuota (il Ventre del Padre: vene nei muri, bambini)
 1. Chi è in objectGlows prende la texture che si accende e la sua tinta; gli altri tint nero, così chi sta davanti la copre
 2. Render con camera e ordinamento → _objectsGlowRT
 3. objectGlowMask, se ha figli, la moltiplica: è il battito nelle vene dei muri, pixel per pixel (PulseMesh)
-4. _objectsGlowRT si somma a _normalMappedObjectsRT prima delle luci
+4. OwnLightMesh: il solo colore di _objectsGlowRT si somma a _normalMappedObjectsRT prima delle luci, senza la sua alfa
 ```
 
 La luce propria del pavimento (vene a terra, mani sotto la pelle) non passa di qui: sta in `floorGlowContainer`, sullo stage sopra
@@ -459,6 +464,19 @@ Solo se il livello ha pozzanghere, e solo se una è a schermo.
 Sta sopra la lightmap perché specchia la scena già illuminata: sotto, le ombre la scurirebbero due volte. Si specchia solo ciò
 che si vede a schermo. I cerchi (`addRipple`) spostano il punto letto. Costo misurato nel livello 11 (Mac M6, WebGL): da
 5,2-6,9 a 8,7-8,9 ms a fotogramma con l'acqua a schermo.
+
+---
+
+### Fase 6c — Pavimento lucido e aria → `PolishMesh`, `AirMesh`
+
+- **Pavimento lucido**, sullo stage fra lightmap e oggetti, dove `floorPolish` (`LevelCustomization.ts`) è più di zero: atrio, forgia
+  e deposito della cera. Come l'acqua cerca in _footRT chi si specchia, ma solo dove _groundSpecularRT dice che la pietra è lucida, e il
+  riflesso cala con la distanza dal piede. Il lucido delle altre ambientazioni resta solo un riflesso della luce.
+- **Aria**, sopra gli oggetti e sotto la neve, tranne che di giorno: alone, fumo che scorre e pulviscolo attorno alle luci con `isFlame` (Mark,
+  candele posate, lucine, lanterne dell'uscita, candele dei muri). Fino a 16, le più vicine al centro dello schermo. Fumo e polvere
+  stanno nel mondo e non sullo schermo.
+
+Costo misurato (Mac M6, WebGL): 0,5-1,1 ms il riflesso, 1-1,2 ms l'aria. Tutti e due vanno al nero con la morte.
 
 ---
 
@@ -593,7 +611,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
    // Formula finale: ambient + COSENO AL QUADRATO
    let lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
-    return vec4<f32>(lit, diffuse.a);
+    return vec4<f32>(lit, select(0.0, sqrt(diffuse.a), normalMapUniforms.uLightParams.x <= 0.0)); // l'alfa solo dalla passata dell'ambiente (radice: il blend "add" di WebGPU la eleva al quadrato)
 }
 ```
 
@@ -750,7 +768,8 @@ I valori del codice, tarati a zoom 8/15.
 | Goblin         | 0xCAF076 (giallo-verde)  | 0xC3E27C (giallo-verde scuro) |
 | Taurus         | 0xFF8C5A (rosso-arancio tenue) | 0xE07050 (rosso-arancio scuro) |
 | Ghost          | 0x9CEEC0 (verde menta)   | 0xEFC0E3 (rosa)               |
-| BrazierLit     | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo)       |
+| BrazierLit, cortile (amb. 2) | 0xFFC3A3 (bianco rosato) | 0xFFF7CF (bianco caldo) |
+| BrazierLit, atrio, galleria, forgia (amb. 3-5) | il colore della loro fiamma, in `lampLight.ts` | |
 | BrazierLit, celle (amb. 6) | 0x8FA2FF (indaco) | 0xBCC8FF (azzurro freddo) |
 
 ---
@@ -900,6 +919,7 @@ update()
 │   └── render _objectsLights.container → _normalMappedObjectsRT  (no clear, tutte insieme, additive)
 │
 ├── Fase 6b: acqua → WaterMesh (solo con una pozzanghera a schermo)
+├── Fase 6c: riflesso del pavimento → PolishMesh (solo dove è lucido); aria → AirMesh (non di giorno)
 │
 └── Fase 7: shadow lightmap → _lightmap
     ├── fill(ambientColor, ambientAlpha) → _lightmap  (clear)

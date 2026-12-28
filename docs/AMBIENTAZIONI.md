@@ -69,6 +69,9 @@ Le frasi qui sotto sono materiale da tenere: si piazzano nei livelli (testi, dec
 - **Una fiamma nuda si muove**: fotogrammi veri e faville. Una candela o una luce dietro un vetro può tenere fermo il disegno.
 - **La luce si muove come l'oggetto che la fa** (Francesco: «ballerina»): trema e balla la fiamma, gira la lanterna che gira, e con
   lei le ombre. Quanto, per ogni ambientazione, sta in `src/lighting/lampLight.ts`.
+- **Una fiamma fa luce del suo colore**, sui muri e a terra: una luce bianca accanto a un fuoco arancione sembra un faretto.
+- **Un pavimento lucido specchia** chi ci sta sopra (atrio, forgia, deposito della cera): lo accende `floorPolish` in
+  `src/grid/LevelCustomization.ts`, e dove la pietra è lucida lo dice la sua `_spec`.
 - **Le cime dei muri sono tutte la stessa pietra della massa**, coi bordi che combaciano: una fascia nera o un cambio di tinta fra
   cima, pilastro e massa si vede appena passa una luce.
 

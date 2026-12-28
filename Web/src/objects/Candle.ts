@@ -72,6 +72,7 @@ export class Candle {
         });
         this.surroundingLight.flicker = CANDLE_FLAME.flicker;
         this.surroundingLight.sway = 3;
+        this.surroundingLight.isFlame = true;
         this.surroundingLight.wallOpacityFactor = CANDLE_FLAME.wallOpacityFactor;
         // Sul pavimento il cerchio colorato della fiamma, come la candela di Mark, non il bagliore bianco delle altre luci.
         this.surroundingLight.drawInAdditionalLightMask = false;

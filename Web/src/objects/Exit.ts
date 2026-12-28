@@ -172,6 +172,7 @@ function lucinaDellaFiamma(lanterna: Sprite, [color1, color2]: readonly [number,
     distanceSquared: 1,
     distanceSquaredForWall: 500,
   });
+  luce.isFlame = true;
   luce.lightMaskScale = 0.35;
   luce.deltaForWall = { x: 0, y: 0 };
   luce.deltaForGround = { x: 0, y: 0 };
