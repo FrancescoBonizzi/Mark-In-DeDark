@@ -1,11 +1,12 @@
 import { Container, Rectangle, Sprite } from "pixi.js";
+import { CELL_SIZE } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import type { UscitaLanterna } from "../grid/LevelConfig";
 import { WallEsteticDoor } from "../grid/WallEsteticDoor";
 import { zForWall } from "../grid/ZIndexCalculator";
 import { lampColors, setDoorLightMotion } from "../lighting/lampLight";
 import { MarkLight } from "../lighting/MarkLight";
-import { segnaPiede } from "../lighting/piedi";
+import { segnaMuro, segnaPiede } from "../lighting/piedi";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { GAME_PIXEL_UNITS } from "../world/pixelGrid";
 import { createNormalTwin } from "./normalTwin";
@@ -109,7 +110,8 @@ export class Exit {
         // Appese al portone, poggiano dove poggia lui.
         segnaPiede(sprite, exitDoor.collisionRectangle.y + exitDoor.collisionRectangle.height / 2);
         container.addChild(sprite);
-        if (l.normal) createNormalTwin(sprite, l.normal, normalContainer);
+        const appesi = l.normal ? [sprite, createNormalTwin(sprite, l.normal, normalContainer)] : [sprite];
+        segnaMuro({ x: exitDoor.centerPosition.x, y: exitDoor.centerPosition.y - CELL_SIZE / 2 }, ...appesi);
         this._lanterne.push({ sprite, accesa: l.accesa });
         this.flameLights.push(lucinaDellaFiamma(sprite, lampColors(ambientazioneId, [0xffcc88, 0xffaa55])));
       }

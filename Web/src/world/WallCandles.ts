@@ -119,7 +119,7 @@ export class WallCandles {
         flame.zIndex = z;
         segnaPiede(flame, r.y + r.height / 2);
         const flameNormal = createNormalTwin(flame, this._flameNormals[0]!, _grid.objectsNormalContainer);
-        segnaMuro(flame, flameNormal);
+        segnaMuro({ x: wall.centerPosition.x, y: wall.centerPosition.y - CELL_SIZE / 2 }, flame, flameNormal);
         // Tolte dalla scena finché sono spente: ogni passata scorre tutti gli sprite, anche quelli invisibili.
         flameNormal.removeFromParent();
         return { x: flame.x, y: flame.y, flame, flameNormal, heat: 0, waitMs: 0, frameMs: Math.random() * 1000 };

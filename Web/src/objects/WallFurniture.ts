@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { GameCell } from "../grid/GameCell";
+import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { zForCharacter } from "../grid/ZIndexCalculator";
 import { segnaMuro, segnaPiede } from "../lighting/piedi";
 import { createNormalTwin } from "./normalTwin";
@@ -35,7 +35,7 @@ export class WallFurniture {
     segnaPiede(this._sprite, this._sprite.y);
     container.addChild(this._sprite);
     this._normalSprite = createNormalTwin(this._sprite, normalTexture, normalContainer);
-    segnaMuro(this._sprite, this._normalSprite);
+    segnaMuro({ x: gameCell.centerX, y: gameCell.centerY - CELL_SIZE }, this._sprite, this._normalSprite);
   }
 
   destroy(): void {

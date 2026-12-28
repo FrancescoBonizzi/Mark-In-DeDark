@@ -409,7 +409,10 @@ export async function initGame(
       shadowSystem.addLight(player.surroundingLight);
     }
     // Di giorno si vede tutto, e una siepe bucata sembrerebbe un difetto.
-    if (!levelCustomization.isDaylight) shadowSystem.openWallsAround(player.mainSprite);
+    if (!levelCustomization.isDaylight) shadowSystem.openWallsAround(player.mainSprite, (x, y) => {
+      const cell = grid!.getCellAtPixel(x, y);
+      return cell !== null && !cell.isUnLinked;
+    });
 
     // CandlesManager: start with 0 — candles come from CandlePacks placed in the level
     candlesManager = new CandlesManager(

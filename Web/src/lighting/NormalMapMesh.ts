@@ -196,7 +196,8 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
         lit = lit + normalMapUniforms.uLightColor.rgb * spec;
     }
     // L'alfa la scrive solo la passata della luce di fondo: sommata a ogni luce, un pixel semitrasparente diventava pieno.
-    return vec4<f32>(lit, select(0.0, diffuse.a, normalMapUniforms.uLightParams.x <= 0.0));
+    // La radice perché la fusione "add" di Pixi in WebGPU moltiplica l'alfa per sé stessa; in WebGL no.
+    return vec4<f32>(lit, select(0.0, sqrt(diffuse.a), normalMapUniforms.uLightParams.x <= 0.0));
 }
 `;
 

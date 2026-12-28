@@ -17,6 +17,7 @@ import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLig
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
 import { AirMesh, MAX_FLAMES, type AirFlame } from "./AirMesh";
 import { piedeDi, riflessoDi } from "./piedi";
+import { OwnLightMesh } from "./OwnLightMesh";
 import { PolishMesh } from "./PolishMesh";
 import { sagomaDi } from "./sagome";
 import { shineSunOn } from "./Sunlight";
@@ -156,7 +157,7 @@ export class ShadowSystem {
   /** Specular degli oggetti a schermo: R = intensità, G = lucentezza; nero dove un oggetto non riflette. */
   private readonly _objectsSpecularRT: RenderTexture;
   private readonly _objectsGlowRT: RenderTexture;
-  private readonly _objectsGlowSprite: Sprite;
+  private readonly _objectsGlowScene = new Container();
   private readonly _glowSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
   /** Texture e tinte degli sprite di normal durante la passata della specular, ripristinate subito dopo. */
   private readonly _specSaved: { child: Container; texture: Texture | null; tint: number }[] = [];
@@ -331,8 +332,7 @@ export class ShadowSystem {
     this._normalMappedObjectsRT = mkRT();
     this._objectsSpecularRT = mkRT();
     this._objectsGlowRT = mkRT();
-    this._objectsGlowSprite = new Sprite(this._objectsGlowRT);
-    this._objectsGlowSprite.blendMode = "add";
+    this._objectsGlowScene.addChild(new OwnLightMesh(this._objectsGlowRT));
     this._lightmap = mkRT();
     this._footRT = mkRT();
     this._maskScratchRT = this._createMaskRT();
@@ -436,9 +436,10 @@ export class ShadowSystem {
     }
   }
 
-  /** I muri davanti a questo sprite si aprono attorno a lui. */
-  openWallsAround(mark: Sprite): void {
+  /** I muri davanti a questo sprite si aprono attorno a lui, dove coprono pavimento. */
+  openWallsAround(mark: Sprite, isFloor: (x: number, y: number) => boolean): void {
     this._wallsInFront.mark = mark;
+    this._wallsInFront.isFloor = isFloor;
   }
 
   /**
@@ -767,7 +768,7 @@ export class ShadowSystem {
         this._restoreFromSwap(this._glowSaved);
       }
       if (this.objectGlowMask.children.length > 0) renderWithCam(this.objectGlowMask, this._objectsGlowRT, false);
-      renderer.render({ container: this._objectsGlowSprite, target: this._normalMappedObjectsRT, clear: false });
+      renderer.render({ container: this._objectsGlowScene, target: this._normalMappedObjectsRT, clear: false });
     }
 
     this._objectsLights.begin();
@@ -986,7 +987,7 @@ export class ShadowSystem {
     this._objectsNormalRT.destroy();
     this._normalMappedObjectsRT.destroy();
     this._objectsSpecularRT.destroy();
-    this._objectsGlowSprite.destroy();
+    this._objectsGlowScene.destroy({ children: true });
     this._objectsGlowRT.destroy();
     this._lightmap.destroy();
     this._footRT.destroy();

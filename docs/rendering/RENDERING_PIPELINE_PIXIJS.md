@@ -30,7 +30,8 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
 | `Web/src/lighting/PolishMesh.ts`      | Il riflesso sui pavimenti lucidi: mesh con shader WGSL + GLSL (fase 6c) |
 | `Web/src/lighting/AirMesh.ts`         | Alone, fumo e polvere attorno alle fiamme: mesh con shader WGSL + GLSL (fase 6c) |
-| `Web/src/lighting/screenMesh.ts`      | La base di queste tre mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
+| `Web/src/lighting/OwnLightMesh.ts`    | La luce propria degli oggetti, sommata senza la sua alfa (fase 5c) |
+| `Web/src/lighting/screenMesh.ts`      | La base di queste mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
 | `Web/src/lighting/WallsInFront.ts`    | I muri che si aprono attorno a Mark quando gli stanno davanti (fase 4) |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
 | `Web/src/world/WallCandles.ts`        | Le candele dei muri che si riaccendono: una luce senza ombre per muro, solo se accesa |
@@ -335,7 +336,7 @@ per wrappare `_objectsContainer` ha `sortableChildren=true` (vedi nota nella sez
 
 **I muri davanti a Mark** (`WallsInFront`, non di giorno). Muri, pilastri, massa e ciò che ci sta appeso sono segnati con
 `segnaMuro` (`lighting/piedi.ts`), loro e le loro normal. Quelli con lo zIndex sopra Mark che toccano il buco attorno alle
-sue gambe non si disegnano con gli altri:
+sue gambe e coprono pavimento (`segnaMuro` dice quale) non si disegnano con gli altri; i fianchi di un corridoio restano interi:
 
 ```
 1. Scena senza quei muri → RT della fase
@@ -429,7 +430,7 @@ Solo se `objectGlows` non è vuota (il Ventre del Padre: vene nei muri, bambini)
 1. Chi è in objectGlows prende la texture che si accende e la sua tinta; gli altri tint nero, così chi sta davanti la copre
 2. Render con camera e ordinamento → _objectsGlowRT
 3. objectGlowMask, se ha figli, la moltiplica: è il battito nelle vene dei muri, pixel per pixel (PulseMesh)
-4. _objectsGlowRT si somma a _normalMappedObjectsRT prima delle luci
+4. OwnLightMesh: il solo colore di _objectsGlowRT si somma a _normalMappedObjectsRT prima delle luci, senza la sua alfa
 ```
 
 La luce propria del pavimento (vene a terra, mani sotto la pelle) non passa di qui: sta in `floorGlowContainer`, sullo stage sopra
@@ -625,7 +626,7 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
    // Formula finale: ambient + COSENO AL QUADRATO
    let lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
-    return vec4<f32>(lit, select(0.0, diffuse.a, normalMapUniforms.uLightParams.x <= 0.0)); // l'alfa solo dalla passata dell'ambiente
+    return vec4<f32>(lit, select(0.0, sqrt(diffuse.a), normalMapUniforms.uLightParams.x <= 0.0)); // l'alfa solo dalla passata dell'ambiente (radice: il blend "add" di WebGPU la eleva al quadrato)
 }
 ```
 

@@ -257,7 +257,7 @@ export class GameCell {
         objectsContainer.addChild(this.groundSprite, ...this._massFadeSprites);
         const normals = this.groundNormalSprite ? [this.groundNormalSprite, ...this._massNormalSlices] : this._massNormalSlices;
         if (normals.length > 0) objectsNormalContainer.addChild(...normals);
-        segnaMuro(this.groundSprite, ...this._massFadeSprites, ...normals);
+        segnaMuro({ x: this.centerX, y: this.centerY - CELL_SIZE }, this.groundSprite, ...this._massFadeSprites, ...normals);
       } else {
         groundContainer.addChild(this.groundSprite);
         if (this.groundNormalSprite)

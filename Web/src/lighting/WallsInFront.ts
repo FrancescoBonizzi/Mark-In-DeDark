@@ -1,16 +1,20 @@
 import { Container, RenderTexture, Sprite, Texture, type Renderer } from "pixi.js";
 import { Z_OVERALL } from "../grid/ZIndexCalculator";
 import { GAME_PIXEL_UNITS, RENDER_H, RENDER_W, snappedSpritePosition } from "../world/pixelGrid";
-import { isMuro } from "./piedi";
+import { copertoDaMuro } from "./piedi";
 
 /** Il buco, in pixel della RT: largo quanto un corridoio visto da Mark, col bordo che sfuma. */
 const HOLE_W = 512;
 const HOLE_H = 256;
 /** Il suo centro sotto quello di Mark, in pixel di gioco: i muri davanti gli coprono le gambe, non la testa. */
 const HOLE_BELOW = 13;
-/** Quanto del muro si toglie al centro: ne resta un velo, che dice dov'è. */
+/** Quanto del muro si toglie al centro: sopra Mark ne resta un velo, sul pavimento niente (la luce scarta le alfe sotto 0,5). */
 const HOLE_STRENGTH = 0.94;
 
+/** A quanto dal centro di un pezzo si guarda il pavimento che copre: per un pilastro, le due celle fra cui sta. */
+const COVER_SPREAD = 40;
+
+type IsFloor = (x: number, y: number) => boolean;
 type Draw = (container: Container, target: RenderTexture, clear: boolean) => void;
 
 /** Muri da bucare, e ciò che si ridisegna sopra di loro: nell'ordine, dal più lontano al più vicino. */
@@ -32,12 +36,15 @@ interface Tools {
  * I muri che stanno davanti a Mark si aprono attorno a lui, così in un corridoio stretto si vedono i suoi piedi e la
  * cella in cui sta. Vale per ogni passata degli oggetti: colore, piedi, normal, specular e luce propria.
  *
- * Si bucano solo i pezzi segnati come muro (`segnaMuro`): un mostro davanti a Mark resta intero. I muri si disegnano a
+ * Si bucano solo i pezzi segnati come muro (`segnaMuro`) che coprono pavimento: un mostro davanti a Mark resta intero, e
+ * così i fianchi di un corridoio, dietro cui c'è il vuoto. I muri si disegnano a
  * parte, perché cancellare nella scena toglierebbe anche Mark.
  */
 export class WallsInFront {
   /** Chi si deve vedere: null, e i muri restano interi. */
   mark: Sprite | null = null;
+  /** Se in quel punto del mondo si cammina. */
+  isFloor: IsFloor = () => false;
 
   private readonly _layers = new Map<Container, Layer[]>();
   private readonly _hidden: Sprite[] = [];
@@ -49,7 +56,7 @@ export class WallsInFront {
     this._layers.clear();
     const { mark } = this;
     if (!mark || mark.destroyed) return;
-    for (const container of containers) this._layers.set(container, layersInFront(container, mark));
+    for (const container of containers) this._layers.set(container, layersInFront(container, mark, this.isFloor));
   }
 
   /** `camera` è il contenitore del mondo, da cui si prende l'inquadratura; `draw` disegna un contenitore del mondo. */
@@ -141,7 +148,7 @@ function boxOf(sprite: Sprite): Box {
 const overlap = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** I muri davanti a Mark toccati dal buco, più ciò che si disegna dopo uno di loro e gli sta sopra. */
-function layersInFront(container: Container, mark: Sprite): Layer[] {
+function layersInFront(container: Container, mark: Sprite, isFloor: IsFloor): Layer[] {
   const halfW = (HOLE_W / 4) * GAME_PIXEL_UNITS;
   const halfH = (HOLE_H / 4) * GAME_PIXEL_UNITS;
   const y = mark.y + HOLE_BELOW * GAME_PIXEL_UNITS;
@@ -151,7 +158,7 @@ function layersInFront(container: Container, mark: Sprite): Layer[] {
     if (!(sprite instanceof Sprite) || !sprite.visible || sprite.zIndex <= mark.zIndex) continue;
     const box = boxOf(sprite);
     // Ciò che è sopra a tutto (l'arco di un portone, la cima di un muro crollato) resta intero: Mark ci passa sotto.
-    inFront.push({ sprite, box, isWall: sprite.zIndex < Z_OVERALL && isMuro(sprite) && overlap(box, hole), layer: 0 });
+    inFront.push({ sprite, box, isWall: sprite.zIndex < Z_OVERALL && overlap(box, hole) && coversFloor(sprite, isFloor), layer: 0 });
   }
   if (!inFront.some((p) => p.isWall)) return [];
   // A pari zIndex vale l'ordine nel contenitore, che `sort` conserva.
@@ -169,6 +176,11 @@ function layersInFront(container: Container, mark: Sprite): Layer[] {
     drawn.push(piece);
   }
   return layers;
+}
+
+function coversFloor(sprite: Sprite, isFloor: IsFloor): boolean {
+  const covered = copertoDaMuro(sprite);
+  return covered !== undefined && isFloor(covered.x - COVER_SPREAD, covered.y) && isFloor(covered.x + COVER_SPREAD, covered.y);
 }
 
 interface Piece { sprite: Sprite; box: Box; isWall: boolean; layer: number }

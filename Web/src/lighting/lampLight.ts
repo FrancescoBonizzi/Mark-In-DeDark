@@ -36,6 +36,7 @@ export function setLampMotion(light: MarkLight, ambientazioneId: number): void {
 
 /** Come `setLampMotion`, per le luci del portone d'uscita: appese, le loro lanterne non girano e non proiettano stelle. */
 export function setDoorLightMotion(light: MarkLight, ambientazioneId: number): void {
-    const { motion } = LAMPS[ambientazioneId] ?? DEFAULT_LAMP;
+    const { motion, glow } = LAMPS[ambientazioneId] ?? DEFAULT_LAMP;
+    if (glow !== undefined) light.glowTint = glow;
     Object.assign(light, motion.spinMs ? DEFAULT_LAMP.motion : motion);
 }
