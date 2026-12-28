@@ -37,15 +37,24 @@ const LEAVE_FADE_MS = 900;
 /** Prima di richiedere di nuovo un file non arrivato: un suono in ciclo lo chiederebbe a ogni fotogramma. */
 const RETRY_MS = 2000;
 const LOOP_SPRITE = "loop";
+/** Le tacche del volume: a quella più alta i suoni escono come sono stati regolati in `sounds.ts`. */
+export const MAX_VOLUME = 5;
+const VOLUME_KEY = "mark-volume";
+/** Di quando i suoni si potevano solo spegnere: si legge finché non si sceglie un volume. */
 const MUTED_KEY = "mark-suoni-spenti";
 
-function readMuted(): boolean {
+function readVolume(): number {
   try {
-    return localStorage.getItem(MUTED_KEY) === "1";
+    const saved = localStorage.getItem(VOLUME_KEY);
+    if (saved !== null && /^[0-5]$/.test(saved)) return Number(saved);
+    return localStorage.getItem(MUTED_KEY) === "1" ? 0 : MAX_VOLUME;
   } catch {
-    return false;
+    return MAX_VOLUME;
   }
 }
+
+/** Le tacche si sentono a passi simili: l'orecchio giudica i rapporti, e in proporzione le più basse sarebbero quasi uguali al massimo. */
+const volumeGain = (volume: number) => (volume / MAX_VOLUME) ** 1.5;
 
 class SoundManager {
   private readonly _howls = new Map<SoundName, Howl[]>();
@@ -56,14 +65,14 @@ class SoundManager {
   private readonly _loops = new Map<SoundName, Playing>();
   private readonly _lastVariant = new Map<SoundName, number>();
   private _listener: Point = { x: 0, y: 0 };
-  private _isMuted = readMuted();
+  private _volume = readVolume();
 
   /**
    * I suoni dei menu, all'avvio e prima di ogni pagina: su un audio a 48 kHz il primo suono creato fa chiudere e
    * riaprire il contesto a Howler, e `wireAudioUnlockOnce` accenderebbe quello chiuso.
    */
   loadUi(): void {
-    Howler.mute(this._isMuted);
+    Howler.volume(volumeGain(this._volume));
     for (const name of Object.keys(SOUND_FILES) as SoundName[]) if (SOUNDS[name].isUi) this._load(name);
   }
 
@@ -76,16 +85,17 @@ class SoundManager {
     for (const name of Object.keys(SOUND_FILES) as SoundName[]) this._load(name);
   }
 
-  get isMuted(): boolean {
-    return this._isMuted;
+  /** Da 0 (spento) a `MAX_VOLUME`. */
+  get volume(): number {
+    return this._volume;
   }
 
-  /** Spegne o riaccende tutti i suoni, anche per le prossime volte. Da spenti continuano muti: riaccesi, sono al punto giusto. */
-  setMuted(muted: boolean): void {
-    this._isMuted = muted;
-    Howler.mute(muted);
+  /** Vale anche per le prossime volte. A zero i suoni continuano muti: rialzando, sono al punto giusto. */
+  setVolume(volume: number): void {
+    this._volume = Math.max(0, Math.min(MAX_VOLUME, volume));
+    Howler.volume(volumeGain(this._volume));
     try {
-      localStorage.setItem(MUTED_KEY, muted ? "1" : "0");
+      localStorage.setItem(VOLUME_KEY, String(this._volume));
     } catch {
       // Memoria del browser bloccata: vale finché la pagina è aperta.
     }
@@ -167,12 +177,13 @@ class SoundManager {
     playing.howl.stereo(heard.pan, playing.id);
   }
 
-  /** Ferma tutto ciò che è della partita: i suoni di menu finiscono. */
-  stopAll(): void {
-    for (const p of this._playing) if (!SOUNDS[p.name].isUi) this._fadeOut(p, LEAVE_FADE_MS);
+  /** Ferma tutto ciò che è della partita: i suoni di menu finiscono, e quelli in `kept` continuano. */
+  stopAll(kept: readonly SoundName[] = []): void {
+    const isKept = (p: Playing) => SOUNDS[p.name].isUi || kept.includes(p.name);
+    for (const p of this._playing) if (!isKept(p)) this._fadeOut(p, LEAVE_FADE_MS);
     for (const p of [...this._paused, ...this._held]) p.howl.stop(p.id);
     this._held = [];
-    this._playing = this._playing.filter((p) => SOUNDS[p.name].isUi);
+    this._playing = this._playing.filter(isKept);
     this._paused = [];
     this._loops.clear();
   }

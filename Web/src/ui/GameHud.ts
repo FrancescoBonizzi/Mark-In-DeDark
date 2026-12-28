@@ -8,6 +8,12 @@ import { TextBox } from "./TextBox";
 /** La riga dei tasti è piena all'inizio, poi si smorza: resta leggibile per chi la cerca. */
 const KEYS_BRIGHT_MS = 9000;
 
+export interface LevelTitle {
+  /** Il luogo; vuoto se il nome del livello lo dice già. */
+  place: string;
+  name: string;
+}
+
 export interface GameHudOptions extends Omit<GamePagesOptions, "onDiaryOpen"> {
   candleIcon: Texture;
   keyIcon: Texture;
@@ -69,6 +75,7 @@ function element(id: string): HTMLElement {
  */
 export class GameHud {
   private readonly _parent: HTMLElement;
+  private readonly _options: GameHudOptions;
   private readonly _icons = element("game-hud");
   private readonly _candleSlot = document.createElement("span");
   private readonly _candleCount = document.createElement("span");
@@ -82,11 +89,14 @@ export class GameHud {
   private _elapsedMs = 0;
   private _hasKey = false;
   private _gameOverEl: HTMLElement | null = null;
+  private _gameOverKeys: HTMLElement | null = null;
   /** Uscendo al sole dopo venti livelli al buio, per un momento non si vede niente. */
   private _glare: HTMLElement | null = null;
+  private _title: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, options: GameHudOptions) {
     this._parent = parent;
+    this._options = options;
 
     this._candleSlot.className = "hud-voce";
     this._candleSlot.append(iconFromTexture(options.candleIcon), this._candleCount);
@@ -113,6 +123,29 @@ export class GameHud {
       ...options,
       onDiaryOpen: () => this._diaryKey.classList.remove("tasto--nuovo"),
     });
+  }
+
+  /** Il titolo del livello, all'inizio: compare in alto e sfuma da solo, mentre si gioca già. */
+  showTitle({ place, name }: LevelTitle): void {
+    const el = element("hud-titolo");
+    // Al sole aspetta che l'abbaglio passi, o non si leggerebbe.
+    if (this._options.isDaylight) el.classList.add("hud-titolo--giorno");
+    const nameEl = document.createElement("div");
+    nameEl.textContent = name;
+    if (place) {
+      const placeEl = document.createElement("small");
+      placeEl.textContent = place;
+      el.append(placeEl);
+    }
+    el.append(nameEl);
+    el.addEventListener("animationend", () => el.remove());
+    this._parent.append(el);
+    this._title = el;
+  }
+
+  /** Un ricordo trovato in una partita di prima: è già nel diario. */
+  addKnownMemory(text: string): void {
+    this._pages.addToDiary({ text, isMemory: true });
   }
 
   update(candlesLeft: number, hasKey: boolean): void {
@@ -177,22 +210,49 @@ export class GameHud {
     this._textBox.hold(text);
   }
 
-  /** La scritta del game over, grande al centro sopra Mark, e sotto perché è morto, se non è ovvio. */
-  showGameOver(text: string, reason?: string): void {
+  /** La scritta del game over, grande al centro sopra Mark, e sotto ciò che serve sapere per il prossimo tentativo. Da qui si riprova. */
+  showGameOver(text: string, reason: string): void {
     if (this._gameOverEl) return;
     const el = document.createElement("div");
     el.className = "hud-game-over";
     el.textContent = text;
-    if (reason) {
-      const line = document.createElement("div");
-      line.className = "hud-game-over__motivo";
-      line.textContent = reason;
-      el.append(line);
+    const line = document.createElement("div");
+    line.className = "hud-game-over__motivo";
+    line.textContent = reason;
+    el.append(line);
+    const keys = document.createElement("div");
+    keys.className = "hud-game-over__tasti";
+    for (const [key, label, action] of [
+      ["Invio", "riprova", this._options.onRestart],
+      ["Esc", "menu", this._options.onExit],
+    ] as const) {
+      const cap = keycap(key, label);
+      cap.addEventListener("click", () => this._leaveGameOver(action));
+      keys.append(cap);
     }
-    this._parent.append(el);
+    this._parent.append(el, keys);
     this._gameOverEl = el;
+    this._gameOverKeys = keys;
+    document.addEventListener("keydown", this._onGameOverKey);
     // Il frame dopo, così la transizione parte da opacità 0
     requestAnimationFrame(() => el.classList.add("visible"));
+  }
+
+  private readonly _onGameOverKey = (e: KeyboardEvent): void => {
+    // Un tasto ancora premuto dalla partita non è una risposta.
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter") this._leaveGameOver(this._options.onRestart);
+    else if (e.key === "Escape") this._leaveGameOver(this._options.onExit);
+  };
+
+  /** Una volta sola: la partita nuova ci mette un momento a cominciare. */
+  private _leaveGameOver(action: () => void): void {
+    if (!this._gameOverKeys) return;
+    this._gameOverKeys.remove();
+    this._gameOverKeys = null;
+    document.removeEventListener("keydown", this._onGameOverKey);
+    SoundManagerInstance.play("menuSelect");
+    action();
   }
 
   /** Chi gioca se n'è andato: la partita lo aspetta in pausa, se non è finita e non era già ferma. */
@@ -207,6 +267,7 @@ export class GameHud {
 
   destroy(): void {
     this._pages.destroy();
-    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl, this._glare]) el?.remove();
+    document.removeEventListener("keydown", this._onGameOverKey);
+    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl, this._gameOverKeys, this._glare, this._title]) el?.remove();
   }
 }

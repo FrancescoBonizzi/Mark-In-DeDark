@@ -1,4 +1,5 @@
 import { SoundManagerInstance } from "../services/SoundInstance";
+import { volumeEntry } from "./volumeEntry";
 import { chooseWithPointer, keepChoice, moveChoice } from "./menuKeys";
 
 export interface DiaryEntry {
@@ -103,30 +104,27 @@ export class GamePages {
     page.append(element("pagina__titolo", "Pausa"));
     keepChoice(page);
     const resume = () => this._show(null);
-    const soundLabel = () => SoundManagerInstance.isMuted ? "Accendi i suoni" : "Spegni i suoni";
-    const toggleSounds = (button: HTMLElement) => {
-      SoundManagerInstance.setMuted(!SoundManagerInstance.isMuted);
-      button.textContent = soundLabel();
-    };
-    const voci: [string, (button: HTMLElement) => void][] = [
-      ["Riprendi", resume],
-      ["Ricomincia il livello", this._options.onRestart],
-      [soundLabel(), toggleSounds],
-      ["Torna al menu", this._options.onExit],
-    ];
-    for (const [label, action] of voci) {
+    const entry = (label: string, action: () => void) => {
       const button = document.createElement("button");
       button.className = "pagina__voce";
       button.textContent = label;
-      button.addEventListener("click", () => {
-        if (action !== resume) SoundManagerInstance.play("menuSelect");
-        action(button);
-      });
+      button.addEventListener("click", action);
+      return button;
+    };
+    const volume = volumeEntry("pagina__voce");
+    const entries = [
+      entry("Riprendi", resume),
+      entry("Ricomincia il livello", this._options.onRestart),
+      volume,
+      entry("Torna al menu", this._options.onExit),
+    ];
+    for (const button of entries) {
+      if (button !== entries[0]) button.addEventListener("click", () => SoundManagerInstance.play("menuSelect"), true);
       chooseWithPointer(button);
       page.append(button);
     }
     const keys = element("pagina__tasti");
-    keys.append(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"), keycap("Esc", "riprendi"));
+    keys.append(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"), keycap("← →", "volume"), keycap("Esc", "riprendi"));
     page.append(keys);
     return page;
   }
@@ -139,7 +137,7 @@ export class GamePages {
     const normali = this._diary.filter((e) => !e.isMemory);
     const ricordi = this._diary.filter((e) => e.isMemory);
     for (const e of normali) testi.append(element("diario__testo", e.text));
-    if (normali.length === 0) testi.append(element("diario__testo diario__testo--vuoto", "Ancora niente da ricordare."));
+    if (this._diary.length === 0) testi.append(element("diario__testo diario__testo--vuoto", "Ancora niente da ricordare."));
     for (const e of ricordi) testi.append(element("diario__testo diario__testo--ricordo", e.text));
     const mancano = this._options.memoryCount - ricordi.length;
     if (mancano > 0) {

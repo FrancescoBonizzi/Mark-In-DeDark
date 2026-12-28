@@ -54,7 +54,8 @@ temere e si può girare.
 
 Dove c'è un ricordo da scoprire, a terra luccica un **nastrino azzurro** sciolto. È il fiocco che si appende alla porta
 quando nasce un maschio: i bambini della prova lo portavano addosso, e ognuno, prima di dimenticare, ha lasciato il suo
-in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro.
+in un angolo. Mark lo raccoglie, e il ricordo resta nel diario in azzurro. Raccolto
+una volta è trovato per sempre: a terra non c'è più, e si rilegge anche dal menu, nella pagina «Ricordi», che non spiega cosa sono.
 
 I nastrini seguono tre fili, più uno che si apre solo nel finale:
 

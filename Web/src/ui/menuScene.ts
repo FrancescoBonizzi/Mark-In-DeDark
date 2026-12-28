@@ -22,6 +22,12 @@ export interface MenuSceneOptions {
   back?: { path: string; label: string };
   /** La voce scelta all'apertura, se non è la prima. */
   startAt?: string;
+  /** Tasti che valgono solo in questa pagina, nella riga in basso. */
+  extraKeys?: readonly [key: string, label: string][];
+  /** Una pagina da leggere, senza voci: le frecce scorrono il testo (l'elemento `data-lettura`). */
+  isReading?: boolean;
+  /** Mette nella pagina ciò che non è solo HTML, prima che i tasti ne cerchino le voci. */
+  fill?: (root: HTMLElement) => void;
 }
 
 export function renderMenuScene(container: HTMLElement, options: MenuSceneOptions): void {
@@ -40,8 +46,10 @@ export function renderMenuScene(container: HTMLElement, options: MenuSceneOption
 </div>
 `;
   const keys = container.querySelector(".scena__tasti")!;
-  keys.prepend(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"));
+  const main = options.isReading ? [keycap("↑ ↓", "scorri")] : [keycap("↑ ↓", "scegli"), keycap("Invio", "apri")];
+  keys.prepend(...main, ...(options.extraKeys ?? []).map(([key, label]) => keycap(key, label)));
   if (options.back) keys.querySelector("[data-indietro]")!.append(keycap("Esc", options.back.label));
+  options.fill?.(container);
   startMenu(container, options.path, options.startAt);
 }
 
@@ -51,6 +59,6 @@ export function menuLink(path: string, label: string, detail = ""): string {
 }
 
 /** La voce che si vuole quasi sempre, da vedere prima delle altre: sta in un riquadro. */
-export function mainMenuLink(path: string, label: string, detail: string): string {
-  return `<a href="${path}" class="voce voce--principale" data-navigo>${label} <small>${detail}</small></a>`;
+export function mainMenuLink(path: string, label: string, detail = ""): string {
+  return `<a href="${path}" class="voce voce--principale" data-navigo>${label}${detail ? ` <small>${detail}</small>` : ""}</a>`;
 }

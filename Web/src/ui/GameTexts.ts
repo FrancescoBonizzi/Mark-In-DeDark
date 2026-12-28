@@ -9,6 +9,13 @@ export const GameTexts = {
     gameOver:          'Game over',
     /** Il Ghost l'ha sentito: detto nel momento in cui succede, dove il Ghost si impara. */
     ghostHears:        'Mi ha sentito. Se mi fermo, mi perde.',
-    /** Sotto il game over, a chi il Ghost ha preso: camminare è l'unico modo di farsi prendere da lui. */
-    caughtByGhost:     'Prende solo chi si muove.',
+    /** Sotto il game over, chi o cosa ha preso Mark: come si comporta, senza dire cosa fare. */
+    diedOf: {
+        zombie:   'Va dietro alla luce. Quando la trova, si ferma.',
+        skeleton: 'Vede solo dritto davanti a sé.',
+        taurus:   'Parte dritto, e non sa fermarsi.',
+        goblin:   'Vuole la luce, e non guarda dove mette i piedi.',
+        ghost:    'Prende solo chi si muove.',
+        trap:     'Chi si ferma sulla crepa, cade.',
+    },
 } as const;
