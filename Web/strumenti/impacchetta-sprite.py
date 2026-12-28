@@ -5,7 +5,7 @@ Ambiente (dalla cartella Web/), una volta sola:
 Uso, dopo ogni modifica a grafica/:
   strumenti/.venv/bin/python strumenti/impacchetta-sprite.py
 
-Sorgenti: grafica/<tipo>/<nome>.png, pixel art a misura nativa. Due grane durante il revamp:
+Sorgenti: grafica/<tipo>/<nome>.png, pixel art a misura nativa. Due grane:
 - `fine`: un pixel dell'immagine è un pixel di gioco a 960×540, 8/3 di unità: scale 0.375 (una cella da 72 px
   misura 192 unità);
 - `pixel`: gli asset ancora alla grana di 640×360, un pixel = 4 unità: scale 0.25 (un frame da 32 px misura

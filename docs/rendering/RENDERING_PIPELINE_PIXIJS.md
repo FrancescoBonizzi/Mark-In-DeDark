@@ -68,7 +68,7 @@ stesso riempimento era stato scartato perché sfumava oltre un terzo dei bordi.
 La canvas è posizionata su pixel interi del dispositivo, e lo stage è spostato di 1/(4n) px di RT perché
 con n dispari nessun pixel del dispositivo campioni esattamente sul bordo fra due texel della RT. Gli
 sprite degli atlas sono pixel art a misura nativa: gli atlas `fine` e `ambientazioni` hanno `meta.scale` 0.375 (un pixel = 8/3 di
-unità, una cella da 72 px vale 192 unità), l'atlas `pixel` degli asset non ancora rifatti 0.25 (un frame da
+unità, una cella da 72 px vale 192 unità), l'atlas `pixel` dei pochi sprite comuni a grana più grossa 0.25 (un frame da
 32 px vale 128 unità).
 
 Ogni passata delle RT porta gli sprite del container con l'angolo su un pixel di gioco
@@ -499,7 +499,7 @@ a) Fill ambient:
    Graphics.rect(0, 0, 1920, 1080).fill({ color: ambientColor, alpha: ambientAlpha })
    Render → _lightmap (clear=true)
 
-b) Per ogni light (enabled=true, castsShadows=true: tutte dal 20/12/2026, tranne il fantasma che vola sopra i muri):
+b) Per ogni light (enabled=true, castsShadows=true: tutte, tranne il fantasma che vola sopra i muri):
    1. `_lightmapFrame`: il riquadro della luce sulla RT, sfocatura compresa. Se non tocca lo schermo la luce si salta;
       altrimenti si disegna solo lì (512×512 un braciere, 1024×1024 la candela), non su tutto lo schermo.
       ⚠️ Col margine del filtro il lato è una potenza di 2: è la misura delle texture che PixiJS riusa fra un filtro e
@@ -963,7 +963,7 @@ Stage compositing (automatico PixiJS):
    dell'angolo di incidenza rispetto a Lambertian puro.
 
 4. **Le luci fuori schermo contano ancora** nelle fasi 3 e 6: la caduta a quadrato inverso non ha un limite, e un
-   braciere appena fuori campo schiarisce i muri in vista. Saltarle cambiava fino all'8% dei pixel (21/12/2026). Nella
+   braciere appena fuori campo schiarisce i muri in vista. Saltarle cambiava fino all'8% dei pixel. Nella
    fase 7 invece la luce ha un bordo, e fuori da quello si salta senza differenze.
 
 5. **Delta offset differenziati**: stessa luce ha offset diversi per ground vs wall.

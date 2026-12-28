@@ -426,7 +426,7 @@ export abstract class Character {
     return new Texture({ source: texture.source, frame: new Rectangle(f.x, f.y, f.width, h) });
   }
 
-  /** Unità di mondo di un pixel del fotogramma: 8/3 nell'atlas `fine`, 4 in `pixel` finché il revamp non è finito. */
+  /** Unità di mondo di un pixel del fotogramma: 8/3 nell'atlas `fine`, 4 in `pixel`. */
   private static _pixelUnits(texture: Texture): number {
     return 1 / texture.source.resolution;
   }

@@ -2,7 +2,7 @@ import { Spritesheet, Texture } from "pixi.js";
 import { getTexture } from "../assets/AssetsLoader";
 import { SpriteAnimation } from "./SpriteAnimation";
 
-/** Durata di un frame dei personaggi non ancora rifatti. */
+/** Durata di un frame dove chi chiama non ne dà una. */
 export const FRAME_DURATION_MS = 150;
 
 /**
