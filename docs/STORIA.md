@@ -70,11 +70,11 @@ Il fratello è sceso prima di Mark, a dieci anni. Scrive a chi passerà di lì, 
 precise, qualche scusa, una speranza che chi legge sa già vana. Mai una massima né una frase a effetto: il dolore lo capisce chi legge,
 lui racconta solo cos'è successo:
 
-- **La nascita e la prova** (2, 4-6): il nastro alla porta, tutti contenti perché era un maschio, e «scusa mamma»; tornare uomo, senza che nessuno
+- **La nascita e la prova** (2, 4-6): il nastro alla porta, tutti contenti perché era un maschio, e «scusa, mamma»; tornare uomo, senza che nessuno
   gli dica come si fa.
 - **Il padre** (4, 8, 14, 15): la coperta con le lettere F.B. è del padre, che da bambino si è fermato all'atrio e di notte qualcuno è
   venuto a riprenderselo di nascosto. Il fratello si è seduto ad aspettare anche lui, e non è venuto nessuno. Non lo
-  accusa: la mano che stringe troppo forte gli tremava. «Se papà me lo diceva, restavamo a casa e avevamo paura insieme.» è il centro
+  accusa: la mano che stringe troppo forte gli tremava. «Se papà me l'avesse detto, saremmo rimasti a casa e avremmo avuto paura insieme.» è il centro
   della lettera.
 - **Cosa si insegna ai maschi** (7, 9, 10, 17): la faccia da duro provata allo specchio, la mano al posto di un abbraccio, «bravo» per
   aver rotto il suo tamburo preferito, arrivare primo e non avere nessuno a cui dirlo.
