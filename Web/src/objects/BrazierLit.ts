@@ -100,6 +100,7 @@ export class BrazierLit {
         });
         // Il valore di base di MarkLight è (0, -60)
         this.surroundingLight.deltaForWall = { x: 0, y: 4 };
+        this.surroundingLight.isFlame = true;
         setLampMotion(this.surroundingLight, ambientazioneId);
     }
 

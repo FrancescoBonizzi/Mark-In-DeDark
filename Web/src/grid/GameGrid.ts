@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture } from "pixi.js";
-import { segnaPiede, type ComeLaLuce } from "../lighting/piedi";
+import { segnaMuro, segnaPiede, type ComeLaLuce } from "../lighting/piedi";
 import { CharacterActions } from "../interaction/CharacterActions";
 import { CellRelativePosition } from "./CellRelativePosition";
 import { GroundTypes, LinkDirection, ObjectTypes, WallTypes } from "./enums";
@@ -722,11 +722,14 @@ export class GameGrid {
     // Un muro est/ovest si vede solo dall'alto: è tutto cima, che nessuna fiamma raggiunge.
     // WARNING: «altezza» e «cima» valgono per le normal strutturali e l'ALTEZZA_MURI della grana fine: un muro a grana pixel
     // li prende lo stesso e si illumina male.
-    const conPiede = (aggiungi: () => void, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
-      const prima = this.objectsContainer.children.length;
-      aggiungi();
-      if (!r) return;
-      for (const c of this.objectsContainer.children.slice(prima)) segnaPiede(c, r.y + r.height / 2, luce);
+    const conPiede = (pezzo: IWall | Pillar, r: Rectangle | undefined, luce: ComeLaLuce = "altezza"): void => {
+      const { objectsContainer: objects, objectsNormalContainer: normals } = this;
+      const [prima, primaNormal] = [objects.children.length, normals.children.length];
+      pezzo.addToContainer(objects);
+      pezzo.addNormalToContainer(normals);
+      const aggiunti = objects.children.slice(prima);
+      segnaMuro(...aggiunti, ...normals.children.slice(primaNormal));
+      if (r) for (const c of aggiunti) segnaPiede(c, r.y + r.height / 2, luce);
     };
     for (const cell of this._outerMass) {
       cell.addToContainer(this.groundContainer, this.objectsContainer, this.groundNormalContainer, this.objectsNormalContainer, this.groundSpecularContainer);
@@ -734,8 +737,7 @@ export class GameGrid {
     for (const wall of this.allWalls) {
       const laterale = wall.direction === LinkDirection.EastLink || wall.direction === LinkDirection.WestLink;
       // Il muro fragile di lato si vede solo dalla cima, ma la sua luce esce dalle crepe: al buio non si riconoscerebbe.
-      conPiede(() => wall.addToContainer(this.objectsContainer), wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, !laterale ? "altezza" : wall instanceof WallBreakable ? "piede" : "cima");
-      wall.addNormalToContainer(this.objectsNormalContainer);
+      conPiede(wall, wall.shadowRects?.[0] ?? wall.hullRects[0] ?? wall.collisionRectangle, !laterale ? "altezza" : wall instanceof WallBreakable ? "piede" : "cima");
     }
     const { topsOffset } = this._config;
     const hasStraightTops = CELL_SIZE / 2 - topsOffset === STRAIGHT_TOP_HEIGHT;
@@ -745,8 +747,7 @@ export class GameGrid {
     for (const pillar of this.allPillars) {
       // La cella è quella a sud del pilastro, dove comincia il muro che ne copre la faccia. Una siepe non si taglia.
       if (hasStraightTops && sideWalls.has(`${Math.round((pillar.x + 40) / CELL_SIZE)},${Math.round((pillar.y + CELL_SIZE / 2) / CELL_SIZE)}`)) pillar.keepTop(STRAIGHT_TOP_HEIGHT);
-      conPiede(() => pillar.addToContainer(this.objectsContainer), pillar.hullRects[0]);
-      pillar.addNormalToContainer(this.objectsNormalContainer);
+      conPiede(pillar, pillar.hullRects[0]);
     }
   }
 

@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { GameCell } from "../grid/GameCell";
 import { zForCharacter } from "../grid/ZIndexCalculator";
-import { segnaPiede } from "../lighting/piedi";
+import { segnaMuro, segnaPiede } from "../lighting/piedi";
 import { createNormalTwin } from "./normalTwin";
 
 /** Unità di mondo per pixel di gioco a grana fine. */
@@ -35,6 +35,7 @@ export class WallFurniture {
     segnaPiede(this._sprite, this._sprite.y);
     container.addChild(this._sprite);
     this._normalSprite = createNormalTwin(this._sprite, normalTexture, normalContainer);
+    segnaMuro(this._sprite, this._normalSprite);
   }
 
   destroy(): void {

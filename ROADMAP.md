@@ -93,9 +93,7 @@ attraversabili, sangue, alone) sono una soluzione ponte: il ridisegno vero è ne
   - [x] 8 · Il Ventre del Padre, livelli 19-20 (27/12/2026): vene che battono verso la chiave, bambini nei muri e nelle colonne che si
     svegliano al passaggio di Mark, mani e volti sotto il pavimento; disegnati solo i muri speciali che i suoi livelli usano (1, 3, 5)
 - [ ] Rifare le decal venute peggio.
-- [ ] Da provare, non indispensabile: i muri a sud di chi cammina (quelli in primo piano, fra la camera e Mark) sono
-  sempre un po' alti e coprono parte della stanza sotto. Se c'è un modo sensato di abbassarli, o di mostrarne meno, la
-  scena si leggerebbe meglio.
+- [x] I muri a sud di chi cammina coprivano le gambe di Mark e la sua cella (28/12/2026): si aprono attorno a lui.
 - [ ] Ridisegnare con lo stesso giro anche ciò che il punto 1bis ha solo convertito in automatico, così
   tutto ha la stessa mano: pacchi di candele, oggetti non
   attraversabili e sangue, comuni a tutte le ambientazioni, insieme alla prima ambientazione rifatta. Catene e lucchetto

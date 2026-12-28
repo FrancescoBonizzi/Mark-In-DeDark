@@ -43,6 +43,17 @@ export function riflessoDi(sprite: Container): Texture | undefined {
   return riflessi.get(sprite);
 }
 
+/** Muri, massa e ciò che ci sta appeso, ognuno con la sua normal: si aprono attorno a Mark quando gli passano davanti (`ShadowSystem`). */
+const muri = new WeakSet<Container>();
+
+export function segnaMuro(...sprites: Container[]): void {
+  for (const s of sprites) muri.add(s);
+}
+
+export function isMuro(sprite: Container): boolean {
+  return muri.has(sprite);
+}
+
 export function piedeDi(sprite: Container): Piede | undefined {
   return piedi.get(sprite);
 }

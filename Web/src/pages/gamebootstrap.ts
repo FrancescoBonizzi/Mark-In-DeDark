@@ -391,6 +391,7 @@ export async function initGame(
     shadowSystem.addHullsFromWalls(grid.allWalls);
     shadowSystem.addHullsFromPillars(grid.allPillars);
     shadowSystem.isDaylight = levelCustomization.isDaylight;
+    shadowSystem.floorPolish = levelCustomization.floorPolish;
 
     // Create player and controller
     controller = new Controller();
@@ -407,6 +408,8 @@ export async function initGame(
     if (player.surroundingLight) {
       shadowSystem.addLight(player.surroundingLight);
     }
+    // Di giorno si vede tutto, e una siepe bucata sembrerebbe un difetto.
+    if (!levelCustomization.isDaylight) shadowSystem.openWallsAround(player.mainSprite);
 
     // CandlesManager: start with 0 — candles come from CandlePacks placed in the level
     candlesManager = new CandlesManager(

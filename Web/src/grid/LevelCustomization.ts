@@ -23,7 +23,12 @@ export interface LevelCustomization {
   isOutdoors: boolean;
   /** Splende il sole (`lighting/Sunlight.ts`): la candela di Mark non illumina e non fa ombra. */
   isDaylight: boolean;
+  /** Quanto il pavimento specchia chi ci sta sopra (0–1), dove la sua specular dice che è lucido. */
+  floorPolish: number;
 }
+
+/** Marmo dell'atrio, piastrelle della forgia, pietra incerata del deposito. Il parquet della galleria è lucido ma non specchia. */
+const POLISHED_FLOORS: ReadonlySet<number> = new Set([3, 5, 7]);
 
 /**
  * La personalizzazione segue l'ambientazione del livello, non il suo numero: all'aperto, il giardino (ambientazione 1)
@@ -49,5 +54,6 @@ export function createLevelCustomization(ambientazioneId: number): LevelCustomiz
     isSnowing,
     isOutdoors,
     isDaylight,
+    floorPolish: POLISHED_FLOORS.has(ambientazioneId) ? 0.55 : 0,
   };
 }
