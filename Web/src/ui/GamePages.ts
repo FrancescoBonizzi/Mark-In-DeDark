@@ -1,10 +1,11 @@
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { volumeEntry } from "./volumeEntry";
+import { memoryElement } from "./memoryText";
 import { chooseWithPointer, keepChoice, moveChoice } from "./menuKeys";
 
 export interface DiaryEntry {
   text: string;
-  /** Un ricordo segreto: nel diario sta in azzurro, il colore del nastrino. */
+  /** Un ricordo segreto: nel diario sta in fondo, con le parole del fratello in azzurro. */
   isMemory: boolean;
 }
 
@@ -138,7 +139,7 @@ export class GamePages {
     const ricordi = this._diary.filter((e) => e.isMemory);
     for (const e of normali) testi.append(element("diario__testo", e.text));
     if (this._diary.length === 0) testi.append(element("diario__testo diario__testo--vuoto", "Ancora niente da ricordare."));
-    for (const e of ricordi) testi.append(element("diario__testo diario__testo--ricordo", e.text));
+    for (const e of ricordi) testi.append(memoryElement("div", "diario__testo", e.text));
     const mancano = this._options.memoryCount - ricordi.length;
     if (mancano > 0) {
       testi.append(element(

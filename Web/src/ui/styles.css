@@ -414,7 +414,8 @@ canvas {
   display: none;
 }
 
-.hud-testo__ricordo {
+/* Le parole del fratello nei nastrini, ovunque si leggano */
+.parole-fratello {
   color: #8fc8ff;
 }
 
@@ -545,10 +546,6 @@ canvas {
 
 .diario__testo {
   margin-bottom: calc(3 * var(--px));
-}
-
-.diario__testo--ricordo {
-  color: #8fc8ff;
 }
 
 .diario__testo--vuoto {
@@ -856,7 +853,6 @@ canvas {
 
 .scena__ricordo {
   margin-bottom: calc(4 * var(--px));
-  color: #8fc8ff;
 }
 
 .scena__ricordo--manca {

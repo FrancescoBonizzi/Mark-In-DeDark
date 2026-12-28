@@ -261,7 +261,7 @@ Macabro sì, cruento no: i bambini sono di pietra, vestiti e interi. Niente sang
 **Elemento firma.** Il giardino del livello 1, stessa pianta e stessi due cancelli, dopo che nessuno se n'è più occupato. È l'unico livello
 di giorno. Il tempo passato si capisce guardando e non si dice mai in anni.
 
-**La critica.** Il premio non è servito a nessuno: Mark è diventato quello che volevano, e chi lo voleva non c'è più. Ciò che i padri
+**La critica.** Il premio non è servito a nessuno: essere un uomo non vuol dire niente, e chi lo pretendeva non c'è più. Ciò che i padri
 tenevano tagliato è cresciuto lo stesso, ed è più bello.
 
 - **Luce**: il sole, uguale ovunque, più l'azzurro del cielo. **Niente ombre** (sull'erba mossa dal vento sfarfallavano).

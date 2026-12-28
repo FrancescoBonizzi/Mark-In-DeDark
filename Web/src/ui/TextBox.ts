@@ -1,3 +1,5 @@
+import { memoryElement } from "./memoryText";
+
 /** Il tempo per accorgersi del riquadro, e quello per leggere: chi va avanti senza fermarsi lo legge lo stesso. */
 const NOTICE_MS = 1500;
 const READ_PER_CHAR_MS = 50;
@@ -34,9 +36,8 @@ export class TextBox {
       present.leftMs = NOTICE_MS + readMs;
       return;
     }
-    const el = document.createElement("div");
-    el.textContent = text;
-    if (isMemory) el.className = "hud-testo__ricordo";
+    const el = isMemory ? memoryElement("div", "", text) : document.createElement("div");
+    if (!isMemory) el.textContent = text;
     // Chi sta ancora leggendo ha già gli occhi sul riquadro.
     const isReading = this._lines.some((l) => l.leftMs > 0);
     this._lines.push({ el, text, leftMs: isReading ? readMs : NOTICE_MS + readMs });

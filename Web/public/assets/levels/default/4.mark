@@ -18,7 +18,7 @@ Gli automi
 5|19|2|||1|0|0|1|
 5|20|2|||6|1|0|0|
 6|6|1|||1|1|0|1|
-6|7|2|||0|0|0|0|Mio padre la chiamava una prova di forza...
+6|7|2|||0|0|0|0|Mio padre dice che gli uomini sono forti e non piangono. Che fanno quello che vogliono...
 6|8|1|||1|1|0|1|
 6|9|1|||0|0|0|0|
 6|10|1|||0|0|0|0|
@@ -33,7 +33,7 @@ Gli automi
 6|19|2|||0|1|0|1|
 6|20|0|||1|0|0|0|
 7|6|1|15||0|1|0|1|
-7|7|2|||0|0|0|0|...io vedo solo bambini che hanno obbedito.
+7|7|2|||0|0|0|0|...ma qui vedo solo persone costrette a obbedire.
 7|8|1|15||0|1|0|1|
 7|9|1|||0|0|0|0|
 7|10|1|||0|0|0|0|
@@ -61,7 +61,7 @@ Gli automi
 8|18|1|||0|0|0|0|
 8|19|2|||0|1|0|1|
 9|6|1|||0|1|0|1|
-9|7|2|||0|0|0|0|Camminano tutti uguali. Una luce a terra, forse la seguono.
+9|7|2|||0|0|0|0|Camminano tutti uguali. Se poso una luce a terra, forse la seguono.
 9|8|1|||0|1|0|1|
 9|9|1|||0|0|0|0|
 9|10|1|12||0|0|0|0|
@@ -104,4 +104,4 @@ Gli automi
 11|17|1|||0|0|1|0|
 11|18|1|||0|0|1|1|
 11|19|1|||0|0|1|0|
-11|20|1|18||0|1|1|0|Una coperta da grande, con due lettere: E.V. Qualcuno è venuto a riprendersi il suo bambino.
+11|20|1|18||0|1|1|0|«Qui c'è una coperta con scritto F.B. Qualcuno è tornato a prendere il suo bambino. Allora mi sono seduto ad aspettare anch'io.»

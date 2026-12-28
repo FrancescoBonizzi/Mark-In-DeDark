@@ -12,7 +12,7 @@ Il cortile
 5|12|1|||0|0|0|1|
 5|13|1|||0|0|0|0|
 5|14|1|||0|0|0|0|
-5|15|2|||0|0|0|0|Sopra il portone c'è scritto: «Qui si entra bambini, si esce uomini».
+5|15|2|||0|0|0|0|«Qui si entra bambini, si esce uomini.» Mio fratello però non è ancora uscito.
 5|16|1|||0|0|0|0|
 5|17|1|||0|0|0|0|
 5|18|1|||0|1|0|0|
@@ -37,7 +37,7 @@ Il cortile
 8|16|1|||0|0|0|0|
 8|17|1|||0|0|0|0|
 8|18|1|||0|1|0|0|
-9|12|1|18||1|1|0|1|Un nastrino azzurro, uguale al mio. Qualcuno l'ha lasciato qui, per non dimenticare chi era.
+9|12|1|18||1|1|0|1|Un nastro azzurro, e un foglio di mio fratello. «Sono passato di qui. Ho dieci anni e ho paura, però non dirlo a papà.»
 9|13|1|||0|0|0|0|
 9|14|1|||0|0|0|0|
 9|15|2|||0|0|0|0|
@@ -50,7 +50,7 @@ Il cortile
 10|15|2|||0|0|0|0|
 10|16|1|||0|0|0|0|
 10|17|1|||0|0|0|0|
-10|18|2|||0|1|0|1|Devo farlo tacere prima di arrivare al portone.
+10|18|2|||0|1|0|1|...e rimbomba insieme al castello.
 11|12|2|||0|1|0|1|
 11|13|1|||0|0|0|0|
 11|14|1|||0|0|0|0|
@@ -75,7 +75,7 @@ Il cortile
 14|12|1|||0|0|1|1|
 14|13|1|||5|0|1|1|
 14|14|1|||1|0|1|0|È solo ombra...
-14|15|1|||0|1|1|0|Un uomo non ha bisogno della luna per sapere dove andare...
+14|15|1|||0|1|1|0|Un uomo non deve aver bisogno della luna per sapere dove andare!
 14|16|1|||0|0|1|0|
 14|17|1|||0|0|1|0|
 14|18|1|||0|1|1|0|
