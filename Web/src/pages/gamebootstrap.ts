@@ -20,6 +20,9 @@ import { WalledChildren } from "../world/WalledChildren";
 import { Puddles } from "../world/Puddles";
 import { Goblin } from "../characters/enemies/Goblin";
 import { GhostEnemy } from "../characters/enemies/GhostEnemy";
+import { Skeleton } from "../characters/enemies/Skeleton";
+import { Taurus } from "../characters/enemies/Taurus";
+import { Zombie } from "../characters/enemies/Zombie";
 import { CELL_SIZE, GameCell } from "../grid/GameCell";
 import { GameGrid } from "../grid/GameGrid";
 import { WallBreakable } from "../grid/WallBreakable";
@@ -48,15 +51,16 @@ import { TorchFireParticleSystem } from "../particleEmitters/TorchFireParticleSy
 import { WallDustParticleSystem, WallSparksParticleSystem } from "../particleEmitters/WallDustParticleSystem";
 import { blockIfNoKeyboard } from "../services/DeviceGuard";
 import Numbers from "../services/Numbers";
-import { markFinished } from "../services/progress";
+import { foundMemories, markFinished, markMemoryFound, markOpened, memoryKey, saveLastWin } from "../services/progress";
 import type { SoundName } from "../services/sounds";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { LevelMusic } from "../world/LevelMusic";
+import { continueInEnding, endingPieces } from "../world/endingMusic";
 import { LEVELS } from "../generatedLevelManifest";
 import { GardenAir } from "../world/GardenAir";
 import { clearing, WildGarden } from "../world/WildGarden";
 import { WorldSounds } from "../world/WorldSounds";
-import { GameHud } from "../ui/GameHud";
+import { GameHud, type LevelTitle } from "../ui/GameHud";
 import { GameTexts } from "../ui/GameTexts";
 import { renderProblemPage } from "../ui/problemPage";
 import Camera from "../world/Camera";
@@ -66,7 +70,6 @@ import { GAME_PIXELS_H, GAME_PIXELS_W, RENDER_H, RENDER_W, snappedSpritePosition
 
 const GAME_W = RENDER_W;
 const GAME_H = RENDER_H;
-const GAMEOVER_KEY = "mark-in-dedark-gameover";
 
 let app: Application | null = null;
 let gameContainer: HTMLDivElement | null = null;
@@ -102,11 +105,11 @@ let deathStartedMs = 0;
 /** I colpi più lunghi sono del Ghost (2 × 1,2 s): oltre questo la morte di Mark parte comunque. */
 const MAX_STRIKES_MS = 5000;
 /**
- * Morto Mark, quanto manca in tempo di gioco alla schermata finale; null finché è vivo. La vittoria non ne ha bisogno:
+ * Morto Mark, per quanto il mondo si muove ancora, in tempo di gioco; null finché è vivo. La vittoria non ne ha bisogno:
  * finisce quando Mark è svanito nel portone.
  */
 let gameOverMs: number | null = null;
-/** Quanto Mark morto resta sullo schermo prima della schermata di game over. */
+/** Morto Mark, il mondo continua per questo tempo; poi, dietro al nero, si ferma e tace finché non si riprova. */
 const DEAD_HOLD_MS = 3000;
 let lockedExitNotified = false;
 /** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
@@ -155,6 +158,34 @@ const SILENT_CELLS_ID = 6;
 const WAX_STORE_ID = 7;
 const BELLY_ID = 8;
 let ghostHeard = false;
+/** I luoghi della discesa, per ambientazione, come li dice il titolo del livello. */
+const PLACES: Record<number, string> = {
+  1: "Il giardino",
+  2: "Il cortile",
+  3: "L'atrio",
+  4: "La galleria degli antenati",
+  5: "La forgia",
+  6: "Le celle del silenzio",
+  7: "Il deposito della cera",
+  8: "Il Ventre del Padre",
+  9: "Il giardino",
+};
+
+function levelTitle(ambientazioneId: number, name: string): LevelTitle {
+  const place = PLACES[ambientazioneId] ?? "";
+  return { name, place: name.startsWith(place) ? "" : place };
+}
+
+/** Cosa ha ucciso Mark. Chi colpisce è sempre uno solo, e chi cade nella lastra non lo prende nessuno. */
+function deathReason(): string {
+  const killer = enemies.find((e) => e.hasCaughtPlayer);
+  if (killer instanceof Zombie) return GameTexts.diedOf.zombie;
+  if (killer instanceof Skeleton) return GameTexts.diedOf.skeleton;
+  if (killer instanceof Taurus) return GameTexts.diedOf.taurus;
+  if (killer instanceof Goblin) return GameTexts.diedOf.goblin;
+  if (killer instanceof GhostEnemy) return GameTexts.diedOf.ghost;
+  return traps.some((t) => t.openedBy === player) ? GameTexts.diedOf.trap : GameTexts.diedOf.hole;
+}
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
   if (!enemy.canTriggerFloorTraps) return;
@@ -168,7 +199,16 @@ function stopLoadingKeys(): void {
   loadingKeyHandler = null;
 }
 
+function isLastLevel(): boolean {
+  return currentFolder === CAMPAIGN_FOLDER && LEVELS[LEVELS.length - 1]?.id === currentLevelId;
+}
+
 function navigateToGameOver(): void {
+  // L'ultimo livello non sfuma: la sua musica accompagna la pagina finale.
+  if (isLastLevel() && levelMusic) {
+    continueInEnding(levelMusic);
+    levelMusic = null;
+  }
   window.location.hash = "#/gameover";
 }
 
@@ -205,6 +245,8 @@ export async function initGame(
   container: HTMLElement,
   folder: string,
   levelIdParam: string,
+  /** Si riprova lo stesso livello: il titolo si è appena letto. */
+  isRetry = false,
 ) {
   if (app) {
     destroyGame();
@@ -445,9 +487,18 @@ export async function initGame(
       return b;
     });
 
+    const found = foundMemories(currentFolder);
+    const knownMemories: string[] = [];
     for (const p of grid.memoryPlacements) {
       const cell = grid.getCell(p.col, p.row);
       if (!cell) continue;
+      const text = grid.cellTriggerTexts.get(cell);
+      if (found.has(memoryKey(currentLevelId, p.row, p.col))) {
+        // Raccolto in una partita di prima: è nel diario, non a terra, e la sua cella non dice più niente.
+        if (text) knownMemories.push(text);
+        grid.cellTriggerTexts.delete(cell);
+        continue;
+      }
       const memory = new HiddenMemory(assets.spriteSheets, cell, grid.objectsContainer, grid.objectsNormalContainer);
       shadowSystem.addLight(memory.surroundingLight);
       memories.set(cell, memory);
@@ -598,9 +649,8 @@ export async function initGame(
     const { isOutdoors, isDaylight } = levelCustomization;
     const isGhostHome = bundle.ambientazioneId === SILENT_CELLS_ID;
     if (isOutdoors) {
-      const isLastLevel = currentFolder === CAMPAIGN_FOLDER && LEVELS[LEVELS.length - 1]?.id === currentLevelId;
       // Il cortile viene dopo il giardino: riprende la musica da metà, invece di ricominciarla.
-      levelMusic = new LevelMusic(isLastLevel ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
+      levelMusic = new LevelMusic(isLastLevel() ? "ending" : bundle.ambientazioneId === COURTYARD_ID ? "halfway" : "beginning");
     }
     if (isDaylight) gardenAir = new GardenAir();
     // Di ferro, non battenti di legno: i cancelli all'aperto e le saracinesche della forgia.
@@ -625,7 +675,7 @@ export async function initGame(
         hasKey: grid.hasKey,
         isDaylight,
         levelName: bundle.levelName,
-        memoryCount: memories.size,
+        memoryCount: grid.memoryPlacements.length,
         onPauseChange: (value) => {
           paused = value;
           if (value) SoundManagerInstance.pauseAll();
@@ -633,10 +683,14 @@ export async function initGame(
           // Lo Spazio che ha premuto «Riprendi» non posa una candela.
           controller?.discardOneShots();
         },
-        onRestart: () => void initGame(container, folder, levelIdParam),
+        onRestart: () => void initGame(container, folder, levelIdParam, true),
         onExit: () => { window.location.hash = "#/"; },
       });
+      for (const text of knownMemories) hud.addKnownMemory(text);
+      if (!isRetry && bundle.levelName) hud.showTitle(levelTitle(bundle.ambientazioneId, bundle.levelName));
     }
+
+    markOpened(currentFolder, currentLevelId);
 
     // Center camera on player start
     const zoom = camera.getZoom();
@@ -656,8 +710,15 @@ export async function initGame(
 
       // After game ends: keep rendering animations and popups until navigation
       if (gameEnded) {
-        if (gameOverMs !== null) gameOverMs -= dt;
-        if (player.hasExited || (gameOverMs !== null && gameOverMs <= 0)) {
+        if (gameOverMs !== null) {
+          if (gameOverMs <= 0) return;
+          gameOverMs -= dt;
+          if (gameOverMs <= 0) {
+            SoundManagerInstance.stopAll();
+            return;
+          }
+        }
+        if (player.hasExited) {
           // Il cambio di pagina smonta la partita (Navigo, su hashchange): nel frattempo non si aggiorna più niente.
           navigateToGameOver();
           return;
@@ -799,17 +860,10 @@ export async function initGame(
             hud?.disablePages();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
-            levelMusic?.fadeOut();
+            if (!isLastLevel()) levelMusic?.fadeOut();
             gardenAir?.fadeOut();
             markFinished(currentFolder, currentLevelId);
-            sessionStorage.setItem(
-              GAMEOVER_KEY,
-              JSON.stringify({
-                folder: currentFolder,
-                levelId: currentLevelId,
-                isWin: true,
-              }),
-            );
+            saveLastWin({ folder: currentFolder, levelId: currentLevelId });
           } else if (!lockedExitNotified) {
             lockedExitNotified = true;
             hud?.noKey();
@@ -829,16 +883,6 @@ export async function initGame(
       if (player.isDying && !playerDyingDetected && shadowSystem) {
         playerDyingDetected = true;
 
-        // Snapshot current state for death overlay data
-        sessionStorage.setItem(
-          GAMEOVER_KEY,
-          JSON.stringify({
-            folder: currentFolder,
-            levelId: currentLevelId,
-            isWin: false,
-          }),
-        );
-
         // Il mondo va al nero in 1,5 s, ma solo dopo i colpi del mostro che l'ha preso: partendo subito, il buio
         // copriva l'attacco.
         deathFadePending = true;
@@ -852,10 +896,7 @@ export async function initGame(
         deathFadePending = false;
         // Fade world sprites to black over 1.5s; playerDeathContainer stays fully visible
         shadowSystem.startDeathFade(1500);
-        hud?.showGameOver(
-          GameTexts.gameOver,
-          enemies.some((e) => e instanceof GhostEnemy && e.hasCaughtPlayer) ? GameTexts.caughtByGhost : undefined,
-        );
+        hud?.showGameOver(GameTexts.gameOver, deathReason());
         // Preso da un mostro si spappola; la morte, come la caduta in trappola, la disegna una copia di Mark sopra
         // il buio (playerDeathContainer segue la camera), che resta sull'ultimo frame
         if (!player.isFallingInTrap) player.playDeath();
@@ -870,8 +911,7 @@ export async function initGame(
       // Sync death overlay sprite with the ongoing death animation each frame
       if (deathOverlaySprite && player.isDying) syncDeathOverlay(deathOverlaySprite, player.mainSprite);
 
-      // A morte finita Mark resta sul nero, con la scritta, prima della schermata di game over: dopo 0,8 s
-      // la partita finiva prima che si capisse cos'era successo.
+      // A morte finita Mark resta sul nero, con la scritta, finché chi gioca non riprova.
       if (player.isDead && !gameEnded) {
         gameEnded = true;
         gameOverMs = DEAD_HOLD_MS;
@@ -879,11 +919,15 @@ export async function initGame(
       }
 
       // Cell text triggers (tutorial / ambient hints)
-      const playerCell = player.currentCell;
+      // Chi sta morendo non legge: il nastrino su cui lo scaglia un colpo resta a terra per la prossima volta.
+      const playerCell = player.isDying || player.isDead ? null : player.currentCell;
       const text = playerCell && grid.cellTriggerTexts.get(playerCell);
       if (hud && playerCell && text) {
         const memory = memories.get(playerCell);
-        memory?.collect();
+        if (memory && !memory.isCollected) {
+          memory.collect();
+          markMemoryFound(currentFolder, currentLevelId, playerCell.row, playerCell.col);
+        }
         hud.onCellText(playerCell, text, memory !== undefined);
       }
       for (const m of memories.values()) m.update(dt);
@@ -1140,7 +1184,7 @@ export function destroyGame() {
   }
   stopLoadingKeys();
   levelMusic?.fadeOut();
-  SoundManagerInstance.stopAll();
+  SoundManagerInstance.stopAll(endingPieces());
   hud?.destroy();
   hud = null;
   deathOverlaySprite = null;

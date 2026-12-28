@@ -1,12 +1,15 @@
 import Navigo from "navigo";
 import { CAMPAIGN_FOLDER, PREVIEW_FOLDER } from "../assets/LevelLoader";
 import { destroyGame, initGame } from "./gamebootstrap";
+import { renderCreditsPage } from "./credits";
 import { renderGameOverPage } from "./gameover";
 import { renderLevelDesignGuidelinesPage } from "./levelDesignGuidelines";
 import { destroyLevelEditor, renderLevelEditorPage } from "./leveleditor";
 import { renderLevelSelectPage } from "./levelselect";
+import { renderMemoriesPage } from "./memories";
 import { renderMenuPage } from "./menu";
-import { wireMenuKeys } from "../ui/menuKeys";
+import { forgetMenuPath, wireMenuKeys } from "../ui/menuKeys";
+import { leaveEnding } from "../world/endingMusic";
 
 const router = new Navigo("/", {
   hash: true,
@@ -23,7 +26,6 @@ export function initializeRouter() {
   wireMenuKeys(appElement);
 
   router
-    .on(() => renderMenuPage(appElement))
     .on("/", () => renderMenuPage(appElement!))
     .on("/levels", () => renderLevelSelectPage(appElement!))
     .on(
@@ -31,11 +33,12 @@ export function initializeRouter() {
       (match) => {
         const folder = match?.data?.["folder"] ?? "";
         const levelId = match?.data?.["id"] ?? "1";
-        // WARNING: la cartella finisce nell'HTML del game over; presa com'è dall'indirizzo, un link potrebbe metterci del codice.
+        // WARNING: la cartella finisce nell'HTML della pagina di fine livello; presa com'è dall'indirizzo, un link potrebbe metterci del codice.
         if (folder !== CAMPAIGN_FOLDER && folder !== PREVIEW_FOLDER) {
           renderMenuPage(appElement);
           return;
         }
+        forgetMenuPath();
         initGame(appElement!, folder, levelId);
       },
       {
@@ -45,7 +48,14 @@ export function initializeRouter() {
         },
       },
     )
-    .on("/gameover", () => renderGameOverPage(appElement!))
+    .on("/ricordi", () => renderMemoriesPage(appElement!))
+    .on("/crediti", () => renderCreditsPage(appElement!))
+    .on("/gameover", () => renderGameOverPage(appElement!), {
+      leave: (done) => {
+        leaveEnding();
+        done();
+      },
+    })
     .on("/level-editor", () => renderLevelEditorPage(appElement!), {
       leave: (done) => {
         destroyLevelEditor();

@@ -59,7 +59,7 @@ Il gioco risponde su `http://localhost:5173/mark-play/`: il percorso coincide co
 ## Crediti
 
 - Codice: Francesco Bonizzi
-- Direzione artistica e grafica, disegnata a mano: [Marco Oppici](https://www.linkedin.com/in/marco-oppici-b43471187)
+- Direzione artistica e grafica originale: [Marco Oppici](https://www.linkedin.com/in/marco-oppici-b43471187)
 
 ## Licenza
 

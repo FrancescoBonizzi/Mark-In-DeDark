@@ -9,7 +9,7 @@ const LEAVE_FADE_MS = 3000;
  * Cominciando dalla chiusa (`ending`), poi le alterna.
  */
 export class LevelMusic {
-  private readonly _pieces: readonly SoundName[];
+  readonly pieces: readonly SoundName[];
   private _index = 0;
   private _isStarted = false;
   private _startsHalfway: boolean;
@@ -17,7 +17,7 @@ export class LevelMusic {
   private _stop: (fadeMs?: number) => void = () => {};
 
   constructor(start: "beginning" | "halfway" | "ending") {
-    this._pieces = start === "ending" ? ["musicEnding", "musicTheme"] : ["musicTheme"];
+    this.pieces = start === "ending" ? ["musicEnding", "musicTheme"] : ["musicTheme"];
     this._startsHalfway = start === "halfway";
     // Riprovando subito, la musica di prima starebbe ancora sfumando: suonerebbero in due, fuori tempo.
     SoundManagerInstance.endFades();
@@ -25,19 +25,19 @@ export class LevelMusic {
 
   update(): void {
     if (this._isLeaving) return;
-    if (SoundManagerInstance.isPlaying(this._pieces[this._index]!)) {
+    if (SoundManagerInstance.isPlaying(this.pieces[this._index]!)) {
       this._isStarted = true;
       return;
     }
     // Non è ancora partito se il file è in scarico o l'audio del browser è chiuso: allora si riprova lo stesso pezzo.
     if (this._isStarted) {
-      this._index = (this._index + 1) % this._pieces.length;
+      this._index = (this._index + 1) % this.pieces.length;
       this._startsHalfway = false;
     }
     this._isStarted = false;
     this._stop = this._startsHalfway
       ? SoundManagerInstance.playFromHalfway("musicTheme")
-      : SoundManagerInstance.play(this._pieces[this._index]!);
+      : SoundManagerInstance.play(this.pieces[this._index]!);
   }
 
   /** Uscendo dal livello: sfuma e non ricomincia più. */

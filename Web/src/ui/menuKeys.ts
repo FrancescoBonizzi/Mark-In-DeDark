@@ -49,10 +49,16 @@ export function startMenu(container: HTMLElement, path: string, startAt?: string
   const entries = menuEntries(root);
   entries.forEach(chooseWithPointer);
   keepChoice(root);
+  root.querySelector<HTMLElement>("[data-lettura]")?.focus();
   const goingBack = previousPath.startsWith(path);
   const entryTo = (href: string | undefined) => entries.find((e) => e.getAttribute("href") === href);
   ((goingBack ? entryTo(previousPath) : undefined) ?? entryTo(startAt) ?? entries[0])?.focus();
   previousPath = path;
+}
+
+/** Comincia una partita: tornando, il menu si riapre sulla prima voce e non su quella da cui si era partiti. */
+export function forgetMenuPath(): void {
+  previousPath = "";
 }
 
 /** Una volta sola, all'avvio: vale per la pagina di menu aperta in quel momento, se ce n'è una. */
@@ -70,9 +76,11 @@ export function wireMenuKeys(container: HTMLElement): void {
     // Chi arriva all'uscita con la freccia ancora premuta non deve far girare le voci della pagina che compare.
     if (!e.repeat) pressedOn = root;
     else if (pressedOn !== root) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") moveChoice(root, 1);
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") moveChoice(root, -1);
-    else if (e.key === "Escape" && !e.repeat) root.querySelector<HTMLElement>("[data-indietro]")?.click();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // Una pagina da leggere non ha voci: col focus sul testo, le frecce lo scorrono da sole.
+      if (menuEntries(root).length === 0) return;
+      moveChoice(root, e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "Escape" && !e.repeat) root.querySelector<HTMLElement>("[data-indietro]")?.click();
     else return;
     e.preventDefault();
   });

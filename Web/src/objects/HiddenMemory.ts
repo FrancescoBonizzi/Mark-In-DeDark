@@ -82,6 +82,10 @@ export class HiddenMemory {
     this.surroundingLight.deltaForGround = { x: 0, y: 0 };
   }
 
+  get isCollected(): boolean {
+    return this._collected;
+  }
+
   collect(): void {
     this._collected = true;
   }
