@@ -111,7 +111,7 @@ export class GamePages {
       button.addEventListener("click", action);
       return button;
     };
-    const volume = volumeEntry("pagina__voce");
+    const volume = volumeEntry("pagina__voce", page);
     const entries = [
       entry("Riprendi", resume),
       entry("Ricomincia il livello", this._options.onRestart),

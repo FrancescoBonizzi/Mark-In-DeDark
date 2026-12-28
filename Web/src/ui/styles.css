@@ -794,10 +794,18 @@ canvas {
 }
 
 .volume i {
+  position: relative;
   width: calc(8 * var(--px));
   height: calc(16 * var(--px));
   border: calc(1 * var(--px)) solid #8a5a20;
   background: rgb(14 9 6 / 85%);
+}
+
+/* Anche il vuoto fra due tacche si clicca, metà per una */
+.volume i::after {
+  position: absolute;
+  inset: calc(-4 * var(--px)) calc(-3 * var(--px));
+  content: "";
 }
 
 .volume i:first-of-type {

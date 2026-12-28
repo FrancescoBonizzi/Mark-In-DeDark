@@ -17,5 +17,6 @@ export const GameTexts = {
         goblin:   'Vuole la luce, e non guarda dove mette i piedi.',
         ghost:    'Prende solo chi si muove.',
         trap:     'Chi si ferma sulla crepa, cade.',
+        hole:     'Dove il pavimento è crollato, resta il vuoto.',
     },
 } as const;

@@ -28,6 +28,8 @@ const enum BreakState {
 export class TimedBreakableTrap extends TriggerObject {
   private _breakState: BreakState = BreakState.Idle;
   private _elapsed = 0;
+  /** Chi ci stava sopra quando è crollata: gli altri nel buco ci camminano. */
+  openedBy: Character | null = null;
 
   private readonly _coverSprite: Sprite;
   private readonly _coverAnim: SpriteAnimation;
@@ -141,7 +143,7 @@ export class TimedBreakableTrap extends TriggerObject {
     super.removeAffectedCharacter(character);
   }
 
-  protected _onTrigger(_character: Character, deltaMS: number): void {
+  protected _onTrigger(character: Character, deltaMS: number): void {
     if (this._breakState === BreakState.Idle) {
       this._breakState = BreakState.GoingToBreak;
       this._stopCracking = SoundManagerInstance.play("trapCrack", this._center);
@@ -151,6 +153,7 @@ export class TimedBreakableTrap extends TriggerObject {
 
     if (this._breakState === BreakState.GoingToBreak) {
       this._elapsed += deltaMS;
+      if (this._elapsed >= BREAK_TIME_MS) this.openedBy = character;
     }
   }
 

@@ -19,7 +19,7 @@ export function renderMenuPage(container: HTMLElement) {
     image: "castello",
     path: "/",
     extraKeys: [["← →", "volume"]],
-    fill: (root) => root.querySelector("#volume")!.replaceWith(volumeEntry("voce")),
+    fill: (root) => root.querySelector("#volume")!.replaceWith(volumeEntry("voce", root.firstElementChild as HTMLElement)),
     content: `
 <img class="scena__logo" src="${AssetsRoot}assets/images/menu/logo.webp" alt="Mark In DeDark" />
 <nav class="scena__voci">

@@ -184,7 +184,7 @@ function deathReason(): string {
   if (killer instanceof Taurus) return GameTexts.diedOf.taurus;
   if (killer instanceof Goblin) return GameTexts.diedOf.goblin;
   if (killer instanceof GhostEnemy) return GameTexts.diedOf.ghost;
-  return GameTexts.diedOf.trap;
+  return traps.some((t) => t.openedBy === player) ? GameTexts.diedOf.trap : GameTexts.diedOf.hole;
 }
 
 function registerEnemyOnFloorTraps(enemy: Enemy): void {
@@ -919,7 +919,8 @@ export async function initGame(
       }
 
       // Cell text triggers (tutorial / ambient hints)
-      const playerCell = player.currentCell;
+      // Chi sta morendo non legge: il nastrino su cui lo scaglia un colpo resta a terra per la prossima volta.
+      const playerCell = player.isDying || player.isDead ? null : player.currentCell;
       const text = playerCell && grid.cellTriggerTexts.get(playerCell);
       if (hud && playerCell && text) {
         const memory = memories.get(playerCell);
