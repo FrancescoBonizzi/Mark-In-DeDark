@@ -18,7 +18,7 @@ rituale, cioè qualcosa di Mark.
 Il rito chiede di scendere fino in fondo, nel Ventre del Padre, e riportare su una chiave: è la prova di essere
 diventato uomo. È il premio che i padri promettono (la forza, l'essere uomo), e quando Mark la prende non vale
 niente: «La chiave è pesantissima. Tutto qui, il premio?». Fra i nomi di chi è arrivato quello di suo padre non c'è, e
-lì Mark se ne libera: «Padre, non mi hai mai protetto: hai solo comandato. Da qui in poi non ti obbedisco più.».
+lì Mark se ne libera: «Padre, non mi hai mai protetto. Hai solo comandato. Da qui in poi non ti obbedisco più.».
 Esce, e fuori è passato tantissimo tempo.
 
 Il **Padre** è due cose insieme: quello di casa, che siede a capotavola e comanda, e quello che si prega. Tutti e due
@@ -68,7 +68,7 @@ dal menu, nella pagina «Ricordi», dove i pezzi in fila si leggono come una let
 Il fratello è sceso prima di Mark, a dieci anni. Scrive a «chiunque tu sia», con la voce di un bambino che dice le cose come stanno:
 frasi corte, fatti, nessuna morale. In ogni luogo racconta che cosa gli hanno insegnato e quanto gli è costato:
 
-- **La nascita e la prova** (2, 4-6): il nastro alla porta, «è un maschio»; «tornare uomo, o non tornare».
+- **La nascita e la prova** (2, 4-6): il nastro alla porta, tutti contenti perché era un maschio; tornare uomo, o non tornare.
 - **Il padre** (4, 8, 14, 15): la coperta con le lettere F.B. è del padre, che da bambino si è fermato all'atrio e di notte qualcuno è
   venuto a riprenderselo di nascosto. Per il fratello non è venuto nessuno. Non lo accusa: «Aveva paura come me, e non me l'ha
   detto». «In due è più piccola» è il centro della lettera.
@@ -78,7 +78,7 @@ frasi corte, fatti, nessuna morale. In ogni luogo racconta che cosa gli hanno in
   scrivere.
 - **La tenerezza** (16, 18): accende le candele degli altri; due bambini scesi per mano sono gli unici a non fargli paura.
 - **Il ritorno** (19, 20): nell'elenco dei prossimi trova Mark, che dorme ancora con la luce accesa. È l'unico arrivato in fondo che
-  sceglie di risalire, per fermarlo: «I cancelli sono chiusi: dovrò diventare aria. Ti voglio bene.».
+  sceglie di risalire, per fermarlo: «I cancelli sono chiusi, e le mie gambe si stanno trasformando in aria. Ti voglio bene.».
 
 **Il Ghost è lui**: tornava su a prendere Mark, e nelle celle si è perso. Chi raccoglie i nastrini lo capisce solo nel 20, quando nelle
 celle è già passato e da lui è scappato; il gioco non lo dice mai apertamente. Il Ghost è l'unico mostro che Mark non può né
