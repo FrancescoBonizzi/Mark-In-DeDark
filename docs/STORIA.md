@@ -1,8 +1,7 @@
 # La storia di Mark in DeDark
 
-Il riferimento per testi, livelli e grafica: chi è Mark, perché è laggiù, cosa sono i mostri. Nasce dalle
-scelte del revamp a 960×540 (novembre 2026); ciò che non è ancora deciso è segnato come tale. Una scelta
-nuova sulla storia si scrive qui, nello stesso cambio che la porta nel gioco.
+Il riferimento per testi, livelli e grafica: chi è Mark, perché è laggiù, cosa sono i mostri. Una scelta nuova
+sulla storia si scrive qui, nello stesso cambio che la porta nel gioco.
 
 ## Mark e la prova
 

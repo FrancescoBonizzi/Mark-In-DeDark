@@ -43,12 +43,12 @@ vento e uccelli del 21 `src/world/GardenAir.ts`.
 
 Gli sprite sono pixel art. Le sorgenti stanno in `Web/grafica/`, una PNG per frame, e il percorso senza
 `.png` è il nome del frame che il codice cerca (es. `Web/grafica/fine/Goblin/goblin_front_walking_1.png` →
-`Goblin/goblin_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e, durante il revamp, ha due grane:
-- `Web/grafica/fine/`: gli asset rifatti, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
+`Goblin/goblin_front_walking_1`). Il gioco mostra 960×540 pixel di gioco e ha due grane:
+- `Web/grafica/fine/`: quasi tutto, un pixel dell'immagine = un pixel di gioco = 8/3 di unità di mondo
   (atlas a scala 0.375). Mark è alto 56 pixel su una tela 64×80, il Goblin 48 sulla stessa tela, Zombie e Scheletro 64 su una tela 64×96, il Taurus 80 su una tela 96×128, il Ghost 56 su una tela 64×80: i piedi stanno sempre 24 righe sotto
   il centro della tela. Una cella è 72×72.
-- `Web/grafica/pixel/`: gli asset non ancora rifatti, alla grana di 640×360, un pixel = 4 unità (scala 0.25).
-  Un personaggio è 32×32, una cella 48×48.
+- `Web/grafica/pixel/`: i pochi sprite comuni rimasti alla grana di 640×360 (sangue, alone, ostacoli e braciere di ripiego), un
+  pixel = 4 unità (scala 0.25), una cella 48×48.
 Normal e specular map (`_normal`, `_spec`) hanno la misura del loro frame. Nei muri e negli oggetti a grana fine la
 normal è strutturale (cima e neve verso il cielo, faccia verso chi gioca) e la `_spec` dice il materiale: R =
 intensità, G = lucentezza; le fa `pulisci-immagini.py luce <cartella dell'ambientazione>`, da rilanciare per ultimo

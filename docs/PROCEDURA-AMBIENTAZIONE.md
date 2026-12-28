@@ -1,7 +1,6 @@
 # Come si rifà un'ambientazione
 
-La sequenza dei passi con cui è stato rifatto il giardino (ambientazione 1, dicembre 2026), da ripetere per ogni ambientazione
-della discesa. Cosa disegnare lo dice la scheda dell'ambientazione in `docs/AMBIENTAZIONI.md`. Le immagini le genera
+La sequenza dei passi con cui sono state fatte le nove ambientazioni, da ripetere per rifarne una o aggiungerne un'altra. Cosa disegnare lo dice la scheda dell'ambientazione in `docs/AMBIENTAZIONI.md`. Le immagini le genera
 `strumenti/genera-immagini.py` e le riporta alla griglia `strumenti/pulisci-immagini.py`. Qui c'è l'ordine, con i comandi e i punti del
 codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`, con Python `strumenti/.venv/bin/python`.
 
@@ -24,9 +23,8 @@ codice che ogni ambientazione tocca. I comandi si lanciano dalla cartella `Web/`
    I codici sono in `src/grid/enums.ts`. Un pezzo che nessun livello usa non si disegna, e l'editor non lo
    lascia piazzare: lo blocca da solo, perché l'ambientazione non ne ha l'immagine.
 3. **La cartella.** Il numero dell'ambientazione è la riga 4 del `.mark`. Un'ambientazione rifatta prende la sua
-   cartella `grafica/fine/Grounds/ambientazioneN/`. Le cartelle a grana pixel sono la grafica di prima,
-   provvisoria, e il loro numero è solo un nome (vedi `CLAUDE.md`): un pezzo che si rifà si sposta da `pixel`
-   a `fine`, non si copia, perché la build si ferma se un nome compare in tutte e due le grane.
+   cartella `grafica/fine/Grounds/ambientazioneN/`. Un pezzo comune che si rifà si sposta da
+   `grafica/pixel/` a `fine`, non si copia, perché la build si ferma se un nome compare in tutte e due le grane.
 
 4. **Gli strumenti per ambientazione.** Le voci di `genera-immagini.py` di un'ambientazione nuova hanno il prefisso
    `aN-` (le grezze non finiscono nelle cartelle di un'altra); le tabelle per ambientazione sono `SENTIERI`

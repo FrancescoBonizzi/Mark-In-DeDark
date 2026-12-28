@@ -153,7 +153,7 @@ def cella_di_oggi(i: int):
     return f
 
 
-# Sentiero del giardino (fase 4, `docs/AMBIENTAZIONI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
+# Sentiero del giardino (`docs/AMBIENTAZIONI.md`): ghiaia nella neve, in autotile. Il gioco sceglie il pezzo dalle
 # vicine (maschera NESO). Si genera l'incrocio a quattro bracci sulla neve già scelta, poi le altre forme come edit
 # di quell'incrocio, così hanno tutte la stessa ghiaia.
 # Terzo giro (01/12/2026). Il primo (sassolini fitti, bordi regolari) era «troppo preciso e regolare», il secondo
@@ -256,7 +256,7 @@ def forma_sentiero(maschera: str, incrocio: str, prefisso: str = "") -> Path:
     return file
 
 
-# Muri di siepe del giardino (fase 4): i pezzi di oggi (grana 48, in riferimenti/siepe-oggi, con le normal disegnate
+# Muri di siepe del giardino: i pezzi di oggi (grana 48, in riferimenti/siepe-oggi, con le normal disegnate
 # a mano) ridisegnati con più dettaglio alla grana 72, stesso disegno: come per le celle del pavimento.
 SIEPE_OGGI = RIFERIMENTI / "siepe-oggi"
 SIEPE_PEZZI = {"wall_horizontal_1": 72, "wall_horizontal_2": 72, "wall_horizontal_3": 72, "wall_horizontal_4": 72,
