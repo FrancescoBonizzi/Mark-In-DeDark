@@ -8,6 +8,7 @@ import {
   Texture,
   TextureSource,
   Ticker,
+  type WebGPURenderer,
 } from "pixi.js";
 import { countNumbered, getAmbientazioneTextures, getTexture, loadAssets, objectReflections, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
@@ -305,8 +306,8 @@ export async function initGame(
 
   try {
     TextureSource.defaultOptions.scaleMode = "nearest";
-    // Fino alla 8.17 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
-    // "multiply" schiariva il pavimento. Dalla 8.24 la tabella è già questa: aggiornando PixiJS la riga si toglie.
+    // Fino alla 8.22 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
+    // "multiply" schiariva il pavimento. Dalla 8.23 la tabella è già questa, e queste righe si tolgono.
     const sum: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
     GpuBlendModesToPixi.add = { alpha: sum, color: sum };
     await questaApp.init({
@@ -335,6 +336,17 @@ export async function initGame(
       renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
       return;
     }
+
+    // Il driver si riavvia, il computer si risveglia: PixiJS non se ne accorge, e Mark continuerebbe a morire su uno schermo fermo.
+    void (questaApp.renderer as WebGPURenderer).gpu.device.lost.then(() => {
+      if (app !== questaApp) return;
+      destroyGame();
+      renderProblemPage(container, {
+        title: GameTexts.graphicsLostTitle,
+        text: GameTexts.graphicsLost,
+        onRetry: () => window.location.reload(),
+      });
+    });
 
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(gameContainer);
