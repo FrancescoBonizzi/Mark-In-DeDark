@@ -100,7 +100,8 @@ pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Nel deposito dell
 al passaggio di Mark (`src/world/WallCandles.ts`): la posizione degli stoppini è la tabella `WICKS`, misurata sui disegni, e va
 rifatta quando cambiano. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
 I muri davanti a Mark si aprono attorno a lui (`src/lighting/WallsInFront.ts`): un pezzo nuovo che sta su un muro si segna con
-`segnaMuro`, lui e la sua normal, o resta sospeso nel buco.
+`segnaMuro`, lui e la sua normal, o resta sospeso nel buco. La nebbia delle celle e il calore della forgia sono
+`MistMesh.ts` e `HeatMesh.ts`, lì accanto: gli shader si scrivono in GLSL e in WGSL, e il WGSL si prova forzando `preference: "webgpu"`.
 Nel Ventre del Padre le vene le disegna il gioco all'avvio (`src/world/Veins.ts`, `veinDrawing.ts`: un albero solo, da ogni cella alla
 chiave), il battito lo calcola uno shader (`src/lighting/PulseMesh.ts`, tempi in `src/world/Heart.ts`), i bambini di muri e colonne si
 svegliano vicino a Mark (`src/world/WalledChildren.ts`) e mani e volti premono da sotto (`src/world/HandsBelow.ts`).

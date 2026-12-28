@@ -414,6 +414,8 @@ export async function initGame(
       return cell !== null && !cell.isUnLinked;
     });
 
+    if (levelConfig.ambientazioneId === SILENT_CELLS_ID) shadowSystem.mistAround = player.mainSprite;
+
     // CandlesManager: start with 0 — candles come from CandlePacks placed in the level
     candlesManager = new CandlesManager(
       assets.spriteSheets,
@@ -492,6 +494,7 @@ export async function initGame(
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
+    if (levelConfig.ambientazioneId === FORGE_ID) shadowSystem.heatSources = braziers.map(({ surroundingLight: { position } }) => ({ x: position.x, y: position.y }));
 
     const found = foundMemories(currentFolder);
     const knownMemories: string[] = [];

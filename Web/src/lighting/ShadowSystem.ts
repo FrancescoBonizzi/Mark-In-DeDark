@@ -11,12 +11,14 @@ import {
 import type { IWall } from "../grid/IWall";
 import type { Pillar } from "../grid/Pillar";
 import type Camera from "../world/Camera";
-import { RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, snappedSpritePosition, toGamePixel, type SnapSaved } from "../world/pixelGrid";
+import { FEET_BELOW_CENTER, RENDER_H, RENDER_W, restoreSnappedChildren, snapChildren, snappedSpritePosition, toGamePixel, type SnapSaved } from "../world/pixelGrid";
 import { chiaveLato, Hull } from "./Hull";
 import { colorChannels, LIGHT_CALIBRATION_ZOOM, LIGHTMAP_FLAT_EDGE, type MarkLight } from "./MarkLight";
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE, NormalMapPass } from "./NormalMapMesh";
 import { AirMesh, MAX_FLAMES, type AirFlame } from "./AirMesh";
 import { piedeDi, riflessoDi } from "./piedi";
+import { HeatMesh } from "./HeatMesh";
+import { MistMesh } from "./MistMesh";
 import { OwnLightMesh } from "./OwnLightMesh";
 import { PolishMesh } from "./PolishMesh";
 import { sagomaDi } from "./sagome";
@@ -45,6 +47,8 @@ const ALTEZZA_MURI = 160;
 const SHADOW_MASK_DIVISOR = 4;
 /** Quanto fuori dallo schermo (pixel della RT) una fiamma accende ancora l'aria che si vede. */
 const AIR_MARGIN = 300;
+/** Lo stesso, per il calore: trema solo sopra il fuoco. */
+const HEAT_MARGIN = 140;
 
 interface RenderDebugConfig {
   enabled: boolean;
@@ -125,7 +129,7 @@ const VISTA = { x: 0, y: 0.6, z: 0.8 };
  *   5. Objects normals  → _objectsNormalRT
  *   5b. Objects specular → _objectsSpecularRT        (il container delle normal con le texture `_spec`)
  *   6. Normal-map objs: per-light Lambertian + riflesso Blinn-Phong (additive) → _normalMappedObjectsRT
- *   6b-6c. Acqua, riflesso del pavimento lucido e aria → mesh sullo stage
+ *   6b-6c. Acqua, riflesso del pavimento lucido, calore, nebbia e aria → mesh sullo stage
  *   7. Shadow lightmap  → _lightmap (ambient fill + per-light circle - shadows + glow mask additively)
  */
 export class ShadowSystem {
@@ -212,6 +216,12 @@ export class ShadowSystem {
   /** L'aria attorno alle fiamme: niente di giorno. */
   private _air: AirMesh | null = null;
   private _airSeconds = 0;
+  /** Chi scosta la nebbia che sta a terra: null, e la nebbia non c'è. */
+  mistAround: Sprite | null = null;
+  private _mist: MistMesh | null = null;
+  /** I fuochi che fanno tremare l'aria sopra di loro, in coordinate di mondo. */
+  heatSources: readonly { x: number; y: number }[] = [];
+  private _heat: HeatMesh | null = null;
   /** I muri che passano davanti a Mark, da bucare attorno a lui. */
   private readonly _wallsInFront = new WallsInFront();
   /** Splende il sole: una luce in più su pavimento e oggetti. */
@@ -505,6 +515,9 @@ export class ShadowSystem {
       if (this._water) this._water.mesh.fade = alpha;
       if (this._polish) this._polish.fade = alpha;
       if (this._air) this._air.fade = alpha;
+      if (this._mist) this._mist.fade = alpha;
+      // Ridisegna la scena già illuminata: sopra quella che svanisce resterebbe accesa.
+      if (this._heat) this._heat.visible = alpha === 1;
       this.worldIndicatorsContainer.alpha = alpha;
       this.floorGlowContainer.alpha = alpha;
     }
@@ -821,6 +834,8 @@ export class ShadowSystem {
       );
       this._polish.set(WALL_BASE * cw.scale.y, this.floorPolish);
     }
+    if (this.heatSources.length > 0) this._moveHeat(app, cw, deltaMS);
+    if (this.mistAround && occlusion) this._moveMist(app, cw, deltaMS, this.mistAround);
     if (!this.isDaylight) this._moveAir(app, cw, deltaMS);
 
     // ------------------------------------------------------------------
@@ -1000,6 +1015,8 @@ export class ShadowSystem {
     this.waterContainer.destroy({ children: true });
     this._polish?.destroy();
     this._air?.destroy();
+    this._mist?.destroy();
+    this._heat?.destroy();
     this._wallsInFront.destroy();
     this._destroyShadowsForLight();
     this._maskBlurContainer.filters = [];
@@ -1193,8 +1210,29 @@ export class ShadowSystem {
       const fromCenter = (f: AirFlame): number => (f.x - GAME_W / 4) ** 2 + (f.y - GAME_H / 4) ** 2;
       flames.sort((a, b) => fromCenter(a) - fromCenter(b));
     }
-    const k = cw.scale.x / 2;
-    this._air.set(this._airSeconds, Math.round(cw.pivot.x * k - cw.position.x / 2), Math.round(cw.pivot.y * k - cw.position.y / 2), flames);
+    const camera = cameraInGamePixels(cw);
+    this._air.set(this._airSeconds, camera.x, camera.y, flames);
+  }
+
+  private _moveMist(app: Application, cw: Container, deltaMS: number, mark: Sprite): void {
+    this._mist ??= app.stage.addChildAt(new MistMesh(this._footRT, this._lightmap), app.stage.getChildIndex(this._air ?? this.worldIndicatorsContainer));
+    const { sx, sy } = this._worldToScreen(mark.x, mark.y + FEET_BELOW_CENTER, cw);
+    const camera = cameraInGamePixels(cw);
+    this._mist.update(deltaMS, camera.x, camera.y, { x: sx / 2, y: sy / 2 });
+  }
+
+  private _moveHeat(app: Application, cw: Container, deltaMS: number): void {
+    // Subito sopra gli oggetti: le faville passano davanti.
+    this._heat ??= app.stage.addChildAt(
+      new HeatMesh(this._normalMappedObjectsRT, this._normalMappedGroundRT, this._lightmap),
+      app.stage.getChildIndex(this._normalMappedObjectsSprite) + 1,
+    );
+    const fires: { x: number; y: number }[] = [];
+    for (const source of this.heatSources) {
+      const { sx, sy } = this._worldToScreen(source.x, source.y, cw);
+      if (sx > -HEAT_MARGIN && sy > 0 && sx < GAME_W + HEAT_MARGIN && sy < GAME_H + HEAT_MARGIN) fires.push({ x: Math.round(sx / 2), y: Math.round(sy / 2) });
+    }
+    this._heat.update(deltaMS, cameraInGamePixels(cw).y, fires);
   }
 
   private _riflesso(child: Container, texture: Texture | null): Texture | undefined {
@@ -1490,4 +1528,10 @@ export class ShadowSystem {
     ctx.fill();
     return Texture.from(canvas);
   }
+}
+
+/** Quanto la camera ha spostato il mondo, in pixel di gioco interi: ciò che sta nel mondo si muove di pixel interi con lui. */
+function cameraInGamePixels(cw: Container): { x: number; y: number } {
+  const k = cw.scale.x / 2;
+  return { x: Math.round(cw.pivot.x * k - cw.position.x / 2), y: Math.round(cw.pivot.y * k - cw.position.y / 2) };
 }

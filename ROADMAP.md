@@ -116,5 +116,7 @@ Appunti di Francesco (01/12/2026), da riprendere quando le ambientazioni ci sono
 
 Chiesto da Francesco il 25/12/2026, da fare quando tutto il resto è finito:
 
-- [ ] Rigiocare i 21 livelli guardando solo la grafica, per capire dove si può arricchire in modo sensato e furbo (uno
-  shader nuovo, luci, effetti) fino a un aspetto professionale.
+- [x] Rigiocare i 21 livelli guardando solo la grafica, per capire dove si può arricchire in modo sensato e furbo
+  (28/12/2026): muri che si aprono attorno a Mark, pavimenti che specchiano, aria attorno alle fiamme, fuochi del loro colore,
+  nebbia nelle celle, calore nella forgia. Provati e scartati: il fiato di Mark nella neve (sembrava fumo della candela) e l'ombra ai
+  piedi dei muri (al buio non si vede).

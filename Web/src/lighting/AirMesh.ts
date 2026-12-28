@@ -1,4 +1,5 @@
 import { UniformGroup } from "pixi.js";
+import { GLSL_SMOKE, WGSL_SMOKE } from "./smokeNoise";
 import { ScreenMesh, screenPrograms, type ScreenPrograms } from "./screenMesh";
 
 /** Quante fiamme si vedono insieme nell'aria: di più, contano le più vicine al centro dello schermo. */
@@ -19,19 +20,7 @@ struct AirUniforms {
 };
 @group(2) @binding(0) var<uniform> airUniforms: AirUniforms;
 
-fn hash(v: vec2<f32>) -> f32 {
-    var p = fract(v * vec2<f32>(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-fn noise(p: vec2<f32>) -> f32 {
-    let i = floor(p);
-    var f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2<f32>(1.0, 0.0)), f.x), mix(hash(i + vec2<f32>(0.0, 1.0)), hash(i + vec2<f32>(1.0, 1.0)), f.x), f.y);
-}
-fn smoke(p: vec2<f32>) -> f32 { return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 7.3) + 0.15 * noise(p * 4.3 + 1.7); }
-
+${WGSL_SMOKE}
 @fragment
 fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
     let p = floor(pixel);
@@ -76,19 +65,7 @@ out vec4 finalColor;
 uniform highp vec4 uAir;
 uniform highp vec4 uFlames[${MAX_FLAMES}];
 uniform highp vec4 uColors[${MAX_FLAMES}];
-float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float smoke(vec2 p) { return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 7.3) + 0.15 * noise(p * 4.3 + 1.7); }
-void main(void) {
+${GLSL_SMOKE}void main(void) {
     vec2 p = floor(vPixel);
     vec2 w = p + uAir.yz;
     float t = uAir.x;
