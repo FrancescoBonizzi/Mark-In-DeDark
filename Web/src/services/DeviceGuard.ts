@@ -35,7 +35,7 @@ export function blockIfNoKeyboard(container: HTMLElement): boolean {
         </div>
         <h1 class="device-block-title">TASTIERA RICHIESTA</h1>
         <p class="device-block-text">
-            Mark In DeDark è giocabile solo con una tastiera fisica.<br>
+            Mark in DeDark è giocabile solo con una tastiera fisica.<br>
             I dispositivi touch e gli schermi piccoli non sono supportati.
         </p>
         <p class="device-block-hint">Apri il gioco da un computer desktop.</p>
