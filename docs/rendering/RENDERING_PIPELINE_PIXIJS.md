@@ -13,7 +13,7 @@ La pipeline produce tre layer sovrapposti:
 2. **Lightmap Layer** — Lightmap ombre morbide (blend multiply), scurisce il pavimento
 3. **Objects Layer** — Muri, pilastri, personaggi illuminati con normal mapping diffuso
 
-Il tutto è gestito da **12 RenderTexture** (`1920×1080` ciascuna), più le maschere delle ombre a un quarto (`480×270`, una per luce), e **1 mesh con shader proprio** (`NormalMapMesh`, una per luce) con dual shader WGSL/GLSL.
+Il tutto è gestito da **12 RenderTexture** (`1920×1080` ciascuna), più le maschere delle ombre a un quarto (`480×270`, una per luce), e **1 mesh con shader proprio** (`NormalMapMesh`, una per luce) scritto in WGSL. Il gioco gira solo in WebGPU.
 La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`) usata per triage del Task 1.
 
 ---
@@ -23,16 +23,16 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | File                                  | Responsabilità                                                    |
 | ------------------------------------- | ----------------------------------------------------------------- |
 | `Web/src/lighting/ShadowSystem.ts`    | Orchestratore pipeline — gestisce tutte le RT e il loop per-frame |
-| `Web/src/lighting/NormalMapMesh.ts`   | La luce di una sorgente: mesh con shader WGSL (WebGPU) + GLSL (WebGL2) |
+| `Web/src/lighting/NormalMapMesh.ts`   | La luce di una sorgente: mesh con shader WGSL |
 | `Web/src/lighting/MarkLight.ts`       | Sorgente luminosa — posizione, colore animato, parametri shader   |
 | `Web/src/lighting/lampLight.ts`       | Colori e moto della luce delle lucine, per ambientazione          |
 | `Web/src/lighting/Sunlight.ts`       | Il sole del giardino cresciuto: una luce uguale ovunque, senza ombre |
-| `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
-| `Web/src/lighting/PolishMesh.ts`      | Il riflesso sui pavimenti lucidi: mesh con shader WGSL + GLSL (fase 6c) |
-| `Web/src/lighting/AirMesh.ts`         | Alone, fumo e polvere attorno alle fiamme: mesh con shader WGSL + GLSL (fase 6c) |
-| `Web/src/lighting/MistMesh.ts`        | La nebbia bassa delle celle del silenzio: mesh con shader WGSL + GLSL (fase 6c) |
-| `Web/src/lighting/HeatMesh.ts`        | L'aria che trema sopra i bracieri della forgia: mesh con shader WGSL + GLSL (fase 6c) |
-| `Web/src/lighting/smokeNoise.ts`      | Il rumore di fumo e nebbia, in WGSL e GLSL |
+| `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL (fase 6b)  |
+| `Web/src/lighting/PolishMesh.ts`      | Il riflesso sui pavimenti lucidi: mesh con shader WGSL (fase 6c) |
+| `Web/src/lighting/AirMesh.ts`         | Alone, fumo e polvere attorno alle fiamme: mesh con shader WGSL (fase 6c) |
+| `Web/src/lighting/MistMesh.ts`        | La nebbia bassa delle celle del silenzio: mesh con shader WGSL (fase 6c) |
+| `Web/src/lighting/HeatMesh.ts`        | L'aria che trema sopra i bracieri della forgia: mesh con shader WGSL (fase 6c) |
+| `Web/src/lighting/smokeNoise.ts`      | Il rumore di fumo e nebbia |
 | `Web/src/lighting/OwnLightMesh.ts`    | La luce propria degli oggetti, sommata senza la sua alfa (fase 5c) |
 | `Web/src/lighting/screenMesh.ts`      | La base di queste mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
@@ -556,7 +556,7 @@ uLightParams: [640000, 1, 0, 0]; // distanceSq=640000, opacity=1
 
 Questi vengono sovrascritti ad ogni frame da `setLight()`.
 
-### WGSL (WebGPU)
+### Lo shader
 
 **Uniform groups**:
 
@@ -623,30 +623,9 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 
    // Formula finale: ambient + COSENO AL QUADRATO
    let lit = diffuse.rgb * (normalMapUniforms.uAmbientColor.rgb + normalMapUniforms.uLightColor.rgb * nDotL * nDotL * attenuation * normalMapUniforms.uLightParams.y);
-    return vec4<f32>(lit, select(0.0, sqrt(diffuse.a), normalMapUniforms.uLightParams.x <= 0.0)); // l'alfa solo dalla passata dell'ambiente (radice: il blend "add" di WebGPU la eleva al quadrato)
+    return vec4<f32>(lit, select(0.0, diffuse.a, normalMapUniforms.uLightParams.x <= 0.0)); // l'alfa solo dalla passata dell'ambiente
 }
 ```
-
-### GLSL (WebGL2)
-
-Identica logica del fragment WGSL, tradotta in GLSL ES 3.0.
-
-Uniforms flat (nessun UBO struct):
-
-```glsl
-uniform sampler2D uTexture;
-uniform sampler2D uNormalMap;
-uniform highp vec4 uLightPosition;   // xy=screen pos, z=height
-uniform highp vec4 uLightColor;      // rgb=[0-1]
-uniform highp vec4 uLightParams;     // x=distanceSq, y=opacity
-uniform highp vec4 uAmbientColor;
-uniform highp vec2 uNormalMapSize;
-```
-
-Nota compatibilita' WebGL:
-
-- il fragment non usa `textureSize(...)`; la size normal map arriva da uniform `uNormalMapSize`
-- vertex e fragment dichiarano precision coerente (`highp`) per evitare link error dei uniform condivisi
 
 ---
 

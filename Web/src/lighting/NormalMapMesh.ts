@@ -1,4 +1,4 @@
-import { Container, GlProgram, GpuProgram, Mesh, MeshGeometry, Shader, Texture, UniformGroup } from "pixi.js";
+import { Container, GpuProgram, Mesh, MeshGeometry, Shader, Texture, UniformGroup } from "pixi.js";
 
 // ---------------------------------------------------------------------------
 // WGSL shader (WebGPU) — vertex + fragment in one source
@@ -27,7 +27,7 @@ const STARS_BRIGHT = 1.9;
 const TOPS_BOUNCE = 0.15;
 const TOPS_REACH = 200;
 
-const wgslSource = /* wgsl */ `
+const source = /* wgsl */ `
 const FOOT_SCALE: f32 = ${FOOT_SCALE}.0;
 const FOOT_OFFSET: f32 = ${FOOT_OFFSET}.0;
 const STARS_DIM: f32 = ${STARS_DIM};
@@ -196,153 +196,12 @@ fn mainFragment(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
         lit = lit + normalMapUniforms.uLightColor.rgb * spec;
     }
     // L'alfa la scrive solo la passata della luce di fondo: sommata a ogni luce, un pixel semitrasparente diventava pieno.
-    // La radice perché la fusione "add" di Pixi in WebGPU moltiplica l'alfa per sé stessa; in WebGL no.
-    return vec4<f32>(lit, select(0.0, sqrt(diffuse.a), normalMapUniforms.uLightParams.x <= 0.0));
+    return vec4<f32>(lit, select(0.0, diffuse.a, normalMapUniforms.uLightParams.x <= 0.0));
 }
 `;
 
-// ---------------------------------------------------------------------------
-// GLSL vertex
-// ---------------------------------------------------------------------------
-const glslVert = /* glsl */ `
-precision highp float;
-
-in vec2 aPosition;
-in vec2 aUV;
-out vec2 vTextureCoord;
-
-uniform mat3 uProjectionMatrix;
-uniform mat3 uWorldTransformMatrix;
-uniform mat3 uTransformMatrix;
-
-void main(void) {
-    mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
-    vTextureCoord = aUV;
-}
-`;
-
-// ---------------------------------------------------------------------------
-// GLSL fragment (WebGL2)
-// ---------------------------------------------------------------------------
-const glslFrag = /* glsl */ `
-precision highp float;
-precision highp int;
-
-in vec2 vTextureCoord;
-out vec4 finalColor;
-
-const float FOOT_SCALE = ${FOOT_SCALE}.0;
-const float FOOT_OFFSET = ${FOOT_OFFSET}.0;
-const float STARS_DIM = ${STARS_DIM};
-const float STARS_BRIGHT = ${STARS_BRIGHT};
-const float TOPS_BOUNCE = ${TOPS_BOUNCE.toFixed(3)};
-const float TOPS_REACH = ${TOPS_REACH}.0;
-
-uniform sampler2D uTexture;
-uniform sampler2D uNormalMap;
-uniform sampler2D uSpecMap;
-uniform sampler2D uShadowMask;
-uniform sampler2D uFootMap;
-
-uniform highp vec4 uLightPosition;   // xy = screen pos (pixels), z = height, w = 1 se vola sopra i muri
-uniform highp vec4 uLightColor;      // rgb = light colour (0-1)
-uniform highp vec4 uLightParams;     // x = distanceSq, y = opacity, z = giro della lanterna traforata (rad), w = 1 se c'è
-uniform highp vec4 uAmbientColor;    // rgb = ambient (0-1)
-uniform highp vec4 uSpecParams;     // x = 1 se la specular è accesa, yzw = direzione verso chi guarda
-uniform highp vec4 uOcclusion;      // x = 1 se c'è la maschera delle ombre, y = 1 se c'è la mappa dei piedi, z = altezza dei muri (px)
-uniform highp vec4 uLightFloor;     // xy = pavimento sotto la fiamma (px), z = altezza della fiamma (px), w = 1 se c'è
-uniform highp vec2 uNormalMapSize;   // xy = normal map size in pixels
-
-// Come faceUpright nel WGSL.
-vec3 faceUpright(vec3 n) {
-    float r = length(n.yz);
-    float a = atan(n.y, n.z);
-    float t = a + clamp(a, 0.0, 0.78539816);
-    return normalize(vec3(n.x, r * sin(t), r * cos(t)));
-}
-
-// Come lanternStars nel WGSL.
-float lanternStars(vec3 d, float phase) {
-    float turn = (atan(d.y, d.x) - phase) / 6.2831853 * 12.0;
-    float rise = atan(d.z, max(length(d.xy), 0.001)) / 6.2831853 * 12.0;
-    float row  = floor(rise);
-    float u    = turn + row * 0.37 + 24.0;
-    float col  = mod(floor(u), 12.0);
-    vec2 q     = vec2(fract(u), fract(rise)) - 0.5;
-    float size = 0.2 + 0.2 * fract(sin(col * 12.9898 + row * 78.233) * 43758.547);
-    float r    = length(q) / (1.0 + 0.35 * cos(5.0 * atan(q.y, q.x) + col));
-    float star = STARS_DIM + STARS_BRIGHT * (1.0 - smoothstep(size * 0.55, size, r));
-    return mix(1.0, star, smoothstep(0.55, 0.85, length(d.xy) / max(length(d), 0.001)));
-}
-
-void main(void) {
-    vec2 uv = vTextureCoord;
-    vec4 diffuse = texture(uTexture, uv);
-
-    // Early-out: same threshold as WGSL to avoid black-halo accumulation on semi-transparent edges.
-    if (diffuse.a < 0.5) { finalColor = vec4(0.0); return; }
-
-    vec2 pixelPos = uv * uNormalMapSize;
-    vec2 normalMapUv = uv;
-    vec4 normalSample  = texture(uNormalMap, normalMapUv);
-    vec4 specSample    = texture(uSpecMap, normalMapUv);
-
-    // Quanto della luce arriva al pavimento sotto il pixel: come nel WGSL.
-    vec4 footRaw = texture(uFootMap, normalMapUv);
-    vec4 foot = vec4(footRaw.rgb / max(footRaw.a, 0.0001), footRaw.a);
-    float maskY = pixelPos.y;
-    bool hasFoot = uOcclusion.y > 0.5 && foot.b > 0.375;
-    bool isCima = uOcclusion.y > 0.5 && foot.b > 0.125 && foot.b <= 0.375;
-    if (hasFoot) maskY = (foot.r * 65280.0 + foot.g * 255.0) / FOOT_SCALE - FOOT_OFFSET;
-    vec2 maskUv = clamp(vec2(pixelPos.x, maskY) / max(uNormalMapSize, vec2(1.0)), 0.0, 1.0);
-    float visibility = isCima ? uLightPosition.w : 1.0 - texture(uShadowMask, maskUv).r * uOcclusion.x;
-    bool isTop = isCima;
-
-    vec3 n = normalSample.rgb * 2.0 - 1.0;
-    n.y = -n.y;
-    n = normalize(n);
-
-    vec3 lightVec = vec3(uLightPosition.xy - pixelPos, uLightPosition.z);
-    vec3 view = uSpecParams.yzw;
-    // In altezza: come nel WGSL.
-    if (hasFoot && foot.b > 0.75 && uLightFloor.w > 0.5) {
-        float altezza = clamp(maskY - pixelPos.y, 0.0, uOcclusion.z);
-        lightVec = vec3(uLightFloor.x - pixelPos.x, uLightFloor.y - maskY, uLightFloor.z - altezza);
-        isTop = n.z > 0.9 && altezza > uLightFloor.z;
-        n = faceUpright(n);
-        view = faceUpright(view);
-    }
-    vec3 lightDir = normalize(lightVec);
-
-    float nDotL = max(dot(n, lightDir), 0.0);
-
-    float actualDistSq = dot(lightVec, lightVec);
-    float attenuation  = max(uLightParams.x / max(actualDistSq, 1.0), 0.0);
-    if (uLightParams.w > 0.5) attenuation *= lanternStars(-lightVec, uLightParams.z);
-
-    // lit = diffuse * (ambient + lightColor * nDotL² * attenuation * opacity * visibility)
-    vec3 lit = diffuse.rgb * (uAmbientColor.rgb + uLightColor.rgb * nDotL * nDotL * attenuation * uLightParams.y * visibility);
-
-    if (isTop && uLightPosition.w < 0.5) {
-        vec2 far = (pixelPos - uLightPosition.xy) / TOPS_REACH;
-        float fade = 1.0 / (1.0 + dot(far, far));
-        lit += diffuse.rgb * uLightColor.rgb * TOPS_BOUNCE * fade * fade * uLightParams.y;
-    }
-
-    // Riflesso (Blinn-Phong): come nel WGSL.
-    if (uSpecParams.x > 0.5 && specSample.r > 0.0 && nDotL > 0.0) {
-        vec3 h = normalize(lightDir + view);
-        float shininess = 1.0 + specSample.g * 63.0;
-        float spec = specSample.r * pow(max(dot(n, h), 0.0), shininess) * attenuation * uLightParams.y * visibility;
-        lit += uLightColor.rgb * spec;
-    }
-    finalColor = vec4(lit, uLightParams.x <= 0.0 ? diffuse.a : 0.0);
-}
-`;
-
-/** I programmi sono gli stessi per ogni luce: compilati una volta sola. */
-let programs: { gpuProgram: GpuProgram; glProgram: GlProgram } | null = null;
+/** Lo stesso per ogni luce: compilato una volta sola. */
+let program: GpuProgram | null = null;
 
 /**
  * La luce di una sorgente sulla scena (pavimento o oggetti): un rettangolo grande quanto la RT, sommato a quelli delle
@@ -355,13 +214,10 @@ export class NormalMapMesh extends Mesh<MeshGeometry, Shader> {
 
   /** `scene` è la RT da illuminare, `normalMap` le sue normal: stessa misura. */
   constructor(scene: Texture, normalMap: Texture) {
-    programs ??= {
-      gpuProgram: GpuProgram.from({
-        vertex: { source: wgslSource, entryPoint: "mainVertex" },
-        fragment: { source: wgslSource, entryPoint: "mainFragment" },
-      }),
-      glProgram: GlProgram.from({ vertex: glslVert, fragment: glslFrag, name: "normal-map-mesh" }),
-    };
+    program ??= GpuProgram.from({
+      vertex: { source, entryPoint: "mainVertex" },
+      fragment: { source, entryPoint: "mainFragment" },
+    });
     const { width, height } = scene;
 
     const normalMapUniforms = new UniformGroup({
@@ -393,7 +249,7 @@ export class NormalMapMesh extends Mesh<MeshGeometry, Shader> {
         indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
       }),
       shader: new Shader({
-        ...programs,
+        gpuProgram: program,
         resources: {
           normalMapUniforms,
           uTexture: scene.source,

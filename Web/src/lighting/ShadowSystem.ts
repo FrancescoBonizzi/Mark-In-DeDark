@@ -605,7 +605,7 @@ export class ShadowSystem {
     // Start with the lightmask as base (pre-created sprite)
     renderer.render({ container: this._specLightmaskCopySprite, target: this._specularMaskedRT, clear: true });
     // Multiply specular onto the lightmask → result = specular * lightmask
-    // Use container wrapper: blend mode on a root sprite does not apply against existing RT content in PixiJS 8 WebGL.
+    // Use container wrapper: blend mode on a root sprite does not apply against existing RT content in PixiJS 8 (seen on its WebGL renderer).
     renderer.render({ container: this._specMultiplyContainer, target: this._specularMaskedRT, clear: false });
 
     // ------------------------------------------------------------------
@@ -638,7 +638,7 @@ export class ShadowSystem {
     // problema PixiJS 8 per cui i render diretti su una RT già usata come filter-target si comportano
     // come overwrite invece di accumulo.
     // Skip specular composite when no specular geometry exists (groundSpecularContainer empty).
-    // multiply blend on a black RT via root-Sprite does not zero the lightmask in PixiJS 8 WebGL;
+    // multiply blend on a black RT via root-Sprite does not zero the lightmask in PixiJS 8 (seen on its WebGL renderer);
     // compositing the raw lightmask additively produces incorrect glow artifacts on the floor.
     if (!debug.disableSpecular) {
       renderer.render({ container: this._specMaskedCompositeSprite, target: this._normalMappedGroundRT, clear: false });

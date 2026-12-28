@@ -38,7 +38,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      // Senza scheda grafica il Chromium dei test non ha WebGPU, e il gioco si ferma alla pagina che lo dice.
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--enable-gpu"] } },
     },
   ],
 

@@ -1,6 +1,6 @@
-import { UniformGroup, type Texture } from "pixi.js";
+import { type GpuProgram, UniformGroup, type Texture } from "pixi.js";
 import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE } from "./NormalMapMesh";
-import { ScreenMesh, screenPrograms, type ScreenPrograms } from "./screenMesh";
+import { ScreenMesh, screenProgram } from "./screenMesh";
 
 /** Quanti cerchi nell'acqua si vedono insieme: gocce che cadono e passi. */
 export const MAX_RIPPLES = 12;
@@ -10,10 +10,10 @@ const REACH = 170;
 export const RIPPLE_SECONDS = 1.6;
 const RIPPLE_RADIUS = 26;
 
-/** Condizione, uguale in WGSL e GLSL: il pixel è di chi l'acqua mostra diverso da com'è. */
+/** Condizione: il pixel è di chi l'acqua mostra diverso da com'è. */
 const SENZA_RIFLESSO = [FOOT_KIND.piedeSenzaRiflesso, FOOT_KIND.altezzaSenzaRiflesso].map((k) => `abs(foot.b - ${(k / 255).toFixed(4)}) < 0.02`).join(" || ");
 
-const wgslFragment = /* wgsl */ `
+const fragment = /* wgsl */ `
 struct WaterUniforms {
     uWater:   vec4<f32>,                          // x = tempo (s), y = base dei muri sotto il loro piede (px della RT), zw = spostamento della camera (px di gioco)
     uRipples: array<vec4<f32>, ${MAX_RIPPLES}>,   // xy = centro (px di gioco sullo schermo), z = età (s), w = forza
@@ -85,70 +85,7 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
 }
 `;
 
-// Gli stessi conti del WGSL: i commenti stanno lì.
-const glslFragment = /* glsl */ `#version 300 es
-precision highp float;
-precision highp int;
-in vec2 vPixel;
-out vec4 finalColor;
-uniform sampler2D uMask;
-uniform sampler2D uLit;
-uniform sampler2D uFoot;
-uniform sampler2D uExtra;
-uniform highp vec4 uWater;
-uniform highp vec4 uRipples[${MAX_RIPPLES}];
-uniform highp float uFade;
-void main(void) {
-    vec2 p = floor(vPixel);
-    ivec2 size = textureSize(uMask, 0);
-    vec4 water = texelFetch(uMask, ivec2(p), 0);
-    float depth = water.a;
-    if (depth < 0.1) { finalColor = vec4(0.0); return; }
-    vec2 shift = vec2(0.0);
-    float crest = 0.0;
-    for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-        vec4 r = uRipples[i];
-        if (r.w <= 0.0) continue;
-        vec2 d = (p - r.xy) * vec2(1.0, 1.7);
-        float dist = length(d);
-        float t = r.z / ${RIPPLE_SECONDS.toFixed(2)};
-        float edge = dist - t * ${RIPPLE_RADIUS}.0;
-        float fade = (1.0 - t) * r.w;
-        if (abs(edge) < 4.0) {
-            float wave = cos(edge * 1.57) * fade;
-            shift += (d / max(dist, 1.0)) * wave * 3.0;
-            crest = max(crest, wave);
-        }
-    }
-    vec2 w = p + uWater.zw;
-    shift.x += round(sin(w.y * 0.9 + uWater.x * 1.3) * sin(w.y * 0.37 - uWater.x * 0.7) * 0.8);
-    vec2 q = round(p + shift);
-    vec3 hit = vec3(0.0);
-    vec4 extra = texelFetch(uExtra, clamp(ivec2(q), ivec2(0), size - 1), 0);
-    bool isExtra = extra.a > 0.5;
-    if (isExtra) hit = extra.rgb;
-    for (int d = 1; d < ${REACH}; d++) {
-        ivec2 s = ivec2(int(q.x), int(q.y) - d);
-        if (s.y < 0 || s.x < 0 || s.x >= size.x) break;
-        vec4 foot = texelFetch(uFoot, s * 2, 0);
-        if (foot.a < 0.5 || foot.b < 0.375) continue;
-        float footY = (foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0;
-        if (foot.b > 0.75) footY += uWater.y;
-        if (abs(footY - float(s.y) - q.y) >= 0.76) continue;
-        bool isOther = ${SENZA_RIFLESSO};
-        if (isExtra && (isOther || foot.b > 0.75)) break;
-        if (isOther) continue;
-        hit = texelFetch(uLit, s * 2, 0).rgb;
-        break;
-    }
-    float light = dot(hit, vec3(0.33));
-    vec3 color = hit * vec3(0.72, 0.84, 0.95) + vec3(0.5, 0.65, 0.75) * max(crest, 0.0) * (0.05 + light) + water.rgb * vec3(0.035, 0.055, 0.07);
-    float cover = (0.42 + 0.45 * smoothstep(0.02, 0.25, light)) * depth;
-    finalColor = vec4(color * depth, cover) * uFade;
-}
-`;
-
-let programs: ScreenPrograms | null = null;
+let program: GpuProgram | null = null;
 
 /**
  * L'acqua delle pozzanghere, alla grana del gioco: per ogni suo pixel risale lo schermo finché trova chi ci si specchia,
@@ -161,13 +98,13 @@ export class WaterMesh extends ScreenMesh {
 
   /** `mask` è la forma dell'acqua: alfa = quanto è fonda, colore = la luce che le arriva. `mask` ed `extra` sono alla misura del gioco (960×540), `lit` e `foot` a quella delle RT della luce, il doppio. */
   constructor(mask: Texture, lit: Texture, foot: Texture, extra: Texture) {
-    programs ??= screenPrograms("water-mesh", wgslFragment, glslFragment);
+    program ??= screenProgram(fragment);
     const water = new UniformGroup({
       uWater: { value: new Float32Array(4), type: "vec4<f32>" },
       uRipples: { value: new Float32Array(4 * MAX_RIPPLES), type: "vec4<f32>", size: MAX_RIPPLES },
       uFade: { value: 1, type: "f32" },
     });
-    super(programs, { waterUniforms: water, uMask: mask.source, uLit: lit.source, uFoot: foot.source, uExtra: extra.source }, "normal");
+    super(program, { waterUniforms: water, uMask: mask.source, uLit: lit.source, uFoot: foot.source, uExtra: extra.source }, "normal");
     this._water = water;
   }
 

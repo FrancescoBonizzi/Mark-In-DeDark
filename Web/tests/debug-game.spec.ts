@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import * as fs from "fs";
 
 // Punti in pixel di gioco (960×540, Mark al centro in 480, 270). La canvas li disegna ingranditi dell'intero che
@@ -86,6 +86,7 @@ test("Cattura output console del gioco", async ({ page }) => {
   // Il livello da aprire: LIVELLO=default/3 npx playwright test tests/debug-game.spec.ts
   await page.goto(`http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/game/${process.env.LIVELLO ?? "default/1"}`);
   await page.waitForTimeout(5_000);
+  await expect(page.locator("canvas.game-canvas"), "il gioco non è partito").toBeVisible();
 
   // Log lightmap pixel direttamente
   const lightmapPixels = await page.evaluate(async () => {

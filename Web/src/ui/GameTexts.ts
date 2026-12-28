@@ -5,7 +5,9 @@ export const GameTexts = {
     levelLoadFailedTitle: 'La candela non si accende',
     levelLoadFailed:   'Il livello non si è caricato. Controlla la connessione.',
     noGraphicsTitle:   'Troppo buio',
-    noGraphics:        'Il gioco ha bisogno della grafica 3D (WebGL), che in questo browser è spenta. Accendi l’accelerazione hardware nelle impostazioni, o prova con un altro browser.',
+    noGraphics:        'Il gioco ha bisogno di WebGPU, che in questo browser manca o è spento. Aprilo con l’ultima versione di Chrome o di Safari, e con l’accelerazione hardware accesa.',
+    graphicsLostTitle: 'La candela si è spenta',
+    graphicsLost:      'La scheda grafica ha smesso di rispondere. Riprova, e il livello ricomincia da capo.',
     gameOver:          'Game over',
     /** Il Ghost l'ha sentito: detto nel momento in cui succede, dove il Ghost si impara. */
     ghostHears:        'Mi ha sentito. Se mi fermo, mi perde.',

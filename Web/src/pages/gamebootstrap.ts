@@ -1,5 +1,6 @@
 import {
   Application,
+  GpuBlendModesToPixi,
   Point,
   Rectangle,
   RendererType,
@@ -7,6 +8,7 @@ import {
   Texture,
   TextureSource,
   Ticker,
+  type WebGPURenderer,
 } from "pixi.js";
 import { countNumbered, getAmbientazioneTextures, getTexture, loadAssets, objectReflections, objectSpeculars, tryGetTexture } from "../assets/AssetsLoader";
 import { Enemy } from "../characters/Enemy";
@@ -304,11 +306,15 @@ export async function initGame(
 
   try {
     TextureSource.defaultOptions.scaleMode = "nearest";
+    // Fino alla 8.22 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
+    // "multiply" schiariva il pavimento. Dalla 8.23 la tabella è già questa, e queste righe si tolgono.
+    const sum: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
+    GpuBlendModesToPixi.add = { alpha: sum, color: sum };
     await questaApp.init({
+      preference: "webgpu",
       background: "#0a0a0a",
       width: GAME_W,
       height: GAME_H,
-      premultipliedAlpha: false,
       antialias: false,
       autoDensity: true,
       resolution: 1,
@@ -324,12 +330,23 @@ export async function initGame(
       return;
     }
 
-    // Le luci sono shader: col ripiego su Canvas 2D PixiJS disegnerebbe solo la neve, su un livello nero.
-    if (questaApp.renderer.type !== RendererType.WEBGL && questaApp.renderer.type !== RendererType.WEBGPU) {
+    // Le luci sono shader scritti solo per WebGPU: senza, PixiJS ripiega da sé su un altro renderer e il livello resta nero.
+    if (questaApp.renderer.type !== RendererType.WEBGPU) {
       destroyGame();
       renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
       return;
     }
+
+    // Il driver si riavvia, il computer si risveglia: PixiJS non se ne accorge, e Mark continuerebbe a morire su uno schermo fermo.
+    void (questaApp.renderer as WebGPURenderer).gpu.device.lost.then(() => {
+      if (app !== questaApp) return;
+      destroyGame();
+      renderProblemPage(container, {
+        title: GameTexts.graphicsLostTitle,
+        text: GameTexts.graphicsLost,
+        onRetry: () => window.location.reload(),
+      });
+    });
 
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(gameContainer);
