@@ -1,10 +1,10 @@
-import { Buffer, BufferUsage, Geometry, GlProgram, GpuProgram, Mesh, Shader, type TextureSource, UniformGroup } from "pixi.js";
+import { Buffer, BufferUsage, Geometry, GpuProgram, Mesh, Shader, type TextureSource, UniformGroup } from "pixi.js";
 import { BEAT_MS, BEAT_SPEED, REST, SECOND_AT, SECOND_STRENGTH } from "../world/Heart";
 import { DISTANCE_SCALE } from "../world/veinDrawing";
 
 const f = (n: number): string => n.toFixed(5);
 
-const wgslSource = /* wgsl */ `
+const source = /* wgsl */ `
 struct GlobalUniforms {
     uProjectionMatrix:     mat3x3<f32>,
     uWorldTransformMatrix: mat3x3<f32>,
@@ -52,48 +52,7 @@ fn mainFragment(@location(0) pixel: vec2<f32>, @location(1) seen: f32) -> @locat
 }
 `;
 
-const glslVert = /* glsl */ `#version 300 es
-precision highp float;
-in vec2 aPosition;
-in vec2 aPixel;
-in float aSeen;
-out vec2 vPixel;
-out float vSeen;
-uniform mat3 uProjectionMatrix;
-uniform mat3 uWorldTransformMatrix;
-uniform mat3 uTransformMatrix;
-void main(void) {
-    mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
-    vPixel = aPixel;
-    vSeen = aSeen;
-}
-`;
-
-const glslFrag = /* glsl */ `#version 300 es
-precision highp float;
-precision highp int;
-in vec2 vPixel;
-in float vSeen;
-out vec4 finalColor;
-uniform sampler2D uData;
-uniform highp vec4 uPulse;
-uniform vec4 uColor;
-float thump(float t, float strength) {
-    float q = fract(t);
-    return strength * min(1.0, q / 0.05) * exp(-max(0.0, q - 0.05) * 9.0);
-}
-void main(void) {
-    vec4 data = texelFetch(uData, ivec2(floor(vPixel)), 0);
-    float distance = (data.r * 65280.0 + data.g * 255.0) / ${f(DISTANCE_SCALE)};
-    float t = uPulse.a + distance / ${f(BEAT_SPEED * BEAT_MS)};
-    float beat = max(thump(t, 1.0), thump(t - ${f(SECOND_AT)}, ${f(SECOND_STRENGTH)}));
-    float k = data.b * vSeen * (${f(REST)} + ${f(1 - REST)} * beat) * uColor.a;
-    finalColor = vec4(uPulse.rgb * k, 1.0);
-}
-`;
-
-let programs: { gpuProgram: GpuProgram; glProgram: GlProgram } | null = null;
+let program: GpuProgram | null = null;
 
 /** Vertici per lato di un riquadro: angoli, metà dei lati e centro, perché quanto si vede sfumi senza gradini fra due celle. */
 export const VERTICES_PER_SIDE = 3;
@@ -110,10 +69,7 @@ export class PulseMesh extends Mesh<Geometry, Shader> {
 
   /** Ogni riquadro: angolo e lato in unità di mondo, angolo e lato nella texture dei dati in pixel. */
   constructor(data: TextureSource, quads: readonly { x: number; y: number; size: number; u: number; v: number; pixels: number }[], color: readonly [number, number, number]) {
-    programs ??= {
-      gpuProgram: GpuProgram.from({ vertex: { source: wgslSource, entryPoint: "mainVertex" }, fragment: { source: wgslSource, entryPoint: "mainFragment" } }),
-      glProgram: GlProgram.from({ vertex: glslVert, fragment: glslFrag, name: "pulse-mesh" }),
-    };
+    program ??= GpuProgram.from({ vertex: { source, entryPoint: "mainVertex" }, fragment: { source, entryPoint: "mainFragment" } });
     const positions = new Float32Array(quads.length * VERTICES * 2), pixels = new Float32Array(quads.length * VERTICES * 2);
     const seen = new Float32Array(quads.length * VERTICES);
     const indices: number[] = [];
@@ -139,7 +95,7 @@ export class PulseMesh extends Mesh<Geometry, Shader> {
         },
         indexBuffer: new Uint32Array(indices),
       }),
-      shader: new Shader({ ...programs, resources: { pulseUniforms: pulse, uData: data } }),
+      shader: new Shader({ gpuProgram: program, resources: { pulseUniforms: pulse, uData: data } }),
     });
     this._pulse = pulse;
     this._seen = seen;

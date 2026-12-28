@@ -26,8 +26,8 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   mostra la fine del gioco (scena `fine`), con la musica del livello che continua (`src/world/endingMusic.ts`). Livelli finiti,
   livelli aperti (il più lontano è quello di «Continua») e nastrini raccolti stanno in `localStorage` (`src/services/progress.ts`), solo per
   la campagna: un nastrino è livello, riga e colonna, quindi spostarlo lo fa tornare da trovare. Morto Mark non si cambia
-  pagina: Invio riprova dal game over (`GameHud.showGameOver`). Una partita che non può cominciare (rete, WebGL
-  spento) finisce in `src/ui/problemPage.ts`.
+  pagina: Invio riprova dal game over (`GameHud.showGameOver`). Una partita che non può cominciare (rete, WebGPU
+  assente) finisce in `src/ui/problemPage.ts`.
 
 ## Suoni
 
@@ -99,8 +99,9 @@ Le pozzanghere (`Pozzanghere/pozza_K` e `bordo_K`, oggi solo nelle celle del sil
 pezzo `X_riflesso` è ciò che l'acqua mostra al posto di `X`. Nel deposito della cera le candele alte dei muri si riaccendono
 al passaggio di Mark (`src/world/WallCandles.ts`): la posizione degli stoppini è la tabella `WICKS`, misurata sui disegni, e va
 rifatta quando cambiano. Colori e moto della luce delle lucine sono in `src/lighting/lampLight.ts`.
-La nebbia delle celle e il calore della forgia sono `src/lighting/MistMesh.ts` e `HeatMesh.ts`: gli shader si scrivono in GLSL e in
-WGSL, e il WGSL si prova forzando `preference: "webgpu"`.
+La nebbia delle celle e il calore della forgia sono `src/lighting/MistMesh.ts` e `HeatMesh.ts`. Gli shader sono solo WGSL: il
+gioco gira solo in WebGPU, e bastano le ultime versioni di Chrome e Safari. Un Chromium lanciato senza scheda grafica non ce l'ha
+(`--enable-gpu`).
 Nel Ventre del Padre le vene le disegna il gioco all'avvio (`src/world/Veins.ts`, `veinDrawing.ts`: un albero solo, da ogni cella alla
 chiave), il battito lo calcola uno shader (`src/lighting/PulseMesh.ts`, tempi in `src/world/Heart.ts`), i bambini di muri e colonne si
 svegliano vicino a Mark (`src/world/WalledChildren.ts`) e mani e volti premono da sotto (`src/world/HandsBelow.ts`).

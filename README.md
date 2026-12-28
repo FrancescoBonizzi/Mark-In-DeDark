@@ -4,7 +4,7 @@
 
 ### [▶ Gioca ora sul web](https://imaginesoftware.it/mark-play/)
 
-Gratis, nel browser, da un computer con la tastiera. Nessuna installazione, nessuna pubblicità, nessun tracciamento.
+Gratis, nel browser, da un computer con la tastiera e l'ultima versione di Chrome o di Safari. Nessuna installazione, nessuna pubblicità, nessun tracciamento.
 
 ![Mark con la candela in mano fra gli scaffali di candele, mentre due Zombie pattugliano i corridoi attorno](docs/screenshots/mark-in-dedark-game-screenshot-1.jpg)
 

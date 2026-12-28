@@ -1,5 +1,6 @@
 import {
   Application,
+  GpuBlendModesToPixi,
   Point,
   Rectangle,
   RendererType,
@@ -304,11 +305,15 @@ export async function initGame(
 
   try {
     TextureSource.defaultOptions.scaleMode = "nearest";
+    // Fino alla 8.17 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
+    // "multiply" schiariva il pavimento. Dalla 8.24 la tabella è già questa: aggiornando PixiJS la riga si toglie.
+    const sum: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
+    GpuBlendModesToPixi.add = { alpha: sum, color: sum };
     await questaApp.init({
+      preference: "webgpu",
       background: "#0a0a0a",
       width: GAME_W,
       height: GAME_H,
-      premultipliedAlpha: false,
       antialias: false,
       autoDensity: true,
       resolution: 1,
@@ -324,8 +329,8 @@ export async function initGame(
       return;
     }
 
-    // Le luci sono shader: col ripiego su Canvas 2D PixiJS disegnerebbe solo la neve, su un livello nero.
-    if (questaApp.renderer.type !== RendererType.WEBGL && questaApp.renderer.type !== RendererType.WEBGPU) {
+    // Le luci sono shader scritti solo per WebGPU: senza, PixiJS ripiega da sé su un altro renderer e il livello resta nero.
+    if (questaApp.renderer.type !== RendererType.WEBGPU) {
       destroyGame();
       renderProblemPage(container, { title: GameTexts.noGraphicsTitle, text: GameTexts.noGraphics });
       return;
