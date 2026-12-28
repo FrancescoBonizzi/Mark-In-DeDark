@@ -35,7 +35,7 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
     // Di pixel interi, o il muro dietro si sfocherebbe.
     let shift = floor(sway + 0.5);
     if (shift == 0.0) { return vec4<f32>(0.0); }
-    let source = vec2<i32>(p + vec2<f32>(shift, 0.0)) * 2;
+    let source = vec2<i32>(vec2<f32>(clamp(p.x + shift, 0.0, 959.0), p.y)) * 2;
     let object = textureLoad(uObjects, source, 0);
     let ground = textureLoad(uGround, source, 0).rgb * textureLoad(uLight, source, 0).rgb;
     return vec4<f32>(min(vec3<f32>(1.0), object.rgb) + ground * (1.0 - min(1.0, object.a)), 1.0);
@@ -69,7 +69,7 @@ void main(void) {
     }
     float shift = floor(sway + 0.5);
     if (shift == 0.0) { finalColor = vec4(0.0); return; }
-    ivec2 source = ivec2(p + vec2(shift, 0.0)) * 2;
+    ivec2 source = ivec2(vec2(clamp(p.x + shift, 0.0, 959.0), p.y)) * 2;
     vec4 object = texelFetch(uObjects, source, 0);
     vec3 ground = texelFetch(uGround, source, 0).rgb * texelFetch(uLight, source, 0).rgb;
     finalColor = vec4(min(vec3(1.0), object.rgb) + ground * (1.0 - min(1.0, object.a)), 1.0);

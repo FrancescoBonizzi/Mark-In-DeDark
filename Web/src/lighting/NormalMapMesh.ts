@@ -14,7 +14,7 @@ export const FOOT_OFFSET = 1024;
  * Il B della mappa dei piedi: come arriva la luce allo sprite (`lighting/piedi.ts`, ComeLaLuce). Le due
  * voci `…SenzaRiflesso` prendono la luce allo stesso modo, ma l'acqua non le specchia (`WaterMesh`).
  */
-export const FOOT_KIND = { cima: 0x40, piede: 0x80, piedeSenzaRiflesso: 0x90, altezzaSenzaRiflesso: 0xe0, altezza: 0xff } as const;
+export const FOOT_KIND = { terra: 0x10, cima: 0x40, piede: 0x80, piedeSenzaRiflesso: 0x90, altezzaSenzaRiflesso: 0xe0, altezza: 0xff } as const;
 
 /** La lanterna traforata: la luce fra una stella e l'altra, e quanto ne aggiunge una stella. In media resta quella di prima. */
 const STARS_DIM = 0.6;

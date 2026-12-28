@@ -1,11 +1,13 @@
 import { UniformGroup, type Texture } from "pixi.js";
-import { FOOT_OFFSET, FOOT_SCALE } from "./NormalMapMesh";
+import { FOOT_KIND, FOOT_OFFSET, FOOT_SCALE } from "./NormalMapMesh";
 import { ScreenMesh, screenPrograms, type ScreenPrograms } from "./screenMesh";
 import { GLSL_SMOKE, WGSL_SMOKE } from "./smokeNoise";
 
 /** I varchi nella nebbia: dov'è Mark, e dove è appena passato. */
 const GAPS = 16;
 const GAP_EVERY_MS = 120;
+/** Condizione, uguale in WGSL e GLSL: il pixel è di chi ha un piede, anche solo per la nebbia. */
+const HAS_FOOT = `foot.a > 0.5 && (foot.b > 0.375 || abs(foot.b - ${(FOOT_KIND.terra / 255).toFixed(4)}) < 0.02)`;
 /** In quanto tempo la nebbia si richiude dietro di lui. */
 const CLOSING_MS = 2000;
 
@@ -26,7 +28,7 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
     // La cima di un muro sta sopra la nebbia; di chi sta in piedi ne restano immersi i primi pixel da terra.
     if (foot.a > 0.5 && foot.b > 0.2 && foot.b < 0.3) { return vec4<f32>(0.0); }
     var height = 0.0;
-    if (foot.a > 0.5 && foot.b > 0.375) { height = max(0.0, ((foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0) / 2.0 - p.y); }
+    if (${HAS_FOOT}) { height = max(0.0, ((foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0) / 2.0 - p.y); }
     let cover = 1.0 - smoothstep(3.0, 15.0, height);
     if (cover <= 0.0) { return vec4<f32>(0.0); }
     let floorAt = vec2<f32>(p.x, min(539.0, p.y + height));
@@ -40,7 +42,8 @@ fn mainFragment(@location(0) pixel: vec2<f32>) -> @location(0) vec4<f32> {
     for (var i = 0; i < ${GAPS}; i++) {
         let gap = mistUniforms.uGaps[i];
         if (gap.z <= 0.0) { continue; }
-        closed *= 1.0 - gap.z * (1.0 - smoothstep(16.0, 46.0, length((w - gap.xy) * vec2<f32>(1.0, 1.7))));
+        // Il più aperto, non il prodotto: Mark e il varco appena lasciato si sovrappongono, e il bordo pulserebbe a ogni passo.
+        closed = min(closed, 1.0 - gap.z * (1.0 - smoothstep(20.0, 52.0, length((w - gap.xy) * vec2<f32>(1.0, 1.7)))));
     }
     let drift = smoke(w * vec2<f32>(0.022, 0.036) + vec2<f32>(t * 0.09, t * 0.02) + 0.9 * smoke(w * 0.013 - t * 0.04));
     // Scostandosi si ammucchia sul bordo del varco.
@@ -66,7 +69,7 @@ void main(void) {
     vec4 foot = texelFetch(uFoot, ivec2(p) * 2, 0);
     if (foot.a > 0.5 && foot.b > 0.2 && foot.b < 0.3) { finalColor = vec4(0.0); return; }
     float height = 0.0;
-    if (foot.a > 0.5 && foot.b > 0.375) height = max(0.0, ((foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0) / 2.0 - p.y);
+    if (${HAS_FOOT}) height = max(0.0, ((foot.r * 65280.0 + foot.g * 255.0) / ${FOOT_SCALE}.0 - ${FOOT_OFFSET}.0) / 2.0 - p.y);
     float cover = 1.0 - smoothstep(3.0, 15.0, height);
     if (cover <= 0.0) { finalColor = vec4(0.0); return; }
     vec2 floorAt = vec2(p.x, min(539.0, p.y + height));
@@ -80,7 +83,7 @@ void main(void) {
     for (int i = 0; i < ${GAPS}; i++) {
         vec4 gap = uGaps[i];
         if (gap.z <= 0.0) continue;
-        closed *= 1.0 - gap.z * (1.0 - smoothstep(16.0, 46.0, length((w - gap.xy) * vec2(1.0, 1.7))));
+        closed = min(closed, 1.0 - gap.z * (1.0 - smoothstep(20.0, 52.0, length((w - gap.xy) * vec2(1.0, 1.7)))));
     }
     float drift = smoke(w * vec2(0.022, 0.036) + vec2(t * 0.09, t * 0.02) + 0.9 * smoke(w * 0.013 - t * 0.04));
     float density = (0.2 + 0.8 * smoothstep(0.25, 0.75, drift)) * closed + 1.4 * closed * (1.0 - closed) * drift;

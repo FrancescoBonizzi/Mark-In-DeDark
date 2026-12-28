@@ -1121,7 +1121,7 @@ export class ShadowSystem {
         sprite.texture = sagoma;
         // B dice come arriva la luce (FOOT_KIND in NormalMapMesh): pieno in altezza, a metà col piede, a un quarto la
         // cima, che le luci non illuminano.
-        const kind = this._riflesso(child, this._footSaved[this._footSaved.length - 1]!.texture) && piede.luce !== "cima" ? FOOT_KIND[`${piede.luce}SenzaRiflesso`] : FOOT_KIND[piede.luce];
+        const kind = this._riflesso(child, this._footSaved[this._footSaved.length - 1]!.texture) && (piede.luce === "piede" || piede.luce === "altezza") ? FOOT_KIND[`${piede.luce}SenzaRiflesso`] : FOOT_KIND[piede.luce];
         sprite.tint = ((v >> 8) << 16) | ((v & 0xff) << 8) | kind;
       } else {
         child.tint = 0x000000;

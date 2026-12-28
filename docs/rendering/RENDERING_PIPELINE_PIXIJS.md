@@ -499,7 +499,8 @@ che si vede a schermo. I cerchi (`addRipple`) spostano il punto letto. Costo mis
 - **Calore**, sopra gli oggetti, dove `heatSources` ha dei fuochi (la forgia): la scena già illuminata riletta spostata di uno o due pixel
   interi, da 8 a 64 pixel sopra il fuoco. Lì il riflesso del pavimento non si vede.
 - **Nebbia**, sopra gli oggetti e sotto l'aria, attorno a `mistAround` (le celle del silenzio): prende il colore della lightmap a terra, copre i
-  primi 15 pixel di chi sta in piedi (da `_footRT`), non le cime dei muri. Si apre dov'è Mark e si richiude in due secondi dove è passato.
+  primi 15 pixel di chi sta in piedi (da `_footRT`), non le cime dei muri. Candela posata, pacchi e chiave non hanno un piede per la luce: ne
+  hanno uno solo per lei (`terra` in `piedi.ts`). Si apre dov'è Mark e si richiude in due secondi dove è passato.
 
 Costo misurato (Mac M6, WebGL): 0,5-1,1 ms il riflesso, 1-1,2 ms l'aria, 0,3 ms il calore, meno di 0,1 ms la nebbia (dove non arriva luce non
 calcola niente). Vanno tutti al nero con la morte.

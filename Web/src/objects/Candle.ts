@@ -4,6 +4,7 @@ import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
+import { segnaPiede } from '../lighting/piedi';
 import { CANDLE_FLAME } from '../lighting/candleFlame';
 import { SoundManagerInstance } from '../services/SoundInstance';
 import { FEET_BELOW_CENTER } from '../world/pixelGrid';
@@ -54,6 +55,7 @@ export class Candle {
         this._sprite.x = x;
         this._sprite.y = y;
         this._sprite.zIndex = zForCharacter(y) + 0.0001;
+        segnaPiede(this._sprite, y + FEET_BELOW_CENTER, 'terra');
         container.addChild(this._sprite);
         this._normalSprite = createNormalTwin(this._sprite, this._normalFrames[0]!, normalContainer);
 
