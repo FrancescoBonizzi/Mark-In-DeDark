@@ -2,7 +2,8 @@ import { Container, Rectangle, Sprite, Spritesheet } from 'pixi.js';
 import { getTexture } from '../assets/AssetsLoader';
 import { MarkLight } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
-import { floatOffset } from '../world/pixelGrid';
+import { segnaPiede } from '../lighting/piedi';
+import { FEET_BELOW_CENTER, floatOffset } from '../world/pixelGrid';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
 
 /** Collectible key that unlocks the level exit. */
@@ -47,6 +48,7 @@ export class Key {
 
         // HitBoxTolerance(50, 50, 100, 100)
         this.collisionRectangle = new Rectangle(x - 50, y - 50, 100, 100);
+        segnaPiede(this._sprite, y + FEET_BELOW_CENTER, 'terra');
         container.addChild(this._sprite);
         this._normalSprite = createNormalTwin(this._sprite, getTexture(sheets, 'Objects/key_normal'), normalContainer);
 

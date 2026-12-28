@@ -28,6 +28,9 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   stepSnow: { volume: BACKGROUND },
   stepStone: { volume: BACKGROUND },
   stepGrass: { volume: BACKGROUND },
+  // Un poco sopra la pietra: entrando in una pozza deve spiccare.
+  stepPuddle: { volume: 1.15 * BACKGROUND },
+  stepFlesh: { volume: BACKGROUND },
   candlePickup: { volume: DETAIL },
   candlePlace: { volume: DETAIL },
   candleEmpty: { volume: DETAIL },
@@ -57,7 +60,8 @@ export const SOUNDS: Record<SoundName, SoundSettings> = {
   trapCollapse: { volume: WARNING },
   wallBreak: { volume: WARNING },
   gardenWindLoop: { volume: AMBIENCE, isAmbient: true },
-  birdCall: { volume: AMBIENCE, isAmbient: true },
+  birdCall: { volume: BACKGROUND, isAmbient: true },
+  wallCandleCatch: { volume: AMBIENCE },
   waterDrop: { volume: BACKGROUND, isAmbient: true },
   heartbeat: { volume: EVENT, isAmbient: true },
 

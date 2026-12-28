@@ -11,8 +11,8 @@ import type { SoundName } from "../services/sounds";
 import { StepCounter } from "./StepCounter";
 
 /** Il luogo del livello: decide i passi di Mark. */
-export type Place = "snow" | "castle" | "grass";
-const STEPS = { snow: "stepSnow", castle: "stepStone", grass: "stepGrass" } as const satisfies Record<Place, SoundName>;
+export type Place = "snow" | "castle" | "grass" | "flesh";
+const STEPS = { snow: "stepSnow", castle: "stepStone", grass: "stepGrass", flesh: "stepFlesh" } as const satisfies Record<Place, SoundName>;
 
 /** In carica il Taurus fa venti passi al secondo: più fitti di così diventano un ronzio. */
 const MIN_STEP_GAP_MS = 80;
@@ -68,7 +68,8 @@ export class WorldSounds {
   /** 0 col Ghost al suo giro, 1 quando segue Mark. */
   private _following = 0;
 
-  constructor(player: Player, enemies: readonly Enemy[], place: Place) {
+  /** `isInWater`: Mark ha i piedi in una pozza. */
+  constructor(player: Player, enemies: readonly Enemy[], place: Place, private readonly _isInWater: () => boolean) {
     this._player = player;
     this._place = place;
     this._enemies = enemies.flatMap((e) => soundsOf(e) ?? []);
@@ -79,7 +80,7 @@ export class WorldSounds {
     const sounds = SoundManagerInstance;
     sounds.setListener(this._player.worldCenter);
 
-    if (this._playerSteps.update(this._player, this._player.isWalkingOut ? true : undefined)) sounds.play(STEPS[this._place]);
+    if (this._playerSteps.update(this._player, this._player.isWalkingOut ? true : undefined)) sounds.play(this._isInWater() ? "stepPuddle" : STEPS[this._place]);
 
     this._msSinceVoice += deltaMS;
     for (const e of this._enemies) {

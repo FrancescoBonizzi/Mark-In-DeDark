@@ -191,7 +191,8 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
   un muro perpendicolare o a un pilastro, che coprirebbero. Passabile: una catena coi ceppi, in due varianti che il gioco sceglie dalla
   posizione, attorno a un orso di pezza o alla caviglia di uno scarponcino rosso
 - **Bracieri**: cesti di ferro pieni di brace, con la fiamma arancio e gialla: il rosso è del muro fragile. La fiamma è nuda,
-  quindi si muove davvero (8 fotogrammi di Retro Diffusion), la sua luce trema e ne salgono faville
+  quindi si muove davvero (8 fotogrammi di Retro Diffusion), la sua luce trema e ne salgono faville. Il calore fa ondeggiare muro e pavimento
+  dietro il fuoco
 - **Decal**: bruciature di scintille, segni di trascinamento, impronte di zoccoli: da fare
 
 ### 6 · Le celle del silenzio (livelli 11-13 · Ghost)
@@ -203,7 +204,8 @@ Deciso il 02/12/2026: il livello 1 è il giardino, il livello 2 il cortile da cu
 - **Pavimento**: lastroni di pietra chiara e sporca, consumati, su terra battuta con le croste di sale; in alcuni uno scolo con la
   grata, in altri le tacche dei giorni. Chiaro e senza colore perché il muro è verde e blu
 - **Pozzanghere** (`Pozzanghere/`): le mette il gioco, una sotto ogni pezzo che nell'acqua si vede diverso e altre a caso.
-  Specchiano muri, luci e personaggi; ci cadono gocce, col loro suono, e i passi fanno cerchi
+  Specchiano muri, luci e personaggi; ci cadono gocce, col loro suono, e i passi fanno cerchi e schizzano
+- **Nebbia**: bassa, sul pavimento, prende la luce che c'è; si apre dove passa Mark e si richiude dietro di lui
 - **Muri**: pietre grezze bagnate, verde-blu, con colature di sale bianco e il sale ammucchiato al piede; cima e massa di
   lastre di ardesia, la stessa per tutti e due
 - **Pilastri**: le stesse pietre bagnate
@@ -226,7 +228,7 @@ Mark passa e si spengono dietro di lui. La cera ha sepolto i pavimenti.
 
 **La critica.** Ogni candela è di un bambino, e aveva il suo nome inciso. Molte non si sono consumate: qualcuno le ha spente. È la metafora del suicidio, l'unica che il gioco usa.
 
-- **Si riaccendono**: bastava che passasse qualcuno. Si spengono con un filo di fumo; i mozziconi, arrivati in fondo, restano
+- **Si riaccendono**: bastava che passasse qualcuno, e ognuna prende con un soffio. Si spengono con un filo di fumo; i mozziconi, arrivati in fondo, restano
   spenti. Fanno poca luce, non attirano i mostri, e accanto al Goblin si spengono. Il gioco non lo spiega mai
 - **Pavimento**: cera colata a strati, calda, con qualche mozzicone affogato; in due varianti riaffiora la pietra
 - **Muri**: scaffali di legno su due ripiani, carichi di candele e di cera che cola; cima e massa di lastre annerite dal fumo

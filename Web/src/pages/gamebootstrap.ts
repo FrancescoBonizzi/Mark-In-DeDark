@@ -409,6 +409,8 @@ export async function initGame(
       shadowSystem.addLight(player.surroundingLight);
     }
 
+    if (levelConfig.ambientazioneId === SILENT_CELLS_ID) shadowSystem.mistAround = player.mainSprite;
+
     // CandlesManager: start with 0 — candles come from CandlePacks placed in the level
     candlesManager = new CandlesManager(
       assets.spriteSheets,
@@ -487,6 +489,7 @@ export async function initGame(
       shadowSystem!.addLight(b.surroundingLight);
       return b;
     });
+    if (levelConfig.ambientazioneId === FORGE_ID) shadowSystem.heatSources = braziers.map(({ surroundingLight: { position } }) => ({ x: position.x, y: position.y }));
 
     const found = foundMemories(currentFolder);
     const knownMemories: string[] = [];
@@ -645,7 +648,8 @@ export async function initGame(
     worldSounds = new WorldSounds(
       player,
       enemies,
-      levelCustomization.isDaylight ? "grass" : levelCustomization.isSnowing ? "snow" : "castle",
+      levelCustomization.isDaylight ? "grass" : levelCustomization.isSnowing ? "snow" : bundle.ambientazioneId === BELLY_ID ? "flesh" : "castle",
+      () => puddles !== null && player !== null && puddles.isWading(player),
     );
     const { isOutdoors, isDaylight } = levelCustomization;
     const isGhostHome = bundle.ambientazioneId === SILENT_CELLS_ID;

@@ -18,9 +18,10 @@ const piedi = new WeakMap<Container, Piede>();
  *   Solo per chi ha le normal strutturali (x est, y sud, z cielo: `pulisci-immagini.py luce`), cioè muri e pilastri:
  *   una cima più alta della fiamma resta buia, e una faccia con la luce dietro anche;
  * - `cima`: tutto lo sprite sta all'altezza della cima dei muri (la massa attorno alle stanze, i muri est e ovest, che
- *   si vedono solo dall'alto), più in alto di ogni fiamma: le luci non lo illuminano, resta la luce di fondo.
+ *   si vedono solo dall'alto), più in alto di ogni fiamma: le luci non lo illuminano, resta la luce di fondo;
+ * - `terra`: come chi non ha piede, ma la nebbia sa quanto è alto e ne copre solo la base (candela posata, pacchi, chiave).
  */
-export type ComeLaLuce = "piede" | "altezza" | "cima";
+export type ComeLaLuce = "piede" | "altezza" | "cima" | "terra";
 
 export interface Piede {
   /** y di mondo del punto del pavimento su cui poggia. */

@@ -30,6 +30,9 @@ La pipeline include anche diagnostica runtime opzionale (`__MIDD_RENDER_DEBUG__`
 | `Web/src/lighting/WaterMesh.ts`       | L'acqua delle pozzanghere: mesh con shader WGSL + GLSL (fase 6b)  |
 | `Web/src/lighting/PolishMesh.ts`      | Il riflesso sui pavimenti lucidi: mesh con shader WGSL + GLSL (fase 6c) |
 | `Web/src/lighting/AirMesh.ts`         | Alone, fumo e polvere attorno alle fiamme: mesh con shader WGSL + GLSL (fase 6c) |
+| `Web/src/lighting/MistMesh.ts`        | La nebbia bassa delle celle del silenzio: mesh con shader WGSL + GLSL (fase 6c) |
+| `Web/src/lighting/HeatMesh.ts`        | L'aria che trema sopra i bracieri della forgia: mesh con shader WGSL + GLSL (fase 6c) |
+| `Web/src/lighting/smokeNoise.ts`      | Il rumore di fumo e nebbia, in WGSL e GLSL |
 | `Web/src/lighting/OwnLightMesh.ts`    | La luce propria degli oggetti, sommata senza la sua alfa (fase 5c) |
 | `Web/src/lighting/screenMesh.ts`      | La base di queste mesh: un rettangolo grande quanto lo schermo, alla grana del gioco |
 | `Web/src/world/Puddles.ts`            | Dove stanno le pozzanghere, gocce e cerchi dei passi              |
@@ -130,7 +133,9 @@ app.stage
   [1] _lightmapSprite             blendMode='multiply'  lightmap ombre
   [2] floorGlowContainer          (luce propria del pavimento: il battito delle vene, mani e volti sotto la pelle)
   [3] _normalMappedObjectsSprite  blendMode='normal'    objects + NM lighting (con pozzanghere o pavimento lucido, prima c'è WaterMesh o PolishMesh e gli indici scalano di uno)
+  [ ] HeatMesh                    (solo nella forgia, subito sopra gli oggetti)
   [4] camera._world               (particelle della torcia: disegnate direttamente, fuori dalle RT e senza luce)
+  [ ] MistMesh                    (solo nelle celle del silenzio)
   [5] AirMesh                     blendMode='add'       alone, fumo e polvere attorno alle fiamme (non di giorno)
   [6] worldIndicatorsContainer    (neve: sopra luci e ombre, va al nero con la morte)
 ```
@@ -467,7 +472,7 @@ che si vede a schermo. I cerchi (`addRipple`) spostano il punto letto. Costo mis
 
 ---
 
-### Fase 6c — Pavimento lucido e aria → `PolishMesh`, `AirMesh`
+### Fase 6c — Pavimento lucido, calore, nebbia e aria → `PolishMesh`, `HeatMesh`, `MistMesh`, `AirMesh`
 
 - **Pavimento lucido**, sullo stage fra lightmap e oggetti, dove `floorPolish` (`LevelCustomization.ts`) è più di zero: atrio, forgia
   e deposito della cera. Come l'acqua cerca in _footRT chi si specchia, ma solo dove _groundSpecularRT dice che la pietra è lucida, e il
@@ -476,7 +481,14 @@ che si vede a schermo. I cerchi (`addRipple`) spostano il punto letto. Costo mis
   candele posate, lucine, lanterne dell'uscita, candele dei muri). Fino a 16, le più vicine al centro dello schermo. Fumo e polvere
   stanno nel mondo e non sullo schermo.
 
-Costo misurato (Mac M6, WebGL): 0,5-1,1 ms il riflesso, 1-1,2 ms l'aria. Tutti e due vanno al nero con la morte.
+- **Calore**, sopra gli oggetti, dove `heatSources` ha dei fuochi (la forgia): la scena già illuminata riletta spostata di uno o due pixel
+  interi, da 8 a 64 pixel sopra il fuoco. Lì il riflesso del pavimento non si vede.
+- **Nebbia**, sopra gli oggetti e sotto l'aria, attorno a `mistAround` (le celle del silenzio): prende il colore della lightmap a terra, copre i
+  primi 15 pixel di chi sta in piedi (da `_footRT`), non le cime dei muri. Candela posata, pacchi e chiave non hanno un piede per la luce: ne
+  hanno uno solo per lei (`terra` in `piedi.ts`). Si apre dov'è Mark e si richiude in due secondi dove è passato.
+
+Costo misurato (Mac M6, WebGL): 0,5-1,1 ms il riflesso, 1-1,2 ms l'aria, 0,3 ms il calore, meno di 0,1 ms la nebbia (dove non arriva luce non
+calcola niente). Vanno tutti al nero con la morte.
 
 ---
 
@@ -919,7 +931,7 @@ update()
 │   └── render _objectsLights.container → _normalMappedObjectsRT  (no clear, tutte insieme, additive)
 │
 ├── Fase 6b: acqua → WaterMesh (solo con una pozzanghera a schermo)
-├── Fase 6c: riflesso del pavimento → PolishMesh (solo dove è lucido); aria → AirMesh (non di giorno)
+├── Fase 6c: riflesso del pavimento → PolishMesh (solo dove è lucido); calore → HeatMesh (forgia); nebbia → MistMesh (celle); aria → AirMesh (non di giorno)
 │
 └── Fase 7: shadow lightmap → _lightmap
     ├── fill(ambientColor, ambientAlpha) → _lightmap  (clear)

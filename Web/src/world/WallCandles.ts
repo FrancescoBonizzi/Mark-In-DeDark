@@ -9,6 +9,7 @@ import { MarkLight } from "../lighting/MarkLight";
 import { segnaPiede } from "../lighting/piedi";
 import type { ShadowSystem } from "../lighting/ShadowSystem";
 import { createNormalTwin } from "../objects/normalTwin";
+import { SoundManagerInstance } from "../services/SoundInstance";
 import { cellsInSight } from "./cellsInSight";
 import { GAME_PIXEL_UNITS } from "./pixelGrid";
 
@@ -37,6 +38,8 @@ const LOSE_DISTANCE = 1.6 * CELL_SIZE;
 const MAX_DELAY_MS = 450;
 /** Il fuoco dalla brace alla fiamma piena, e ritorno. */
 const CATCH_MS = 260;
+/** Fra una candela che prende e la successiva: insieme farebbero un soffio solo, e ognuna deve avere il suo. */
+const CATCH_GAP_MS = 80;
 const FLAME_FRAME_MS = 130;
 const SMOKE_FRAME_MS = 130;
 const SMOKE_ALPHA = 0.34;
@@ -84,6 +87,7 @@ export class WallCandles {
   /** Il fumo sta sopra il buio: si spegne proprio dove la luce non c'è più. */
   private readonly _above: Container;
   private _cell: GameCell | null = null;
+  private _msSinceCatch = Infinity;
   private _inSight = new Set<GameCell>();
 
   constructor(
@@ -154,6 +158,7 @@ export class WallCandles {
       this._cell = cell;
       this._inSight = cellsInSight(cell);
     }
+    this._msSinceCatch += deltaMS;
     for (const wall of this._walls) this._updateWall(wall, deltaMS, mark, goblins);
     for (let i = this._wisps.length - 1; i >= 0; i--) {
       const wisp = this._wisps[i]!;
@@ -180,12 +185,14 @@ export class WallCandles {
       const isSettled = wantsFire ? c.heat === 1 : c.heat === 0;
       if (isSettled) c.waitMs = Math.random() * MAX_DELAY_MS;
       else if (c.waitMs > 0) c.waitMs -= deltaMS;
-      else {
+      else if (isLit || !wantsFire || this._msSinceCatch >= CATCH_GAP_MS) {
         const step = deltaMS / CATCH_MS;
         c.heat = wantsFire ? Math.min(1, c.heat + step) : Math.max(0, c.heat - step);
         if (!isLit && c.heat > 0) {
           this._grid.objectsContainer.addChild(c.flame);
           this._grid.objectsNormalContainer.addChild(c.flameNormal);
+          this._msSinceCatch = 0;
+          SoundManagerInstance.play("wallCandleCatch", c);
         } else if (isLit && c.heat === 0) {
           c.flame.removeFromParent();
           c.flameNormal.removeFromParent();

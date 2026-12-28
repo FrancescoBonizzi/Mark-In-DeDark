@@ -133,6 +133,12 @@ def soffio(secondi=0.35, seme=3):
     return aria + stoppino
 
 
+def bolla(da, a, secondi):
+    """Una bolla che si chiude nell'acqua: un seno breve che sale."""
+    t = np.arange(int(secondi * SR)) / SR
+    return sfuma(np.sin(2 * np.pi * np.cumsum(da + (a - da) * (t / secondi) ** 1.6) / SR) * np.exp(-t * 5 / secondi), 0.002, 0.01)
+
+
 def accende(tono=1.0, seme=5):
     """Una fiamma che prende: lo scatto e l'aria che si gonfia."""
     vampa = rumore(0.6 / tono, 140, 1600, seme) * inviluppo((0, 0), (0.05, 1), (0.2, 0.4), (0.6 / tono, 0))
@@ -188,6 +194,32 @@ def stepGrass():
 
 
 @suono
+def stepPuddle():
+    # Acqua bassa sulla pietra: lo schiaffo della suola, l'acqua che si apre, e le bolle che si chiudono dietro il piede.
+    out = []
+    for i in range(4):
+        r = np.random.default_rng(70 + i)
+        schiaffo = rumore(0.16, 500, 3800, 80 + i) * inviluppo((0, 0), (0.006, 1), (0.04, 0.35), (0.16, 0))
+        spruzzo = rumore(0.34, 1600, 7000, 90 + i) * inviluppo((0, 0), (0.05, 0.5), (0.13, 0.28), (0.34, 0))
+        bolle = [(0.05 + r.uniform(0, 0.2), bolla(f := r.uniform(380, 900), f * r.uniform(1.4, 1.9), r.uniform(0.025, 0.06)) * r.uniform(0.15, 0.4)) for _ in range(6)]
+        out.append(stanza(insieme((0, filtro(reg(f"footstep0{i}", g=0.45), 70, 1500)), (0.005, schiaffo * 0.55), (0.02, spruzzo * 0.45), *bolle), 0.7, 0.16))
+    return out
+
+
+@suono
+def stepFlesh():
+    # Il pavimento del Ventre cede sotto il piede: un tonfo ovattato e la pelle umida che si stacca.
+    fango = _leggi("creature_slime_02")
+    out = []
+    for i in range(5):
+        a = 0.02 + 0.09 * i
+        umido = filtro(sfuma(fango[int(a * SR):int((a + 0.16) * SR)], 0.02, 0.09), 220, 2600)
+        umido = umido / (np.abs(umido).max() + 1e-9)
+        out.append(stanza(insieme((0, tonfo(125 + 6 * i, 70, 0.16) * 0.4), (0, filtro(reg(f"footstep0{i}", 0.85), 110, 1000)), (0.06, umido * 0.5)), 0.45, 0.12, 1500))
+    return out
+
+
+@suono
 def candlePickup():
     return stanza(insieme((0, reg("cloth2", 1.2, g=0.5)), (0.06, filtro(reg("bookPlace3", 1.7), 250, 5000)),
                           (0.16, filtro(reg("bookPlace1", 2.0, g=0.6), 250, 5000))), 0.6, 0.12)
@@ -210,6 +242,18 @@ def candleDying():
     t = np.arange(int(n * SR)) / SR
     sbatte = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * np.cumsum(5 + 5 * t / n) / SR), 0, 1) ** 2
     return filtro(rumore(n, 160, 1500, 8) + 0.25 * rumore(n, 2500, 7000, 9), 120) * sbatte * inviluppo((0, 0), (0.15, 0.7), (2.6, 1), (3, 0.6))
+
+
+@suono
+def wallCandleCatch():
+    # Uno stoppino che riprende: un respiro più che una vampa, e nessuno scatto.
+    out = []
+    for i, tono in enumerate((1.0, 1.12, 0.92, 1.2)):
+        d = 0.5 / tono
+        aria = rumore(d, 260 * tono, 1500 * tono, 120 + i) * inviluppo((0, 0), (0.09, 1), (0.2, 0.42), (d, 0))
+        filo = rumore(d, 3200, 8000, 130 + i) * inviluppo((0, 0), (0.03, 0.16), (0.12, 0.05), (d, 0))
+        out.append(stanza(aria + filo, 0.6, 0.18))
+    return out
 
 
 @suono
