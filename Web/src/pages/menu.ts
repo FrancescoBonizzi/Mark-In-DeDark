@@ -21,7 +21,7 @@ export function renderMenuPage(container: HTMLElement) {
     extraKeys: [["← →", "volume"]],
     fill: (root) => root.querySelector("#volume")!.replaceWith(volumeEntry("voce", root.firstElementChild as HTMLElement)),
     content: `
-<img class="scena__logo" src="${AssetsRoot}assets/images/menu/logo.webp" alt="Mark In DeDark" />
+<img class="scena__logo" src="${AssetsRoot}assets/images/menu/logo.webp" alt="Mark in DeDark" />
 <nav class="scena__voci">
     ${mainMenuLink(`/game/${CAMPAIGN_FOLDER}/${resume.id}`, isFirst ? "Gioca" : "Continua", isFirst ? "" : resume.name)}
     ${menuLink("/levels", "Livelli")}
