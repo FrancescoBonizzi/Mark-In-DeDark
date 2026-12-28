@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Con la pulizia automatica di PixiJS accesa, dopo un minuto col mondo fermo si perdeva ciò che non si stava disegnando
-// (vedi `gcActive` in gamebootstrap).
+// (vedi `gcMaxUnusedTime` in gamebootstrap).
 async function pauseForMinutes(page: Page) {
   await page.clock.install();
   await page.goto(`http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/game/default/3`);
