@@ -1,6 +1,5 @@
 import {
   Application,
-  GpuBlendModesToPixi,
   Point,
   Rectangle,
   RendererType,
@@ -113,6 +112,8 @@ const MAX_STRIKES_MS = 5000;
 let gameOverMs: number | null = null;
 /** Morto Mark, il mondo continua per questo tempo; poi, dietro al nero, si ferma e tace finché non si riprova. */
 const DEAD_HOLD_MS = 3000;
+// Il tempo che si dà a PixiJS per ripartire con una scheda grafica nuova.
+const GRAPHICS_RECOVERY_MS = 3000;
 let lockedExitNotified = false;
 /** Il cancello d'ingresso si è già richiuso alle spalle di Mark. */
 let ingressoChiuso = false;
@@ -306,10 +307,6 @@ export async function initGame(
 
   try {
     TextureSource.defaultOptions.scaleMode = "nearest";
-    // Fino alla 8.22 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
-    // "multiply" schiariva il pavimento. Dalla 8.23 la tabella è già questa, e queste righe si tolgono.
-    const sum: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
-    GpuBlendModesToPixi.add = { alpha: sum, color: sum };
     await questaApp.init({
       preference: "webgpu",
       background: "#0a0a0a",
@@ -318,11 +315,6 @@ export async function initGame(
       antialias: false,
       autoDensity: true,
       resolution: 1,
-      // WARNING: la pulizia automatica di PixiJS 8.17 toglie dalla scheda grafica ciò che non si disegna da un minuto, ma lascia
-      // agganciati i suoi eventi. Dopo una pausa lunga Mark e i muri sparivano, e uscendo dal game over `destroy` andava in
-      // errore e il router restava bloccato sul nero. Non si spegne con `gcActive`: è lei che accorcia gli elenchi interni
-      // dei disegni già distrutti, che altrimenti crescono a ogni fotogramma.
-      gcMaxUnusedTime: Infinity,
     });
     isEngineReady = true;
 
@@ -342,16 +334,7 @@ export async function initGame(
       return;
     }
 
-    // Il driver si riavvia, il computer si risveglia: PixiJS non se ne accorge, e Mark continuerebbe a morire su uno schermo fermo.
-    void (questaApp.renderer as WebGPURenderer).gpu.device.lost.then(() => {
-      if (app !== questaApp) return;
-      destroyGame();
-      renderProblemPage(container, {
-        title: GameTexts.graphicsLostTitle,
-        text: GameTexts.graphicsLost,
-        onRetry: () => window.location.reload(),
-      });
-    });
+    watchGraphicsLost(questaApp, container);
 
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(gameContainer);
@@ -1174,6 +1157,30 @@ function resize() {
   // esattamente sul bordo fra due texel, e il campionamento nearest sceglierebbe a caso. Spostare lo stage
   // di 1/(4n) pixel di RT toglie ogni pareggio senza cambiare la misura dei pixel di gioco.
   app.stage.position.set(-1 / (4 * n), -1 / (4 * n));
+}
+
+/**
+ * Il driver si riavvia, il computer si risveglia: PixiJS chiede da sé una scheda nuova e la partita continua, ma ci prova una
+ * volta sola. Se non ci riesce lo schermo resta fermo mentre Mark può morire: si smonta tutto e lo si dice.
+ */
+function watchGraphicsLost(lostApp: Application, container: HTMLElement) {
+  const renderer = lostApp.renderer as WebGPURenderer;
+  const { device } = renderer.gpu;
+  void device.lost.then(() => {
+    window.setTimeout(() => {
+      if (app !== lostApp) return;
+      if (renderer.gpu.device !== device) {
+        watchGraphicsLost(lostApp, container);
+        return;
+      }
+      destroyGame();
+      renderProblemPage(container, {
+        title: GameTexts.graphicsLostTitle,
+        text: GameTexts.graphicsLost,
+        onRetry: () => window.location.reload(),
+      });
+    }, GRAPHICS_RECOVERY_MS);
+  });
 }
 
 /** Spostando la finestra su uno schermo con densità diversa, il contenitore non cambia ma n sì. */

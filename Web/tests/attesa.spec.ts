@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Con la pulizia automatica di PixiJS accesa, dopo un minuto col mondo fermo si perdeva ciò che non si stava disegnando
-// (vedi `gcMaxUnusedTime` in gamebootstrap).
+// PixiJS toglie dalla scheda grafica ciò che non si disegna da un minuto. Dalla 8.15 alla 8.18 lo faceva male: dopo una pausa
+// lunga mancavano Mark e i muri, e uscendo il gioco restava bloccato sul nero.
 async function pauseForMinutes(page: Page) {
   await page.clock.install();
   await page.goto(`http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/game/default/3`);
