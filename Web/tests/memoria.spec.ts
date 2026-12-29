@@ -6,7 +6,7 @@ declare global {
 
 const liveBuffers = (page: Page) => page.evaluate(() => window.liveGpuBuffers);
 
-// PixiJS non libera da sé ciò che si crea a ogni fotogramma (vedi i WARNING in ShadowSystem): a guardare il gioco non si vede
+// PixiJS non libera da sé ciò che si crea a ogni fotogramma (vedi il WARNING in ShadowSystem): a guardare il gioco non si vede
 // niente, ma in un paio di minuti la pagina arriva a 3 GB.
 test("Giocando, la memoria della scheda grafica non cresce", async ({ page }) => {
   await page.addInitScript(() => {

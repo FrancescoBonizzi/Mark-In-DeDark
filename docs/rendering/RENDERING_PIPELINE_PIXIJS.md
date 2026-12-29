@@ -502,8 +502,8 @@ a) Fill ambient:
 b) Per ogni light (enabled=true, castsShadows=true: tutte, tranne il fantasma che vola sopra i muri):
    1. `_lightmapFrame`: il riquadro della luce sulla RT, sfocatura compresa. Se non tocca lo schermo la luce si salta;
       altrimenti si disegna solo lì (512×512 un braciere, 1024×1024 la candela), non su tutto lo schermo.
-      ⚠️ Col margine del filtro il lato è una potenza di 2: è la misura delle texture che PixiJS riusa fra un filtro e
-      l'altro senza pulirle, e un riquadro più piccolo sfocherebbe nel bordo i resti di un'altra luce.
+      Col margine del filtro il lato è una potenza di 2, la misura delle texture che PixiJS riusa fra un filtro e l'altro.
+      Dalla 8.24 la sfocatura si ferma al bordo del riquadro, quindi anche uno più piccolo sarebbe corretto.
    2. Calcola `penumbraPos = light.getPenumbraPosition()`: x della fiamma e `floorY` (i piedi di chi la porta), o
       per una luce ferma il punto del suo bagliore (position + deltaForGround)
    3. Quanto la luce schiarisce il pavimento:

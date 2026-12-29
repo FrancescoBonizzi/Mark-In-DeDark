@@ -1,6 +1,5 @@
 import {
   Application,
-  GpuBlendModesToPixi,
   Point,
   Rectangle,
   RendererType,
@@ -306,10 +305,6 @@ export async function initGame(
 
   try {
     TextureSource.defaultOptions.scaleMode = "nearest";
-    // Fino alla 8.22 la fusione "add" di PixiJS in WebGPU non somma l'alfa: la lightmap usciva semitrasparente e il suo
-    // "multiply" schiariva il pavimento. Dalla 8.23 la tabella è già questa, e queste righe si tolgono.
-    const sum: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
-    GpuBlendModesToPixi.add = { alpha: sum, color: sum };
     await questaApp.init({
       preference: "webgpu",
       background: "#0a0a0a",
@@ -318,11 +313,6 @@ export async function initGame(
       antialias: false,
       autoDensity: true,
       resolution: 1,
-      // WARNING: la pulizia automatica di PixiJS 8.17 toglie dalla scheda grafica ciò che non si disegna da un minuto, ma lascia
-      // agganciati i suoi eventi. Dopo una pausa lunga Mark e i muri sparivano, e uscendo dal game over `destroy` andava in
-      // errore e il router restava bloccato sul nero. Non si spegne con `gcActive`: è lei che accorcia gli elenchi interni
-      // dei disegni già distrutti, che altrimenti crescono a ogni fotogramma.
-      gcMaxUnusedTime: Infinity,
     });
     isEngineReady = true;
 
@@ -342,7 +332,8 @@ export async function initGame(
       return;
     }
 
-    // Il driver si riavvia, il computer si risveglia: PixiJS non se ne accorge, e Mark continuerebbe a morire su uno schermo fermo.
+    // Il driver si riavvia, il computer si risveglia: PixiJS riparte da sé con una scheda nuova, ma il browser ha perso anche i
+    // disegni che il gioco si prepara su canvas, e senza la luce di Mark, le vene e le icone non si può giocare.
     void (questaApp.renderer as WebGPURenderer).gpu.device.lost.then(() => {
       if (app !== questaApp) return;
       destroyGame();

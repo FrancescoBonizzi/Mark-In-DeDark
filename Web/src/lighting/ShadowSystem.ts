@@ -285,9 +285,8 @@ export class ShadowSystem {
   private readonly _camContainer!: Container;
   /** Reusable sortable camera-transform container for objects pass. */
   private readonly _camSortableContainer!: Container;
-  // WARNING: ciò che si passa a `renderer.render` va creato una volta sola. PixiJS tiene per sempre un batcher, coi suoi
-  // buffer, per ogni radice che ha disegnato, anche distrutta: con radici nuove a ogni fotogramma si perdevano 17 MB al
-  // secondo, e in un paio di minuti la pagina arrivava a 3 GB.
+  // Ciò che si passa a `renderer.render` si crea una volta sola e se ne cambiano i figli: PixiJS dà a ogni radice nuova un
+  // batcher coi suoi buffer, e a ogni fotogramma se ne farebbe uno da buttare.
   private readonly _specGlowContainer = new Container();
   private readonly _lightmapGlowContainer = new Container();
   private readonly _waterCamContainer = new Container();
@@ -1443,8 +1442,8 @@ export class ShadowSystem {
    * Mette in `_lightmapFilterArea` il riquadro della RT in cui la luce schiarisce il pavimento, sfocatura compresa.
    * False se non tocca lo schermo: la luce sulla lightmap non si vede.
    *
-   * WARNING: col margine del filtro il lato è una potenza di 2, la misura delle texture che PixiJS riusa fra un filtro
-   * e l'altro senza pulirle. Un riquadro più piccolo della sua texture sfocherebbe nel bordo i resti di un'altra luce.
+   * NOTE: col margine del filtro il lato è una potenza di 2, la misura delle texture che PixiJS riusa fra un filtro e
+   * l'altro. Dalla 8.24 la sfocatura si ferma al bordo del riquadro, quindi anche uno più piccolo sarebbe corretto.
    */
   private _lightmapFrame(centro: { x: number; y: number }, raggio: number, cw: Container): boolean {
     const { sx, sy } = this._worldToScreen(centro.x, centro.y, cw);
