@@ -105,6 +105,11 @@ const DEFAULT_RENDER_DEBUG: RenderDebugConfig = {
  */
 const VISTA = { x: 0, y: 0.6, z: 0.8 };
 
+/** Svuota un contenitore che si riusa a ogni fotogramma. */
+function destroyChildren(container: Container): void {
+  for (const child of container.removeChildren()) child.destroy();
+}
+
 /**
  * Shadow + Normal-Map system (Task 5).
  *
@@ -280,6 +285,12 @@ export class ShadowSystem {
   private readonly _camContainer!: Container;
   /** Reusable sortable camera-transform container for objects pass. */
   private readonly _camSortableContainer!: Container;
+  // WARNING: ciò che si passa a `renderer.render` va creato una volta sola. PixiJS tiene per sempre un batcher, coi suoi
+  // buffer, per ogni radice che ha disegnato, anche distrutta: con radici nuove a ogni fotogramma si perdevano 17 MB al
+  // secondo, e in un paio di minuti la pagina arrivava a 3 GB.
+  private readonly _specGlowContainer = new Container();
+  private readonly _lightmapGlowContainer = new Container();
+  private readonly _waterCamContainer = new Container();
   /** Contenitore con `_lightmapBlurFilter`: ci passa una luce alla volta, disegnata solo nel suo riquadro. */
   private readonly _lightmapBlurContainer: Container;
   /** Riquadro della luce in corso, senza il margine che il filtro aggiunge da sé (vedi `_lightmapFrame`). */
@@ -570,7 +581,7 @@ export class ShadowSystem {
     // ------------------------------------------------------------------
     renderer.render({ container: this._emptyContainer, target: this._specularLightmaskRT, clear: true, clearColor: [0, 0, 0, 1] });
     if (this._glowTexture && this.lights.length > 0) {
-      const glowContainer = new Container();
+      const glowContainer = this._specGlowContainer;
       glowContainer.position.copyFrom(cw.position);
       glowContainer.scale.copyFrom(cw.scale);
       glowContainer.pivot.copyFrom(cw.pivot);
@@ -595,7 +606,7 @@ export class ShadowSystem {
       }
 
       renderer.render({ container: glowContainer, target: this._specularLightmaskRT, clear: false });
-      glowContainer.destroy({ children: true });
+      destroyChildren(glowContainer);
     }
 
     // ------------------------------------------------------------------
@@ -892,7 +903,8 @@ export class ShadowSystem {
       // Sfocata e sommata alla lightmap dal filtro, nel solo riquadro della luce.
       this._lightmapBlurContainer.addChild(perLightContainer);
       renderer.render({ container: this._lightmapBlurContainer, target: this._lightmap, clear: false });
-      perLightContainer.destroy({ children: true });
+      // WARNING: senza `context`, PixiJS lascia in memoria la geometria delle ombre (milioni di byte al secondo).
+      perLightContainer.destroy({ children: true, context: true });
     }
 
     // ------------------------------------------------------------------
@@ -900,7 +912,7 @@ export class ShadowSystem {
     //     Effects/glow at Position+(0,100), scale lightMaskScale, additive blend
     // ------------------------------------------------------------------
     if (this._glowTexture && this.lights.length > 0) {
-      const glowContainer = new Container();
+      const glowContainer = this._lightmapGlowContainer;
       glowContainer.position.copyFrom(cw.position);
       glowContainer.scale.copyFrom(cw.scale);
       glowContainer.pivot.copyFrom(cw.pivot);
@@ -929,7 +941,7 @@ export class ShadowSystem {
         target: this._lightmap,
         clear: false,
       });
-      glowContainer.destroy({ children: true });
+      destroyChildren(glowContainer);
     }
 
     // ------------------------------------------------------------------
@@ -967,6 +979,9 @@ export class ShadowSystem {
     this._emptyContainer.destroy();
     this._camContainer.destroy();
     this._camSortableContainer.destroy();
+    this._specGlowContainer.destroy();
+    this._lightmapGlowContainer.destroy();
+    this._waterCamContainer.destroy();
 
     this._groundLights.destroy();
     this._objectsLights.destroy();
@@ -1134,7 +1149,7 @@ export class ShadowSystem {
     for (let i = this._ripples.length - 1; i >= 0; i--) if (this._ripples[i]!.age >= RIPPLE_SECONDS) this._ripples.splice(i, 1);
     if (!mesh.visible) return;
 
-    const cam = new Container();
+    const cam = this._waterCamContainer;
     cam.position.set(cw.position.x / 2, cw.position.y / 2);
     cam.scale.set(cw.scale.x / 2, cw.scale.y / 2);
     cam.pivot.copyFrom(cw.pivot);
@@ -1169,7 +1184,7 @@ export class ShadowSystem {
     const hasReflections = cam.children.length > 0;
     if (hasReflections || this._water.hasReflections) renderer.render({ container: cam, target: extraRT, clear: true, clearColor: [0, 0, 0, 0] });
     this._water.hasReflections = hasReflections;
-    cam.destroy({ children: true });
+    destroyChildren(cam);
 
     const k = cw.scale.x / 2;
     mesh.set(this._waterSeconds, WALL_BASE * cw.scale.y, cw.pivot.x * k - cw.position.x / 2, cw.pivot.y * k - cw.position.y / 2,

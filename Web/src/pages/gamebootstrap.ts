@@ -318,6 +318,11 @@ export async function initGame(
       antialias: false,
       autoDensity: true,
       resolution: 1,
+      // WARNING: la pulizia automatica di PixiJS 8.17 toglie dalla scheda grafica ciò che non si disegna da un minuto, ma lascia
+      // agganciati i suoi eventi. Dopo una pausa lunga Mark e i muri sparivano, e uscendo dal game over `destroy` andava in
+      // errore e il router restava bloccato sul nero. Non si spegne con `gcActive`: è lei che accorcia gli elenchi interni
+      // dei disegni già distrutti, che altrimenti crescono a ogni fotogramma.
+      gcMaxUnusedTime: Infinity,
     });
     isEngineReady = true;
 
