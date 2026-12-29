@@ -92,3 +92,5 @@ Il gioco è nato all'università come progetto multiplayer in C#, con [MonoGame]
 ## Licenza
 
 Codice, grafica e audio sono rilasciati sotto [licenza MIT](LICENSE). Penumbra, il font VT323 e le registrazioni da cui nascono i suoni restano sotto le loro licenze, riportate in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+
+Questo è un progetto personale e non accetto contributi. Il codice è qui perché chiunque possa prenderlo e proseguire per conto suo: fai pure un fork.
