@@ -69,6 +69,11 @@ export abstract class Enemy extends Character {
         this._killStrikes = config.killStrikes ?? KILL_STRIKES;
     }
 
+    /** Il colore della sua luce, che prende anche la candela che ha visto. */
+    get lightColor(): number {
+        return this.surroundingLight?.color1 ?? 0xffffff;
+    }
+
     /** Switch AI and return Idle (used by AI classes to chain to the next AI). */
     setNewAI(ai: IEnemyAI): CharacterActions {
         if (ai !== this.currentAI) ai.resume?.(this);

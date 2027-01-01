@@ -343,12 +343,13 @@ export class Player extends Character {
 
     if (action === CharacterActions.Candle) {
       const cell = this.currentCell;
-      if (this._candlesManager) {
-        if (!this._candlesManager.doIHaveACandleLeft) {
-          this.onNoCandles?.();
-        } else if (cell && !this._candlesManager.isThereACandle(cell)) {
-          this._candlesManager.placeCandle(cell.centerX, cell.centerY);
-        }
+      if (this._candlesManager && cell) {
+        // Sulla propria candela lo stesso tasto la riprende: una posata troppo lontano dai mostri non è persa.
+        const own = this._candlesManager.getCandleToTakeBack(cell, this._grid);
+        if (own) this._candlesManager.takeBack(own);
+        else if (this._candlesManager.isThereACandle(cell)) return;
+        else if (!this._candlesManager.doIHaveACandleLeft) this.onNoCandles?.();
+        else this._candlesManager.placeCandle(cell.centerX, cell.centerY);
       }
       return;
     }

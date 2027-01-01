@@ -189,7 +189,7 @@ export class MarkLight {
   }
 }
 
-function lerpColor(c1: number, c2: number, t: number): number {
+export function lerpColor(c1: number, c2: number, t: number): number {
   const r1 = (c1 >> 16) & 0xff;
   const g1 = (c1 >> 8) & 0xff;
   const b1 = c1 & 0xff;

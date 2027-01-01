@@ -1,7 +1,7 @@
 import { Container, Rectangle, Sprite, Spritesheet, Texture } from 'pixi.js';
 import { SpriteAnimation } from '../animation/SpriteAnimation';
 import { getTexture } from '../assets/AssetsLoader';
-import { MarkLight } from '../lighting/MarkLight';
+import { MarkLight, lerpColor } from '../lighting/MarkLight';
 import { zForCharacter } from '../grid/ZIndexCalculator';
 import { createNormalTwin, syncNormalTwin } from './normalTwin';
 import { segnaPiede } from '../lighting/piedi';
@@ -16,6 +16,8 @@ const FRAME_COUNT = 8;
 const FRAME_DURATION_MS = 150;
 // Il centro della fiamma, misurato dallo strumento: 7 pixel di gioco sopra il centro della tela.
 const LIGHT_OFFSET_Y = -18;
+/** Quanto ci mette a prendere il colore di chi l'ha vista, e a tornare del suo. */
+const SEEN_FADE_MS = 250;
 
 /** A placed candle with light. */
 export class Candle {
@@ -32,8 +34,13 @@ export class Candle {
     private _DYING_DURATION_MS = 3000;
     private _stopDyingSound: (() => void) | null = null;
 
-    /** Dice se il nemico che ha scelto questa candela la vuole ancora; lo imposta KillCandleAI. */
-    isStillFollowed: (() => boolean) | null = null;
+    /** Dice se il nemico che ha scelto questa candela la vuole ancora. */
+    private _isStillFollowed: (() => boolean) | null = null;
+    /** I nemici che l'hanno vista, dal meno al più recente, col colore della loro luce. */
+    private _seenBy: { color: number; isStill: () => boolean }[] = [];
+    private _seenColor = 0;
+    /** Quanto del colore di chi l'ha vista ha già preso, da 0 a 1. */
+    private _seenAmount = 0;
 
     constructor(
         sheets: Spritesheet[],
@@ -87,7 +94,34 @@ export class Candle {
     }
 
     /** Un nemico ci sta andando: gli altri non la scelgono. Se lui muore o cambia idea, torna libera. */
-    get isBeingFollowed(): boolean { return this.isStillFollowed?.() ?? false; }
+    get isBeingFollowed(): boolean { return this._isStillFollowed?.() ?? false; }
+
+    /** Mark può riprenderla finché è del suo colore: nessuno la sta spegnendo né l'ha vista. */
+    get canBeTakenBack(): boolean { return !this._isDying && !this._seenBy.some((s) => s.isStill()); }
+
+    /** Un nemico la sceglie e ci va. */
+    follow(color: number, isStill: () => boolean): void {
+        this._isStillFollowed = isStill;
+        this.see(color, isStill);
+    }
+
+    /**
+     * Un nemico l'ha vista: finché `isStill`, la candela fa luce del suo colore. Ci va uno solo per volta (`follow`), ma il Taurus
+     * carica anche quella scelta da un altro: allora vale l'ultimo arrivato, e quando smette torna il colore di prima.
+     */
+    see(color: number, isStill: () => boolean): void {
+        this._seenBy.push({ color, isStill });
+    }
+
+    private _updateSeenColor(deltaMS: number): void {
+        this._seenBy = this._seenBy.filter((s) => s.isStill());
+        const last = this._seenBy[this._seenBy.length - 1];
+        if (last) this._seenColor = last.color;
+        const step = deltaMS / SEEN_FADE_MS;
+        this._seenAmount = last ? Math.min(1, this._seenAmount + step) : Math.max(0, this._seenAmount - step);
+        this.surroundingLight.color1 = lerpColor(CANDLE_FLAME.color1, this._seenColor, this._seenAmount);
+        this.surroundingLight.color2 = lerpColor(CANDLE_FLAME.color2, this._seenColor, this._seenAmount);
+    }
 
     get isAlive(): boolean { return !this._isDying || this._dyingElapsed < this._DYING_DURATION_MS; }
     get isDead(): boolean { return this._isDying && this._dyingElapsed >= this._DYING_DURATION_MS; }
@@ -112,6 +146,7 @@ export class Candle {
     update(deltaMS: number): void {
         if (this.isDead) return;
 
+        this._updateSeenColor(deltaMS);
         this.updateFlame(deltaMS);
 
         if (this._isDying) {

@@ -28,7 +28,7 @@ export class KillCandleAI implements IEnemyAI {
         this._actions = [...actions];
         this._nextAI = nextAI;
         this._killDurationMS = killDurationMS;
-        candle.isStillFollowed = () => enemy.currentAI === this && !enemy.isDying && !enemy.isDead;
+        candle.follow(enemy.lightColor, () => enemy.currentAI === this && !enemy.isDying && !enemy.isDead);
     }
 
     update(enemy: Enemy, _deltaMS: number): CharacterActions {

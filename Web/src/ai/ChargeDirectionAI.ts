@@ -8,7 +8,8 @@ import { SoundManagerInstance } from '../services/SoundInstance';
 const CHARGE_SPEED_MS = 100;       // 0.1s per cell
 const START_DURATION_MS = 1000;    // Wind-up time
 const STUN_DURATION_MS = 2000;     // Post-charge stun
-const CHARGE_COLOR = 0x0066FF;     // Bright blue tint while charging
+/** Il blu della sua luce mentre carica, anche della candela che ha puntato: la sua luce normale è arancione come una fiamma. */
+export const CHARGE_COLOR = 0x0066FF;
 const CHARGE_COLOR_DARK = 0x000033; // Dark blue for pulse contrast
 
 const enum ChargeStatus { Starting, Charging, Stunned }

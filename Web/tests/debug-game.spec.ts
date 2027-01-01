@@ -87,6 +87,8 @@ test("Cattura output console del gioco", async ({ page }) => {
   await page.goto(`http://localhost:${process.env.PORTA ?? "5173"}/mark-play/#/game/${process.env.LIVELLO ?? "default/1"}`);
   await page.waitForTimeout(5_000);
   await expect(page.locator("canvas.game-canvas"), "il gioco non è partito").toBeVisible();
+  // Nei livelli con una regola nuova la partita comincia chiudendo la sua tavola.
+  if (await page.locator(".pagina--regola").isVisible()) await page.keyboard.press("Enter");
 
   // Log lightmap pixel direttamente
   const lightmapPixels = await page.evaluate(async () => {
