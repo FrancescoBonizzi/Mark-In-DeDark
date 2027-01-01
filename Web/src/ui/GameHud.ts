@@ -191,13 +191,16 @@ export class GameHud {
   /** Mark vuole posare una candela e non ne ha. Se nel livello non ce n'è più nessuna da prendere, si accende il tasto per ricominciare. */
   noCandles(areAllGone: boolean): void {
     play(this._candleSlot, "hud-voce--manca");
-    if (areAllGone) this._restartKey.classList.add("tasto--nuovo");
+    // Dove le candele non ci sono mai state, non averne non vuol dire aver perso.
+    if (areAllGone && this._options.hasCandles) this._restartKey.classList.add("tasto--nuovo");
   }
 
   /** Dove mostrare il tasto che riprende la candela, in pixel di gioco dall'angolo dello schermo; null se non c'è niente da riprendere. */
   showTakeBack(at: { x: number; y: number } | null): void {
     this._takeBackHint.hidden = !at;
     if (!at) return;
+    // Una candela è tornata libera: non serve più ricominciare.
+    this._restartKey.classList.remove("tasto--nuovo");
     this._takeBackHint.style.setProperty("--x", String(Math.round(at.x)));
     this._takeBackHint.style.setProperty("--y", String(Math.round(at.y)));
   }

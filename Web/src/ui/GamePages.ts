@@ -161,6 +161,10 @@ export class GamePages {
     start.className = "pagina__voce";
     start.textContent = "Comincia";
     start.addEventListener("click", () => this._show(null));
+    // L'Invio ancora premuto dalla pagina di prima la chiuderebbe senza averla letta.
+    start.addEventListener("keydown", (e) => {
+      if (e.repeat) e.preventDefault();
+    });
     page.append(element("regola__titolo", rule.title), image, steps, start);
     return page;
   }

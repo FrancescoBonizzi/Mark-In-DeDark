@@ -26,7 +26,8 @@ In ogni livello trovi la chiave e raggiungi l'uscita senza farti prendere.
 | Tasto | Cosa fa |
 | --- | --- |
 | Frecce | muovi Mark |
-| Spazio | posa una candela |
+| Spazio | posa una candela, o riprende quella su cui sta Mark se nessun mostro l'ha vista |
+| R (tenuto premuto) | ricomincia il livello |
 | T | apre il diario |
 | Esc | mette in pausa |
 
