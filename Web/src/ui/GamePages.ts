@@ -60,9 +60,9 @@ export class GamePages {
     document.addEventListener("keydown", this._onKeyDown);
   }
 
-  /** Si sta giocando: nessuna pagina aperta, e la partita non è finita. */
-  get isPlaying(): boolean {
-    return this._enabled && !this._page;
+  /** La partita non è ancora cominciata: si sta leggendo la regola nuova. */
+  get isRuleOpen(): boolean {
+    return this._page === "regola";
   }
 
   addToDiary(entry: DiaryEntry): void {

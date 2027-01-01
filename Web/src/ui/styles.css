@@ -283,11 +283,15 @@ canvas {
   justify-content: center;
   gap: calc(14 * var(--px));
   opacity: 0.9;
+}
+
+#hud-tasti .tasto {
   transition: opacity 2s;
 }
 
-#hud-tasti.hud-tasti--smorzata {
-  opacity: 0.5;
+/* R no: chi è bloccato deve vederlo */
+#hud-tasti.hud-tasti--smorzata .tasto:not(.tasto--acceso) {
+  opacity: 0.55;
 }
 
 .tasto {
@@ -309,7 +313,7 @@ canvas {
 }
 
 /* Sul verde in pieno sole le scritte chiare non si leggono: hanno un fondo scuro, e non si smorzano */
-#hud-tasti.hud-tasti--giorno {
+#hud-tasti.hud-tasti--giorno .tasto {
   opacity: 1;
 }
 
@@ -390,7 +394,9 @@ canvas {
 
 /* Nel diario c'è qualcosa di non ancora letto */
 .tasto--nuovo,
-.tasto--nuovo kbd {
+.tasto--nuovo kbd,
+.tasto--acceso,
+.tasto--acceso kbd {
   color: #ffd98a;
   border-color: #ffb43c;
 }

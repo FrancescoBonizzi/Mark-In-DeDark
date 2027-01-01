@@ -89,6 +89,7 @@ export class GameHud {
   /** Accanto a Mark fermo sulla sua candela: il tasto che la riprende. */
   private readonly _takeBackHint = keycap("Spazio", "riprendi");
   private _restartTimer: number | null = null;
+  private _isLevelFinished = false;
   private readonly _textBox = new TextBox();
   private readonly _pages: GamePages;
   /** Le celle il cui testo Mark ha già pensato in questa partita. */
@@ -116,6 +117,7 @@ export class GameHud {
     this._keys.append(keycap("Frecce", "muovi"));
     if (options.hasCandles) this._keys.append(keycap("Spazio", "candela"));
     this._keys.append(this._diaryKey, this._restartKey, keycap("Esc", "pausa"));
+    this._restartKey.classList.add("tasto--acceso");
     this._takeBackHint.classList.add("hud-riprendi");
     this._takeBackHint.hidden = true;
 
@@ -188,31 +190,36 @@ export class GameHud {
     this._candleSlot.append(el);
   }
 
-  /** Mark vuole posare una candela e non ne ha. Se nel livello non ce n'è più nessuna da prendere, si accende il tasto per ricominciare. */
-  noCandles(areAllGone: boolean): void {
+  /** Mark vuole posare una candela e non ne ha. */
+  noCandles(): void {
     play(this._candleSlot, "hud-voce--manca");
-    // Dove le candele non ci sono mai state, non averne non vuol dire aver perso.
-    if (areAllGone && this._options.hasCandles) this._restartKey.classList.add("tasto--nuovo");
   }
 
   /** Dove mostrare il tasto che riprende la candela, in pixel di gioco dall'angolo dello schermo; null se non c'è niente da riprendere. */
   showTakeBack(at: { x: number; y: number } | null): void {
     this._takeBackHint.hidden = !at;
     if (!at) return;
-    // Una candela è tornata libera: non serve più ricominciare.
-    this._restartKey.classList.remove("tasto--nuovo");
     this._takeBackHint.style.setProperty("--x", String(Math.round(at.x)));
     this._takeBackHint.style.setProperty("--y", String(Math.round(at.y)));
   }
 
+  /** Sempre: anche in pausa, mentre Mark muore e a partita persa. Non prima di cominciare, né a livello finito. */
+  private get _canRestart(): boolean {
+    return !this._isLevelFinished && !this._pages.isRuleOpen;
+  }
+
   private readonly _onRestartKeyDown = (e: KeyboardEvent): void => {
-    if (e.key.toLowerCase() !== "r" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !this._pages.isPlaying) return;
+    if (e.key.toLowerCase() !== "r" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !this._canRestart) return;
     this._releaseRestart();
     this._restartKey.classList.add("tasto--premuto");
     this._restartTimer = window.setTimeout(() => {
       this._releaseRestart();
-      // Nel frattempo Mark può essere morto, uscito, o il gioco in pausa.
-      if (!this._pages.isPlaying) return;
+      // Nel frattempo Mark può essere uscito.
+      if (!this._canRestart) return;
+      if (this._gameOverEl) {
+        this._leaveGameOver(this._options.onRestart);
+        return;
+      }
       SoundManagerInstance.play("menuSelect");
       this._options.onRestart();
     }, RESTART_HOLD_MS);
@@ -315,6 +322,12 @@ export class GameHud {
   /** A partita finita non si mette più in pausa. */
   disablePages(): void {
     this._pages.disable();
+  }
+
+  /** Mark è uscito: non si torna più indietro. */
+  levelFinished(): void {
+    this._isLevelFinished = true;
+    this.disablePages();
   }
 
   destroy(): void {

@@ -445,8 +445,7 @@ export async function initGame(
     );
     player.setCandlesManager(candlesManager);
     player.onNoCandles = () => {
-      // Quelle posate che nessuno ha ancora scelto si possono riprendere: non è finita.
-      hud?.noCandles(!candlePacks.some((p) => !p.isCollected) && !candlesManager?.candles.some((c) => c.canBeTakenBack));
+      hud?.noCandles();
       SoundManagerInstance.play("candleEmpty");
     };
 
@@ -888,7 +887,7 @@ export async function initGame(
           }
           if (exit.isOpen) {
             gameEnded = true;
-            hud?.disablePages();
+            hud?.levelFinished();
             // Mark aspetta sulla soglia che le catene cadano, poi entra.
             player.win(exit.unlockMs);
             if (!isLastLevel()) levelMusic?.fadeOut();
