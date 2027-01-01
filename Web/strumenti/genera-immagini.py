@@ -2443,6 +2443,12 @@ ASSET = {
                       "trapdoor and pit, but inside the page frame of the first image. One change only: in the SECOND panel the flame of the candle on the trapdoor and the pool of "
                       "light around it are bright GREEN (the color #8bef5a), exactly like in the second panel of the first image; the cracks are dark, they do not glow. In the first panel that candle "
                       "is warm orange.", "2048x1152", [tavola_scelta, grezza_scelta("spiega-botola-tavola", "20270101-223151-1.png")]),
+    # Il buco nel terzo riquadro ripeteva la tavola della botola: al suo posto ciò che ha solo il Goblin, è più lento di Mark.
+    "spiega-goblin-lento": ("Edit this image. ONLY the THIRD panel (the right one) changes; the page, its frame, the moustache ornament and the first two panels stay exactly as they "
+                            "are. New third panel, same wax store, same camera, same pixel size, same boy and same goblin: there is NO pit, the checkered floor is whole. The boy is "
+                            "on the right, big and close to the viewer, walking calmly away to the right, safe, looking back over his shoulder, his lit candle with an orange flame in one hand. "
+                            "The goblin is FAR behind him, small in the distance at the left end of the hall, plodding along tired and out of breath, its tongue out, one hand still stretched towards the "
+                            "light. A long stretch of empty floor lies between them.", "2048x1152", [grezza_scelta("spiega-goblin", "20270101-224002-1.png")]),
     **{f"spiega-{n}": (STILE_TAVOLA + COME_LA_PRIMA + scena, "2048x1152", [tavola_scelta, figure_grandi(*figure)])
        for n, (scena, figure) in TAVOLE.items()},
     **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])

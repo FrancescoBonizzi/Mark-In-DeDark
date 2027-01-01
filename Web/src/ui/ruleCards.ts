@@ -60,7 +60,7 @@ export const RULE_CARDS: Readonly<Record<number, RuleCard>> = {
     steps: [
       "Sa sempre dove sei, e non smette di inseguirti.",
       "Vuole ogni luce che trova. Una candela vicina lo ferma.",
-      "Non guarda dove mette i piedi. In un buco ci cade.",
+      "È più lento di te. Se non ti fermi, non ti prende.",
     ],
   },
 };
