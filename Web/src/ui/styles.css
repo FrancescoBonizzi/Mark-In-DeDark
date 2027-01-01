@@ -395,6 +395,33 @@ canvas {
   border-color: #ffb43c;
 }
 
+/* R si tiene giù: si riempie in RESTART_HOLD_MS (GameHud.ts) */
+.tasto--premuto kbd {
+  background: linear-gradient(90deg, #a35a10 50%, #17110b 50%) 100% 0 / 200% 100%;
+  animation: tastoPremuto 0.5s linear forwards;
+}
+
+@keyframes tastoPremuto {
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Accanto a Mark fermo sulla sua candela */
+.hud-riprendi {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc(var(--y) * var(--px));
+  transform: translate(-50%, calc(4 * var(--px)));
+  padding: calc(2 * var(--px)) calc(5 * var(--px)) calc(2 * var(--px)) calc(2 * var(--px));
+  color: #e8dcc4;
+  background: rgb(23 17 11 / 0.82);
+}
+
+.hud-riprendi[hidden] {
+  display: none;
+}
+
 /* I testi di Mark */
 #hud-testo {
   position: absolute;
@@ -460,7 +487,7 @@ canvas {
 }
 
 /* A partita finita i tasti di gioco non rispondono più, e un pensiero rimasto aperto starebbe sotto la scritta */
-#game-ui:has(.hud-game-over) :is(#hud-tasti, #hud-testo, #hud-titolo) {
+#game-ui:has(.hud-game-over) :is(#hud-tasti, .hud-riprendi, #hud-testo, #hud-titolo) {
   visibility: hidden;
 }
 
@@ -478,7 +505,7 @@ canvas {
 }
 
 /* Col gioco fermo i testi aspettano nascosti, e le icone finiscono il loro gesto alla ripresa */
-#game-ui:has(.pagina) :is(#hud-tasti, #hud-testo, #hud-titolo) {
+#game-ui:has(.pagina) :is(#hud-tasti, .hud-riprendi, #hud-testo, #hud-titolo) {
   visibility: hidden;
 }
 

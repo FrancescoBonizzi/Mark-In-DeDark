@@ -19,7 +19,7 @@ Il videogioco sta in `/Web`. La versione originale in C# non è più nel reposit
   Mark parte dalla cella del muro Ingresso, l'uscita è la cella del muro Uscita.
 - **Interfaccia di gioco** (`src/ui/GameHud.ts`, `TextBox.ts`, `GamePages.ts`): HTML sopra la canvas, dentro `#game-ui`, che
   `resize()` tiene grande come la canvas. Le misure nel CSS sono in pixel di gioco: `calc(N * var(--px))`. Pausa (Esc) e
-  diario (T) fermano il mondo: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
+  diario (T) fermano il mondo, R tenuto premuto ricomincia il livello: il ticker gira ancora, ma il loop esce prima di aggiornare qualunque cosa.
 - **Menu** (`src/ui/menuScene.ts`, `menuKeys.ts`): ogni pagina fuori dal gioco passa da `renderMenuScene`, che dà scena,
   voci e tasti (frecce, Invio, Esc); quelle da leggere (ricordi, crediti) hanno `isReading` e scorrono. Le scene
   (`public/assets/images/menu/`) le fa `genera-immagini.py menu-<nome>`. Dopo l'ultimo livello della campagna `gameover.ts`

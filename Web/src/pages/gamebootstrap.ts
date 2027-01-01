@@ -434,7 +434,8 @@ export async function initGame(
     );
     player.setCandlesManager(candlesManager);
     player.onNoCandles = () => {
-      hud?.noCandles();
+      // Quelle posate che nessuno ha ancora scelto si possono riprendere: non è finita.
+      hud?.noCandles(!candlePacks.some((p) => !p.isCollected) && !candlesManager?.candles.some((c) => c.canBeTakenBack));
       SoundManagerInstance.play("candleEmpty");
     };
 
@@ -967,6 +968,7 @@ export async function initGame(
       const focus = cameraFocus(camera, player, enemies);
       seguiConLaTelecamera(camera, focus.x, focus.y, dt);
       camera.updateShake(dt);
+      hud?.showTakeBack(takeBackHintPosition(camera, grid, player));
 
       aggiornaScintille(player, ticker);
 
@@ -1118,6 +1120,14 @@ function syncDeathOverlay(overlay: Sprite, source: Sprite): void {
   const p = snappedSpritePosition(source);
   overlay.x = p.x;
   overlay.y = p.y;
+}
+
+/** Sotto i piedi di Mark, in pixel di gioco sullo schermo, se è fermo su una candela che può riprendere. */
+function takeBackHintPosition(camera: Camera, grid: GameGrid, player: Player): { x: number; y: number } | null {
+  const cell = player.currentCell;
+  if (!cell || player.isWalking || player.isDying || player.isDead || !candlesManager?.getCandleToTakeBack(cell, grid)) return null;
+  const p = camera.worldContainer.toGlobal({ x: cell.centerX, y: cell.centerY + CELL_SIZE / 2 });
+  return { x: (p.x * GAME_PIXELS_W) / GAME_W, y: (p.y * GAME_PIXELS_H) / GAME_H };
 }
 
 /** Rectangle intersection helper. */

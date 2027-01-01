@@ -30,7 +30,7 @@ Ogni meccanica deve essere **introdotta una alla volta**, non introdurre mai due
   - si aspetta al massimo una dozzina di secondi.
 
   Da dove vengono: 8 celle con 5 secondi di margine sono state giudicate un buon tempismo; 9 celle con 1,2 secondi, come primo ostacolo, troppo ostiche; 23 celle senza ripari, impossibili.
-- **La trappola si deve vedere da qualche passo.** Un muro a nord o a sud copre metà della cella: la lastra va dove sopra e sotto di lei si cammina (una sala, un corridoio verticale), con un braciere accanto. E mai dove il buco chiuderebbe l'unica strada.
+- **La trappola si deve vedere da qualche passo.** Un muro a nord o a sud copre metà della cella: la lastra va dove sopra e sotto di lei si cammina (una sala, un corridoio verticale), con un braciere accanto. E mai dove il buco chiuderebbe l'unica strada: il giocatore ci attira un mostro appena ha imparato a farlo, anche dove non serve, e resta bloccato.
 - **Mai lo stesso ostacolo due volte di fila** nello stesso livello: il secondo corridoio uguale al primo stanca e non insegna.
 - **Per rendere obbligata una mossa, il mostro fa la guardia al vicolo della chiave**: distrarlo basta a passare, non a entrare e tornare. Il vicolo dev'essere lungo: una candela all'imbocco ferma un mostro 3 secondi, e con quattro celle si fa in tempo a uscire (con nove no).
 - **Il ricordo si prende dove si può respirare**: mai in un vicolo con un inseguitore alle spalle, né sulla strada di un nemico.
@@ -73,7 +73,7 @@ Il giocatore ha **sempre** una candela accesa in mano che illumina il suo intorn
 
 ## Pacchetti candela vs candela singola
 
-Non dare mai troppe candele al player, altrimenti ne piazza 10 e passa dove vuole. Devono essere centellinate in modo tale che se sbagli, ricominci.
+Non dare mai troppe candele al player, altrimenti ne piazza 10 e passa dove vuole. Devono essere centellinate in modo tale che se sbagli, ricominci (tenendo premuto R). Una candela che nessun mostro ha visto però si riprende, con Spazio standoci sopra: sbagliare la distanza non costa niente, sprecarla sì.
 
 Non mettere mai pacchi di candele in zone prive di nemici. Le candele si usano esclusivamente per distrarre i nemici: piazzarle in un corridoio vuoto non ha senso dal punto di vista del gameplay.
 

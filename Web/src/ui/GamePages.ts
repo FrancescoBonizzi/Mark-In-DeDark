@@ -53,6 +53,11 @@ export class GamePages {
     document.addEventListener("keydown", this._onKeyDown);
   }
 
+  /** Si sta giocando: nessuna pagina aperta, e la partita non è finita. */
+  get isPlaying(): boolean {
+    return this._enabled && !this._page;
+  }
+
   addToDiary(entry: DiaryEntry): void {
     this._diary.push(entry);
   }

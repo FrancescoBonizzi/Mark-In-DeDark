@@ -89,6 +89,9 @@ export class Candle {
     /** Un nemico ci sta andando: gli altri non la scelgono. Se lui muore o cambia idea, torna libera. */
     get isBeingFollowed(): boolean { return this.isStillFollowed?.() ?? false; }
 
+    /** Mark può riprenderla: nessuno la sta spegnendo né ci sta andando. */
+    get canBeTakenBack(): boolean { return !this._isDying && !this.isBeingFollowed; }
+
     get isAlive(): boolean { return !this._isDying || this._dyingElapsed < this._DYING_DURATION_MS; }
     get isDead(): boolean { return this._isDying && this._dyingElapsed >= this._DYING_DURATION_MS; }
 

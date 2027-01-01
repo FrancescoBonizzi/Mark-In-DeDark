@@ -7,6 +7,8 @@ import { TextBox } from "./TextBox";
 
 /** La riga dei tasti è piena all'inizio, poi si smorza: resta leggibile per chi la cerca. */
 const KEYS_BRIGHT_MS = 9000;
+/** R va tenuto giù: è accanto alla T del diario, e per sbaglio farebbe perdere il livello. Anche in `.tasto--premuto` (styles.css). */
+const RESTART_HOLD_MS = 500;
 
 export interface LevelTitle {
   /** Il luogo; vuoto se il nome del livello lo dice già. */
@@ -82,6 +84,10 @@ export class GameHud {
   private readonly _keySlot = document.createElement("span");
   private readonly _keys = element("hud-tasti");
   private readonly _diaryKey: HTMLElement;
+  private readonly _restartKey = keycap("R", "ricomincia");
+  /** Accanto a Mark fermo sulla sua candela: il tasto che la riprende. */
+  private readonly _takeBackHint = keycap("Spazio", "riprendi");
+  private _restartTimer: number | null = null;
   private readonly _textBox = new TextBox();
   private readonly _pages: GamePages;
   /** Le celle il cui testo Mark ha già pensato in questa partita. */
@@ -108,9 +114,14 @@ export class GameHud {
     this._diaryKey = keycap("T", "diario");
     this._keys.append(keycap("Frecce", "muovi"));
     if (options.hasCandles) this._keys.append(keycap("Spazio", "candela"));
-    this._keys.append(this._diaryKey, keycap("Esc", "pausa"));
+    this._keys.append(this._diaryKey, this._restartKey, keycap("Esc", "pausa"));
+    this._takeBackHint.classList.add("hud-riprendi");
+    this._takeBackHint.hidden = true;
 
-    parent.append(this._icons, this._keys, this._textBox.el);
+    parent.append(this._icons, this._keys, this._takeBackHint, this._textBox.el);
+    document.addEventListener("keydown", this._onRestartKeyDown);
+    document.addEventListener("keyup", this._onRestartKeyUp);
+    window.addEventListener("blur", this._releaseRestart);
     if (options.isDaylight) {
       this._keys.classList.add("hud-tasti--giorno");
       this._icons.classList.add("game-hud--giorno");
@@ -171,10 +182,42 @@ export class GameHud {
     this._candleSlot.append(el);
   }
 
-  /** Mark vuole posare una candela e non ne ha. */
-  noCandles(): void {
+  /** Mark vuole posare una candela e non ne ha. Se nel livello non ce n'è più nessuna da prendere, si accende il tasto per ricominciare. */
+  noCandles(areAllGone: boolean): void {
     play(this._candleSlot, "hud-voce--manca");
+    if (areAllGone) this._restartKey.classList.add("tasto--nuovo");
   }
+
+  /** Dove mostrare il tasto che riprende la candela, in pixel di gioco dall'angolo dello schermo; null se non c'è niente da riprendere. */
+  showTakeBack(at: { x: number; y: number } | null): void {
+    this._takeBackHint.hidden = !at;
+    if (!at) return;
+    this._takeBackHint.style.setProperty("--x", String(Math.round(at.x)));
+    this._takeBackHint.style.setProperty("--y", String(Math.round(at.y)));
+  }
+
+  private readonly _onRestartKeyDown = (e: KeyboardEvent): void => {
+    if (e.key.toLowerCase() !== "r" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !this._pages.isPlaying) return;
+    this._releaseRestart();
+    this._restartKey.classList.add("tasto--premuto");
+    this._restartTimer = window.setTimeout(() => {
+      this._releaseRestart();
+      // Nel frattempo Mark può essere morto, uscito, o il gioco in pausa.
+      if (!this._pages.isPlaying) return;
+      SoundManagerInstance.play("menuSelect");
+      this._options.onRestart();
+    }, RESTART_HOLD_MS);
+  };
+
+  private readonly _onRestartKeyUp = (e: KeyboardEvent): void => {
+    if (e.key.toLowerCase() === "r") this._releaseRestart();
+  };
+
+  private readonly _releaseRestart = (): void => {
+    if (this._restartTimer !== null) window.clearTimeout(this._restartTimer);
+    this._restartTimer = null;
+    this._restartKey.classList.remove("tasto--premuto");
+  };
 
   /**
    * Mark è all'uscita senza chiave: lo dice anche a parole, perché chi gioca poco non lo capirebbe dall'icona. Non è
@@ -267,7 +310,11 @@ export class GameHud {
 
   destroy(): void {
     this._pages.destroy();
+    this._releaseRestart();
+    document.removeEventListener("keydown", this._onRestartKeyDown);
+    document.removeEventListener("keyup", this._onRestartKeyUp);
+    window.removeEventListener("blur", this._releaseRestart);
     document.removeEventListener("keydown", this._onGameOverKey);
-    for (const el of [this._icons, this._keys, this._textBox.el, this._gameOverEl, this._gameOverKeys, this._glare, this._title]) el?.remove();
+    for (const el of [this._icons, this._keys, this._takeBackHint, this._textBox.el, this._gameOverEl, this._gameOverKeys, this._glare, this._title]) el?.remove();
   }
 }

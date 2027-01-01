@@ -73,6 +73,25 @@ export class CandlesManager {
         return true;
     }
 
+    /** La candela di questa cella, se Mark può riprenderla. */
+    getCandleToTakeBack(cell: GameCell, grid: GameGrid): Candle | null {
+        const candle = this.getCandleAtCell(cell, grid);
+        return candle?.canBeTakenBack ? candle : null;
+    }
+
+    takeBack(candle: Candle): void {
+        this._remove(this.candles.indexOf(candle));
+        this._leftCandles++;
+        SoundManagerInstance.play('candlePickup');
+    }
+
+    private _remove(index: number): void {
+        const candle = this.candles[index]!;
+        this._shadowSystem.removeLight(candle.surroundingLight);
+        candle.destroy(this._objectsContainer);
+        this.candles.splice(index, 1);
+    }
+
     updateFlames(deltaMS: number): void {
         for (const candle of this.candles) candle.updateFlame(deltaMS);
     }
@@ -81,11 +100,7 @@ export class CandlesManager {
         for (let i = this.candles.length - 1; i >= 0; i--) {
             const candle = this.candles[i]!;
             candle.update(deltaMS);
-            if (candle.isDead) {
-                this._shadowSystem.removeLight(candle.surroundingLight);
-                candle.destroy(this._objectsContainer);
-                this.candles.splice(i, 1);
-            }
+            if (candle.isDead) this._remove(i);
         }
     }
 
