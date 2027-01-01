@@ -2345,68 +2345,106 @@ def mark_grande(vista: str, frame: str = "player_{}_iddle_1"):
     return f
 
 
-# Le immagini che spiegano una regola nuova, prima del livello che la introduce.
-def figura_grande(percorso: str):
+# Le tavole che spiegano una regola nuova, prima del livello in cui serve (src/ui/ruleCards.ts): tre riquadri in una pagina
+# del libro della prova. La grezza scelta diventa public/assets/images/regole/<nome>.webp (qualità 88).
+# La prima è nata da sola (`spiega-candela`, poi `spiega-candela-verde`); le altre prendono da lei cornice, Mark e inquadratura.
+TAVOLA_SCELTA = RIFERIMENTI / "tavola-scelta.png"
+
+
+def figure_grandi(*percorsi: str):
+    """Le stesse figure viste da più lati, affiancate e ingrandite."""
     def f() -> Image.Image:
-        fig = Image.open(QUI.parent / "grafica" / "fine" / f"{percorso}.png").convert("RGBA")
-        fig = fig.crop(fig.getbbox())
-        k = max(1, 900 // max(fig.size))
-        tela = Image.new("RGBA", (1024, 1024))
-        tela.paste(fig.resize((fig.width * k, fig.height * k), Image.NEAREST), ((1024 - fig.width * k) // 2, 60))
+        tela = Image.new("RGBA", (1024 * len(percorsi), 1024))
+        for i, percorso in enumerate(percorsi):
+            fig = Image.open(QUI.parent / "grafica" / "fine" / f"{percorso}.png").convert("RGBA")
+            fig = fig.crop(fig.getbbox())
+            k = max(1, 900 // max(fig.size))
+            tela.paste(fig.resize((fig.width * k, fig.height * k), Image.NEAREST), (1024 * i + (1024 - fig.width * k) // 2, 60))
         return tela
     return f
 
 
-ZOMBIE_SPIEGA = (
-    "The zombie is exactly the character of the SECOND reference image: a zombie child with teal-green skin, red stitched scars, "
-    "glowing yellow eyes and a torn green hooded jacket, a little taller than the boy, slow and absent-minded, not ferocious. ")
-BOTOLA_SPIEGA = (
-    "a trapdoor: one square slab of pale grey granite sunk in the floor, with a chipped light rim and a black star-shaped crack, clearly "
-    "different from the marble floor around it")
-# Stile A: una scena sola, come quelle dei menu. Stile B: una tavola in tre tempi, dal libro della prova.
 STILE_TAVOLA = (
     "Highly detailed pixel art illustration for a dark fairy-tale adventure video game, 16-bit era style taken to high resolution: fine "
     "square pixels on a regular grid, as if the whole image were 640 pixels wide, limited palette, crisp edges, no anti-aliasing, no blur. "
     "Wide 16:9 image. It is a page of an ancient illuminated book of rituals: dark aged parchment, painted like a medieval miniature in "
     "wine red, tarnished gold, ink black and candle orange. EXACTLY THREE tall panels side by side, same size, each with a thin "
     "tarnished-gold frame, telling one action from left to right; a small golden curled moustache ornament at the top center of the page is the only "
-    "emblem. Inside every panel it is night in a castle hall with a cream and wine-red checkered marble floor seen slightly from above, dark background, "
-    "few elements, big readable figures, the same camera in all three. No text, no letters, no numbers, no arrows, no user interface. "
+    "emblem. Few elements, big readable figures, dark background, the floor seen slightly from above, the same camera in all three panels. "
+    "No text, no letters, no numbers, no arrows, no user interface. ")
+TAVOLA_CANDELA = STILE_TAVOLA + (
+    "Inside every panel it is night in a castle hall with a cream and wine-red checkered marble floor. "
     "The boy is exactly the character of the FIRST reference image: a 10-year-old with messy chestnut-brown hair, a green hooded jacket, navy "
-    "trousers and red-brown boots, always holding his own lit white candle in one hand. ")
-SCENE_SPIEGA = {
-    "candela": (
-        "Inside the castle, a long hall with a cream and wine-red checkered marble floor, at night. On the floor, at the center of the right half, "
-        "stands one small lit white candle in its own pool of warm orange light. The zombie, two floor tiles away from it, has turned towards it and "
-        "bends over it with an arm stretched out, hypnotized by the flame, its back to the boy. Behind its back, in the dark, the boy tiptoes past, unseen, "
-        "shielding his own candle with one hand and glancing back. Tense but tender. ",
-        "Panel 1: the boy crouches and sets a second lit white candle down on the floor; two tiles further right a zombie, walking by, turns "
-        "its head towards the flame. Panel 2: the zombie stands bent over the candle on the floor and reaches for the flame with both hands, hypnotized; the boy "
-        "waits in the dark at the left edge. Panel 3: the zombie is still bent over the candle, seen from behind, while the boy tiptoes past it and "
-        "is already on the right side, looking back. "),
-    "botola": (
-        "Inside the castle, a hall with a cream and wine-red checkered marble floor, at night. At the center of the right half there is " + BOTOLA_SPIEGA +
-        ", and on it stands one small lit white candle. The zombie has stepped onto the slab to reach the flame, and the slab is giving way under it right "
-        "now: the granite breaks into pieces that fall into a black pit, dust and light rise, the zombie loses its balance with its arms up. At a safe distance, in "
-        "the foreground, the boy watches, his own candle in hand, more sorry than happy. ",
-        "In the floor of every panel there is the same trapdoor, " + BOTOLA_SPIEGA + ". Panel 1: a second lit white candle stands on the cracked slab, and the boy is "
-        "walking quickly away from it to the left, looking back. Panel 2: a zombie stands on the slab, bent over the candle, reaching for the flame, while the "
-        "cracks under its feet spread and glow. Panel 3: the slab has collapsed into a black square pit, the zombie falls into it with its arms up, dust rising, and the "
-        "boy watches from the left edge. "),
+    "trousers and red-brown boots, always holding his own lit white candle in one hand. "
+    "The zombie is exactly the character of the SECOND reference image: a zombie child with teal-green skin, red stitched scars, "
+    "glowing yellow eyes and a torn green hooded jacket, a little taller than the boy, slow and absent-minded, not ferocious. "
+    "Panel 1: the boy crouches and sets a second lit white candle down on the floor; two tiles further right a zombie, walking by, turns "
+    "its head towards the flame. Panel 2: the zombie stands bent over the candle on the floor and reaches for the flame with both hands, hypnotized; the boy "
+    "waits in the dark at the left edge. Panel 3: the zombie is still bent over the candle, seen from behind, while the boy tiptoes past it and "
+    "is already on the right side, looking back. ")
+COME_LA_PRIMA = (
+    "The FIRST reference image is another page of the same book: copy EXACTLY its parchment, its red and gold page frame, the moustache ornament, the position and size of "
+    "its three panels, its pixel size, and the boy (face, hair, green hooded jacket, navy trousers, boots, his own lit candle with an orange flame in one hand). "
+    "Do not copy its scenes. ")
+# nome: (com'è il mostro, scena, riferimenti dopo la tavola scelta)
+TAVOLE = {
+    "scheletro": (
+        "The SECOND reference image shows the monster from the front and from the side: a child's skeleton with faded shreds of a green jacket, violet eye lights, "
+        "holding a candle stub that burns with a VIOLET flame. Copy it exactly. "
+        "The place is a castle gallery at night: herringbone wooden floor, dark red damask walls with gloomy oval portraits in gold frames. "
+        "Panel 1: the skeleton, seen from the side, stands and looks straight ahead to the RIGHT, a narrow straight beam of violet light going out of its eyes to the right; the "
+        "boy tiptoes behind its back, on the left, unseen. Panel 2: the boy runs towards the right, frightened, looking back, and the skeleton runs "
+        "after him close behind, arm stretched out, the violet beam straight on him. Panel 3: a big wall corner in the middle of the panel, seen from "
+        "above: on the right of the corner the boy is pressed against the wall, hidden, holding his breath; on the left of the corner the skeleton has stopped and is "
+        "turning away, its violet beam pointing away from the boy. ",
+        ("Skeleton/skeleton_front_walking_1", "Skeleton/skeleton_side_walking_1")),
+    "taurus": (
+        "The SECOND reference image shows the monster from the front and from the side: an enormous bull that walks on four legs or stands as in the image, with the torn "
+        "remains of a child's green hooded jacket burst open on it, and red eyes. Copy it exactly; it is much bigger than the boy. "
+        "The place is a castle forge at night: black iron plates on the floor, sooty brick walls, small fires. "
+        "Panel 1: the bull on the left, head down, scraping the floor, surrounded by an electric BLUE glow, stares at the boy who stands on the right, on the same "
+        "straight line. Panel 2: the bull charges at full speed in a straight line to the right, blue glow and dust behind it, and the boy has just jumped aside, "
+        "towards the viewer, out of its line, safe. Panel 3: the bull crashes through a cracked brick wall on the right, whose cracks glow incandescent RED, and bricks fly; "
+        "the boy watches from the left the opening that is now a passage. ",
+        ("Taurus/taurus_front_charge_1", "Taurus/taurus_side_charge_1")),
+    "ghost": (
+        "The SECOND reference image shows the monster from the front and from the side: the ghost of a child, as tall as the boy, pale and translucent, made of mint-green "
+        "air with a hint of pink, floating without feet. Copy it exactly; it is sad, not evil. "
+        "The place is an old prison corridor at night: damp grey-green stone, low doors, puddles on the floor. "
+        "Panel 1: the boy walks to the right; the ghost comes out of the solid stone wall behind him, half of its body still inside the wall, its head turned towards his steps. "
+        "Panel 2: the boy keeps walking, frightened, and the ghost follows him close behind, glowing brighter, one hand stretched towards him. "
+        "Panel 3: the boy stands perfectly STILL, feet together, eyes shut, holding his breath, and the translucent ghost is passing right THROUGH his body "
+        "without touching him, so that the boy is seen through it, looking ahead as if he were not there. ",
+        ("Ghost/ghost_front_walking_1", "Ghost/ghost_side_walking_1")),
+    "goblin": (
+        "The SECOND reference image shows the monster from the front and from the side: a small goblin child, shorter than the boy, yellow-green. Copy it exactly; it is greedy "
+        "and restless. The place is a castle wax store at night: dripping yellowish wax everywhere, shelves crowded with spent candle stubs. "
+        "Panel 1: the boy runs to the right and the goblin runs after him, close, both hands stretched towards his candle. "
+        "Panel 2: a second lit white candle stands on the floor and the goblin has thrown itself on it with both hands, greedy and happy, its flame and the light around it now "
+        "YELLOW-GREEN (the color #caf076); the boy gets away on the right. Panel 3: in the floor there is a square pit with a chipped granite rim, black inside: the boy stands safe on the far "
+        "right side of it, holding his candle up, and the goblin, running towards him with its eyes only on the light, has stepped over the edge and falls into the pit. ",
+        ("Goblin/goblin_front_walking_1", "Goblin/goblin_side_walking_1")),
 }
-RIF_SPIEGA = [figura_grande("Player/player_front_iddle_1"), figura_grande("Zombie/zombie_front_walking_1")]
+
+
+def tavola_scelta() -> Image.Image:
+    return Image.open(TAVOLA_SCELTA).convert("RGBA").resize((2048, 1152), Image.NEAREST)
 
 
 ASSET = {
+    "spiega-candela": (TAVOLA_CANDELA, "2048x1152", [figure_grandi("Player/player_front_iddle_1"), figure_grandi("Zombie/zombie_front_walking_1")]),
     # La fiamma vista prende il colore del mostro, come nel gioco (Candle.see): una modifica della tavola scelta.
     "spiega-candela-verde": ("Edit this image. ONLY the light of the candle standing on the floor changes, in the SECOND and THIRD panels: there its "
                              "flame and the pool of light it casts on the floor and on the zombie are now eerie bright GREEN (the color #8bef5a), clearly green and no "
                              "longer orange. In the FIRST panel the candle on the floor stays warm orange. The candle in the boy's hand stays orange in all three "
                              "panels, and so do the candelabra. Everything else, frame, figures, poses, floor, windows, stays exactly as it is.",
-                             "2048x1152", [lambda: Image.open(GREZZE / "spiega-candela-tavola" / "20270101-223149-2.png").convert("RGBA")]),
-    **{f"spiega-{n}-scena": (STILE_MENU.replace("the reference image", "the FIRST reference image") + ZOMBIE_SPIEGA + s + SPAZIO_MENU, "2048x1152", RIF_SPIEGA)
-       for n, (s, _) in SCENE_SPIEGA.items()},
-    **{f"spiega-{n}-tavola": (STILE_TAVOLA + ZOMBIE_SPIEGA + s, "2048x1152", RIF_SPIEGA) for n, (_, s) in SCENE_SPIEGA.items()},
+                             "2048x1152", [grezza_scelta("spiega-candela-tavola", "20270101-223149-2.png")]),
+    "spiega-botola": (STILE_TAVOLA + COME_LA_PRIMA + "The SECOND reference image is the page to draw: keep EXACTLY its three scenes, its figures, poses, floor, "
+                      "trapdoor and pit, but inside the page frame of the first image. One change only: in the SECOND panel the flame of the candle on the trapdoor and the pool of "
+                      "light around it are bright GREEN (the color #8bef5a), exactly like in the second panel of the first image; the cracks are dark, they do not glow. In the first panel that candle "
+                      "is warm orange.", "2048x1152", [tavola_scelta, grezza_scelta("spiega-botola-tavola", "20270101-223151-1.png")]),
+    **{f"spiega-{n}": (STILE_TAVOLA + COME_LA_PRIMA + scena, "2048x1152", [tavola_scelta, figure_grandi(*figure)])
+       for n, (scena, figure) in TAVOLE.items()},
     **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])
        for n, (vista, scena) in SCENE_MENU.items()},
     "menu-fine": (MENU_FINE, "2048x1152", [mark_grande("back", "player_nocandle_{}_iddle_1")]),
