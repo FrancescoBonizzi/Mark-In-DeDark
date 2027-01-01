@@ -2,6 +2,7 @@ import type { Texture } from "pixi.js";
 import type { GameCell } from "../grid/GameCell";
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { GamePages, keycap, type GamePagesOptions } from "./GamePages";
+import type { RuleCard } from "./ruleCards";
 import { GameTexts } from "./GameTexts";
 import { TextBox } from "./TextBox";
 
@@ -152,6 +153,11 @@ export class GameHud {
     el.addEventListener("animationend", () => el.remove());
     this._parent.append(el);
     this._title = el;
+  }
+
+  /** La regola nuova del livello, prima di cominciare. */
+  showRule(rule: RuleCard): void {
+    this._pages.showRule(rule);
   }
 
   /** Un ricordo trovato in una partita di prima: è già nel diario. */

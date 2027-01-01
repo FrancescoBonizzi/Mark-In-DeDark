@@ -2345,7 +2345,68 @@ def mark_grande(vista: str, frame: str = "player_{}_iddle_1"):
     return f
 
 
+# Le immagini che spiegano una regola nuova, prima del livello che la introduce.
+def figura_grande(percorso: str):
+    def f() -> Image.Image:
+        fig = Image.open(QUI.parent / "grafica" / "fine" / f"{percorso}.png").convert("RGBA")
+        fig = fig.crop(fig.getbbox())
+        k = max(1, 900 // max(fig.size))
+        tela = Image.new("RGBA", (1024, 1024))
+        tela.paste(fig.resize((fig.width * k, fig.height * k), Image.NEAREST), ((1024 - fig.width * k) // 2, 60))
+        return tela
+    return f
+
+
+ZOMBIE_SPIEGA = (
+    "The zombie is exactly the character of the SECOND reference image: a zombie child with teal-green skin, red stitched scars, "
+    "glowing yellow eyes and a torn green hooded jacket, a little taller than the boy, slow and absent-minded, not ferocious. ")
+BOTOLA_SPIEGA = (
+    "a trapdoor: one square slab of pale grey granite sunk in the floor, with a chipped light rim and a black star-shaped crack, clearly "
+    "different from the marble floor around it")
+# Stile A: una scena sola, come quelle dei menu. Stile B: una tavola in tre tempi, dal libro della prova.
+STILE_TAVOLA = (
+    "Highly detailed pixel art illustration for a dark fairy-tale adventure video game, 16-bit era style taken to high resolution: fine "
+    "square pixels on a regular grid, as if the whole image were 640 pixels wide, limited palette, crisp edges, no anti-aliasing, no blur. "
+    "Wide 16:9 image. It is a page of an ancient illuminated book of rituals: dark aged parchment, painted like a medieval miniature in "
+    "wine red, tarnished gold, ink black and candle orange. EXACTLY THREE tall panels side by side, same size, each with a thin "
+    "tarnished-gold frame, telling one action from left to right; a small golden curled moustache ornament at the top center of the page is the only "
+    "emblem. Inside every panel it is night in a castle hall with a cream and wine-red checkered marble floor seen slightly from above, dark background, "
+    "few elements, big readable figures, the same camera in all three. No text, no letters, no numbers, no arrows, no user interface. "
+    "The boy is exactly the character of the FIRST reference image: a 10-year-old with messy chestnut-brown hair, a green hooded jacket, navy "
+    "trousers and red-brown boots, always holding his own lit white candle in one hand. ")
+SCENE_SPIEGA = {
+    "candela": (
+        "Inside the castle, a long hall with a cream and wine-red checkered marble floor, at night. On the floor, at the center of the right half, "
+        "stands one small lit white candle in its own pool of warm orange light. The zombie, two floor tiles away from it, has turned towards it and "
+        "bends over it with an arm stretched out, hypnotized by the flame, its back to the boy. Behind its back, in the dark, the boy tiptoes past, unseen, "
+        "shielding his own candle with one hand and glancing back. Tense but tender. ",
+        "Panel 1: the boy crouches and sets a second lit white candle down on the floor; two tiles further right a zombie, walking by, turns "
+        "its head towards the flame. Panel 2: the zombie stands bent over the candle on the floor and reaches for the flame with both hands, hypnotized; the boy "
+        "waits in the dark at the left edge. Panel 3: the zombie is still bent over the candle, seen from behind, while the boy tiptoes past it and "
+        "is already on the right side, looking back. "),
+    "botola": (
+        "Inside the castle, a hall with a cream and wine-red checkered marble floor, at night. At the center of the right half there is " + BOTOLA_SPIEGA +
+        ", and on it stands one small lit white candle. The zombie has stepped onto the slab to reach the flame, and the slab is giving way under it right "
+        "now: the granite breaks into pieces that fall into a black pit, dust and light rise, the zombie loses its balance with its arms up. At a safe distance, in "
+        "the foreground, the boy watches, his own candle in hand, more sorry than happy. ",
+        "In the floor of every panel there is the same trapdoor, " + BOTOLA_SPIEGA + ". Panel 1: a second lit white candle stands on the cracked slab, and the boy is "
+        "walking quickly away from it to the left, looking back. Panel 2: a zombie stands on the slab, bent over the candle, reaching for the flame, while the "
+        "cracks under its feet spread and glow. Panel 3: the slab has collapsed into a black square pit, the zombie falls into it with its arms up, dust rising, and the "
+        "boy watches from the left edge. "),
+}
+RIF_SPIEGA = [figura_grande("Player/player_front_iddle_1"), figura_grande("Zombie/zombie_front_walking_1")]
+
+
 ASSET = {
+    # La fiamma vista prende il colore del mostro, come nel gioco (Candle.see): una modifica della tavola scelta.
+    "spiega-candela-verde": ("Edit this image. ONLY the light of the candle standing on the floor changes, in the SECOND and THIRD panels: there its "
+                             "flame and the pool of light it casts on the floor and on the zombie are now eerie bright GREEN (the color #8bef5a), clearly green and no "
+                             "longer orange. In the FIRST panel the candle on the floor stays warm orange. The candle in the boy's hand stays orange in all three "
+                             "panels, and so do the candelabra. Everything else, frame, figures, poses, floor, windows, stays exactly as it is.",
+                             "2048x1152", [lambda: Image.open(GREZZE / "spiega-candela-tavola" / "20270101-223149-2.png").convert("RGBA")]),
+    **{f"spiega-{n}-scena": (STILE_MENU.replace("the reference image", "the FIRST reference image") + ZOMBIE_SPIEGA + s + SPAZIO_MENU, "2048x1152", RIF_SPIEGA)
+       for n, (s, _) in SCENE_SPIEGA.items()},
+    **{f"spiega-{n}-tavola": (STILE_TAVOLA + ZOMBIE_SPIEGA + s, "2048x1152", RIF_SPIEGA) for n, (_, s) in SCENE_SPIEGA.items()},
     **{f"menu-{n}": (STILE_MENU + scena + SPAZIO_MENU, "2048x1152", [mark_grande(vista)])
        for n, (vista, scena) in SCENE_MENU.items()},
     "menu-fine": (MENU_FINE, "2048x1152", [mark_grande("back", "player_nocandle_{}_iddle_1")]),
@@ -2644,7 +2705,7 @@ def invia(percorso: str, dati: bytes, tipo: str) -> dict:
 # piene: con lo sfondo trasparente il modello lascia buchi, e per un prefisso nuovo non scatta nessun errore. Muri
 # speciali e porte sono pieni solo negli interni (dall'atrio in poi), dove il magenta segna il trasparente; il cancello del giardino
 # («porta-…») vuole lo sfondo trasparente fra le sbarre.
-SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|a8-(materiale|pavimento|muro|speciale|pilastro|porta|arredo|prova|sveglio|fragile)|trappola|menu-)")
+SFONDO_OPACO = re.compile(r"^((a\d-)?(pavimento|sentiero|lastricato)|a3-(speciale|porta|pietra|zoccolo|arredo)|a4-(legno|muro|speciale|pilastro|porta)|a6-(materiale|muro|speciale|pilastro|porta|arredo)|a5-(materiale|muro|speciale|fragile|pilastro|porta|arredo|scritta)|a7-(materiale|muro|speciale|pilastro|porta|arredo)|a8-(materiale|pavimento|muro|speciale|pilastro|porta|arredo|prova|sveglio|fragile)|trappola|menu-|spiega-)")
 
 
 def chiama(id_asset: str, n: int) -> Path:

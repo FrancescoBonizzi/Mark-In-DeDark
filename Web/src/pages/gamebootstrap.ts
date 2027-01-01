@@ -62,6 +62,8 @@ import { GardenAir } from "../world/GardenAir";
 import { clearing, WildGarden } from "../world/WildGarden";
 import { WorldSounds } from "../world/WorldSounds";
 import { GameHud, type LevelTitle } from "../ui/GameHud";
+import { ruleImageUrl } from "../ui/GamePages";
+import { RULE_CARDS } from "../ui/ruleCards";
 import { GameTexts } from "../ui/GameTexts";
 import { renderProblemPage } from "../ui/problemPage";
 import Camera from "../world/Camera";
@@ -175,6 +177,13 @@ const PLACES: Record<number, string> = {
 function levelTitle(ambientazioneId: number, name: string): LevelTitle {
   const place = PLACES[ambientazioneId] ?? "";
   return { name, place: name.startsWith(place) ? "" : place };
+}
+
+/** Perché la pagina non compaia vuota. Se manca restano le parole: non vale fermare la partita. */
+function preloadImage(url: string): Promise<void> {
+  const image = new Image();
+  image.src = url;
+  return image.decode().catch((e: unknown) => console.warn(`Immagine non caricata: ${url}`, e));
 }
 
 /** Cosa ha ucciso Mark. Chi colpisce è sempre uno solo, e chi cade nella lastra non lo prende nessuno. */
@@ -353,9 +362,11 @@ export async function initGame(
 
     // Dietro la scritta di caricamento: al primo suono fermerebbe il gioco.
     SoundManagerInstance.warmUp();
+    const rule = !isRetry && currentFolder === CAMPAIGN_FOLDER ? RULE_CARDS[currentLevelId] : undefined;
     const [assets, bundle] = await Promise.all([
       loadAssets(),
       loadAndParseLevel(currentFolder, currentLevelId),
+      rule ? preloadImage(ruleImageUrl(rule)) : undefined,
     ]);
     // Uscendo (o rientrando) durante il download, app è già un'altra: questa partita non deve più costruirsi.
     if (app !== questaApp) return;
@@ -707,6 +718,7 @@ export async function initGame(
       });
       for (const text of knownMemories) hud.addKnownMemory(text);
       if (!isRetry && bundle.levelName) hud.showTitle(levelTitle(bundle.ambientazioneId, bundle.levelName));
+      if (rule) hud.showRule(rule);
     }
 
     markOpened(currentFolder, currentLevelId);

@@ -1,6 +1,8 @@
 import { SoundManagerInstance } from "../services/SoundInstance";
 import { volumeEntry } from "./volumeEntry";
 import { memoryElement } from "./memoryText";
+import type { RuleCard } from "./ruleCards";
+import { AssetsRoot } from "../assets/constants";
 import { chooseWithPointer, keepChoice, moveChoice } from "./menuKeys";
 
 export interface DiaryEntry {
@@ -21,13 +23,17 @@ export interface GamePagesOptions {
   onExit: () => void;
 }
 
-type Page = "pausa" | "diario";
+type Page = "pausa" | "diario" | "regola";
 
 function element(className: string, text = ""): HTMLElement {
   const el = document.createElement("div");
   el.className = className;
   el.textContent = text;
   return el;
+}
+
+export function ruleImageUrl(rule: RuleCard): string {
+  return `${AssetsRoot}assets/images/regole/${rule.image}.webp`;
 }
 
 export function keycap(key: string, label: string): HTMLElement {
@@ -38,7 +44,7 @@ export function keycap(key: string, label: string): HTMLElement {
   return el;
 }
 
-/** Le due pagine che fermano il gioco: la pausa (Esc) e il diario (T). Ne è aperta al massimo una. */
+/** Le pagine che fermano il gioco: la pausa (Esc), il diario (T) e la regola nuova, prima di cominciare. Ne è aperta al massimo una. */
 export class GamePages {
   private readonly _parent: HTMLElement;
   private readonly _options: GamePagesOptions;
@@ -46,6 +52,7 @@ export class GamePages {
   private _page: Page | null = null;
   private _pageEl: HTMLElement | null = null;
   private _enabled = true;
+  private _rule: RuleCard | null = null;
 
   constructor(parent: HTMLElement, options: GamePagesOptions) {
     this._parent = parent;
@@ -60,6 +67,12 @@ export class GamePages {
 
   addToDiary(entry: DiaryEntry): void {
     this._diary.push(entry);
+  }
+
+  /** La regola nuova del livello: la partita comincia quando la si chiude. */
+  showRule(rule: RuleCard): void {
+    this._rule = rule;
+    this._show("regola", true);
   }
 
   /** Apre la pausa senza che l'abbia chiesta chi gioca. In silenzio: è già altrove. */
@@ -95,7 +108,7 @@ export class GamePages {
     this._pageEl = null;
     this._page = page;
     if (page) {
-      this._pageEl = page === "pausa" ? this._buildPause() : this._buildDiary();
+      this._pageEl = page === "pausa" ? this._buildPause() : page === "regola" ? this._buildRule(this._rule!) : this._buildDiary();
       this._parent.appendChild(this._pageEl);
       if (page === "diario") this._options.onDiaryOpen();
       (this._pageEl.querySelector("button") ?? this._pageEl.querySelector<HTMLElement>("[tabindex]"))?.focus();
@@ -132,6 +145,23 @@ export class GamePages {
     const keys = element("pagina__tasti");
     keys.append(keycap("↑ ↓", "scegli"), keycap("Invio", "apri"), keycap("← →", "volume"), keycap("Esc", "riprendi"));
     page.append(keys);
+    return page;
+  }
+
+  private _buildRule(rule: RuleCard): HTMLElement {
+    const page = element("pagina pagina--regola");
+    keepChoice(page);
+    const image = document.createElement("img");
+    image.className = "regola__tavola";
+    image.src = ruleImageUrl(rule);
+    image.alt = "";
+    const steps = element("regola__passi");
+    for (const step of rule.steps) steps.append(element("regola__passo", step));
+    const start = document.createElement("button");
+    start.className = "pagina__voce";
+    start.textContent = "Comincia";
+    start.addEventListener("click", () => this._show(null));
+    page.append(element("regola__titolo", rule.title), image, steps, start);
     return page;
   }
 
