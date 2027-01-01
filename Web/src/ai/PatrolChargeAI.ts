@@ -5,8 +5,9 @@ import type { GameGrid } from '../grid/GameGrid';
 import type { GameCell } from '../grid/GameCell';
 import type { Player } from '../characters/Player';
 import type { CandlesManager } from '../objects/CandlesManager';
+import type { Candle } from '../objects/Candle';
 import { PatrolAI } from './PatrolAI';
-import { ChargeDirectionAI } from './ChargeDirectionAI';
+import { CHARGE_COLOR, ChargeDirectionAI } from './ChargeDirectionAI';
 import { checkLineOfSight } from './LineOfSight';
 
 /** Quanto ci mette a chiudere il passo in corso quando vede qualcosa da caricare. */
@@ -39,9 +40,9 @@ export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
     override update(enemy: Enemy, deltaMS: number): CharacterActions {
         const target = this._chargeTarget(enemy, enemy.currentCell);
         if (target !== null) {
-            return enemy.setNewAI(
-                new ChargeDirectionAI(target.direction, this._gridRef, this._candlesRef, this, enemy, this._onShake, target.isPlayer),
-            );
+            const charge = new ChargeDirectionAI(target.direction, this._gridRef, this._candlesRef, this, enemy, this._onShake, !target.candle);
+            target.candle?.see(CHARGE_COLOR, () => enemy.currentAI === charge && charge.isThreatening && !enemy.isDying && !enemy.isDead);
+            return enemy.setNewAI(charge);
         }
         return super.update(enemy, deltaMS);
     }
@@ -56,18 +57,18 @@ export class PatrolChargeAI extends PatrolAI implements IEnemyAI {
         }
     }
 
-    /** La direzione in cui caricare: verso Mark se lo vede, altrimenti verso la prima candela in vista. */
-    private _chargeTarget(enemy: Enemy, fromCell: GameCell | null): { direction: CharacterActions; isPlayer: boolean } | null {
+    /** La direzione in cui caricare: verso Mark se lo vede (`candle` è null), altrimenti verso la prima candela in vista. */
+    private _chargeTarget(enemy: Enemy, fromCell: GameCell | null): { direction: CharacterActions; candle: Candle | null } | null {
         const player = this._playerRef.worldCenter;
         const playerLoS = checkLineOfSight(enemy, player.x, player.y, this._gridRef, 'aheadAndSides', fromCell);
-        if (playerLoS !== null && playerLoS.length > 0) return { direction: playerLoS[0]!, isPlayer: true };
+        if (playerLoS !== null && playerLoS.length > 0) return { direction: playerLoS[0]!, candle: null };
 
         for (const candle of this._candlesRef.candles) {
             if (!candle.isAlive) continue;
             const cx = candle.collisionRectangle.x + candle.collisionRectangle.width / 2;
             const cy = candle.collisionRectangle.y + candle.collisionRectangle.height / 2;
             const candleLoS = checkLineOfSight(enemy, cx, cy, this._gridRef, 'aheadAndSides', fromCell);
-            if (candleLoS !== null && candleLoS.length > 0) return { direction: candleLoS[0]!, isPlayer: false };
+            if (candleLoS !== null && candleLoS.length > 0) return { direction: candleLoS[0]!, candle };
         }
         return null;
     }
